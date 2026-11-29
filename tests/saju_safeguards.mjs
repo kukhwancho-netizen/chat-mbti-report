@@ -197,12 +197,35 @@ assert.match(call('elementCountReading({elCount:{木:2,火:2,土:2,金:1,水:1}}
 assert.doesNotMatch(call('JSON.stringify(buildJegalReport(sajuSummary(calcPillars(1990,1,1,12,false)),null,null))'),/몸 관리|서로를 뒷받침|가장 발달한/);
 assert.match(html,/AI 프롬프트가 아닌/);
 console.log('PASS: saju validation, term uncertainty, unknown time, reference stem, ties, non-diagnostic interpretation (13 checks)');
-call('v2State.saju=sajuSummary(calcPillars(1990,1,1,12,false)); jegalState.sections=[{title:"old"}]; document.getElementById("sajuResult").innerHTML="old"; invalidateBirthResults()');
-assert.equal(call('v2State.saju'),null);
-assert.equal(call('jegalState.sections'),null);
-assert.equal(domElements.get('sajuResult').innerHTML,'');
-assert.equal(domElements.get('reportSection').style.display,'none');
-console.log('PASS: changed birth input invalidates stale chart/report (4 checks)');
+const originalDrawShareCard = sandbox.drawShareCard;
+const drawCalls = [];
+try {
+  sandbox.drawShareCard = (...args) => {
+    drawCalls.push({
+      args,
+      saju: call('v2State.saju'),
+      daewun: call('v2State.daewun'),
+      birthY: call('v2State.birthY')
+    });
+  };
+  domElements.get('reportSection').style.display = 'block';
+  call('lastShareCardArgs=["mbti","metrics","label"]; v2State.saju=sajuSummary(calcPillars(1990,1,1,12,false)); v2State.daewun={old:true}; v2State.birthY=1990; jegalState.sections=[{title:"old"}]; document.getElementById("sajuResult").innerHTML="old"; invalidateBirthResults()');
+  assert.equal(call('v2State.saju'),null);
+  assert.equal(call('jegalState.sections'),null);
+  assert.equal(domElements.get('sajuResult').innerHTML,'');
+  assert.equal(domElements.get('reportSection').style.display,'block');
+  assert.equal(drawCalls.length,1);
+  assert.deepEqual(drawCalls[0].args,['mbti','metrics','label']);
+  assert.equal(drawCalls[0].saju,null);
+  assert.equal(drawCalls[0].daewun,null);
+  assert.equal(drawCalls[0].birthY,null);
+  call('lastShareCardArgs=null; invalidateBirthResults()');
+  assert.equal(drawCalls.length,1);
+} finally {
+  sandbox.drawShareCard = originalDrawShareCard;
+  call('lastShareCardArgs=null');
+}
+console.log('PASS: changed birth input invalidates stale chart/report (10 checks)');
 
 // 대운 재계산 경로에도 출생 분을 그대로 전달한다.
 const genderChange = domElements.get('v2Gender').listeners.change.at(-1);

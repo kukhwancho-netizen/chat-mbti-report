@@ -1712,6 +1712,7 @@
     const reportSection = document.getElementById("reportSection");
     const btnDownloadCard = document.getElementById("btnDownloadCard");
     const shareCanvas = document.getElementById("shareCanvas");
+    let lastShareCardArgs = null;
     const btnUnlockPaywall = document.getElementById("btnUnlockPaywall");
     const paywallLockedView = document.getElementById("paywallLockedView");
     const paywallUnlockedView = document.getElementById("paywallUnlockedView");
@@ -2326,6 +2327,7 @@
     // P1 수정: 입력 textarea 변경·초기화 시 분석 상태, 마스킹 뷰, 종합 섹션 잠금 상태 즉시 리셋
     function resetAnalysisState() {
       parsedData = null;
+      lastShareCardArgs = null;
       if (maskedChatPreview) maskedChatPreview.textContent = "";
       if (maskedPreviewWrapper) maskedPreviewWrapper.style.display = "none";
       if (reportSection) reportSection.style.display = "none";
@@ -3561,8 +3563,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       v2State.saju = null; v2State.daewun = null; v2State.birthY = null;
       jegalState.sections = null; jegalState.shown = 0;
       ["sajuResult", "daewunResult", "jegalReportBox"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
-      const report = document.getElementById("reportSection");
-      if (report) report.style.display = "none";
+      if (lastShareCardArgs) drawShareCard(...lastShareCardArgs);
       renderFusionIfReady();
     }
     ["v2BirthDate", "v2BirthTime", "v2NoTime", "v2Gender"].forEach(id => {
@@ -3685,6 +3686,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       if (bd) bd.open = false;
       if (document.getElementById("reportSection").style.display === "block") {
         runAnalysis();
+        const sajuResult = document.getElementById("sajuResult");
+        if (sajuResult && typeof sajuResult.scrollIntoView === "function") sajuResult.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       return true;
     }
@@ -4516,7 +4519,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       });
 
       // 5. Canvas 공유 카드 렌더링 (P1-1: 실명 완전 제거)
-      drawShareCard(mbti, metrics, "나(화자A)");
+      lastShareCardArgs = [mbti, metrics, "나(화자A)"];
+      drawShareCard(...lastShareCardArgs);
 
       // 6. 통합 분석서 (1~6절, 2절은 기존 심층 MBTI 해설 포함)
       v2State.mbti = mbti;
