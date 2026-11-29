@@ -1,0 +1,679 @@
+{
+ "source": "https://astro.kasi.re.kr/kor/life/post/calendarData",
+ "read_at": "2026-11-29 KST, 내장 브라우저 화면 텍스트 판독(내려받기 없음)",
+ "note": "페이지 주의문: 이 자료는 공식 발표 자료가 아니며 공식 발표는 월력요항. 2028년은 월력요항 발표 전 자료.",
+ "rows": [
+  {
+   "y": 2021,
+   "month": 1,
+   "day": 5,
+   "hour": 12,
+   "minute": 23
+  },
+  {
+   "y": 2021,
+   "month": 2,
+   "day": 3,
+   "hour": 23,
+   "minute": 59
+  },
+  {
+   "y": 2021,
+   "month": 3,
+   "day": 5,
+   "hour": 17,
+   "minute": 54
+  },
+  {
+   "y": 2021,
+   "month": 4,
+   "day": 4,
+   "hour": 22,
+   "minute": 35
+  },
+  {
+   "y": 2021,
+   "month": 5,
+   "day": 5,
+   "hour": 15,
+   "minute": 47
+  },
+  {
+   "y": 2021,
+   "month": 6,
+   "day": 5,
+   "hour": 19,
+   "minute": 52
+  },
+  {
+   "y": 2021,
+   "month": 7,
+   "day": 7,
+   "hour": 6,
+   "minute": 5
+  },
+  {
+   "y": 2021,
+   "month": 8,
+   "day": 7,
+   "hour": 15,
+   "minute": 54
+  },
+  {
+   "y": 2021,
+   "month": 9,
+   "day": 7,
+   "hour": 18,
+   "minute": 53
+  },
+  {
+   "y": 2021,
+   "month": 10,
+   "day": 8,
+   "hour": 10,
+   "minute": 39
+  },
+  {
+   "y": 2021,
+   "month": 11,
+   "day": 7,
+   "hour": 13,
+   "minute": 59
+  },
+  {
+   "y": 2021,
+   "month": 12,
+   "day": 7,
+   "hour": 6,
+   "minute": 57
+  },
+  {
+   "y": 2022,
+   "month": 1,
+   "day": 5,
+   "hour": 18,
+   "minute": 14
+  },
+  {
+   "y": 2022,
+   "month": 2,
+   "day": 4,
+   "hour": 5,
+   "minute": 51
+  },
+  {
+   "y": 2022,
+   "month": 3,
+   "day": 5,
+   "hour": 23,
+   "minute": 44
+  },
+  {
+   "y": 2022,
+   "month": 4,
+   "day": 5,
+   "hour": 4,
+   "minute": 20
+  },
+  {
+   "y": 2022,
+   "month": 5,
+   "day": 5,
+   "hour": 21,
+   "minute": 26
+  },
+  {
+   "y": 2022,
+   "month": 6,
+   "day": 6,
+   "hour": 1,
+   "minute": 26
+  },
+  {
+   "y": 2022,
+   "month": 7,
+   "day": 7,
+   "hour": 11,
+   "minute": 38
+  },
+  {
+   "y": 2022,
+   "month": 8,
+   "day": 7,
+   "hour": 21,
+   "minute": 29
+  },
+  {
+   "y": 2022,
+   "month": 9,
+   "day": 8,
+   "hour": 0,
+   "minute": 32
+  },
+  {
+   "y": 2022,
+   "month": 10,
+   "day": 8,
+   "hour": 16,
+   "minute": 22
+  },
+  {
+   "y": 2022,
+   "month": 11,
+   "day": 7,
+   "hour": 19,
+   "minute": 45
+  },
+  {
+   "y": 2022,
+   "month": 12,
+   "day": 7,
+   "hour": 12,
+   "minute": 46
+  },
+  {
+   "y": 2023,
+   "month": 1,
+   "day": 6,
+   "hour": 0,
+   "minute": 5
+  },
+  {
+   "y": 2023,
+   "month": 2,
+   "day": 4,
+   "hour": 11,
+   "minute": 43
+  },
+  {
+   "y": 2023,
+   "month": 3,
+   "day": 6,
+   "hour": 5,
+   "minute": 36
+  },
+  {
+   "y": 2023,
+   "month": 4,
+   "day": 5,
+   "hour": 10,
+   "minute": 13
+  },
+  {
+   "y": 2023,
+   "month": 5,
+   "day": 6,
+   "hour": 3,
+   "minute": 19
+  },
+  {
+   "y": 2023,
+   "month": 6,
+   "day": 6,
+   "hour": 7,
+   "minute": 18
+  },
+  {
+   "y": 2023,
+   "month": 7,
+   "day": 7,
+   "hour": 17,
+   "minute": 31
+  },
+  {
+   "y": 2023,
+   "month": 8,
+   "day": 8,
+   "hour": 3,
+   "minute": 23
+  },
+  {
+   "y": 2023,
+   "month": 9,
+   "day": 8,
+   "hour": 6,
+   "minute": 27
+  },
+  {
+   "y": 2023,
+   "month": 10,
+   "day": 8,
+   "hour": 22,
+   "minute": 16
+  },
+  {
+   "y": 2023,
+   "month": 11,
+   "day": 8,
+   "hour": 1,
+   "minute": 36
+  },
+  {
+   "y": 2023,
+   "month": 12,
+   "day": 7,
+   "hour": 18,
+   "minute": 33
+  },
+  {
+   "y": 2024,
+   "month": 1,
+   "day": 6,
+   "hour": 5,
+   "minute": 49
+  },
+  {
+   "y": 2024,
+   "month": 2,
+   "day": 4,
+   "hour": 17,
+   "minute": 27
+  },
+  {
+   "y": 2024,
+   "month": 3,
+   "day": 5,
+   "hour": 11,
+   "minute": 23
+  },
+  {
+   "y": 2024,
+   "month": 4,
+   "day": 4,
+   "hour": 16,
+   "minute": 2
+  },
+  {
+   "y": 2024,
+   "month": 5,
+   "day": 5,
+   "hour": 9,
+   "minute": 10
+  },
+  {
+   "y": 2024,
+   "month": 6,
+   "day": 5,
+   "hour": 13,
+   "minute": 10
+  },
+  {
+   "y": 2024,
+   "month": 7,
+   "day": 6,
+   "hour": 23,
+   "minute": 20
+  },
+  {
+   "y": 2024,
+   "month": 8,
+   "day": 7,
+   "hour": 9,
+   "minute": 9
+  },
+  {
+   "y": 2024,
+   "month": 9,
+   "day": 7,
+   "hour": 12,
+   "minute": 11
+  },
+  {
+   "y": 2024,
+   "month": 10,
+   "day": 8,
+   "hour": 4,
+   "minute": 0
+  },
+  {
+   "y": 2024,
+   "month": 11,
+   "day": 7,
+   "hour": 7,
+   "minute": 20
+  },
+  {
+   "y": 2024,
+   "month": 12,
+   "day": 7,
+   "hour": 0,
+   "minute": 17
+  },
+  {
+   "y": 2025,
+   "month": 1,
+   "day": 5,
+   "hour": 11,
+   "minute": 33
+  },
+  {
+   "y": 2025,
+   "month": 2,
+   "day": 3,
+   "hour": 23,
+   "minute": 10
+  },
+  {
+   "y": 2025,
+   "month": 3,
+   "day": 5,
+   "hour": 17,
+   "minute": 7
+  },
+  {
+   "y": 2025,
+   "month": 4,
+   "day": 4,
+   "hour": 21,
+   "minute": 49
+  },
+  {
+   "y": 2025,
+   "month": 5,
+   "day": 5,
+   "hour": 14,
+   "minute": 57
+  },
+  {
+   "y": 2025,
+   "month": 6,
+   "day": 5,
+   "hour": 18,
+   "minute": 57
+  },
+  {
+   "y": 2025,
+   "month": 7,
+   "day": 7,
+   "hour": 5,
+   "minute": 5
+  },
+  {
+   "y": 2025,
+   "month": 8,
+   "day": 7,
+   "hour": 14,
+   "minute": 52
+  },
+  {
+   "y": 2025,
+   "month": 9,
+   "day": 7,
+   "hour": 17,
+   "minute": 52
+  },
+  {
+   "y": 2025,
+   "month": 10,
+   "day": 8,
+   "hour": 9,
+   "minute": 41
+  },
+  {
+   "y": 2025,
+   "month": 11,
+   "day": 7,
+   "hour": 13,
+   "minute": 4
+  },
+  {
+   "y": 2025,
+   "month": 12,
+   "day": 7,
+   "hour": 6,
+   "minute": 5
+  },
+  {
+   "y": 2026,
+   "month": 1,
+   "day": 5,
+   "hour": 17,
+   "minute": 23
+  },
+  {
+   "y": 2026,
+   "month": 2,
+   "day": 4,
+   "hour": 5,
+   "minute": 2
+  },
+  {
+   "y": 2026,
+   "month": 3,
+   "day": 5,
+   "hour": 22,
+   "minute": 59
+  },
+  {
+   "y": 2026,
+   "month": 4,
+   "day": 5,
+   "hour": 3,
+   "minute": 40
+  },
+  {
+   "y": 2026,
+   "month": 5,
+   "day": 5,
+   "hour": 20,
+   "minute": 49
+  },
+  {
+   "y": 2026,
+   "month": 6,
+   "day": 6,
+   "hour": 0,
+   "minute": 48
+  },
+  {
+   "y": 2026,
+   "month": 7,
+   "day": 7,
+   "hour": 10,
+   "minute": 57
+  },
+  {
+   "y": 2026,
+   "month": 8,
+   "day": 7,
+   "hour": 20,
+   "minute": 43
+  },
+  {
+   "y": 2026,
+   "month": 9,
+   "day": 7,
+   "hour": 23,
+   "minute": 41
+  },
+  {
+   "y": 2026,
+   "month": 10,
+   "day": 8,
+   "hour": 15,
+   "minute": 29
+  },
+  {
+   "y": 2026,
+   "month": 11,
+   "day": 7,
+   "hour": 18,
+   "minute": 52
+  },
+  {
+   "y": 2026,
+   "month": 12,
+   "day": 7,
+   "hour": 11,
+   "minute": 53
+  },
+  {
+   "y": 2027,
+   "month": 1,
+   "day": 5,
+   "hour": 23,
+   "minute": 10
+  },
+  {
+   "y": 2027,
+   "month": 2,
+   "day": 4,
+   "hour": 10,
+   "minute": 46
+  },
+  {
+   "y": 2027,
+   "month": 3,
+   "day": 6,
+   "hour": 4,
+   "minute": 40
+  },
+  {
+   "y": 2027,
+   "month": 4,
+   "day": 5,
+   "hour": 9,
+   "minute": 17
+  },
+  {
+   "y": 2027,
+   "month": 5,
+   "day": 6,
+   "hour": 2,
+   "minute": 25
+  },
+  {
+   "y": 2027,
+   "month": 6,
+   "day": 6,
+   "hour": 6,
+   "minute": 26
+  },
+  {
+   "y": 2027,
+   "month": 7,
+   "day": 7,
+   "hour": 16,
+   "minute": 37
+  },
+  {
+   "y": 2027,
+   "month": 8,
+   "day": 8,
+   "hour": 2,
+   "minute": 27
+  },
+  {
+   "y": 2027,
+   "month": 9,
+   "day": 8,
+   "hour": 5,
+   "minute": 28
+  },
+  {
+   "y": 2027,
+   "month": 10,
+   "day": 8,
+   "hour": 21,
+   "minute": 17
+  },
+  {
+   "y": 2027,
+   "month": 11,
+   "day": 8,
+   "hour": 0,
+   "minute": 39
+  },
+  {
+   "y": 2027,
+   "month": 12,
+   "day": 7,
+   "hour": 17,
+   "minute": 38
+  },
+  {
+   "y": 2028,
+   "month": 1,
+   "day": 6,
+   "hour": 4,
+   "minute": 55
+  },
+  {
+   "y": 2028,
+   "month": 2,
+   "day": 4,
+   "hour": 16,
+   "minute": 31
+  },
+  {
+   "y": 2028,
+   "month": 3,
+   "day": 5,
+   "hour": 10,
+   "minute": 25
+  },
+  {
+   "y": 2028,
+   "month": 4,
+   "day": 4,
+   "hour": 15,
+   "minute": 3
+  },
+  {
+   "y": 2028,
+   "month": 5,
+   "day": 5,
+   "hour": 8,
+   "minute": 12
+  },
+  {
+   "y": 2028,
+   "month": 6,
+   "day": 5,
+   "hour": 12,
+   "minute": 16
+  },
+  {
+   "y": 2028,
+   "month": 7,
+   "day": 6,
+   "hour": 22,
+   "minute": 30
+  },
+  {
+   "y": 2028,
+   "month": 8,
+   "day": 7,
+   "hour": 8,
+   "minute": 21
+  },
+  {
+   "y": 2028,
+   "month": 9,
+   "day": 7,
+   "hour": 11,
+   "minute": 22
+  },
+  {
+   "y": 2028,
+   "month": 10,
+   "day": 8,
+   "hour": 3,
+   "minute": 9
+  },
+  {
+   "y": 2028,
+   "month": 11,
+   "day": 7,
+   "hour": 6,
+   "minute": 27
+  },
+  {
+   "y": 2028,
+   "month": 12,
+   "day": 6,
+   "hour": 23,
+   "minute": 25
+  }
+ ]
+}

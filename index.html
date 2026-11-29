@@ -1098,7 +1098,7 @@
           <span>사주 · 기질·성격 자기보고(12문항) 3소스 종합 (v2)</span>
         </div>
         <button id="btnOneShot" class="btn-primary" style="width: 100%; margin-bottom: 12px;">한방에 전체 리포트 만들기 (대화 + 사주 + 12문항 기질·성격 자기보고)</button>
-        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">1소스 대화 분석에 명식 계산(2소스)과 12문항 기질·성격 자기보고(3소스)를 더해 관점을 나란히 비교합니다. 사주는 전통 명리 관행을 규칙화한 것으로 과학적 검증은 아닙니다. 계산 한계: 절기는 태양 황경 계산(±10분 내외)·시간대는 현행 KST 기준(역사적 시간대·진태양시 미적용). 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 절입 전후 10분은 계산을 보류합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
+        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">1소스 대화 분석에 명식 계산(2소스)과 12문항 기질·성격 자기보고(3소스)를 더해 관점을 나란히 비교합니다. 사주는 전통 명리 관행을 규칙화한 것으로 과학적 검증은 아닙니다. 절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 공식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 적용하지 않습니다. 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
         <details id="birthDetails">
           <summary style="cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-main); padding: 6px 0;">출생정보 입력·변경</summary>
           <div class="v2-input-grid" style="margin-top: 10px;">
@@ -1945,17 +1945,20 @@
     }
 
     // ===================== v2: 사주 · TCI 3소스 종합 =====================
-    // 만세력 계산 — ruleVersion "v2.1-termlong"(태양 황경 절기 + KASI 역서 대조)
-    // 한계 명시: 절기는 태양 황경 계산(±10분 내외, ΔT 미적용), 시간대는 현행 KST(역사적 시간대·서머타임 미적용),
+    // 만세력 계산 — ruleVersion "v2.1-termlong"(태양 황경 절기 근사)
+    // 한국천문연구원 달력자료(2021~2028년) 96건과 절입 시각 차이는 최대 13분; 이 달력자료는 월력요항이 아니며 다른 연도는 비교하지 못했다.
+    // 절입 전후 15분은 계산을 보류한다.
+    // 한계: ΔT 미적용, 시간대는 현행 KST(역사적 시간대·서머타임 미적용),
     // 진태양시 미적용(민간시 기준), 일자 경계는 0시 기준(야자시 다음날 취급 미적용). 정밀 명식은 KASI 데이터 기반이 필요합니다.
     const GAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
     const JI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
     const GAN_EL = ["木", "木", "火", "火", "土", "土", "金", "金", "水", "水"];
     const JI_EL = ["水", "土", "木", "木", "土", "火", "火", "土", "金", "金", "土", "水"];
     // ===================== 정밀 절기 계산 (v2.1-termlong) =====================
-    // 태양 시황경 Meeus 저정밀 근사 — KASI 역서 대조 오차 ±10분 내외(입춘 2020/18:03·2024/17:27·2026/05:02 검증)
+    // 태양 시황경 Meeus 저정밀 근사 — 달력자료 대조 범위 밖 연도의 절입 시각 정확도는 확인되지 않았다.
     // 한계: ΔT 미적용, 출생지 경도 보정·균시차 미적용(민간시 기준), 역사적 시간대(1908~1961 UTC+8:30·1987~88 DST) 미적용
     const TERM_LONG = { 1: 285, 2: 315, 3: 345, 4: 15, 5: 45, 6: 75, 7: 105, 8: 135, 9: 165, 10: 195, 11: 225, 12: 255 };
+    const TERM_HOLD_MINUTES = 15;
     const TERM_APPROX = { 1: 5, 2: 4, 3: 5, 4: 4, 5: 5, 6: 5, 7: 7, 8: 7, 9: 7, 10: 8, 11: 7, 12: 7 }; // 절기 계산 실패 시 폴백일
     const MONTH_BRANCH_TERM = { 1: "子", 2: "寅", 3: "卯", 4: "辰", 5: "巳", 6: "午", 7: "未", 8: "申", 9: "酉", 10: "戌", 11: "亥", 12: "子" };
 
@@ -1992,9 +1995,9 @@
       const jdMoment = (lo + hi) / 2;
       const dayBaseUT = Math.floor(jdMoment + 0.5);
       const frac = jdMoment + 0.5 - dayBaseUT;
-      let kstTotal = frac * 24 + 9;
-      let kstDayOffset = 0;
-      if (kstTotal >= 24) { kstTotal -= 24; kstDayOffset = 1; }
+      const kstTotalMinutes = Math.round((frac * 24 + 9) * 60);
+      const kstDayOffset = Math.floor(kstTotalMinutes / 1440);
+      const minuteOfDay = kstTotalMinutes % 1440;
       const a = dayBaseUT + kstDayOffset + 32044;
       const b = Math.floor((4 * a + 3) / 146097);
       const c = a - Math.floor((146097 * b) / 4);
@@ -2002,7 +2005,7 @@
       const e = c - Math.floor((1461 * d2) / 4);
       const mp = Math.floor((5 * e + 2) / 153);
       const day = e - Math.floor((153 * mp + 2) / 5) + 1;
-      return { month, day, hour: Math.floor(kstTotal), minute: Math.round((kstTotal - Math.floor(kstTotal)) * 60) };
+      return { month, day, hour: Math.floor(minuteOfDay / 60), minute: minuteOfDay % 60 };
     }
 
     function jdn(y, m, d) {
@@ -2035,8 +2038,10 @@
       if (!noTime && (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59)) throw new Error("출생 시각을 확인해 주세요.");
       const term = findTermKST(y, m);
       if (!term) throw new Error("절기 계산을 확인할 수 없습니다.");
-      if (noTime && d === term.day) throw new Error("입절일에는 출생 시각에 따라 연주·월주가 달라집니다. 시간을 확인한 뒤 계산해 주세요.");
-      if (!noTime && Math.abs(d * 1440 + hour * 60 + minute - (term.day * 1440 + term.hour * 60 + term.minute)) <= 10) throw new Error("절입 전후 10분은 근사 계산 오차 범위입니다. 정밀 만세력으로 확인하기 전 계산을 보류합니다.");
+      const currentTermMinutes = term.day * 1440 + term.hour * 60 + term.minute;
+      const birthDayStart = d * 1440;
+      if (noTime && birthDayStart <= currentTermMinutes + TERM_HOLD_MINUTES && birthDayStart + 1439 >= currentTermMinutes - TERM_HOLD_MINUTES) throw new Error(`입절일 또는 절입 전후 ${TERM_HOLD_MINUTES}분과 겹치는 날은 출생 시각에 따라 연주·월주가 달라질 수 있습니다. 시간을 확인한 뒤 계산해 주세요.`);
+      if (!noTime && Math.abs(birthDayStart + hour * 60 + minute - currentTermMinutes) <= TERM_HOLD_MINUTES) throw new Error(`근사 계산의 오차를 고려해 절입 전후 ${TERM_HOLD_MINUTES}분은 계산을 보류합니다. 정밀 만세력으로 확인해 주세요.`);
       // 입춘 절입 시각(태양 황경 315°) 기준 연도 경계 판정
       const ipchun = findTermKST(y, 2);
       const birthMinutes = d * 1440 + (hour ?? 0) * 60 + minute;
@@ -3186,7 +3191,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             <div style="margin-top: 8px;">${restHtml}</div>
           </details>
           <div style="font-size: 0.85rem; margin-top: 8px;"><strong>향후 10년 세운:</strong> ${yeonunRows}</div>
-          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 계산(±10분 내외, ΔT·진태양시 미적용)이며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 공식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 미적용하며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">1989년 이전 출생은 역사적 표준시·서머타임 보정이 없어 지원하지 않습니다.</p>
         </div>`;
     }
@@ -3458,8 +3463,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const tv2 = document.getElementById("v2BirthTime").value;
         const noTime2 = document.getElementById("v2NoTime").checked;
         const hour2 = (!noTime2 && tv2) ? parseInt(tv2.split(":")[0], 10) : null;
-        const pillars = calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2);
         const min2 = (!noTime2 && tv2) ? parseInt(tv2.split(":")[1], 10) : 0;
+        const pillars = calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2);
         const dw = calcDaewun(pillars, dv[0], dv[1], dv[2], document.getElementById("v2Gender").value, hour2, min2);
         renderDaewun(dw, dv[0]);
       }
