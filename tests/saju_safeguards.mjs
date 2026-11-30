@@ -417,3 +417,79 @@ assert.ok(!ziHtml.includes('자시'), '경도 보정으로 22시대가 된 출�
 assert.ok(ziHtml.includes('출생지 경도 126.98도 기준 -32분 보정을 적용했으며 균시차는 적용하지 않았습니다.'));
 domElements.get('v2BirthLon').value = "";
 console.log('PASS: 기준 문장·경도 보정 문장·자시 안내 조건');
+
+// 실제 버튼 → 계산 → 저장 → 복원. 출생정보 동의 여부를 각각 독립적으로 확인한다.
+call('jpjgInit()');
+for (const birthConsent of [false, true]) {
+  mockStorage.clear();
+  const el = id => domElements.get(id);
+  el('jpjgConsentSave').checked = true;
+  el('jpjgConsentBirth').checked = birthConsent;
+  el('v2BirthDate').value = '2000-03-15';
+  el('v2BirthTime').value = '23:30';
+  el('v2NoTime').checked = false;
+  el('v2Gender').value = 'M';
+  el('v2BirthLon').value = '126.98';
+  el('v2DayBoundary').value = 'zi23';
+  el('btnCalcSaju').listeners.click[0]();
+  assert.equal(call('v2State.saju.pillars.options.offsetMinutes'), -32);
+  assert.equal(call('v2State.saju.pillars.options.dayBoundary'), 'zi23');
+  const saved = JSON.parse(mockStorage.get('jpjg_v1_state'));
+  assert.ok(saved.saju);
+  if (birthConsent) {
+    assert.equal(saved.saju.input.birthLongitude, '126.98');
+    assert.equal(saved.saju.input.dayBoundary, 'zi23');
+  } else {
+    assert.equal(saved.saju.input, undefined);
+    assert.doesNotMatch(JSON.stringify(saved.saju), /birthLongitude|dayBoundary|offsetMinutes/);
+  }
+  el('v2BirthLon').value = '';
+  el('v2DayBoundary').value = 'midnight';
+  assert.equal(call('jpjgRestore()'), true);
+  assert.equal(el('v2BirthLon').value, birthConsent ? '126.98' : '');
+  assert.equal(el('v2DayBoundary').value, birthConsent ? 'zi23' : 'midnight');
+}
+console.log('PASS: 실제 사주 버튼·동의별 저장과 복원');
+
+// index.html의 저장 쓰기 함수 전체: saveTheme, savePremiumToken,
+// jpjgSave, jpjgClearEngine, savePaywallToken (setItem 호출 전수 확인).
+// 대화 분석과 사주·자기보고·동의 저장, 삭제 시 재쓰기도 각각 검사한다.
+{
+  mockStorage.clear();
+  const marker = '비밀표식QZ731문장';
+  const speaker = '화자원문QZ731';
+  const line = `${speaker}: ${marker} 나는 혼자 생각해요`;
+  domElements.get('rawChatInput').value = Array(16).fill(line).join('\n');
+  domElements.get('jpjgConsentSave').checked = true;
+  sandbox.drawShareCard = () => {};
+  call('runAnalysis()');
+  assert.ok(call('v2State.mbti'), '실제 대화 분석이 완료되어야 한다');
+  const check = label => {
+    for (const [key, value] of mockStorage) {
+      for (const secret of [marker, speaker, line]) {
+        assert.ok(!String(key).includes(secret) && !String(value).includes(secret), `${label}: ${key}에 원문 유출`);
+      }
+    }
+  };
+  check('대화 분석');
+  for (const engine of ['saju', 'tci', 'mbti']) {
+    assert.equal(sandbox.jpjgSave(engine), true);
+    check(`jpjgSave ${engine}`);
+    assert.equal(sandbox.jpjgClearEngine(engine), true);
+    check(`jpjgClearEngine ${engine}`);
+  }
+  assert.equal(sandbox.jpjgSave(), true);
+  check('동의 저장');
+  call('savePremiumToken(true); savePaywallToken()');
+  check('결제 토큰');
+  const themeButton = createMockElement('themeToggle');
+  themeButton.setAttribute = () => {};
+  const themeScript = html.match(/<script id="themeBoot">([\s\S]*?)<\/script>/)[1];
+  vm.runInNewContext(themeScript, {
+    window: { localStorage: mockLocalStorage },
+    document: { readyState: 'complete', documentElement: { setAttribute() {}, removeAttribute() {} }, getElementById: () => themeButton }
+  });
+  themeButton.listeners.click[0]();
+  check('테마');
+}
+console.log('PASS: 대화 원문은 모든 저장 쓰기 경로에서 제외');

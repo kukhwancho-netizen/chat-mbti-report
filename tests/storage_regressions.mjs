@@ -17,17 +17,8 @@ const moduleCode = html.slice(startIdx, endIdx + endMarker.length);
 function createMockEnv() {
   const store = new Map();
   let throwOnSet = false;
-  // 실제 renderLegacyTciResult(index.html)의 계약을 흉내낸다: 12개 배열이면 렌더, 그 외(null)면 비움
   const legacyRenders = [];
   const tciLegacyBox = { innerHTML: "" };
-  const renderLegacyTciResult = (answers12) => {
-    legacyRenders.push(Array.isArray(answers12) ? answers12.slice() : answers12);
-    if (!Array.isArray(answers12) || answers12.length !== 12) {
-      tciLegacyBox.innerHTML = "";
-      return;
-    }
-    tciLegacyBox.innerHTML = "이전 12문항 결과";
-  };
 
   const localStorage = {
     getItem(k) {
@@ -68,7 +59,7 @@ function createMockEnv() {
     };
   }
 
-  const elements = new Map();
+  const elements = new Map([["tciLegacyResult", tciLegacyBox]]);
   for (const id of [
     "jpjgConsentSave",
     "jpjgConsentBirth",
@@ -125,9 +116,22 @@ function createMockEnv() {
     REPORT_COPY: JSON.parse(html.match(/\/\*REPORT_COPY_BEGIN\*\/([\s\S]*?)\/\*REPORT_COPY_END\*\//)[1]),
     console,
     calcSajuFromInputs: () => {},
-    submitTci: () => {},
-    renderLegacyTciResult
+    submitTci: () => {}
   });
+  const extract = (from, to) => {
+    const a = html.indexOf(from), b = html.indexOf(to, a);
+    assert.ok(a >= 0 && b > a, `실제 코드 구간 ${from}`);
+    return html.slice(a, b);
+  };
+  vm.runInContext(extract('const LEGACY_TCI_QUESTIONS =', 'const TCI_QUESTIONS ='), ctx);
+  vm.runInContext(extract('function legacyTciScore12(', '// 응답 일관성 배지'), ctx);
+  vm.runInContext(html.match(/const SEC1_NOTICE_LEGACY = [^;]+;/)[0], ctx);
+  vm.runInContext(extract('function renderLegacyTciResult(', 'function buildTciQuestions('), ctx);
+  const realRender = ctx.renderLegacyTciResult;
+  ctx.renderLegacyTciResult = (answers) => {
+    legacyRenders.push(Array.isArray(answers) ? answers.slice() : answers);
+    return realRender(answers);
+  };
   vm.runInContext(moduleCode, ctx);
 
   return {
@@ -564,16 +568,18 @@ function makeSampleState() {
   const env = createMockEnv();
   env.store.set("jpjg_v1_state", seedRecord());
   assert.equal(env.ctx.jpjgRestore(), true);
-  assert.equal(env.tciLegacyBox.innerHTML, "이전 12문항 결과", "삭제 전에는 이전 12문항 결과가 보인다");
+  assert.match(env.tciLegacyBox.innerHTML, /이전 12문항 결과/, "삭제 전에는 이전 12문항 결과가 보인다");
   env.ctx.jpjgClearAll();
   assert.equal(env.tciLegacyBox.innerHTML, "", "전체 삭제 뒤 tciLegacyResult 내용이 빈다");
   assert.equal(env.legacyRenders[env.legacyRenders.length - 1], null, "전체 삭제가 렌더 클리어(null)를 부른다");
+  env.ctx.renderLegacyTciResult(seedTci.answers);
+  assert.match(env.tciLegacyBox.innerHTML, /이전 12문항 결과/, "초기화 뒤 실제 렌더가 다시 표시한다");
 
   // 경로 2: 저장 동의 해제(같은 jpjgClearAll 경로)
   const env2 = createMockEnv();
   env2.store.set("jpjg_v1_state", seedRecord());
   assert.equal(env2.ctx.jpjgRestore(), true);
-  assert.equal(env2.tciLegacyBox.innerHTML, "이전 12문항 결과");
+  assert.match(env2.tciLegacyBox.innerHTML, /이전 12문항 결과/);
   const saveEl = env2.elements.get("jpjgConsentSave");
   saveEl.checked = false;
   saveEl.dispatch("change");
