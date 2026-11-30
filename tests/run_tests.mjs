@@ -206,18 +206,54 @@ assert.strictEqual(metricsOneWay.initiateRateDisplay, '근거 부족');
 assert.strictEqual(metricsOneWay.hasAvgLatency, false, '유효 회신 쌍이 0건이면 응답지연은 근거 부족이어야 합니다.');
 assert.strictEqual(metricsOneWay.avgLatencyDisplay, '근거 부족');
 
-// E/J 스코어 가중치 배제 단언
+// 습관 가산점 제거 회귀: 습관 값을 어떻게 바꿔 넣어도 8개 극 점수와 4축 판정은 같다
 const targetOneWayMsgs = parsedOneWay.messages.filter(m => m.isTarget);
 const mbtiOneWay = scoreMBTI(targetOneWayMsgs, metricsOneWay);
-const mbtiHypotheticalPartner = scoreMBTI(targetOneWayMsgs, {
-  ...metricsOneWay,
-  hasInitiateRate: true,
-  initiateRate: 100,
-  hasAvgLatency: true,
-  avgLatency: 1
+const habitVariants = [
+  { hasInitiateRate: true, initiateRate: 0, hasAvgLatency: true, avgLatency: 1, laughDensity: 0, emojiDensity: 0 },
+  { hasInitiateRate: true, initiateRate: 100, hasAvgLatency: true, avgLatency: 60, laughDensity: 9, emojiDensity: 9 },
+  { hasInitiateRate: true, initiateRate: 0, hasAvgLatency: true, avgLatency: 60, laughDensity: 9, emojiDensity: 0 }
+];
+habitVariants.forEach((habit, i) => {
+  const variant = scoreMBTI(targetOneWayMsgs, { ...metricsOneWay, ...habit });
+  assert.deepStrictEqual(variant.scores, mbtiOneWay.scores, `습관 값 조합 ${i}에서도 8개 극 점수가 같아야 합니다.`);
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) {
+    assert.deepStrictEqual(variant[key], mbtiOneWay[key], `습관 값 조합 ${i}에서도 ${key} 축 판정이 같아야 합니다.`);
+  }
+  assert.strictEqual(variant.mbtiType, mbtiOneWay.mbtiType, `습관 값 조합 ${i}에서도 4축 종합 판정이 같아야 합니다.`);
+  assert.strictEqual(variant.rawType, mbtiOneWay.rawType, `습관 값 조합 ${i}에서도 낱말만의 유형이 같아야 합니다.`);
 });
-assert.strictEqual(mbtiHypotheticalPartner.scores.E - mbtiOneWay.scores.E, 2, '일방향 대화에서는 개시율 E 가중치(+2)가 배제되어야 합니다.');
-assert.strictEqual(mbtiHypotheticalPartner.scores.J - mbtiOneWay.scores.J, 1, '일방향 대화에서는 응답지연 J 가중치(+1)가 배제되어야 합니다.');
+
+// 낱말이 하나도 없는 입력: 습관 값과 무관하게 4축 모두 보류
+const noWordMsgs = [
+  { maskedContent: '오늘 날씨 좋네', isTarget: true, date: 'd', hour: 10, minute: 0 },
+  { maskedContent: '점심 뭐 먹을까', isTarget: true, date: 'd', hour: 10, minute: 3 }
+];
+habitVariants.forEach((habit, i) => {
+  const noWord = scoreMBTI(noWordMsgs, { ...habit });
+  ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P'].forEach(pole => {
+    assert.strictEqual(noWord.scores[pole], 0, `낱말 없는 입력 조합 ${i}의 ${pole} 점수는 0이어야 합니다.`);
+  });
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) {
+    assert.strictEqual(noWord[key].isLack, true, `낱말 없는 입력 조합 ${i}의 ${key} 축은 습관 값과 무관하게 보류여야 합니다.`);
+  }
+  assert.strictEqual(noWord.mbtiType, '근거 부족', `낱말 없는 입력 조합 ${i}의 종합 표시는 근거 부족이어야 합니다.`);
+});
+
+// 한 축의 낱말이 1:1인 입력(J 1 : P 1): 습관 값과 무관하게 동점 보류
+const tiePairMsgs = [
+  { maskedContent: '계획 세웠어', isTarget: true, date: 'd', hour: 10, minute: 0 },
+  { maskedContent: '그냥 즉흥적으로', isTarget: true, date: 'd', hour: 10, minute: 2 }
+];
+habitVariants.forEach((habit, i) => {
+  const tiePair = scoreMBTI(tiePairMsgs, { ...habit });
+  assert.strictEqual(tiePair.scores.J, 1, `1:1 입력 조합 ${i}에서 J 낱말 점수는 1이어야 합니다.`);
+  assert.strictEqual(tiePair.scores.P, 1, `1:1 입력 조합 ${i}에서 P 낱말 점수는 1이어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.isTie, true, `1:1 입력 조합 ${i}의 J/P 축은 습관 값과 무관하게 동점 보류여야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.isLack, true, `1:1 입력 조합 ${i}의 J/P 축 보류 표지가 유지되어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.leftRatio, 50, `1:1 입력 조합 ${i}의 J/P 비율은 50이어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.confidence, 25, `1:1 입력 조합 ${i}의 J/P 확신도는 25이어야 합니다.`);
+});
 console.log('PASS: P2 타 화자 회신 쌍 0건 및 "나→상대" 일방향 회귀 통과');
 
 console.log('--- Test Suite 6: P2-7 신뢰도 산식 개선 검증 ---');

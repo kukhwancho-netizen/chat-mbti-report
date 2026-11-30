@@ -2267,7 +2267,7 @@
       };
     }
 
-    // 4축 스코어러 및 원문 인용 발췌기 (P2 수정: 유효 교대 부재 시 가중치 배제)
+    // 4축 스코어러 및 원문 인용 발췌기 (점수는 낱말 사전 일치만으로 정산, 습관 지표는 관찰값)
     function scoreMBTI(targetMsgs, metrics) {
       const scores = {
         E: 0, I: 0,
@@ -2345,21 +2345,8 @@
         });
       });
 
-      // P2 수정: 타 화자 메시지가 뒤따르는 유효 교대가 없으면 개시율·응답지연을 E/J 가중치에서 배제
-      if (metrics.hasInitiateRate) {
-        if (metrics.initiateRate >= 50) scores.E += 2;
-        else scores.I += 1;
-      }
-      if (metrics.laughDensity > 1.5) scores.E += 1;
-
-      // T/F (동점 규칙: T 기본점 없음 — 조건 미충족 시 T/F 동점은 isTie 보류로 간다)
-      if (metrics.emojiDensity > 2.0 || metrics.laughDensity > 3.0) scores.F += 2;
-
-      // J/P
-      if (metrics.hasAvgLatency) {
-        if (metrics.avgLatency <= 3) scores.J += 1;
-        else scores.P += 1;
-      }
+      // 대화 습관(개시율·웃음·이모지·응답지연) 값은 점수에 더하지 않는다.
+      // 4축 점수는 위의 낱말 사전 일치로만 정하고, 습관 값은 calculateMetrics가 계산해 화면에 관찰값으로만 보여 준다.
 
       // 신뢰도 산식 개선 (축 내 격차 margin과 유효 근거 문장 수 반영)
       function calcAxis(leftKey, rightKey) {
