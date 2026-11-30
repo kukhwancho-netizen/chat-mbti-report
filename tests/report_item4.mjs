@@ -3,112 +3,144 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync(process.env.REPORT_INDEX || 'index.html', 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-const storage = new Map();
-const radios = new Map();
-const listeners = new Map();
-const drawnTexts = [];
-const domElements = new Map();
+function createHarness() {
+  const storage = new Map();
+  const radios = new Map();
+  const listeners = new Map();
+  const drawnTexts = [];
+  const domElements = new Map();
 
-const canvasCtx = new Proxy({}, {
-  get(t, k) {
-    if (k === 'createLinearGradient') return () => ({ addColorStop: () => {} });
-    if (k === 'fillText') return (text) => { drawnTexts.push(String(text)); };
-    if (k === 'measureText') return () => ({ width: 10 });
-    if (typeof t[k] !== 'undefined') return t[k];
-    return () => {};
+  const canvasCtx = new Proxy({}, {
+    get(t, k) {
+      if (k === 'createLinearGradient') return () => ({ addColorStop: () => {} });
+      if (k === 'fillText') return (text) => { drawnTexts.push(String(text)); };
+      if (k === 'measureText') return () => ({ width: 10 });
+      if (typeof t[k] !== 'undefined') return t[k];
+      return () => {};
+    }
+  });
+
+  function mkEl(id = '') {
+    return {
+      id,
+      style: {},
+      classList: { add() {}, remove() {} },
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      checked: false,
+      disabled: false,
+      addEventListener(type, fn) { listeners.set(id + ':' + type, fn); },
+      appendChild(c) { this.innerHTML += (c && c.innerHTML) || ''; },
+      removeChild() {},
+      insertAdjacentHTML(_pos, markup) { this.innerHTML += markup; },
+      scrollIntoView() {},
+      focus() {},
+      getContext: () => canvasCtx
+    };
   }
-});
 
-function mkEl(id = '') {
-  return {
-    id,
-    style: {},
-    classList: { add() {}, remove() {} },
-    value: '',
-    textContent: '',
-    innerHTML: '',
-    checked: false,
-    disabled: false,
-    addEventListener(type, fn) { listeners.set(id + ':' + type, fn); },
-    appendChild(c) { this.innerHTML += (c && c.innerHTML) || ''; },
-    removeChild() {},
-    insertAdjacentHTML(_pos, markup) { this.innerHTML += markup; },
-    scrollIntoView() {},
-    focus() {},
-    getContext: () => canvasCtx
+  const sandbox = {
+    console,
+    setTimeout: () => {},
+    document: {
+      getElementById: (id) => {
+        const el = mkEl(id);
+        if (!domElements.has(id)) domElements.set(id, el);
+        return domElements.get(id);
+      },
+      createElement: (tag) => mkEl(tag),
+      body: mkEl('body'),
+      addEventListener() {},
+      querySelector(sel) {
+        const checkedMatch = sel.match(/^input\[name="(tciq\d+)"\]:checked$/);
+        if (checkedMatch) {
+          const val = radios.get(checkedMatch[1]);
+          return val !== undefined ? { value: String(val), checked: true } : null;
+        }
+        const valMatch = sel.match(/^input\[name="(tciq\d+)"\]\[value="(\d+)"\]$/);
+        if (valMatch) {
+          const name = valMatch[1];
+          const val = Number(valMatch[2]);
+          return { set checked(v) { if (v) radios.set(name, val); } };
+        }
+        return null;
+      }
+    },
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => { storage.set(String(k), String(v)); },
+      removeItem: (k) => { storage.delete(String(k)); },
+      clear: () => storage.clear()
+    },
+    alert: () => {}
   };
+
+  vm.createContext(sandbox);
+  vm.runInContext(script, sandbox);
+  const call = (src) => vm.runInContext(src, sandbox);
+  return { storage, radios, listeners, drawnTexts, domElements, sandbox, call };
 }
 
-const sandbox = {
-  console,
-  setTimeout: () => {},
-  document: {
-    getElementById: (id) => {
-      const el = mkEl(id);
-      if (!domElements.has(id)) domElements.set(id, el);
-      return domElements.get(id);
-    },
-    createElement: (tag) => mkEl(tag),
-    body: mkEl('body'),
-    addEventListener() {},
-    querySelector(sel) {
-      const checkedMatch = sel.match(/^input\[name="(tciq\d+)"\]:checked$/);
-      if (checkedMatch) {
-        const val = radios.get(checkedMatch[1]);
-        return val !== undefined ? { value: String(val), checked: true } : null;
-      }
-      const valMatch = sel.match(/^input\[name="(tciq\d+)"\]\[value="(\d+)"\]$/);
-      if (valMatch) {
-        const name = valMatch[1];
-        const val = Number(valMatch[2]);
-        return { set checked(v) { if (v) radios.set(name, val); } };
-      }
-      return null;
-    }
-  },
-  localStorage: {
-    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
-    setItem: (k, v) => { storage.set(String(k), String(v)); },
-    removeItem: (k) => { storage.delete(String(k)); },
-    clear: () => storage.clear()
-  },
-  alert: () => {}
-};
+const { storage, radios, listeners, drawnTexts, domElements, sandbox, call } = createHarness();
+const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let reportCopyIsPlaceholder;
 
-vm.createContext(sandbox);
-vm.runInContext(script, sandbox);
-const call = (src) => vm.runInContext(src, sandbox);
-
-// === 1. REPORT_COPY: 순수 JSON 블록, 말단 수와 자리표시자 일치 ===
+// === 1. REPORT_COPY: 순수 JSON, 키 구조·말단 수·일관된 문구 상태 ===
 {
   const marker = html.match(/\/\*REPORT_COPY_BEGIN\*\/([\s\S]*?)\/\*REPORT_COPY_END\*\//);
   assert.ok(marker, 'REPORT_COPY BEGIN/END 마커가 있어야 합니다.');
   const parsed = JSON.parse(marker[1]); // 후행 쉼표·주석 없는 순수 JSON이어야 한다
   assert.strictEqual(JSON.stringify(parsed), JSON.stringify(sandbox.REPORT_COPY), '마커 내 JSON과 상수가 같아야 합니다.');
 
+  const axes = { EI: ['E', 'I', 'hold'], SN: ['S', 'N', 'hold'], TF: ['T', 'F', 'hold'], JP: ['J', 'P', 'hold'] };
+  const areas = ['새로움 추구', '위험 회피', '유대 민감', '인내력', '자기지향', '협력성'];
+  const obj = (keys, value = () => null) => Object.fromEntries(keys.map(k => [k, value(k)]));
+  const qTip = () => obj(['q', 'tip']);
+  const schema = {
+    items: obj(['3', '4', '23']),
+    sec1_mbti: obj(Object.keys(axes), k => obj(axes[k])),
+    sec1_area: obj(areas, () => obj(['높음', '보통', '낮음'])),
+    sec3_area: obj(areas, () => obj(['높음', '보통', '낮음'])),
+    sec4_state: obj(['same', 'split_chat_high', 'split_chat_low', 'mid', 'chat_hold', 'self_waiting']),
+    sec5_split: obj(['JP', 'SN', 'TF'], () => obj(['chat_high', 'chat_low'], qTip)),
+    sec5_extreme: obj(areas, () => obj(['high', 'low'], qTip)),
+    sec5_common: [qTip(), qTip(), qTip()],
+    tie: obj(['sec2_line', 'short_tag', 'result_persona', 'card_persona']),
+    h1: obj(['2', '3', '4', '5']),
+    h2: obj(['2', '7'])
+  };
   let leafCount = 0;
-  const walk = (node, path) => {
-    if (Array.isArray(node)) { node.forEach((v, i) => walk(v, path + '.' + i)); return; }
-    if (node && typeof node === 'object') {
-      for (const k of Object.keys(node)) walk(node[k], path ? path + '.' + k : k);
+  const modes = new Set();
+  const walk = (node, expected, path) => {
+    if (expected !== null) {
+      assert.ok(node && typeof node === 'object', `${path || 'REPORT_COPY'}는 구조를 유지해야 합니다.`);
+      assert.strictEqual(Array.isArray(node), Array.isArray(expected), `${path}의 배열/객체 형식`);
+      assert.deepStrictEqual(Object.keys(node).sort(), Object.keys(expected).sort(), `${path || 'REPORT_COPY'}의 키 구조`);
+      for (const k of Object.keys(expected)) walk(node[k], expected[k], path ? `${path}.${k}` : k);
       return;
     }
     leafCount++;
-    const s = String(node);
+    assert.strictEqual(typeof node, 'string', `${path}는 문자열이어야 합니다.`);
+    assert.ok(node.trim(), `${path}는 비어 있으면 안 됩니다.`);
+    const isPlaceholder = node.startsWith('[[');
+    modes.add(isPlaceholder);
     if (path === 'h1.2') {
-      assert.ok(s.startsWith('[[h1.2]] '), 'h1.2는 자기 경로 자리표시자로 시작해야 합니다.');
+      if (isPlaceholder) assert.ok(node.startsWith('[[h1.2]] '), 'h1.2는 자기 경로 자리표시자로 시작해야 합니다.');
       for (const v of ['대상화자', '총메시지수', '유효인용문장수', '대화개시율', '평균응답지연', 'MBTI결과']) {
-        assert.ok(s.includes('{{' + v + '}}'), `h1.2에 {{${v}}} 치환 변수가 있어야 합니다.`);
+        assert.ok(node.includes('{{' + v + '}}'), `h1.2에 {{${v}}} 치환 변수가 있어야 합니다.`);
       }
-    } else {
-      assert.strictEqual(s, '[[' + path + ']]', `말단 ${path} 값은 자기 경로 자리표시자여야 합니다.`);
+    } else if (isPlaceholder) {
+      assert.strictEqual(node, '[[' + path + ']]', `말단 ${path} 값은 자기 경로 자리표시자여야 합니다.`);
     }
   };
-  walk(parsed, '');
+  walk(parsed, schema, '');
   assert.strictEqual(leafCount, 109, `REPORT_COPY 말단 수는 109개여야 합니다(현재 ${leafCount}).`);
+  assert.strictEqual(modes.size, 1, '자리표시자와 실제 문장이 섞이면 안 됩니다.');
+  reportCopyIsPlaceholder = modes.has(true);
 }
 
 // === 2. 24문항·역채점·구간 경계(rawAvg 4.25/4.0, 3.5/3.25, 2.5/2.25, 2.0/1.75)·미응답 ===
@@ -121,9 +153,9 @@ const call = (src) => vm.runInContext(src, sandbox);
   [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23].forEach(i => {
     assert.strictEqual(revFlags[i], true, `${i + 1}번은 역문항이어야 합니다.`);
   });
-  assert.strictEqual(TCI_QUESTIONS[2].text, '[[items.3]]', '3번 문장은 REPORT_COPY.items를 씁니다.');
-  assert.strictEqual(TCI_QUESTIONS[3].text, '[[items.4]]', '4번 문장은 REPORT_COPY.items를 씁니다.');
-  assert.strictEqual(TCI_QUESTIONS[22].text, '[[items.23]]', '23번 문장은 REPORT_COPY.items를 씁니다.');
+  assert.strictEqual(TCI_QUESTIONS[2].text, sandbox.REPORT_COPY.items['3'], '3번 문장은 REPORT_COPY.items를 씁니다.');
+  assert.strictEqual(TCI_QUESTIONS[3].text, sandbox.REPORT_COPY.items['4'], '4번 문장은 REPORT_COPY.items를 씁니다.');
+  assert.strictEqual(TCI_QUESTIONS[22].text, sandbox.REPORT_COPY.items['23'], '23번 문장은 REPORT_COPY.items를 씁니다.');
 
   const mk = (first4) => { const arr = Array(24).fill(3); for (let i = 0; i < 4; i++) arr[i] = first4[i]; return arr; };
   const cases = [
@@ -257,7 +289,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.strictEqual(rowMid.agree, '대화 분석 전');
 
   const rowTie = call(`fusionRow(FUSION_THEMES[0], ${JSON.stringify({ axisJP: tieMbti.axisJP })}, null, null)`);
-  assert.ok(rowTie.chat.includes('[[tie.sec2_line]]'), '동점 축 대화 줄은 tie 문구를 쓴다');
+  assert.ok(rowTie.chat.includes(sandbox.REPORT_COPY.tie.sec2_line), '동점 축 대화 줄은 tie 문구를 쓴다');
   assert.strictEqual(rowTie.agree, '대화 쪽 보류');
 }
 
@@ -316,27 +348,40 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
 // === 8. 동점뿐일 때 화면·공유 카드 문구에 「근거 부족」이 없음 (runAnalysis 체인) ===
 {
-  storage.clear(); radios.clear();
+  const { listeners, drawnTexts, domElements, sandbox, call } = createHarness();
+  const copy = sandbox.REPORT_COPY;
+  assert.strictEqual(call('v2State.tci'), null, '새 분석은 자기보고가 없는 상태에서 시작');
+  assert.strictEqual(call('v2State.tciAnswers'), null, '새 분석은 자기보고 응답이 없는 상태에서 시작');
+  assert.strictEqual(call('jpjgLegacyTciAnswers'), null, '옛 자기보고도 없는 상태에서 시작');
   const tieChat = [
     '--------------- 2026년 11월 30일 일요일 ---------------',
-    '[오전 10:00] 친구 : 안녕 오늘 일정 어떻게 돼?',
-    '[오전 10:05] 나 : 혼자 대화 사실 상상 논리 마음 계획 즉흥',
-    '[오전 10:10] 친구 : 좋아 확인했어',
-    '[오전 10:15] 나 : 대화 혼자 상상 사실 마음 논리 즉흥 계획'
+    '[오전 10:00] 친구 : 안녕',
+    '[오후 12:00] 나 : 혼자 대화 사실 상상 논리 마음 계획 즉흥',
+    '[오후 12:05] 나 : 대화 혼자 상상 사실 마음 논리 즉흥 계획'
   ].join('\n');
   domElements.get('rawChatInput').value = tieChat;
   listeners.get('speakerSelect:change')({ target: { value: '나' } });
   listeners.get('btnAnalyze:click')();
 
+  const metrics = sandbox.calculateMetrics(sandbox.parsedData.messages);
+  const mbti = call('v2State.mbti');
+  assert.strictEqual(metrics.hasInitiateRate, false, '대화 개시율 가중치 없음');
+  assert.strictEqual(metrics.hasAvgLatency, false, '응답 지연 가중치 없음');
+  assert.strictEqual(metrics.laughDensity, '0.0', '웃음 가중치 없음');
+  assert.strictEqual(metrics.emojiDensity, '0.0', '이모지 가중치 없음');
+  for (const axis of ['EI', 'SN', 'TF', 'JP']) {
+    assert.strictEqual(mbti['axis' + axis].isTie, true, `${axis} 실제 대화 동점`);
+  }
+
   assert.strictEqual(domElements.get('mbtiTypeDisplay').textContent, '판단 보류', '전체 유형 표시');
-  assert.strictEqual(domElements.get('mbtiPersonaDisplay').textContent, '[[tie.result_persona]]', '결과 상단 설명');
-  assert.strictEqual(domElements.get('overallConfidenceBadge').textContent, '[[tie.short_tag]]', '전체 배지');
-  assert.ok(domElements.get('evidenceT').textContent.includes('[[tie.short_tag]]'), '인라인 판단 보류 꼬리표');
+  assert.strictEqual(domElements.get('mbtiPersonaDisplay').textContent, copy.tie.result_persona, '결과 상단 설명');
+  assert.strictEqual(domElements.get('overallConfidenceBadge').textContent, copy.tie.short_tag, '전체 배지');
+  assert.ok(domElements.get('evidenceT').textContent.includes(copy.tie.short_tag), '인라인 판단 보류 꼬리표');
   assert.ok(!domElements.get('evidenceT').textContent.includes('근거 부족'));
 
   const quoteHtml = domElements.get('quoteCardsGrid').innerHTML;
-  assert.ok(quoteHtml.includes('[[tie.short_tag]]'), '근거 카드 꼬리표');
-  assert.ok(quoteHtml.includes('[[tie.sec2_line]]'), '대표 인용 자리');
+  assert.ok(quoteHtml.includes(escapeHtml(copy.tie.short_tag)), '근거 카드 꼬리표');
+  assert.ok(quoteHtml.includes(escapeHtml(copy.tie.sec2_line)), '대표 인용 자리');
   assert.ok(!quoteHtml.includes('근거 부족'), '동점뿐이면 근거 부족 문구 없음');
   assert.ok(!quoteHtml.includes('표본 부족'));
 
@@ -347,26 +392,48 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.ok(reportHtml.includes('제4절. 관점 교차 분석: 대화 관찰 vs 자기보고'));
   assert.ok(reportHtml.includes('제5절. 맞춤 성찰 질문 & 소통 팁'));
   assert.ok(reportHtml.includes('제6절. 분석 방법·학문적 배경 및 한계 안내'));
-  assert.ok(reportHtml.includes('[[sec1_mbti.EI.hold]]'), '1절 동점 축은 hold 문장');
-  assert.ok(reportHtml.includes('[[sec4_state.chat_hold]]'), '4절 대화 쪽 보류 문장');
-  assert.ok(reportHtml.includes('[[sec4_state.self_waiting]]'), '4절 자기보고 대기 문장');
-  assert.ok(reportHtml.includes('[[tie.sec2_line]]'));
-  assert.ok(reportHtml.includes('[[h1.2]]'), 'H-1 2번은 REPORT_COPY 값');
-  assert.ok(reportHtml.includes('[[h1.5]]'));
-  assert.ok(reportHtml.includes('[[h2.2]]'));
+  const sec1 = reportHtml.slice(reportHtml.indexOf('제1절.'), reportHtml.indexOf('제2절.'));
+  const axisNames = { EI: '에너지 방향(E/I)', SN: '정보 인식(S/N)', TF: '판단 방식(T/F)', JP: '생활 양식(J/P)' };
+  for (const [axis, label] of Object.entries(axisNames)) {
+    assert.ok(sec1.includes(`<strong>${label}</strong> — ${escapeHtml(copy.sec1_mbti[axis].hold)}`), `1절 ${axis} 동점 축은 hold 문장`);
+  }
+  assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.chat_hold)), '4절 대화 쪽 보류 문장');
+  assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.self_waiting)), '4절 자기보고 대기 문장');
+  assert.ok(reportHtml.includes(escapeHtml(copy.tie.sec2_line)));
+  const h1Vars = {
+    대상화자: '나(화자A)', 총메시지수: metrics.count, 유효인용문장수: mbti.evidenceSentences,
+    대화개시율: metrics.initiateRateDisplay, 평균응답지연: metrics.avgLatencyDisplay, MBTI결과: '판단 보류'
+  };
+  const h1Line2 = copy.h1['2'].replace(/\{\{([^}]+)\}\}/g, (match, key) =>
+    Object.hasOwn(h1Vars, key) ? String(h1Vars[key]) : match);
+  assert.ok(reportHtml.includes(`<div class="isec-line">${escapeHtml(h1Line2)}</div>`), 'H-1 2번의 문구와 치환 결과');
+  assert.ok(reportHtml.includes(escapeHtml(copy.h1['5'])));
+  assert.ok(reportHtml.includes(escapeHtml(copy.h2['2'])));
   assert.ok(reportHtml.includes('[이 결과가 어떻게 나왔는지]'));
   assert.ok(reportHtml.includes('[학문적 배경과 한계]'));
   assert.ok(reportHtml.includes('[전통 명리(사주)와의 구분 안내]'));
   assert.ok(reportHtml.includes('R12 | Park, Gregory'), '참고문헌 F-2 포함');
   assert.ok(!reportHtml.includes('자기보고(6영역 점수)'), '자기보고가 없으면 H-1 6·7·8번은 숨김');
+  assert.ok(!reportHtml.includes('구간 라벨과 응답 패턴'), '자기보고가 없으면 H-1 7번은 숨김');
   assert.ok(!reportHtml.includes('관점 교차(3대 생활 주제)'));
-  assert.ok(!reportHtml.includes('근거 부족'), '분석서 전체에 근거 부족 문구 없음(동점뿐)');
-  assert.ok(!reportHtml.includes('표본 부족'), '분석서 전체에 표본 부족 문구 없음(동점뿐)');
+  if (!reportCopyIsPlaceholder) {
+    assert.ok(!reportHtml.includes('[[') && !reportHtml.includes('{{'), '실제 문장의 분석서에 미치환 표시는 없어야 합니다.');
+    assert.ok(drawnTexts.every(t => !t.includes('[[') && !t.includes('{{')), '실제 문장의 공유 카드에 미치환 표시는 없어야 합니다.');
+  }
+  // 예외는 측정값 자리뿐이다: 습관 점수가 없는 대화는 개시율·응답 지연 「값」이 근거 부족으로 표시된다(판정 문구가 아님).
+  // H-1 2번 줄은 위에서 전체 문자열을 확인했고, 틀 문장 자체에는 부족 문구가 없어야 한다.
+  assert.ok(!/근거 부족|표본 부족/.test(copy.h1['2']), 'H-1 2번 틀 문장에 부족 문구 없음');
+  const reportRest = reportHtml.replace(escapeHtml(h1Line2), '');
+  assert.ok(!reportRest.includes('근거 부족'), '분석서 전체에 근거 부족 문구 없음(동점뿐, 측정값 줄 제외)');
+  assert.ok(!reportRest.includes('표본 부족'), '분석서 전체에 표본 부족 문구 없음(동점뿐)');
 
   // 공유 카드(canvas로 그려진 문자열)
   assert.ok(drawnTexts.some(t => t === '판단 보류'), '카드 중앙 유형 표시');
-  assert.ok(drawnTexts.some(t => t.includes('[[tie.card_persona]]')), '카드 페르소나');
-  assert.ok(!drawnTexts.some(t => t.includes('근거 부족') || t.includes('표본 부족')), '카드에 근거 부족·표본 부족 없음');
+  assert.ok(drawnTexts.some(t => t.includes(copy.tie.card_persona)), '카드 페르소나');
+  const cardRest = drawnTexts.map(t => t
+    .replace(`개시율: ${metrics.initiateRateDisplay}`, '')
+    .replace(`응답 지연: ${metrics.avgLatencyDisplay}`, ''));
+  assert.ok(!cardRest.some(t => t.includes('근거 부족') || t.includes('표본 부족')), '카드에 근거 부족·표본 부족 없음(측정값 자리 제외)');
 }
 
 // === 9. 화자 발화에 HTML이 들어가도 새 분석서에서 이스케이프 ===
