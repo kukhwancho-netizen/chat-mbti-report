@@ -139,7 +139,7 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
     sec5_split: obj(['JP', 'SN', 'TF'], () => obj(['chat_high', 'chat_low'], qTip)),
     sec5_extreme: obj(areas, () => obj(['high', 'low'], qTip)),
     sec5_common: [qTip(), qTip(), qTip()],
-    tie: obj(['sec2_line', 'short_tag', 'result_persona', 'card_persona']),
+    tie: obj(['sec2_line', 'short_tag', 'axis_label', 'result_persona', 'card_persona']),
     h1: obj(['2', '3', '4', '5']),
     h2: obj(['2', '7'])
   };
@@ -163,7 +163,7 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
     }
   };
   walk(parsed, schema, '');
-  assert.strictEqual(leafCount, 109, `REPORT_COPY 말단 수는 109개여야 합니다(현재 ${leafCount}).`);
+  assert.strictEqual(leafCount, 110, `REPORT_COPY 말단 수는 110개여야 합니다(현재 ${leafCount}).`);
 }
 
 // === 2. 24문항·역채점·구간 경계(rawAvg 4.25/4.0, 3.5/3.25, 2.5/2.25, 2.0/1.75)·미응답 ===
@@ -399,11 +399,12 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.strictEqual(domElements.get('mbtiTypeDisplay').textContent, '판단 보류', '전체 유형 표시');
   assert.strictEqual(domElements.get('mbtiPersonaDisplay').textContent, copy.tie.result_persona, '결과 상단 설명');
   assert.strictEqual(domElements.get('overallConfidenceBadge').textContent, copy.tie.short_tag, '전체 배지');
-  assert.ok(domElements.get('evidenceT').textContent.includes('판단 보류 (동점)'), '인라인 판단 보류 꼬리표');
+  assert.ok(domElements.get('evidenceT').textContent.includes('동점 보류'), '인라인 판단 보류 꼬리표');
+  assert.strictEqual(domElements.get('evidenceT').textContent, '판단 및 의사결정: 동점 보류', '인라인 동점 라벨 전체 줄');
   assert.ok(!domElements.get('evidenceT').textContent.includes('근거 부족'));
 
   const quoteHtml = domElements.get('quoteCardsGrid').innerHTML;
-  assert.ok(quoteHtml.includes(escapeHtml('판단 보류 (동점)')), '근거 카드 꼬리표');
+  assert.ok(quoteHtml.includes(escapeHtml('동점 보류')), '근거 카드 꼬리표');
   assert.ok(quoteHtml.includes(escapeHtml(copy.tie.sec2_line)), '대표 인용 자리');
   assert.ok(!quoteHtml.includes('근거 부족'), '동점뿐이면 근거 부족 문구 없음');
   assert.ok(!quoteHtml.includes('표본 부족'));
@@ -417,9 +418,15 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.ok(reportHtml.includes('제6절. 분석 방법·학문적 배경 및 한계 안내'));
   const sec1 = reportHtml.slice(reportHtml.indexOf('제1절.'), reportHtml.indexOf('제2절.'));
   const axisNames = { EI: '에너지 방향(E/I)', SN: '정보 인식(S/N)', TF: '판단 방식(T/F)', JP: '생활 양식(J/P)' };
+  const tieSentences = { EI: '이 대화에서는 외향과 내향의 점수가 같아 어느 한쪽으로 정하지 않고 보류했습니다.', SN: '이 대화에서는 감각과 직관의 점수가 같아 어느 한쪽으로 정하지 않고 보류했습니다.', TF: '이 대화에서는 사고와 감정의 점수가 같아 어느 한쪽으로 정하지 않고 보류했습니다.', JP: '이 대화에서는 판단과 인식의 점수가 같아 어느 한쪽으로 정하지 않고 보류했습니다.' };
+  assert.strictEqual(copy.tie.axis_label, '동점 보류');
   for (const [axis, label] of Object.entries(axisNames)) {
     assert.ok(sec1.includes(`<strong>${label}</strong>: ${escapeHtml(copy.sec1_mbti[axis].hold)}`), `1절 ${axis} 동점 축은 hold 문장`);
+    assert.strictEqual(copy.sec1_mbti[axis].hold, tieSentences[axis]);
+    assert.ok(sec1.includes(`<div class="isec-line"><strong>${label}</strong>: ${tieSentences[axis]}</div>`), `1절 ${axis} 전체 줄`);
   }
+  const sec4 = reportHtml.slice(reportHtml.indexOf('제4절.'), reportHtml.indexOf('제5절.'));
+  assert.strictEqual(sec4.split('<div class="isec-line">대화 관찰: 판단 보류 — 이 축은 양쪽 점수가 같아 어느 한쪽으로 정하지 않았습니다.</div>').length - 1, 3, '4절 동점 전체 줄');
   assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.chat_hold)), '4절 대화 쪽 보류 문장');
   assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.self_waiting)), '4절 자기보고 대기 문장');
   assert.ok(reportHtml.includes(escapeHtml(copy.tie.sec2_line)));
@@ -527,8 +534,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     [['혼자 대화 사실 상상 논리 마음 계획 즉흥', '대화 혼자 상상 사실 마음 논리 즉흥 계획'], app.REPORT_COPY.tie.short_tag, '모든 축이 동점이라 대표 문장을 싣지 않았습니다.', null]
   ]) {
     runChat(lines);
-    const holdLabel = tag === app.REPORT_COPY.tie.short_tag ? '판단 보류 (동점)' : `판단 보류 (${tag})`;
-    const labelReason = tag === app.REPORT_COPY.tie.short_tag ? '동점' : tag;
+    const holdLabel = tag === app.REPORT_COPY.tie.short_tag ? '동점 보류' : `판단 보류 (${tag})`;
     const report = el.get('deepAnalysisFreeBox').innerHTML;
     const section1 = report.slice(report.indexOf('제1절.'), report.indexOf('제2절.'));
     const section2 = report.slice(report.indexOf('제2절.'), report.indexOf('제3절.'));
@@ -538,9 +544,9 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
       assert.strictEqual(section1.split(escapeHtml(sec1Hold)).length - 1, 4, '1절 네 축이 이유별 보류 문장을 보인다');
       assert.ok(!section1.includes(`(${tag})`), '1절 이유별 보류 축은 동점 꼬리표를 붙이지 않는다');
     } else {
-      assert.strictEqual(section1.split(`(${tag})`).length - 1, 4, '1절 동점 축은 hold 문장과 동점 꼬리표를 보인다');
+      assert.strictEqual(section1.split(`(${tag})`).length - 1, 0, '1절 동점 꼬리표 없음');
     }
-    assert.strictEqual(section4.split(`(${tag})`).length - 1, 3, '4절 세 대화 관찰에도 보류 이유가 보인다');
+    assert.strictEqual(section4.split(`(${tag})`).length - 1, sec1Hold ? 3 : 0, '4절 이유별 꼬리표 표시');
     assert.strictEqual((section2.match(/class="mini-axis"/g) || []).length, 4);
     assert.ok(!section2.includes('%') && !section2.includes('class="isec-bar"'), '보류 축은 비율과 막대를 렌더링하지 않는다');
     assert.ok(section2.includes(holdLabel), '2절에 보류 이유가 보인다');
@@ -552,7 +558,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
       assert.strictEqual(el.get('bar' + left).parentElement.style.display, 'none');
       assert.ok(el.get('evidence' + left).textContent.includes(holdLabel));
     }
-    const cardHolds = texts.filter(t => t.includes('판단 보류 (') && t.includes(labelReason));
+    const cardHolds = texts.filter(t => t === holdLabel);
     assert.strictEqual(cardHolds.length, 4, '카드의 각 축에 보류 이유가 보인다');
     assert.ok(cardHolds.every(t => t === holdLabel), '카드의 보류 표시는 이유별 확정 문구와 일치한다');
     assert.ok(!texts.some(t => /^(외향 E|감각 S|사고 T|판단 J).*%|% (내향 I|직관 N|감정 F|인식 P)$/.test(t)));
@@ -599,7 +605,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   const withSources = app.buildJegalReport(summary, valid, {}).map(x => x.html).join('');
   assert.ok(withoutSources.includes(limit.slice(0, -1) + extra + '.'));
   assert.ok(withSources.includes(limit) && !withSources.includes(extra));
-  for (const [result, label] of [[one, '메시지 부족'], [none, '근거 문장 없음'], [tie, '판단 보류 (동점)']]) {
+  for (const [result, label] of [[one, '메시지 부족'], [none, '근거 문장 없음'], [tie, '동점 보류']]) {
     const section4 = app.buildJegalReport(summary, result, null).find(x => x.title.startsWith('4. 대화'));
     assert.strictEqual(section4.html.split(label).length - 1, 4, '제갈량 4절 각 축의 보류 이유');
   }

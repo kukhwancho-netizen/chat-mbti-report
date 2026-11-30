@@ -542,7 +542,8 @@ function makeSampleState() {
   }
   assert.ok(!text.includes("50% / 50%"), "보류 축에는 비율을 표시하지 않는다");
   assert.ok(!text.includes("신뢰도"), "확신도는 저장하되 화면에는 표시하지 않는다");
-  assert.equal((text.match(/판단 보류/g) || []).length, 5, "전체 유형과 네 축이 보류로 표시된다");
+  assert.equal((text.match(/판단 보류/g) || []).length, 1, "전체 유형이 보류로 표시된다");
+  for (const key of ["EI", "SN", "TF", "JP"]) assert.equal(text.split("\n").find(line => line.startsWith(key + ":")), key + ": - (동점 보류)");
   assert.equal((text.match(/동점/g) || []).length, 4, "옛 저장분의 isTie로 동점 꼬리표를 표시한다");
 }
 
@@ -605,7 +606,7 @@ function makeSampleState() {
   assert.ok(lines[0].includes('저장된 대화 분석 요약 (대화 원문은 저장되지 않음)'));
   assert.ok(lines.find(x => x.startsWith('EI:')).includes('판단 보류 (메시지 부족)'));
   assert.ok(lines.find(x => x.startsWith('SN:')).includes('판단 보류 (근거 문장 없음)'));
-  assert.ok(lines.find(x => x.startsWith('TF:')).includes('동점'));
+  assert.equal(lines.find(x => x.startsWith('TF:')), 'TF: - (동점 보류)');
   assert.ok(lines.find(x => x.startsWith('JP:')).includes('75% / 25%'), '정상 축은 비율을 유지한다');
   for (const line of lines.filter(x => /^(EI|SN|TF):/.test(x))) assert.ok(!line.includes('%'));
   assert.ok(!lines.join('\n').includes('신뢰도'));
