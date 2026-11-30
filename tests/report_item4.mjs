@@ -390,7 +390,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   const sec1 = reportHtml.slice(reportHtml.indexOf('제1절.'), reportHtml.indexOf('제2절.'));
   const axisNames = { EI: '에너지 방향(E/I)', SN: '정보 인식(S/N)', TF: '판단 방식(T/F)', JP: '생활 양식(J/P)' };
   for (const [axis, label] of Object.entries(axisNames)) {
-    assert.ok(sec1.includes(`<strong>${label}</strong> — ${escapeHtml(copy.sec1_mbti[axis].hold)}`), `1절 ${axis} 동점 축은 hold 문장`);
+    assert.ok(sec1.includes(`<strong>${label}</strong>: ${escapeHtml(copy.sec1_mbti[axis].hold)}`), `1절 ${axis} 동점 축은 hold 문장`);
   }
   assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.chat_hold)), '4절 대화 쪽 보류 문장');
   assert.ok(reportHtml.includes(escapeHtml(copy.sec4_state.self_waiting)), '4절 자기보고 대기 문장');
@@ -493,17 +493,23 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     assert.notStrictEqual(events.get('btnAnalyze:click')(), false);
   }
   const axes = [['E','I'], ['S','N'], ['T','F'], ['J','P']];
-  for (const [lines, tag, noQuote] of [
-    [['qzxqzx'], '메시지 부족', '근거로 실을 문장이 아직 없습니다.'],
-    [['qzxqzx', 'vvvzzz'], '근거 문장 없음', '근거로 실을 문장이 아직 없습니다.'],
-    [['혼자 대화 사실 상상 논리 마음 계획 즉흥', '대화 혼자 상상 사실 마음 논리 즉흥 계획'], app.REPORT_COPY.tie.short_tag, '모든 축이 동점이라 대표 문장을 싣지 않았습니다.']
+  for (const [lines, tag, noQuote, sec1Hold] of [
+    [['qzxqzx'], '메시지 부족', '근거로 실을 문장이 아직 없습니다.', long.tooFewMessages],
+    [['qzxqzx', 'vvvzzz'], '근거 문장 없음', '근거로 실을 문장이 아직 없습니다.', long.noEvidence],
+    [['혼자 대화 사실 상상 논리 마음 계획 즉흥', '대화 혼자 상상 사실 마음 논리 즉흥 계획'], app.REPORT_COPY.tie.short_tag, '모든 축이 동점이라 대표 문장을 싣지 않았습니다.', null]
   ]) {
     runChat(lines);
     const report = el.get('deepAnalysisFreeBox').innerHTML;
     const section1 = report.slice(report.indexOf('제1절.'), report.indexOf('제2절.'));
     const section2 = report.slice(report.indexOf('제2절.'), report.indexOf('제3절.'));
     const section4 = report.slice(report.indexOf('제4절.'), report.indexOf('제5절.'));
-    assert.strictEqual(section1.split(`(${tag})`).length - 1, 4, '1절 네 축에도 보류 이유가 보인다');
+    if (sec1Hold) {
+      // 이유가 확인된 보류: 1절은 이유별 문장만 보이고 동점 꼬리표는 붙이지 않는다.
+      assert.strictEqual(section1.split(escapeHtml(sec1Hold)).length - 1, 4, '1절 네 축이 이유별 보류 문장을 보인다');
+      assert.ok(!section1.includes(`(${tag})`), '1절 이유별 보류 축은 동점 꼬리표를 붙이지 않는다');
+    } else {
+      assert.strictEqual(section1.split(`(${tag})`).length - 1, 4, '1절 동점 축은 hold 문장과 동점 꼬리표를 보인다');
+    }
     assert.strictEqual(section4.split(`(${tag})`).length - 1, 3, '4절 세 대화 관찰에도 보류 이유가 보인다');
     assert.strictEqual((section2.match(/class="mini-axis"/g) || []).length, 4);
     assert.ok(!section2.includes('%') && !section2.includes('class="isec-bar"'), '보류 축은 비율과 막대를 렌더링하지 않는다');

@@ -270,7 +270,7 @@
 
     /* 헤더 및 안내문 */
     header {
-      text-align: center;
+      text-align: left;
       margin-bottom: 16px;
       padding-top: 40px;
       max-width: 760px;
@@ -305,7 +305,7 @@
       background-color: var(--surface-muted);
       border: 1px solid var(--border);
       border-radius: var(--radius-inner);
-      text-align: center;
+      text-align: left;
       min-width: 0;
     }
 
@@ -392,7 +392,6 @@
       color: var(--text-muted);
       text-align: left;
       background-color: var(--surface-muted);
-      border-left: 2px solid var(--border);
       padding: 8px 14px;
       margin: 0;
     }
@@ -599,9 +598,9 @@
 
     /* 리포트 결과 영역 */
     .report-header {
-      text-align: center;
+      text-align: left;
       padding: 24px;
-      background: linear-gradient(135deg, var(--report-bg-start) 0%, var(--report-bg-end) 100%);
+      background: var(--report-bg-start);
       border-radius: var(--radius);
       margin-bottom: 24px;
       min-width: 0;
@@ -613,7 +612,6 @@
       font-weight: 900;
       letter-spacing: 0.05em;
       color: var(--primary);
-      text-shadow: var(--badge-shadow);
       word-break: keep-all;
     }
 
@@ -712,11 +710,8 @@
     }
 
     .metric-box {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 10px;
       padding: 14px;
-      text-align: center;
+      text-align: left;
       min-width: 0;
     }
 
@@ -744,7 +739,6 @@
     .quote-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-left: 3px solid var(--primary);
       border-radius: 8px;
       padding: 14px 16px;
       box-shadow: var(--shadow-sm);
@@ -767,9 +761,6 @@
       color: var(--text-secondary);
       line-height: 1.5;
       font-style: italic;
-      background: var(--surface-subtle);
-      padding: 8px 10px;
-      border-radius: 6px;
       margin-bottom: 6px;
       overflow-wrap: anywhere;
     }
@@ -1053,10 +1044,8 @@
       max-width: 100%;
     }
     .isec-q {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-inner);
-      background: var(--surface-subtle);
-      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
       margin-bottom: 10px;
       min-width: 0;
     }
@@ -1103,7 +1092,7 @@
 
     @media (max-width: 480px) {
       .isec-q {
-        padding: 8px 10px;
+        padding: 8px 0;
       }
     }
 
@@ -2913,7 +2902,7 @@
         return;
       }
       let html = h3NoticeHtml();
-      html += "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">3소스 비교 — 같은 주제를 세 관점에서</h4>";
+      html += "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">3소스 비교: 같은 주제를 세 관점에서</h4>";
       FUSION_THEMES.forEach(theme => {
         const row = fusionRow(theme, hasMbti ? v2State.mbti : null, hasTci ? v2State.tci : null, hasSaju && v2State.saju ? v2State.saju : null);
         html += `
@@ -2990,7 +2979,7 @@
       const sections = [];
 
       sections.push({
-        title: "1. 명식 개관 — 출발 지형도",
+        title: "1. 명식 개관: 출발 지형도",
         html: `
           <div style="font-weight: 700; margin-bottom: 6px;">${pillarsRow}</div>
           <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">兵法에 이르기를 "나를 알고 적을 알면 백 번 싸워 위태롭지 않다" 하였다. 대화 기록은 知己(지기, 나를 앎)의 첫걸음이고, 이 여덟 글자는 또 하나의 지도다.</p>
@@ -2999,7 +2988,7 @@
       });
 
       sections.push({
-        title: "2. 오행 조성 — 표면 글자 분포",
+        title: "2. 오행 조성: 표면 글자 분포",
         html: `
           <div style="margin-bottom: 10px;">${Object.keys(ELEMENT_NOTE).map(el => jegalBar(el, saju.elCount[el] || 0, totalEl)).join("")}</div>
           <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">${elementCountReading(saju)}</p>
@@ -3007,7 +2996,7 @@
       });
 
       sections.push({
-        title: "3. 십성 구조 — 내 안의 직책 분포",
+        title: "3. 십성 구조: 내 안의 직책 분포",
         html: `
           <div style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">
             ${Object.keys(SIPSONG_NOTE).map(k => saju.groupCount[k] ? `<div><strong>${k} ${saju.groupCount[k]}</strong> — ${SIPSONG_NOTE[k]}</div>` : `<div style="color: var(--text-muted);">${k} 0 — ${SIPSONG_NOTE[k].split(" — ")[1]}이라는 상징에 해당하는 천간이 없음 (능력 부족을 뜻하지 않음)</div>`).join("")}
@@ -3020,11 +3009,11 @@
         const names = ["에너지 방향(E/I)", "정보 인식(S/N)", "판단 방식(T/F)", "생활 양식(J/P)"];
         const axisLines = axes.map((ax, i) => {
           return ax.isLack
-            ? `<div>${names[i]} — ${escapeHtml(axisHoldLabel(ax))}</div>`
-            : `<div>${names[i]} — ${ax.dominant} 쪽 관찰됨 (근거 문장 ${ax.validQuotes}개)</div>`;
+            ? `<div>${names[i]}: ${escapeHtml(axisHoldLabel(ax))}</div>`
+            : `<div>${names[i]}: ${ax.dominant} 쪽 관찰됨 (근거 문장 ${ax.validQuotes}개)</div>`;
         }).join("");
         sections.push({
-          title: "4. 대화 관찰과의 대조 — 지도 두 장 겹쳐 보기",
+          title: "4. 대화 관찰과의 대조: 지도 두 장 겹쳐 보기",
           html: `
             ${h3NoticeHtml()}
             <div style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">${axisLines}</div>
@@ -3034,14 +3023,14 @@
       }
 
       sections.push({
-        title: mbti ? "5. 생활 영역 관찰 — 경향과 조언" : "4. 생활 영역 관찰 — 경향과 조언",
+        title: mbti ? "5. 생활 영역 관찰: 경향과 조언" : "4. 생활 영역 관찰: 경향과 조언",
         html: `<div style="font-size: 0.9rem; line-height: 1.8;">${jegalDomainLines(saju).map(l => `<div style="margin-bottom: 8px;"><strong>${l.title}</strong><br>${l.body}</div>`).join("")}</div>
           <p style="font-size: 0.82rem; color: var(--text-muted);">위 문장은 십성·오행 개수에 대한 관행적 해석 프레임이며 확률·운명의 진술이 아니다.</p>`
       });
 
       const insightCount = (mbti ? 1 : 0) + (tci ? 1 : 0);
       sections.push({
-        title: mbti ? `6. 성찰 질문 — 스스로에게 물을 세 가지` : `5. 성찰 질문 — 스스로에게 물을 세 가지`,
+        title: mbti ? `6. 성찰 질문: 스스로에게 물을 세 가지` : `5. 성찰 질문: 스스로에게 물을 세 가지`,
         html: `<ol style="font-size: 0.9rem; line-height: 1.9; padding-left: 18px;">
             <li>최근 한 달, 나는 어떤 순간에서 가장 편했는가? 그 순간이 위 지형 중 어디에 해당하는가?</li>
             <li>관찰된 경향과 내가 아는 나 사이에 갈리는 곳은 어디인가? (갈림에는 해석 오류나 맥락 차이도 있을 수 있다)</li>
@@ -3051,7 +3040,7 @@
       });
 
       sections.push({
-        title: mbti ? `7. 인생상담 — 전략가의 조언` : `6. 인생상담 — 전략가의 조언`,
+        title: mbti ? `7. 인생상담: 전략가의 조언` : `6. 인생상담: 전략가의 조언`,
         html: `
           <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">전략은 상징을 운명으로 받아들이는 데서 시작하지 않는다. 이 풀이에서 마음에 걸린 질문 하나를 고르고, 실제 경험 한 가지와 맞지 않았던 반례 한 가지를 함께 적어 보자. 행동의 선택권은 이 표가 아니라 본인에게 있다.</p>
           <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">대화 기록을 한 달에 한 번 다시 불러와 비교하라. 대화의 주제·상대·기간이 다르면 결과도 달라질 수 있으니 가능한 한 비슷한 맥락끼리 비교하자. 이 도구는 원문을 저장하지 않으므로 필요한 기록은 본인이 보관해야 한다.</p>
@@ -3939,7 +3928,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const rowsHtml = dw.list.map((d, i) => {
         const inRange = age >= d.age && age < d.age + 10;
         return `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.92rem;${inRange ? " font-weight: 700; border-left: 3px solid var(--primary); padding-left: 10px;" : ""}">
-          <span>${d.age}세~${d.age + 9}세 ${d.gan}${d.ji}${inRange ? " — 현재" : ""}</span>
+          <span>${d.age}세~${d.age + 9}세 ${d.gan}${d.ji}${inRange ? " (현재)" : ""}</span>
         </div>`;
       });
       const nearbyIdx = dw.list.findIndex(d => age >= d.age && age < d.age + 10);
@@ -4073,9 +4062,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const type = mbti.isLack ? "판단 보류" : mbti.mbtiType;
       const axisLine = (axis, label, posText, negText) => {
         if (axis.isLack) {
-          return `<div><strong>• ${label}:</strong> ${escapeHtml(axisHoldDetail(axis))}</div>`;
+          return `<div><strong>${label}:</strong> ${escapeHtml(axisHoldDetail(axis))}</div>`;
         }
-        return `<div><strong>• ${label} (${axis.dominant} 우세, ${axis.leftRatio}% : ${axis.rightRatio}%):</strong> ${axis.dominant === posText ? negText[0] : negText[1]}</div>`;
+        return `<div><strong>${label} (${axis.dominant} 우세, ${axis.leftRatio}% : ${axis.rightRatio}%):</strong> ${axis.dominant === posText ? negText[0] : negText[1]}</div>`;
       };
 
       container.innerHTML = `
@@ -4173,13 +4162,25 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const axisKoNames = { EI: "에너지 방향(E/I)", SN: "정보 인식(S/N)", TF: "판단 방식(T/F)", JP: "생활 양식(J/P)" };
       const sec1AxisLines = ["EI", "SN", "TF", "JP"].map(k => {
         const ax = mbti["axis" + k];
-        const sentence = ax.isLack ? REPORT_COPY.sec1_mbti[k].hold : REPORT_COPY.sec1_mbti[k][ax.dominant];
-        const holdTag = ax.isLack ? axisHoldTag(ax) : "";
-        return `<div class="isec-line"><strong>${axisKoNames[k]}</strong> — ${escapeHtml(sentence)}${holdTag ? ` (${escapeHtml(holdTag)})` : ""}</div>`;
+        let sentence;
+        let holdTag = "";
+        if (ax.isLack && (ax.holdReason === "tooFewMessages" || ax.holdReason === "noEvidence")) {
+          // 이유가 확인된 보류는 이유별 문장 하나만 보인다. '어느 한쪽 신호로 기울지 않아'는 동점에만 맞는 말이므로 꼬리표도 붙이지 않는다.
+          sentence = axisHoldDetail(ax);
+        } else if (ax.isLack && (ax.holdReason === "tie" || (ax.holdReason == null && ax.isTie))) {
+          sentence = REPORT_COPY.sec1_mbti[k].hold;
+          holdTag = axisHoldTag(ax);
+        } else if (ax.isLack) {
+          // 이유를 모르는 옛 저장분의 보류는 이유를 추측하지 않는다.
+          sentence = axisHoldLabel(ax);
+        } else {
+          sentence = REPORT_COPY.sec1_mbti[k][ax.dominant];
+        }
+        return `<div class="isec-line"><strong>${axisKoNames[k]}</strong>: ${escapeHtml(sentence)}${holdTag ? ` (${escapeHtml(holdTag)})` : ""}</div>`;
       }).join("");
       const sec1AreaLines = hasTci ? TCI_AREA_ORDER.map(k => {
         const sentence = REPORT_COPY.sec1_area[k][tci[k].label];
-        return `<div class="isec-line"><strong>${k}</strong> — ${escapeHtml(sentence)}</div>`;
+        return `<div class="isec-line"><strong>${k}</strong>: ${escapeHtml(sentence)}</div>`;
       }).join("") : "";
       const sec1Badge = hasTci ? `<span class="isec-status">${escapeHtml(tciConsistencyStatus(v2State.tciAnswers))}</span>` : "";
       html += `<div class="isec">
@@ -4634,9 +4635,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const stEl = document.getElementById(statusId);
         stEl.textContent = "";
         if (axisData.isLack) {
-          document.getElementById(evidenceId).textContent = `${desc} — ${axisHoldLabel(axisData)}`;
+          document.getElementById(evidenceId).textContent = `${desc}: ${axisHoldLabel(axisData)}`;
         } else {
-          document.getElementById(evidenceId).textContent = `${desc} — ${axisData.dominant} 쪽 관찰됨 (근거 문장 ${axisData.validQuotes}개)`;
+          document.getElementById(evidenceId).textContent = `${desc}: ${axisData.dominant} 쪽 관찰됨 (근거 문장 ${axisData.validQuotes}개)`;
         }
       }
 
@@ -4728,17 +4729,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const W = shareCanvas.width;  // 800
       const H = shareCanvas.height; // 960
 
-      // 배경 그라데이션
-      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, "#FBF3E4");
-      bgGrad.addColorStop(1, "#F6E3CB");
-      ctx.fillStyle = bgGrad;
+      // 배경 단색
+      ctx.fillStyle = "#FBF3E4";
       ctx.fillRect(0, 0, W, H);
-
-      // 외곽 테두리
-      ctx.strokeStyle = "#E4C9A0";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(16, 16, W - 32, H - 32);
 
       // 상단 헤더 배너
       ctx.fillStyle = "#A84706";
@@ -4756,15 +4749,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       ctx.font = "16px sans-serif";
       ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, W / 2, 150);
 
-      // MBTI 결과 중앙 박스
-      ctx.fillStyle = "#FFFDF8";
-      ctx.beginPath();
-      ctx.roundRect(80, 175, W - 160, 170, 20);
-      ctx.fill();
-      ctx.strokeStyle = "#EAD9BF";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
+      // MBTI 결과 중앙 (상자·테두리 없이 글자만)
       ctx.fillStyle = mbti.isLack ? "#B91C1C" : "#A84706";
       ctx.font = "bold 64px sans-serif";
       ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, W / 2, 255);
@@ -4822,21 +4807,14 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         sajuLine = "명식 " + [pp.year, pp.month, pp.day, pp.hour].map(x => x ? `${x.gan}${x.ji}` : "—").join(" ");
       }
 
-      // 정량 지표 요약 (P2-6)
-      ctx.fillStyle = "#FFFDF8";
-      ctx.beginPath();
-      ctx.roundRect(80, 620, W - 160, sajuLine ? 130 : 100, 14);
-      ctx.fill();
-      ctx.strokeStyle = "#EAD9BF";
-      ctx.stroke();
-
+      // 정량 지표 요약 (P2-6) — 상자·테두리 없이 글자만
       ctx.textAlign = "center";
       ctx.fillStyle = "#3D2E20";
       ctx.font = "bold 17px sans-serif";
-      ctx.fillText(`발화 수: ${metrics.count}개  |  평균 글자: ${metrics.avgLen}자  |  개시율: ${metrics.initiateRateDisplay}`, W / 2, 655);
+      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, W / 2, 655);
       ctx.fillStyle = "#6B543F";
       ctx.font = "15px sans-serif";
-      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}  |  웃음(ㅋ/ㅎ): ${metrics.laughDensity}%  |  이모지: ${metrics.emojiDensity}%`, W / 2, 685);
+      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, W / 2, 685);
       if (sajuLine) {
         ctx.fillStyle = "#33251A";
         ctx.font = "bold 16px sans-serif";
