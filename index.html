@@ -3004,7 +3004,8 @@
       const max = Math.max(...Object.values(saju.elCount));
       const leaders = Object.keys(ELEMENT_NOTE).filter(k => (saju.elCount[k] || 0) === max);
       const absent = Object.keys(ELEMENT_NOTE).filter(k => !(saju.elCount[k] || 0));
-      return `표면 글자에서는 ${leaders.join("·")}가 각각 ${max}개로 ${leaders.length > 1 ? "공동 최다" : "최다"}입니다. ${absent.length ? absent.join("·") + "는 표면 글자에서 0개입니다. 지장간까지 없다는 뜻은 아닙니다. 해당 능력의 부재를 뜻하지도 않습니다." : "다섯 오행이 표면 글자에 모두 있습니다."} 계절·뿌리·합충을 평가하지 않은 단순 개수이므로 신강·신약이나 용신을 판정하지 않습니다.`;
+      const hasBatchim = el => el === "木" || el === "金";
+      return `표면 글자에서는 ${leaders.join("·")}${hasBatchim(leaders[leaders.length - 1]) ? "이" : "가"} ${leaders.length > 1 ? "각각 " : ""}${max}개로 ${leaders.length > 1 ? "공동 최다" : "최다"}입니다. ${absent.length ? absent.join("·") + (hasBatchim(absent[absent.length - 1]) ? "은" : "는") + " 표면 글자에서 0개입니다. 지장간까지 없다는 뜻은 아닙니다. 해당 능력의 부재를 뜻하지도 않습니다." : "다섯 오행이 표면 글자에 모두 있습니다."} 계절·뿌리·합충을 평가하지 않은 단순 개수이므로 신강·신약이나 용신을 판정하지 않습니다.`;
     }
 
     function jegalDomainLines(saju) {
