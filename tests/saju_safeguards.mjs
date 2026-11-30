@@ -252,18 +252,42 @@ try {
 console.log('PASS: 대운 재계산 경로에 출생 분 전달');
 
 // ===================== 사주 선택 항목(출생지 경도 보정·23시 일자 경계) =====================
-// SAJU_OPTION_COPY 12건은 화면 문장의 유일한 출처이며 index.html에 글자 그대로 있어야 한다.
+// 화면에서 보이던 원문과 렌더된 속성을 각각 비교한다.
 const sajuCopy = call('SAJU_OPTION_COPY');
 assert.equal(Object.keys(sajuCopy).length, 12, 'SAJU_OPTION_COPY는 12건이어야 합니다');
 for (const [key, value] of Object.entries(sajuCopy)) {
   assert.ok(html.includes(value), `SAJU_OPTION_COPY.${key} 문장이 index.html에 글자 그대로 있어야 합니다`);
 }
+const expected = {
+  lonLabel: '출생지 경도 보정 (선택)',
+  lonPlaceholder: '예: 126.98 (서울 근처)',
+  lonHelp: '비워 두면 보정하지 않습니다. 동경 124~132도만 입력할 수 있고 해외 출생은 지원하지 않습니다. 한국 표준시 기준선인 동경 135도에서 1도 차이마다 4분씩 계산용 시각을 옮기며, 날짜 경계와 일주, 시주에만 적용합니다. 연주, 월주, 절입 전후 15분 계산 보류, 대운수는 바뀌지 않고 균시차는 적용하지 않아 진태양시가 아닙니다.',
+  boundaryLabel: '날짜가 바뀌는 시각',
+  boundaryMidnight: '0시 (기본값)',
+  boundaryZi23: '23시',
+  boundaryHelp: '23시를 고르면 계산용 시각이 23시대인 출생은 다음 날의 일주를 쓰고 시주의 천간도 다음 날 일주를 따릅니다. 자시(23시~1시) 출생의 일주는 유파에 따라 다르며, 이 앱은 0시와 23시 두 방식만 제공하고 야자시·조자시를 나누지 않습니다. 어느 방식이 맞는지는 이 앱이 정하지 않습니다.'
+};
+call('renderSajuOptionCopy()');
+const targets = {
+  sajuLonLabel: 'lonLabel', sajuLonHelp: 'lonHelp',
+  sajuBoundaryLabel: 'boundaryLabel', sajuBoundaryMidnight: 'boundaryMidnight',
+  sajuBoundaryZi23: 'boundaryZi23', sajuBoundaryHelp: 'boundaryHelp'
+};
+const inputHtml = html.slice(html.indexOf('id="sajuLonLabel"'), html.indexOf('id="btnCalcSaju"'));
+for (const [key, value] of Object.entries(expected)) {
+  assert.equal(sajuCopy[key], value, key);
+  assert.ok(!inputHtml.includes(value), `입력부에 ${key} 사본이 없어야 합니다`);
+}
+for (const [id, key] of Object.entries(targets)) assert.equal(domElements.get(id).textContent, expected[key], id);
+assert.equal(domElements.get('v2BirthLon').placeholder, expected.lonPlaceholder);
+assert.equal(domElements.get('v2BirthLon').ariaLabel, expected.lonLabel);
+assert.equal(domElements.get('v2DayBoundary').ariaLabel, expected.boundaryLabel);
 assert.match(html, /id="v2BirthLon"/);
 assert.match(html, /inputmode="decimal"/);
 assert.match(html, /id="v2DayBoundary"/);
-assert.match(html, /<option value="midnight">0시 \(기본값\)<\/option>/);
-assert.match(html, /<option value="zi23">23시<\/option>/);
-console.log('PASS: SAJU_OPTION_COPY 12건 글자 그대로 확인');
+assert.match(html, /<option id="sajuBoundaryMidnight" value="midnight"><\/option>/);
+assert.match(html, /<option id="sajuBoundaryZi23" value="zi23"><\/option>/);
+console.log('PASS: SAJU_OPTION_COPY 12건과 입력부 렌더링 확인');
 
 // 정답표 — 기대값은 WO decisions_made의 표를 그대로 쓴다(코드 출력에서 만들지 않는다).
 const LON = { longitude: 126.98, offsetMinutes: -32, dayBoundary: "midnight" };

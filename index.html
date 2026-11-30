@@ -1359,17 +1359,17 @@
             </div>
             <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px;"><input type="checkbox" id="v2NoTime"> 시간 모름</div>
             <div>
-              <label for="v2BirthLon" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">출생지 경도 보정 (선택)</label>
-              <input type="text" id="v2BirthLon" inputmode="decimal" aria-label="출생지 경도 보정 (선택)" placeholder="예: 126.98 (서울 근처)" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
-              <p style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;">비워 두면 보정하지 않습니다. 동경 124~132도만 입력할 수 있고 해외 출생은 지원하지 않습니다. 한국 표준시 기준선인 동경 135도에서 1도 차이마다 4분씩 계산용 시각을 옮기며, 날짜 경계와 일주, 시주에만 적용합니다. 연주, 월주, 절입 전후 15분 계산 보류, 대운수는 바뀌지 않고 균시차는 적용하지 않아 진태양시가 아닙니다.</p>
+              <label id="sajuLonLabel" for="v2BirthLon" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;"></label>
+              <input type="text" id="v2BirthLon" inputmode="decimal" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+              <p id="sajuLonHelp" style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;"></p>
             </div>
             <div>
-              <label for="v2DayBoundary" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">날짜가 바뀌는 시각</label>
-              <select id="v2DayBoundary" aria-label="날짜가 바뀌는 시각" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
-                <option value="midnight">0시 (기본값)</option>
-                <option value="zi23">23시</option>
+              <label id="sajuBoundaryLabel" for="v2DayBoundary" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;"></label>
+              <select id="v2DayBoundary" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+                <option id="sajuBoundaryMidnight" value="midnight"></option>
+                <option id="sajuBoundaryZi23" value="zi23"></option>
               </select>
-              <p style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;">23시를 고르면 계산용 시각이 23시대인 출생은 다음 날의 일주를 쓰고 시주의 천간도 다음 날 일주를 따릅니다. 자시(23시~1시) 출생의 일주는 유파에 따라 다르며, 이 앱은 0시와 23시 두 방식만 제공하고 야자시·조자시를 나누지 않습니다. 어느 방식이 맞는지는 이 앱이 정하지 않습니다.</p>
+              <p id="sajuBoundaryHelp" style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;"></p>
             </div>
             <button id="btnCalcSaju" class="btn-primary">명식 계산</button>
           </div>
@@ -1766,6 +1766,18 @@
       "noteLonApplied": "출생지 경도 {경도}도 기준 {분}분 보정을 적용했으며 균시차는 적용하지 않았습니다.",
       "ziNoticeZi23": "23:00~01:00(자시) 출생은 유파에 따라 일주가 다를 수 있어요. 지금은 23시 일자 경계로 계산했습니다."
     };
+    function renderSajuOptionCopy() {
+      const text = {
+        sajuLonLabel: "lonLabel", sajuLonHelp: "lonHelp",
+        sajuBoundaryLabel: "boundaryLabel", sajuBoundaryMidnight: "boundaryMidnight",
+        sajuBoundaryZi23: "boundaryZi23", sajuBoundaryHelp: "boundaryHelp"
+      };
+      for (const [id, key] of Object.entries(text)) document.getElementById(id).textContent = SAJU_OPTION_COPY[key];
+      document.getElementById("v2BirthLon").ariaLabel = SAJU_OPTION_COPY.lonLabel;
+      document.getElementById("v2BirthLon").placeholder = SAJU_OPTION_COPY.lonPlaceholder;
+      document.getElementById("v2DayBoundary").ariaLabel = SAJU_OPTION_COPY.boundaryLabel;
+    }
+    renderSajuOptionCopy();
     // 6영역 고정 순서 (SPEC G-2)
     const TCI_AREA_ORDER = ["새로움 추구", "위험 회피", "유대 민감", "인내력", "자기지향", "협력성"];
     // SPEC A절·G-2 원문 — 1절 상태 안내문 3종
