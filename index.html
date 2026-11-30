@@ -1740,9 +1740,9 @@
     const TCI_AREA_ORDER = ["새로움 추구", "위험 회피", "유대 민감", "인내력", "자기지향", "협력성"];
     // SPEC A절·G-2 원문 — 1절 상태 안내문 3종
     const SEC1_AREA_LEAD_IN = "아래 내용은 성향 설문에 직접 답하신 결과를 옮긴 것으로, 앱이 성격을 판정한 것이 아닙니다.";
-    const SEC1_NOTICE_LACK = "대화 표본 부족 — 자기보고 중심 요약";
-    const SEC1_NOTICE_SELF_WAIT = "자기보고 대기 중 — 대화 관찰 요약만 표시";
-    const SEC1_NOTICE_LEGACY = "이전 12문항 결과(옛 규칙 적용 — 새 분석은 24문항 전체 재응답 필요)";
+    const SEC1_NOTICE_LACK = "대화 표본 부족: 자기보고 중심 요약";
+    const SEC1_NOTICE_SELF_WAIT = "자기보고 대기 중: 대화 관찰 요약만 표시";
+    const SEC1_NOTICE_LEGACY = "이전 12문항 결과(옛 규칙 적용. 새 분석은 24문항 전체 재응답 필요)";
     // SPEC 3절·4절 표시 규칙 원문
     const SEC3_WAITING_TEXT = "응답 대기 중";
     const SEC3_PATTERN_NOTICE = "응답 패턴 주의(앱 자체 임의 기준)";
@@ -2850,7 +2850,7 @@
 
     function fusionRow(theme, mbti, tci, saju) {
       // null-safe: 어느 소스가 비어 있어도 예외 없이 대기 문구를 돌려준다
-      let chatLine = "대화 분석 전 — 리포트를 먼저 만들어 주세요";
+      let chatLine = "대화 분석 전: 리포트를 먼저 만들어 주세요";
       let chatDir = null; // "high" | "low" | null(보류·미분석)
       if (mbti && mbti["axis" + theme.axis]) {
         const axis = mbti["axis" + theme.axis];
@@ -2880,7 +2880,7 @@
       }
       let sajuLine = "명식 계산 대기 중";
       if (saju && saju.groupCount) {
-        sajuLine = theme.sajuGroups.map(g => saju.groupCount[g] ? `${g} ${saju.groupCount[g]}개 — ${SIPSONG_NOTE[g].split(" — ")[1]}` : `${g} 0개 — 해당 천간 관계 없음 (능력의 강약 아님)`).join(" · ");
+        sajuLine = theme.sajuGroups.map(g => saju.groupCount[g] ? `${g} ${saju.groupCount[g]}개: ${SIPSONG_NOTE[g].split(" — ")[1]}` : `${g} 0개 — 해당 천간 관계 없음 (능력의 강약 아님)`).join(" · ");
       }
       // 관점 비교: 양쪽 방향이 확정될 때만 판정, 중립·보류는 별도 표기
       let agree;
@@ -2983,7 +2983,7 @@
         html: `
           <div style="font-weight: 700; margin-bottom: 6px;">${pillarsRow}</div>
           <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">兵法에 이르기를 "나를 알고 적을 알면 백 번 싸워 위태롭지 않다" 하였다. 대화 기록은 知己(지기, 나를 앎)의 첫걸음이고, 이 여덟 글자는 또 하나의 지도다.</p>
-          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">일간 ${p.day.gan} — 전통 상징: ${ILGAN_NOTE[dayStem]}. 실제 성격에 대한 판정은 아니다.</p>
+          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">일간 ${p.day.gan}, 전통 상징: ${ILGAN_NOTE[dayStem]}. 실제 성격에 대한 판정은 아니다.</p>
           <p style="font-size: 0.82rem; color: var(--text-muted);">${gloss("사주팔자")} · ${gloss("일간")}</p>`
       });
 
@@ -2999,7 +2999,7 @@
         title: "3. 십성 구조: 내 안의 직책 분포",
         html: `
           <div style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">
-            ${Object.keys(SIPSONG_NOTE).map(k => saju.groupCount[k] ? `<div><strong>${k} ${saju.groupCount[k]}</strong> — ${SIPSONG_NOTE[k]}</div>` : `<div style="color: var(--text-muted);">${k} 0 — ${SIPSONG_NOTE[k].split(" — ")[1]}이라는 상징에 해당하는 천간이 없음 (능력 부족을 뜻하지 않음)</div>`).join("")}
+            ${Object.keys(SIPSONG_NOTE).map(k => saju.groupCount[k] ? `<div><strong>${k} ${saju.groupCount[k]}</strong>: ${SIPSONG_NOTE[k]}</div>` : `<div style="color: var(--text-muted);">${k} 0 — ${SIPSONG_NOTE[k].split(" — ")[1]}이라는 상징에 해당하는 천간이 없음 (능력 부족을 뜻하지 않음)</div>`).join("")}
           </div>
           <p style="font-size: 0.82rem; color: var(--text-muted);">${gloss("십성")} · ${gloss("비겁")} · ${gloss("식상")} · ${gloss("재성")} · ${gloss("관성")} · ${gloss("인성")}</p>`
       });
@@ -3066,7 +3066,7 @@
           </details>
         </div>`;
       });
-      html += `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">각 단계를 눌러 펼쳐 보세요 — 전체 ${jegalState.sections.length}단계</p>`;
+      html += `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">각 단계를 눌러 펼쳐 보세요. 전체 ${jegalState.sections.length}단계</p>`;
       box.innerHTML = html;
     }
 
@@ -3772,12 +3772,12 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       });
       let notes = "";
       Object.keys(summary.groupCount).forEach(g => {
-        if (summary.groupCount[g] >= 2) notes += `<div>${g}(${summary.groupCount[g]}개) — ${SIPSONG_NOTE[g]}</div>`;
+        if (summary.groupCount[g] >= 2) notes += `<div>${g}(${summary.groupCount[g]}개): ${SIPSONG_NOTE[g]}</div>`;
       });
       notes += `<div>${elementCountReading(summary)}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. 지장간·월령·합충 해석은 포함하지 않습니다. ${pillars.hour ? "0시 일자 경계·현행 KST 기준입니다." : "시간 미상: 시주와 대운을 계산하지 않았습니다."}</div>`;
       box.innerHTML = `
         <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">명식 — ${pillarsRow}</div>
+          <div style="font-weight: 700; margin-bottom: 8px;">명식: ${pillarsRow}</div>
           <div style="margin-bottom: 10px;">일간 ${pillars.day.gan}의 전통 상징: ${ILGAN_NOTE[dayStem]} (성격 판정 아님)</div>
           <div style="margin-bottom: 10px;">${elBars}</div>
           <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">${tenGodLines}</div>
@@ -3791,7 +3791,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       let html = "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">영역별 관찰</h4>";
       Object.keys(tci).forEach(k => {
         html += `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 0.9rem;">
-          <span>${k}</span><span style="color: var(--text-muted);">${tci[k].score} — ${tci[k].label}</span>
+          <span>${k}</span><span style="color: var(--text-muted);">${tci[k].score}: ${tci[k].label}</span>
         </div>`;
       });
       html += "<p style=\"font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;\">자체 문항으로 만든 성향 설문이라 공식 심리검사 점수나 백분위가 아니며, 정상이나 비정상을 가리는 판정이 아닙니다.</p>";
@@ -3811,7 +3811,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       html += "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">이전 12문항 결과</h4>";
       Object.keys(scored).forEach(k => {
         html += `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 0.9rem;">
-          <span>${k}</span><span style="color: var(--text-muted);">${scored[k].score} — ${scored[k].label}</span>
+          <span>${k}</span><span style="color: var(--text-muted);">${scored[k].score}: ${scored[k].label}</span>
         </div>`;
       });
       box.innerHTML = html;
@@ -3825,7 +3825,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <div style="font-size: 0.9rem; margin-bottom: 6px;">${i + 1}. ${q.text}</div>
           <div style="display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; color: var(--text-muted); align-items: center;">
             ${[1, 2, 3, 4, 5].map(v => `<label style="display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="tciq${i}" value="${v}">${v}</label>`).join("")}
-            <span style="margin-left: 4px;">(1 전혀 아니다 — 5 매우 그렇다)</span>
+            <span style="margin-left: 4px;">(1 전혀 아니다, 5 매우 그렇다)</span>
           </div>
         </div>`).join("");
     }
@@ -3927,7 +3927,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 현재 구간과 앞뒤 구간을 우선 표시, 전체 목록은 접힘(details)으로 제공
       const rowsHtml = dw.list.map((d, i) => {
         const inRange = age >= d.age && age < d.age + 10;
-        return `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.92rem;${inRange ? " font-weight: 700; border-left: 3px solid var(--primary); padding-left: 10px;" : ""}">
+        return `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.92rem;${inRange ? " font-weight: 700;" : ""}">
           <span>${d.age}세~${d.age + 9}세 ${d.gan}${d.ji}${inRange ? " (현재)" : ""}</span>
         </div>`;
       });
@@ -3946,7 +3946,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       }
       box.innerHTML = `
         <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px; margin-top: 12px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">대운 — 10년 단위 흐름 <span style="font-size: 0.8rem; color: var(--text-muted);">(${dw.forward ? "순행" : "역행"})</span></div>
+          <div style="font-weight: 700; margin-bottom: 8px;">대운: 10년 단위 흐름 <span style="font-size: 0.8rem; color: var(--text-muted);">(${dw.forward ? "순행" : "역행"})</span></div>
           ${rows}
           <details style="margin-top: 10px;">
             <summary style="cursor: pointer; font-size: 14px; color: var(--primary); font-weight: 600;">대운 전체 목록 보기 (8구간)</summary>
@@ -4074,7 +4074,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           </h4>
           ${(!mbti.isLack && PERSONA_ONE_LINER[mbti.rawType]) ? `
           <div style="background: var(--primary-light); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.9rem; font-weight: 700; color: var(--primary);">
-            한 줄 요약 — ${PERSONA_ONE_LINER[mbti.rawType]}
+            한 줄 요약: ${PERSONA_ONE_LINER[mbti.rawType]}
           </div>` : ""}
           <div style="font-size: 0.88rem; color: var(--text-main); line-height: 1.6; display: flex; flex-direction: column; gap: 10px;">
             ${axisLine(mbti.axisEI, "에너지 방향", "E", [
