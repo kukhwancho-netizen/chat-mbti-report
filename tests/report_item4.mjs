@@ -371,11 +371,11 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.strictEqual(domElements.get('mbtiTypeDisplay').textContent, '판단 보류', '전체 유형 표시');
   assert.strictEqual(domElements.get('mbtiPersonaDisplay').textContent, copy.tie.result_persona, '결과 상단 설명');
   assert.strictEqual(domElements.get('overallConfidenceBadge').textContent, copy.tie.short_tag, '전체 배지');
-  assert.ok(domElements.get('evidenceT').textContent.includes(copy.tie.short_tag), '인라인 판단 보류 꼬리표');
+  assert.ok(domElements.get('evidenceT').textContent.includes('판단 보류 (동점)'), '인라인 판단 보류 꼬리표');
   assert.ok(!domElements.get('evidenceT').textContent.includes('근거 부족'));
 
   const quoteHtml = domElements.get('quoteCardsGrid').innerHTML;
-  assert.ok(quoteHtml.includes(escapeHtml(copy.tie.short_tag)), '근거 카드 꼬리표');
+  assert.ok(quoteHtml.includes(escapeHtml('판단 보류 (동점)')), '근거 카드 꼬리표');
   assert.ok(quoteHtml.includes(escapeHtml(copy.tie.sec2_line)), '대표 인용 자리');
   assert.ok(!quoteHtml.includes('근거 부족'), '동점뿐이면 근거 부족 문구 없음');
   assert.ok(!quoteHtml.includes('표본 부족'));
@@ -499,6 +499,8 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     [['혼자 대화 사실 상상 논리 마음 계획 즉흥', '대화 혼자 상상 사실 마음 논리 즉흥 계획'], app.REPORT_COPY.tie.short_tag, '모든 축이 동점이라 대표 문장을 싣지 않았습니다.', null]
   ]) {
     runChat(lines);
+    const holdLabel = tag === app.REPORT_COPY.tie.short_tag ? '판단 보류 (동점)' : `판단 보류 (${tag})`;
+    const labelReason = tag === app.REPORT_COPY.tie.short_tag ? '동점' : tag;
     const report = el.get('deepAnalysisFreeBox').innerHTML;
     const section1 = report.slice(report.indexOf('제1절.'), report.indexOf('제2절.'));
     const section2 = report.slice(report.indexOf('제2절.'), report.indexOf('제3절.'));
@@ -513,16 +515,18 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     assert.strictEqual(section4.split(`(${tag})`).length - 1, 3, '4절 세 대화 관찰에도 보류 이유가 보인다');
     assert.strictEqual((section2.match(/class="mini-axis"/g) || []).length, 4);
     assert.ok(!section2.includes('%') && !section2.includes('class="isec-bar"'), '보류 축은 비율과 막대를 렌더링하지 않는다');
-    assert.ok(section2.includes(tag), '2절에 보류 이유가 보인다');
+    assert.ok(section2.includes(holdLabel), '2절에 보류 이유가 보인다');
     for (const [left, right] of axes) {
       assert.strictEqual(el.get('val' + left).textContent, '');
       assert.strictEqual(el.get('val' + right).textContent, '');
       assert.strictEqual(el.get('bar' + left).style.display, 'none');
       assert.strictEqual(el.get('bar' + right).style.display, 'none');
       assert.strictEqual(el.get('bar' + left).parentElement.style.display, 'none');
-      assert.ok(el.get('evidence' + left).textContent.includes(tag));
+      assert.ok(el.get('evidence' + left).textContent.includes(holdLabel));
     }
-    assert.strictEqual(texts.filter(t => t.includes('판단 보류 (') && t.includes(tag)).length, 4, '카드의 각 축에 보류 이유가 보인다');
+    const cardHolds = texts.filter(t => t.includes('판단 보류 (') && t.includes(labelReason));
+    assert.strictEqual(cardHolds.length, 4, '카드의 각 축에 보류 이유가 보인다');
+    assert.ok(cardHolds.every(t => t === holdLabel), '카드의 보류 표시는 이유별 확정 문구와 일치한다');
     assert.ok(!texts.some(t => /^(외향 E|감각 S|사고 T|판단 J).*%|% (내향 I|직관 N|감정 F|인식 P)$/.test(t)));
     assert.ok(!rects.some(r => r[0] === 90 && [388, 443, 498, 553].includes(r[1])), '카드 보류 축에는 막대를 그리지 않는다');
     assert.ok(texts.includes(noQuote));
@@ -567,9 +571,9 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   const withSources = app.buildJegalReport(summary, valid, {}).map(x => x.html).join('');
   assert.ok(withoutSources.includes(limit.slice(0, -1) + extra + '.'));
   assert.ok(withSources.includes(limit) && !withSources.includes(extra));
-  for (const [result, tag] of [[one, '메시지 부족'], [none, '근거 문장 없음'], [tie, app.REPORT_COPY.tie.short_tag]]) {
+  for (const [result, label] of [[one, '메시지 부족'], [none, '근거 문장 없음'], [tie, '판단 보류 (동점)']]) {
     const section4 = app.buildJegalReport(summary, result, null).find(x => x.title.startsWith('4. 대화'));
-    assert.strictEqual(section4.html.split(tag).length - 1, 4, '제갈량 4절 각 축의 보류 이유');
+    assert.strictEqual(section4.html.split(label).length - 1, 4, '제갈량 4절 각 축의 보류 이유');
   }
 
   const lead = '아래 내용은 성향 설문에 직접 답하신 결과를 옮긴 것으로, 앱이 성격을 판정한 것이 아닙니다.';

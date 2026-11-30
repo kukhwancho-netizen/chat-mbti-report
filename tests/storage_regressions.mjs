@@ -690,4 +690,48 @@ function makeSampleState() {
   assert.ok(!env4.store.get("jpjg_v1_state").includes("birthLongitude"), "사주 삭제 뒤 저장분에 경도 값이 남지 않는다");
 }
 
+// 15. 실제 사주 계산 선택값은 출생 정보 저장 동의와 관계없이 요약에서 제외한다.
+{
+  const env = createMockEnv();
+  const calcStart = html.indexOf("    const GAN = [");
+  const calcEnd = html.indexOf("    const btnCalcSaju =", calcStart);
+  assert.ok(calcStart !== -1 && calcEnd > calcStart, "페이지의 사주 계산 구간이 있어야 한다");
+  vm.runInContext(html.slice(calcStart, calcEnd), env.ctx);
+
+  const state = {
+    saju: env.ctx.sajuSummary(env.ctx.calcPillars(2000, 3, 15, 23, false, 30, {
+      longitude: 126.98,
+      dayBoundary: "zi23"
+    }))
+  };
+  const options = state.saju.pillars.options;
+  assert.equal(options.longitude, 126.98);
+  assert.equal(options.dayBoundary, "zi23");
+  assert.equal(typeof options.calcHour, "number");
+  assert.equal(options.offsetMinutes, -32);
+  const original = JSON.stringify(state);
+  const extra = {
+    birthInput: {
+      birthDate: "2000-03-15", birthTime: "23:30", noTime: false, gender: "M",
+      birthLongitude: "126.98", dayBoundary: "zi23"
+    }
+  };
+
+  const withoutBirth = env.ctx.jpjgSerialize(state, { save: true, birthInput: false }, extra);
+  const withoutBirthJson = JSON.stringify(withoutBirth);
+  for (const forbidden of ["options", "birthLongitude", "calcHour", "offsetMinutes", "126.98", "zi23"]) {
+    assert.ok(!withoutBirthJson.includes(forbidden), `출생 정보 미동의 저장분에 ${forbidden}이 없어야 한다`);
+  }
+  assert.equal(withoutBirth.saju.input, undefined);
+  assert.strictEqual(state.saju.pillars.options, options, "직렬화가 원본 options를 지우거나 교체하지 않는다");
+  assert.equal(JSON.stringify(state), original, "출생 정보 미동의 직렬화 뒤 원본 상태가 유지된다");
+
+  const withBirth = env.ctx.jpjgSerialize(state, { save: true, birthInput: true }, extra);
+  assert.equal(withBirth.saju.input.birthLongitude, "126.98");
+  assert.equal(withBirth.saju.input.dayBoundary, "zi23");
+  assert.ok(!Object.hasOwn(withBirth.saju.summary.pillars, "options"), "출생 정보 동의 시에도 요약에 options가 없어야 한다");
+  assert.strictEqual(state.saju.pillars.options, options, "출생 정보 동의 직렬화 뒤에도 원본 options가 유지된다");
+  assert.equal(JSON.stringify(state), original, "출생 정보 동의 직렬화 뒤 원본 상태가 유지된다");
+}
+
 console.log("ALL STORAGE REGRESSION TESTS PASSED");

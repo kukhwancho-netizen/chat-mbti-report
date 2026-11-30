@@ -710,7 +710,7 @@
     }
 
     .metric-box {
-      padding: 14px;
+      padding: 12px 0;
       text-align: left;
       min-width: 0;
     }
@@ -3217,6 +3217,7 @@ function axisHoldTag(axis) {
 }
 function axisHoldLabel(axis) {
   const tag = axisHoldTag(axis);
+  if (tag === REPORT_COPY.tie.short_tag) return "판단 보류 (동점)";
   return tag ? `판단 보류 (${tag})` : "판단 보류";
 }
 function axisHoldDetail(axis) {
@@ -3337,8 +3338,12 @@ function jpjgSerialize(state, consent, extra) {
 
   let saju = null;
   if (st.saju || st.daewun) {
+    const summary = jpjgSafeClone(st.saju);
+    if (summary && summary.pillars && typeof summary.pillars === "object") {
+      delete summary.pillars.options;
+    }
     saju = {
-      summary: jpjgSafeClone(st.saju),
+      summary,
       daewun: jpjgSafeClone(st.daewun),
       birthY: (typeof st.birthY === "number" || typeof st.birthY === "string") ? st.birthY : null
     };
