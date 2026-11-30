@@ -1497,30 +1497,42 @@
 
     // MBTI 페르소나 매칭 테이블
     const PERSONA_MAP = {
-      "INTJ": "밤샘 체스 마스터", "INTP": "『왜?』 연구소장", "ENTJ": "야망 눈빛 CEO", "ENTP": "아이디어 폭격수",
-      "INFJ": "심야 상담소 소장", "INFP": "감정 기상도 시인", "ENFJ": "마음 리모컨 보유자", "ENFP": "호기심 스파크"
-    , "ISTJ": "걸어다니는 체크리스트", "ISFJ": "조용한 만능 해결사", "ESTJ": "칼같은 일정 장인", "ESFJ": "단체 채팅방의 어머니",
-      "ISTP": "만능 맥가이버", "ISFP": "무드 장인", "ESTP": "일단 던져보는 파이터", "ESFP": "분위기 메이커 겸 스파크"
+      "INTJ": "앞날 설계자",
+      "INTP": "물음표 수집가",
+      "ENTJ": "목표 추진대장",
+      "ENTP": "발상 뒤집기 선수",
+      "INFJ": "속마음 관찰자",
+      "INFP": "상상 이야기꾼",
+      "ENFJ": "대화 진행자",
+      "ENFP": "호기심 탐험가",
+      "ISTJ": "약속 지킴이",
+      "ISFJ": "살뜰한 배려왕",
+      "ESTJ": "일정 조율사",
+      "ESFJ": "손님맞이 담당",
+      "ISTP": "고장 수리꾼",
+      "ISFP": "취향 기록가",
+      "ESTP": "일단 한 판 도전자",
+      "ESFP": "흥 부자"
     };
 
     // 신박한 한 줄 요약 (형님 확정: 컨텐츠·질문은 신박하고 재미있게)
     const PERSONA_ONE_LINER = {
-      "INTJ": "남들이 주말에 쉴 때, 당신은 두 번째 계획안을 검토 중입니다.",
-      "INTP": "오늘 잠든 이유: 새벽 3시에 떠오른 질문 하나.",
-      "ENTJ": "'일단 해'는 당신에게 모욕입니다. '계획대로 해'가 모토.",
-      "ENTP": "반박은 애정 표현, 아이디어는 탄약 — 당신은 항상 무장 상태.",
-      "INFJ": "친구 고민을 다 외운 사람, 자기 고민은 비밀노트에.",
-      "INFP": "마음은 낭만, 현실은 파자마 — 그래서 작법 중.",
-      "ENFJ": "당신이 웃으면 그룹채팅이 30분 더 뜨겁습니다.",
-      "ENFP": "오늘의 관심사는 어제와 다를 수도, 오늘 오후와도 다를 수도.",
-      "ISTJ": "놓친 일정을 상기시켜주는 건 언제나 당신 마음속 알림.",
-      "ISFJ": "말없이 치워진 컵 뒤에 당신이 있습니다.",
-      "ESTJ": "'회의 5분 전'은 당신에게 이미 지각입니다.",
-      "ESFJ": "'밥 먹었어?'는 당신의 인사말이자 사랑의 언어.",
-      "ISTP": "설명서는 읽지 않습니다. 뜯어보면 나옵니다.",
-      "ISFP": "당신 앨범엔 남들이 안 찍는 각도가 있습니다.",
-      "ESTP": "생각 없이 던진 공이 어찌 된 일인지 골인.",
-      "ESFP": "당신이 들어오면 재생 목록이 바뀝니다."
+      "INTJ": "금요일 밤 달력에 주말 계획을 적고 빈칸까지 궁리하곤 합니다.",
+      "INTP": "새벽 침대에서 검색창에 '그런데 왜?'를 한 번 더 입력하곤 합니다.",
+      "ENTJ": "회의실 화이트보드에 목표를 적고 첫 할 일을 나눠보는 편입니다.",
+      "ENTP": "회의 중 나온 아이디어에 '거꾸로 하면 어떨까?'를 보태곤 합니다.",
+      "INFJ": "늦은 밤 친구의 긴 채팅을 읽고 말끝의 망설임을 살펴보곤 합니다.",
+      "INFP": "퇴근길 버스에서 들은 한마디로 혼자 영화 한 편을 상상하곤 합니다.",
+      "ENFJ": "단체 채팅에서 조용한 친구에게도 의견을 물어보곤 합니다.",
+      "ENFP": "서점에 갔다가 요리책 옆 여행 코너에서 새 관심사를 발견하곤 합니다.",
+      "ISTJ": "외출 전 현관에서 열쇠와 지갑을 한 번 더 확인하곤 합니다.",
+      "ISFJ": "어제 친구가 추워했다는 말이 떠올라 담요를 챙겨가곤 합니다.",
+      "ESTJ": "회의 5분 전, 안건을 정리하고 끝날 시간부터 확인하곤 합니다.",
+      "ESFJ": "점심 약속을 잡으며 '다들 못 먹는 건 없어?'부터 물어보곤 합니다.",
+      "ISTP": "집에서 느슨해진 의자를 보면 공구함부터 열어볼지 모릅니다.",
+      "ISFP": "카페 창에 맺힌 빗방울을 보고 휴대폰 각도를 바꿔보곤 합니다.",
+      "ESTP": "여행지에서 처음 본 게임을 보고 일단 한 판 해보자고 할지 모릅니다.",
+      "ESFP": "노래방 전주가 나오면 마이크를 잡기 전부터 어깨가 들썩이곤 합니다."
     };
 
     // ===================== 통합 분석서 고정 문구 (REPORT_COPY) =====================
@@ -3116,7 +3128,7 @@
     function renderJegalStep() {
       const box = document.getElementById("jegalReportBox");
       if (!box || !jegalState.sections) return;
-      // 7단계 제목을 모두 노출하고 각각 펼침/접기 — 첫 단계만 기본 펼침
+      // 7단계 제목을 모두 노출하고 각각 펼침/접기 — 전체 단계 기본 펼침
       let html = "";
       jegalState.sections.forEach((sec, idx) => {
         const open = idx < jegalState.shown;
@@ -3127,7 +3139,7 @@
           </details>
         </div>`;
       });
-      html += `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">각 단계를 눌러 펼쳐 보세요. 전체 ${jegalState.sections.length}단계</p>`;
+      html += `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">전체 ${jegalState.sections.length}단계를 모두 펼쳐 두었습니다. 제목을 누르면 접을 수 있어요</p>`;
       box.innerHTML = html;
     }
 
@@ -3167,7 +3179,7 @@
     function openJegalReport() {
       if (!v2State.saju) { alert("명식 계산을 먼저 진행해주세요."); return; }
       jegalState.sections = buildJegalReport(v2State.saju, v2State.mbti, v2State.tci);
-      jegalState.shown = 1;
+      jegalState.shown = jegalState.sections.length;
       renderJegalStep();
     }
     const btnJegal = document.getElementById("btnJegalReport");

@@ -403,6 +403,48 @@ ALL_TYPES.forEach(t => {
   assert(PERSONA_MAP[t] && PERSONA_MAP[t].length >= 2, `페르소나 이름 누락: ${t}`);
   assert(PERSONA_ONE_LINER[t] && PERSONA_ONE_LINER[t].length >= 10, `한 줄 요약 누락: ${t}`);
 });
+const expectedPERSONA_MAP = {
+      "INTJ": "앞날 설계자",
+      "INTP": "물음표 수집가",
+      "ENTJ": "목표 추진대장",
+      "ENTP": "발상 뒤집기 선수",
+      "INFJ": "속마음 관찰자",
+      "INFP": "상상 이야기꾼",
+      "ENFJ": "대화 진행자",
+      "ENFP": "호기심 탐험가",
+      "ISTJ": "약속 지킴이",
+      "ISFJ": "살뜰한 배려왕",
+      "ESTJ": "일정 조율사",
+      "ESFJ": "손님맞이 담당",
+      "ISTP": "고장 수리꾼",
+      "ISFP": "취향 기록가",
+      "ESTP": "일단 한 판 도전자",
+      "ESFP": "흥 부자"
+    };
+const expectedPERSONA_ONE_LINER = {
+      "INTJ": "금요일 밤 달력에 주말 계획을 적고 빈칸까지 궁리하곤 합니다.",
+      "INTP": "새벽 침대에서 검색창에 '그런데 왜?'를 한 번 더 입력하곤 합니다.",
+      "ENTJ": "회의실 화이트보드에 목표를 적고 첫 할 일을 나눠보는 편입니다.",
+      "ENTP": "회의 중 나온 아이디어에 '거꾸로 하면 어떨까?'를 보태곤 합니다.",
+      "INFJ": "늦은 밤 친구의 긴 채팅을 읽고 말끝의 망설임을 살펴보곤 합니다.",
+      "INFP": "퇴근길 버스에서 들은 한마디로 혼자 영화 한 편을 상상하곤 합니다.",
+      "ENFJ": "단체 채팅에서 조용한 친구에게도 의견을 물어보곤 합니다.",
+      "ENFP": "서점에 갔다가 요리책 옆 여행 코너에서 새 관심사를 발견하곤 합니다.",
+      "ISTJ": "외출 전 현관에서 열쇠와 지갑을 한 번 더 확인하곤 합니다.",
+      "ISFJ": "어제 친구가 추워했다는 말이 떠올라 담요를 챙겨가곤 합니다.",
+      "ESTJ": "회의 5분 전, 안건을 정리하고 끝날 시간부터 확인하곤 합니다.",
+      "ESFJ": "점심 약속을 잡으며 '다들 못 먹는 건 없어?'부터 물어보곤 합니다.",
+      "ISTP": "집에서 느슨해진 의자를 보면 공구함부터 열어볼지 모릅니다.",
+      "ISFP": "카페 창에 맺힌 빗방울을 보고 휴대폰 각도를 바꿔보곤 합니다.",
+      "ESTP": "여행지에서 처음 본 게임을 보고 일단 한 판 해보자고 할지 모릅니다.",
+      "ESFP": "노래방 전주가 나오면 마이크를 잡기 전부터 어깨가 들썩이곤 합니다."
+    };
+for (const t of ALL_TYPES) {
+  assert.strictEqual(PERSONA_MAP[t], expectedPERSONA_MAP[t], `페르소나 원본 불일치: ${t}`);
+  assert.strictEqual(PERSONA_ONE_LINER[t], expectedPERSONA_ONE_LINER[t], `한 줄 원본 불일치: ${t}`);
+}
+assert.strictEqual(Object.keys(PERSONA_MAP).length, 16);
+assert.strictEqual(Object.keys(PERSONA_ONE_LINER).length, 16);
 const uniquePersonas = new Set(ALL_TYPES.map(t => PERSONA_MAP[t]));
 assert.strictEqual(uniquePersonas.size, 16, '페르소나 이름은 16유형 모두 서로 달라야 합니다.');
 console.log('PASS: 컨텐츠 톤 가이드 (16유형 페르소나·한 줄 요약 전부 존재) 통과');
@@ -609,6 +651,12 @@ assert(typeof buildJegalReport === 'function', 'buildJegalReport가 로드되지
 
 const pSaju = sandbox.calcPillars(1990, 5, 15, 14, false);
 const summary = { pillars: pSaju, elCount: { "木": 2, "火": 1, "土": 2, "金": 1, "水": 2 }, tenGods: ["비견", "편관", "편인", "편재"], groupCount: { "비겁": 1, "관성": 1, "인성": 1, "재성": 1 } };
+vm.runInContext('v2State.saju = sajuSummary(calcPillars(1990, 1, 1, 12, false)); v2State.mbti = {axisEI:{isLack:false,dominant:"E",validQuotes:3},axisSN:{isLack:false,dominant:"S",validQuotes:2},axisTF:{isLack:false,dominant:"T",validQuotes:4},axisJP:{isLack:false,dominant:"J",validQuotes:2}}; v2State.tci = null; openJegalReport()', sandbox);
+const reportMarkup = domElements.get('jegalReportBox').innerHTML;
+const detailsTags = [...reportMarkup.matchAll(/<details\b[^>]*>/g)].map(match => match[0]);
+assert.strictEqual(detailsTags.length, 7, '리포트는 7단계여야 합니다.');
+assert(detailsTags.every(tag => /\sopen(?:\s|>)/.test(tag)), '모든 단계가 처음부터 펼쳐져야 합니다.');
+assert(reportMarkup.includes('전체 7단계를 모두 펼쳐 두었습니다. 제목을 누르면 접을 수 있어요'));
 const sections = buildJegalReport(summary, null, null);
 assert(sections.length >= 6, `제갈량 리포트는 6단계 이상이어야 합니다(현재 ${sections.length}).`);
 
