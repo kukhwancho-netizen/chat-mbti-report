@@ -553,14 +553,14 @@ assert.strictEqual(tenGod(0, 6), '편관', '甲-庚은 편관이어야 합니다
 assert.strictEqual(tenGod(0, 8), '편인', '甲-壬은 편인이어야 합니다.');
 assert.strictEqual(tenGod(0, 9), '정인', '甲-癸은 정인이어야 합니다.');
 
-// 15-5. TCI 채점: 영역별 평균·라벨
-const tciOut = tciScore([5, 4, 1, 1, 3, 3, 4, 4, 3, 3, 3, 3]);
+// 15-5. TCI 채점: 영역별 평균·라벨 (24문항 전환: 역문항 6-x 후 반올림 전 평균 기준)
+const tciOut = tciScore([5, 5, 1, 1, 1, 1, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
 assert(tciOut['새로움 추구'].score > 3, '새로움 추구는 높게 나와야 합니다.');
 assert.strictEqual(tciOut['위험 회피'].label, '낮음', '위험 회피 1점 응답은 낮음이어야 합니다.');
 assert.strictEqual(Object.keys(tciOut).length, 6, 'TCI는 6영역이어야 합니다.');
 
-// 15-6. 문항 수: 12문항·6영역×2
-assert.strictEqual(TCI_QUESTIONS.length, 12, 'TCI 문항은 12개여야 합니다.');
+// 15-6. 문항 수: 24문항·6영역×4
+assert.strictEqual(TCI_QUESTIONS.length, 24, 'TCI 문항은 24개여야 합니다.');
 
 console.log('PASS: v2 명식 계산·TCI·3소스 융합 (KASI 검증) 통과');
 
@@ -604,10 +604,11 @@ console.log('--- Test Suite 17: 한방에 원샷(방향 3상태·관점 비교·
 // (순수 로직은 fusionRow가 export되지 않으므로 내장 페이지 스모크로 대신 검증 — 여기선 사전 조건만 단언)
 assert(typeof sandbox.calcPillars === 'function', 'v2 모듈 로드 확인');
 
-// 17-2. TCI 방향 경계값: 평균 3.5=high, 2.5=mid 경계 확인
-const hi = sandbox.tciScore([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
-const mid = sandbox.tciScore([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
-const lo = sandbox.tciScore([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+// 17-2. TCI 방향 경계값: 평균 3.5=high, 2.5=mid 경계 확인 (24문항 전환: 역문항 6-x 반영해 rawAvg 4/3/2가 되게 배치)
+const mkAreaAnswers = (posVal, revVal) => sandbox.TCI_QUESTIONS.map((q) => q.rev ? revVal : posVal);
+const hi = sandbox.tciScore(mkAreaAnswers(4, 2));
+const mid = sandbox.tciScore(mkAreaAnswers(3, 3));
+const lo = sandbox.tciScore(mkAreaAnswers(2, 4));
 assert.strictEqual(hi['새로움 추구'].label, '높음', '4점 평균은 높음이어야 합니다.');
 assert.strictEqual(mid['새로움 추구'].label, '보통', '3점 평균은 보통이어야 합니다.');
 assert.strictEqual(lo['새로움 추구'].label, '낮음', '2점 평균은 낮음이어야 합니다.');
@@ -667,7 +668,7 @@ assert(capTci.innerHTML.includes('자동으로 이어집니다'), 'TCI 미응답
 // 3. TCI 전부 응답 → change 위임 핸들러 → 자동 채점·융합·제갈량 1단계
 const capChange = capListeners.get('tciQuestions:change');
 assert(capChange, 'tciQuestions change 위임 핸들러가 등록되어야 합니다.');
-// querySelector 라디오 mock — 12문항 응답 시뮬레이션
+// querySelector 라디오 mock — 24문항 응답 시뮬레이션
 let qIndex = 0;
 capSandbox.document.querySelector = (sel) => {
   const m = sel.match(/tciq(\d+)/);
