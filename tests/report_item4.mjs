@@ -170,6 +170,29 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 {
   const { tciScore, TCI_QUESTIONS, LEGACY_TCI_QUESTIONS, TCI_AREA_ORDER } = sandbox;
   assert.strictEqual(TCI_QUESTIONS.length, 24, '24문항이어야 합니다.');
+  const correctedItems = {
+    "1": "처음 접하는 활동이 눈에 띄면 직접 해 보려 하는 편이다.",
+    "3": "평소와 다른 방식으로 해 볼 때는 의욕이 떨어지는 편이다.",
+    "4": "주변에 새로운 변화가 생겨도 그다지 관심이 가지 않는 편이다.",
+    "5": "일을 시작하기 전에 잘못될까 봐 미리 긴장하는 편이다.",
+    "7": "결과가 불확실한 상황에서도 대체로 마음이 평온한 편이다.",
+    "9": "대화하다가 상대와 마음이 통하면 금방 정이 드는 편이다.",
+    "12": "상대가 내 말에 다정하게 공감해 주어도 마음이 무덤덤한 편이다.",
+    "14": "시간이 오래 걸리는 과제라도 꾸준히 이어 가는 편이다.",
+    "16": "반복되는 작업이 길어지면 도중에 멈추는 편이다.",
+    "19": "일이 기대만큼 풀리지 않으면 내 판단보다 주변 여건 때문이라고 생각하는 편이다.",
+    "20": "그날그날 흘러가는 대로 시간을 보내는 편이다.",
+    "23": "여럿이 결정을 내릴 때 다른 사람의 입장에 크게 관심을 두지 않는 편이다."
+  };
+  for (const [number, expected] of Object.entries(correctedItems)) {
+    assert.strictEqual(TCI_QUESTIONS[Number(number) - 1].text, expected, `${number}번 원문 일치`);
+  }
+  const expectedAreas = ["새로움 추구", "위험 회피", "유대 민감", "인내력", "자기지향", "협력성"];
+  expectedAreas.forEach((area, i) => {
+    const questions = Array.from(TCI_QUESTIONS.slice(i * 4, i * 4 + 4));
+    assert.deepStrictEqual(questions.map(q => q.area), [area, area, area, area], `${area} 문항 배치`);
+    assert.deepStrictEqual(questions.map(q => q.rev), [false, false, true, true], `${area} 정·역방향 배치`);
+  });
   assert.strictEqual(LEGACY_TCI_QUESTIONS.length, 12, '옛 12문항은 별도 보존되어야 합니다.');
   const revFlags = TCI_QUESTIONS.map(q => !!q.rev);
   assert.strictEqual(revFlags.filter(Boolean).length, 12, '역문항은 12개여야 합니다.');
