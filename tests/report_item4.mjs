@@ -11,12 +11,14 @@ function createHarness() {
   const radios = new Map();
   const listeners = new Map();
   const drawnTexts = [];
+  const drawnRects = [];
   const domElements = new Map();
 
   const canvasCtx = new Proxy({}, {
     get(t, k) {
       if (k === 'createLinearGradient') return () => ({ addColorStop: () => {} });
       if (k === 'fillText') return (text) => { drawnTexts.push(String(text)); };
+      if (k === 'roundRect') return (...args) => { drawnRects.push(args); };
       if (k === 'measureText') return () => ({ width: 10 });
       if (typeof t[k] !== 'undefined') return t[k];
       return () => {};
@@ -27,6 +29,7 @@ function createHarness() {
     return {
       id,
       style: {},
+      parentElement: { style: {} },
       classList: { add() {}, remove() {} },
       value: '',
       textContent: '',
@@ -82,7 +85,7 @@ function createHarness() {
   vm.createContext(sandbox);
   vm.runInContext(script, sandbox);
   const call = (src) => vm.runInContext(src, sandbox);
-  return { storage, radios, listeners, drawnTexts, domElements, sandbox, call };
+  return { storage, radios, listeners, drawnTexts, drawnRects, domElements, sandbox, call };
 }
 
 const { storage, radios, listeners, drawnTexts, domElements, sandbox, call } = createHarness();
@@ -215,7 +218,7 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
   assert.ok(status(e).includes('상반 문항 모순 주의(앱 자체 임의 기준)'));
   assert.ok(status(c).includes('중립 밀집 참고(앱 자체 임의 기준)'));
   const mixed = Array.from({ length: 24 }, (_, i) => (i % 5) + 1); // 같은 번호 최대 5개, 3점 5개, 상반 없음
-  assert.strictEqual(status(mixed), '주의 없음');
+  assert.strictEqual(status(mixed), '24문항 응답 방식에 특이 사항이 없습니다.');
 }
 
 // === 4. 옛 12문항 저장분 분리: 24 라디오에 채우지 않고 새 자기보고로 쓰지 않음 ===
@@ -379,7 +382,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
   const reportHtml = domElements.get('deepAnalysisFreeBox').innerHTML;
   assert.ok(reportHtml.includes('제1절. 통합 요약: 대화 관찰 × 자기보고'));
-  assert.ok(reportHtml.includes('제2절. 대화 기반 MBTI 4축 심층 해석'));
+  assert.ok(reportHtml.includes('제2절. 대화 성향검사 4축 해석'));
   assert.ok(reportHtml.includes('제3절. 자기보고 6영역 프로파일'));
   assert.ok(reportHtml.includes('제4절. 관점 교차 분석: 대화 관찰 vs 자기보고'));
   assert.ok(reportHtml.includes('제5절. 맞춤 성찰 질문 & 소통 팁'));
@@ -401,9 +404,12 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.ok(reportHtml.includes(`<div class="isec-line">${escapeHtml(h1Line2)}</div>`), 'H-1 2번의 문구와 치환 결과');
   assert.ok(reportHtml.includes(escapeHtml(copy.h1['5'])));
   assert.ok(reportHtml.includes(escapeHtml(copy.h2['2'])));
-  assert.ok(reportHtml.includes('[이 결과가 어떻게 나왔는지]'));
-  assert.ok(reportHtml.includes('[학문적 배경과 한계]'));
-  assert.ok(reportHtml.includes('[전통 명리(사주)와의 구분 안내]'));
+  assert.ok(reportHtml.includes('6-1. 이 결과가 어떻게 나왔는지'));
+  assert.ok(reportHtml.includes('6-2. 학문적 배경과 한계'));
+  assert.ok(reportHtml.includes('6-3. 전통 명리(사주)와의 구분 안내'));
+  assert.ok(!reportHtml.includes('[이 결과가 어떻게 나왔는지]'));
+  assert.ok(!reportHtml.includes('[학문적 배경과 한계]'));
+  assert.ok(!reportHtml.includes('[전통 명리(사주)와의 구분 안내]'));
   assert.ok(reportHtml.includes('R12 | Park, Gregory'), '참고문헌 F-2 포함');
   assert.ok(!reportHtml.includes('자기보고(6영역 점수)'), '자기보고가 없으면 H-1 6·7·8번은 숨김');
   assert.ok(!reportHtml.includes('구간 라벨과 응답 패턴'), '자기보고가 없으면 H-1 7번은 숨김');
@@ -445,6 +451,161 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   const reportHtml = domElements.get('deepAnalysisFreeBox').innerHTML;
   assert.ok(reportHtml.includes('&lt;img'), '통합 분석서 대표 인용에서 이스케이프됨');
   assert.ok(!reportHtml.includes('<img'), '통합 분석서에 원시 HTML 없음');
+}
+
+
+// === 10. 보류 이유·확정 문구·화면/카드/분석서 전환 ===
+{
+  const h = createHarness();
+  const { sandbox: app, listeners: events, domElements: el, drawnTexts: texts, drawnRects: rects, call: evalApp } = h;
+  const msg = text => ({ maskedContent: text, isTarget: true });
+  const scored = messages => app.scoreMBTI(messages, app.calculateMetrics(messages));
+  const one = scored([msg('혼자')]);
+  const none = scored([msg('qzxqzx'), msg('vvvzzz')]);
+  const tie = scored(tieMsgs);
+  const valid = scored([msg('혼자 사실 논리 계획'), msg('혼자 사실 논리 계획 기록')]);
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) {
+    assert.strictEqual(one[key].holdReason, 'tooFewMessages', `${key}: 한 메시지가 근거 부재보다 우선`);
+    assert.strictEqual(none[key].holdReason, 'noEvidence', `${key}: 2개 이상인데 이 축에 근거 없음`);
+    assert.strictEqual(tie[key].holdReason, 'tie', `${key}: 유효 근거가 같은 동점`);
+    assert.strictEqual(valid[key].holdReason, null, `${key}: 보류가 아니면 null`);
+  }
+  const long = {
+    tooFewMessages: '판단 보류. 분석할 메시지가 2개 미만이라 방향을 정하지 않았습니다. 대화를 더 넣으시면 확인할 수 있습니다.',
+    noEvidence: '판단 보류. 이 축의 사전 낱말이 걸린 문장이 없어 방향을 정하지 않았습니다. 대화를 더 넣으시면 확인할 수 있습니다.'
+  };
+  for (const [value, expected] of [[one, long.tooFewMessages], [none, long.noEvidence], [tie, app.REPORT_COPY.tie.sec2_line]]) {
+    const box = { innerHTML: '' };
+    app.renderDeepMbtiAnalysis(box, value);
+    assert.ok(box.innerHTML.includes(expected), '심층 해석은 이유별 확정 문구를 사용한다');
+  }
+  const legacyHold = JSON.parse(JSON.stringify(none));
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) delete legacyHold[key].holdReason;
+  const legacyBox = { innerHTML: '' };
+  app.renderDeepMbtiAnalysis(legacyBox, legacyHold);
+  assert.ok(legacyBox.innerHTML.includes('판단 보류'));
+  assert.ok(!legacyBox.innerHTML.includes(long.noEvidence), '옛 보류는 이유를 추측하지 않는다');
+
+  function runChat(lines) {
+    texts.length = 0; rects.length = 0;
+    el.get('rawChatInput').value = ['[오전 10:00] 친구 : 시작', ...lines.map((line, i) => `[오전 10:0${i + 1}] 나 : ${line}`)].join('\n');
+    events.get('speakerSelect:change')({ target: { value: '나' } });
+    assert.notStrictEqual(events.get('btnAnalyze:click')(), false);
+  }
+  const axes = [['E','I'], ['S','N'], ['T','F'], ['J','P']];
+  for (const [lines, tag, noQuote] of [
+    [['qzxqzx'], '메시지 부족', '근거로 실을 문장이 아직 없습니다.'],
+    [['qzxqzx', 'vvvzzz'], '근거 문장 없음', '근거로 실을 문장이 아직 없습니다.'],
+    [['혼자 대화 사실 상상 논리 마음 계획 즉흥', '대화 혼자 상상 사실 마음 논리 즉흥 계획'], app.REPORT_COPY.tie.short_tag, '모든 축이 동점이라 대표 문장을 싣지 않았습니다.']
+  ]) {
+    runChat(lines);
+    const report = el.get('deepAnalysisFreeBox').innerHTML;
+    const section1 = report.slice(report.indexOf('제1절.'), report.indexOf('제2절.'));
+    const section2 = report.slice(report.indexOf('제2절.'), report.indexOf('제3절.'));
+    const section4 = report.slice(report.indexOf('제4절.'), report.indexOf('제5절.'));
+    assert.strictEqual(section1.split(`(${tag})`).length - 1, 4, '1절 네 축에도 보류 이유가 보인다');
+    assert.strictEqual(section4.split(`(${tag})`).length - 1, 3, '4절 세 대화 관찰에도 보류 이유가 보인다');
+    assert.strictEqual((section2.match(/class="mini-axis"/g) || []).length, 4);
+    assert.ok(!section2.includes('%') && !section2.includes('class="isec-bar"'), '보류 축은 비율과 막대를 렌더링하지 않는다');
+    assert.ok(section2.includes(tag), '2절에 보류 이유가 보인다');
+    for (const [left, right] of axes) {
+      assert.strictEqual(el.get('val' + left).textContent, '');
+      assert.strictEqual(el.get('val' + right).textContent, '');
+      assert.strictEqual(el.get('bar' + left).style.display, 'none');
+      assert.strictEqual(el.get('bar' + right).style.display, 'none');
+      assert.strictEqual(el.get('bar' + left).parentElement.style.display, 'none');
+      assert.ok(el.get('evidence' + left).textContent.includes(tag));
+    }
+    assert.strictEqual(texts.filter(t => t.includes('판단 보류 (') && t.includes(tag)).length, 4, '카드의 각 축에 보류 이유가 보인다');
+    assert.ok(!texts.some(t => /^(외향 E|감각 S|사고 T|판단 J).*%|% (내향 I|직관 N|감정 F|인식 P)$/.test(t)));
+    assert.ok(!rects.some(r => r[0] === 90 && [388, 443, 498, 553].includes(r[1])), '카드 보류 축에는 막대를 그리지 않는다');
+    assert.ok(texts.includes(noQuote));
+    assert.ok(!texts.some(t => t.includes('No-Server Client-side')));
+    assert.ok(texts.includes('지피지기 백전백승 나의 대화 성향'));
+    assert.ok(texts.includes('분석 대상 나(화자A), 이 기기 안에서만 처리'));
+  }
+
+  // 일부 축만 보류된 입력은 해당 축만 숨기고 나머지 축의 비율은 유지한다.
+  runChat(['혼자', '혼자 조용히']);
+  assert.match(el.get('valE').textContent, /%$/);
+  for (const left of ['S', 'T', 'J']) {
+    assert.strictEqual(el.get('val' + left).textContent, '');
+    assert.ok(el.get('evidence' + left).textContent.includes('근거 문장 없음'));
+  }
+  assert.ok(texts.some(t => /^외향 E .*%$/.test(t)));
+  assert.strictEqual(texts.filter(t => t.includes('판단 보류 (근거 문장 없음)')).length, 3);
+
+  // 같은 화면에서 보류가 풀리면 모든 축에 비율과 막대가 돌아온다.
+  runChat(['혼자 사실 논리 계획', '혼자 사실 논리 계획 기록']);
+  for (const [left, right] of axes) {
+    assert.match(el.get('val' + left).textContent, /%$/);
+    assert.match(el.get('val' + right).textContent, /%$/);
+    assert.strictEqual(el.get('bar' + left).style.display, '');
+    assert.strictEqual(el.get('bar' + right).style.display, '');
+    assert.strictEqual(el.get('bar' + left).parentElement.style.display, '');
+    assert.match(el.get('bar' + left).style.width, /%$/);
+  }
+  const reportAfter = el.get('deepAnalysisFreeBox').innerHTML;
+  const sec2After = reportAfter.slice(reportAfter.indexOf('제2절.'), reportAfter.indexOf('제3절.'));
+  assert.strictEqual((sec2After.match(/class="isec-bar"/g) || []).length, 4);
+  assert.ok(texts.some(t => /^외향 E .*%$/.test(t)));
+  assert.ok(el.get('quoteCardsGrid').innerHTML.includes('<strong>매칭 단어:</strong>'));
+  assert.ok(el.get('quoteCardsGrid').innerHTML.includes('<br>I 쪽 사전 낱말이 걸렸습니다.'));
+  assert.ok(!el.get('quoteCardsGrid').innerHTML.includes(' | <strong>판정 근거:'));
+
+  // 제1절 안내는 6영역이 있을 때만 한 번 나온다. 동일 꼬리 문장은 한 번만 나온다.
+  const summary = { pillars: app.calcPillars(1990, 5, 15, 14, false), elCount: { 木: 2, 火: 1, 土: 2, 金: 1, 水: 2 }, groupCount: { 비겁: 1, 관성: 1, 인성: 1, 재성: 1 } };
+  const limit = '한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 공식 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기를 바탕으로 추정한 값이라 바뀌는 시점을 예언하지 않으며, 지장간·신강약·용신·정밀 역법은 계산하지 않는다.';
+  const extra = '. 대화 분석이나 24문항 성향 설문을 더하면 대조 절이 추가된다';
+  const withoutSources = app.buildJegalReport(summary, null, null).map(x => x.html).join('');
+  const withSources = app.buildJegalReport(summary, valid, {}).map(x => x.html).join('');
+  assert.ok(withoutSources.includes(limit.slice(0, -1) + extra + '.'));
+  assert.ok(withSources.includes(limit) && !withSources.includes(extra));
+  for (const [result, tag] of [[one, '메시지 부족'], [none, '근거 문장 없음'], [tie, app.REPORT_COPY.tie.short_tag]]) {
+    const section4 = app.buildJegalReport(summary, result, null).find(x => x.title.startsWith('4. 대화'));
+    assert.strictEqual(section4.html.split(tag).length - 1, 4, '제갈량 4절 각 축의 보류 이유');
+  }
+
+  const lead = '아래 내용은 성향 설문에 직접 답하신 결과를 옮긴 것으로, 앱이 성격을 판정한 것이 아닙니다.';
+  assert.ok(!reportAfter.includes(lead));
+  evalApp('v2State.tciAnswers = Array(24).fill(3); v2State.tci = tciScore(v2State.tciAnswers); renderIntegratedReport()');
+  const withSelf = el.get('deepAnalysisFreeBox').innerHTML;
+  const section1 = withSelf.slice(withSelf.indexOf('제1절.'), withSelf.indexOf('제2절.'));
+  const section3 = withSelf.slice(withSelf.indexOf('제3절.'), withSelf.indexOf('제4절.'));
+  assert.strictEqual(section1.split(lead).length - 1, 1);
+  assert.ok(section1.indexOf(lead) < section1.indexOf('<strong>새로움 추구</strong>'));
+  assert.ok(!section3.includes('보통 · 보통(균형)'));
+  assert.ok(section3.includes('보통(균형)'));
+  evalApp('v2State.tciAnswers = TCI_QUESTIONS.map(q => q.rev ? 1 : 5); v2State.tci = tciScore(v2State.tciAnswers); renderIntegratedReport()');
+  const highReport = el.get('deepAnalysisFreeBox').innerHTML;
+  const highSection3 = highReport.slice(highReport.indexOf('제3절.'), highReport.indexOf('제4절.'));
+  assert.ok(highSection3.includes('뚜렷이 높음') && !highSection3.includes('높음 · 뚜렷이 높음'));
+  const section4 = withSelf.slice(withSelf.indexOf('제4절.'), withSelf.indexOf('제5절.'));
+  const midTail = app.REPORT_COPY.sec4_state.mid;
+  assert.strictEqual(section4.split(midTail).length - 1, 1);
+}
+
+// === 11. 지정된 고정 문구와 변경 금지 구간 ===
+{
+  const literals = [
+    '지피지기 백전백승 성향검사',
+    '카톡이나 지피티 대화를 붙여 넣으면 개인정보를 자동으로 가린 뒤, 대화 패턴과 사주, 자기보고를 나란히 비교해 드립니다.',
+    '입력한 대화는 이 기기에서만 처리되고 외부로 전송되거나 저장되지 않습니다.',
+    '대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.',
+    '이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 공식 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.',
+    '각 축에서 기준 낱말이 걸린 실제 문장입니다. 개인정보는 가린 상태로 보여 드립니다.',
+    '아래 이미지는 이 기기 안에서 만들어지며 파일로 저장할 수 있습니다.',
+    '저장된 성향 설문 기록 삭제', '저장된 대화 분석 기록 삭제', '성향 설문 삭제', '대화 분석 삭제', '성향 설문 완료',
+    '저장된 대화 분석 요약 (대화 원문은 저장되지 않음)', '성향 설문 대기 중', '설문 대기', '판단 보류 상태',
+    '자체 문항으로 만든 성향 설문이라 공식 심리검사 점수나 백분위가 아니며, 정상이나 비정상을 가리는 판정이 아닙니다.',
+    '제2절. 대화 성향검사 4축 해석',
+    '따라서 이 통합 분석서에는 사주를 넣지 않고 완전히 따로 두었으며, 사주 십성 개수를 대화 분석이나 자기보고 점수와 합산하거나 두 관점이 같은지 다른지 따지는 데 쓰지 않습니다.',
+    '아래 목록은 본문에서 참고한 문헌 R1~R12, B1, B2의 서지 정보를 원문 그대로 적은 것이다. R7, B1, B2는 내용 근거가 아니라 읽을거리와 개념 출처로만 적었으며 본문은 확인하지 않았다.',
+    '참고문헌 보기', '일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.',
+    '24문항 응답 방식에 특이 사항이 없습니다.', 'chat-tendency-card.png'
+  ];
+  for (const text of literals) assert.ok(html.includes(text), `확정 문구: ${text}`);
+  assert.ok(!html.includes('자리표시자다'));
 }
 
 console.log('PASS: report_item4 — REPORT_COPY 계약, 24문항 채점·경계·일관성, 옛 12문항 분리, 동점 보류(4축·화면·카드), selectReflectionItems, fusionRow rawAvg, HTML 이스케이프');

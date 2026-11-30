@@ -120,6 +120,7 @@ function createMockEnv() {
     localStorage,
     document,
     v2State,
+    REPORT_COPY: JSON.parse(html.match(/\/\*REPORT_COPY_BEGIN\*\/([\s\S]*?)\/\*REPORT_COPY_END\*\//)[1]),
     console,
     calcSajuFromInputs: () => {},
     submitTci: () => {},
@@ -537,8 +538,10 @@ function makeSampleState() {
     assert.ok(text.includes(key + ": - ("), `${key} 동점 축 요약은 '-'를 쓴다`);
     assert.doesNotMatch(text, new RegExp(key + ": [EISNTFJP] \\("), `${key} 동점 축에 한쪽 글자 판정이 앞에 붙지 않는다`);
   }
-  assert.ok(text.includes("50% / 50%"), "비율 표기는 그대로다");
-  assert.ok(text.includes("신뢰도"), "확신도 표기는 그대로다");
+  assert.ok(!text.includes("50% / 50%"), "보류 축에는 비율을 표시하지 않는다");
+  assert.ok(!text.includes("신뢰도"), "확신도는 저장하되 화면에는 표시하지 않는다");
+  assert.equal((text.match(/판단 보류/g) || []).length, 5, "전체 유형과 네 축이 보류로 표시된다");
+  assert.equal((text.match(/동점/g) || []).length, 4, "옛 저장분의 isTie로 동점 꼬리표를 표시한다");
 }
 
 // 12. (다) 전체 삭제·동의 해제 뒤에도 옛 12문항 결과가 화면에 남지 않는다
@@ -574,6 +577,44 @@ function makeSampleState() {
   assert.equal(env2.tciLegacyBox.innerHTML, "", "저장 동의 해제 뒤에도 tciLegacyResult 내용이 빈다");
   assert.equal(env2.legacyRenders[env2.legacyRenders.length - 1], null, "동의 해제도 같은 렌더 클리어를 탄다");
   assert.equal(env2.store.get("jpjg_v1_state"), undefined);
+}
+
+
+// 13. 사유가 있는 저장분과 사유 없는 옛 저장분을 추측 없이 복원한다.
+{
+  const env = createMockEnv();
+  const state = makeSampleState();
+  state.mbti.isLack = true;
+  state.mbti.axisEI = { dominant: 'E', leftRatio: 50, rightRatio: 50, confidence: 25, isLack: true, isTie: false, holdReason: 'tooFewMessages' };
+  state.mbti.axisSN = { dominant: 'S', leftRatio: 50, rightRatio: 50, confidence: 25, isLack: true, isTie: false, holdReason: 'noEvidence' };
+  state.mbti.axisTF = { dominant: 'T', leftRatio: 50, rightRatio: 50, confidence: 25, isLack: true, isTie: true, holdReason: 'tie' };
+  state.mbti.axisJP = { dominant: 'J', leftRatio: 75, rightRatio: 25, confidence: 60, isLack: false, isTie: false, holdReason: null };
+  Object.assign(env.ctx.v2State, state);
+  env.elements.get('jpjgConsentSave').checked = true;
+  assert.equal(env.ctx.jpjgSave('mbti'), true);
+  const saved = JSON.parse(env.store.get('jpjg_v1_state')).mbti;
+  assert.equal(saved.axes.EI.holdReason, 'tooFewMessages');
+  assert.equal(saved.axes.SN.holdReason, 'noEvidence');
+  assert.equal(saved.axes.TF.holdReason, 'tie');
+  assert.equal(saved.axes.JP.holdReason, null);
+  assert.equal(saved.axes.EI.confidence, 25, 'confidence 저장값은 유지한다');
+  assert.equal(env.ctx.jpjgRestore(), true);
+  const lines = env.elements.get('jpjgRestoredMbti').textContent.split('\n');
+  assert.ok(lines[0].includes('저장된 대화 분석 요약 (대화 원문은 저장되지 않음)'));
+  assert.ok(lines.find(x => x.startsWith('EI:')).includes('판단 보류 (메시지 부족)'));
+  assert.ok(lines.find(x => x.startsWith('SN:')).includes('판단 보류 (근거 문장 없음)'));
+  assert.ok(lines.find(x => x.startsWith('TF:')).includes('동점'));
+  assert.ok(lines.find(x => x.startsWith('JP:')).includes('75% / 25%'), '정상 축은 비율을 유지한다');
+  for (const line of lines.filter(x => /^(EI|SN|TF):/.test(x))) assert.ok(!line.includes('%'));
+  assert.ok(!lines.join('\n').includes('신뢰도'));
+
+  delete saved.axes.EI.holdReason;
+  saved.axes.EI.isTie = false;
+  delete saved.axes.TF.holdReason;
+  env.ctx.jpjgRenderRestoredMbti(saved);
+  const legacy = env.elements.get('jpjgRestoredMbti').textContent.split('\n');
+  assert.equal(legacy.find(x => x.startsWith('EI:')), 'EI: - (판단 보류)', '이유 없는 옛 보류는 이유를 추정하지 않는다');
+  assert.ok(legacy.find(x => x.startsWith('TF:')).includes('동점'), '옛 isTie는 동점으로 표시한다');
 }
 
 console.log("ALL STORAGE REGRESSION TESTS PASSED");

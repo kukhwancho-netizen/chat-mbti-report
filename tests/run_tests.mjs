@@ -618,7 +618,7 @@ assert(allHtml.includes("쉽게 말해서"), "명리 용어에 '쉽게 말해서
 assert(Object.keys(JEGAL_GLOSSARY).length >= 8, "용어 해설 사전이 8개 이상이어야 합니다.");
 
 // 한계 고지: 운세 확정·진단 아님 고지 포함
-assert(allHtml.includes("한계 고지"), "한계 고지가 포함되어야 합니다.");
+assert(allHtml.includes("한계 안내:"), "한계 안내가 포함되어야 합니다.");
 assert(allHtml.includes("운세 확정이 아니며") || allHtml.includes("운세 확정이 아니"), "운세 확정 부정 고지가 있어야 합니다.");
 
 // 슬롯 방지: 확정형 금지어('반드시 ~한다' 운명 단정) 미사용
