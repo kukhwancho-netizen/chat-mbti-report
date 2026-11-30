@@ -222,11 +222,13 @@
       line-height: 1.6;
       padding: 24px 16px 60px;
       overflow-wrap: anywhere;
+      word-break: keep-all;
+      position: relative;
     }
 
     .container {
       width: 100%;
-      max-width: 1120px;
+      max-width: 800px;
       margin: 0 auto;
       padding: 0 16px;
       min-width: 0;
@@ -238,16 +240,17 @@
     input:focus-visible,
     select:focus-visible,
     textarea:focus-visible,
+    summary:focus-visible,
     [tabindex]:focus-visible {
       outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
     }
 
-    /* 우상단 테마 토글 */
+    /* 문서 상단 테마 토글 — 스크롤해도 본문을 가리지 않게 배치 */
     #themeToggle {
-      position: fixed;
-      top: 12px;
-      right: 12px;
+      position: absolute;
+      top: 16px;
+      right: 16px;
       z-index: 1000;
       min-width: 44px;
       min-height: 44px;
@@ -268,9 +271,9 @@
     /* 헤더 및 안내문 */
     header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
       padding-top: 40px;
-      max-width: 840px;
+      max-width: 760px;
       margin-left: auto;
       margin-right: auto;
       min-width: 0;
@@ -382,14 +385,30 @@
       padding-top: 12px;
     }
 
+    /* 안내 세 문단을 한 덩어리의 조용한 안내 묶음으로 */
     .notice-strip {
-      font-size: 14px;
-      line-height: 22px;
+      font-size: 0.8rem;
+      line-height: 1.6;
       color: var(--text-muted);
-      border-top: none;
-      border-bottom: none;
-      padding: 4px 0 8px;
-      margin-bottom: 16px;
+      text-align: left;
+      background-color: var(--surface-muted);
+      border-left: 2px solid var(--border);
+      padding: 8px 14px;
+      margin: 0;
+    }
+
+    p.notice-strip:first-of-type {
+      margin-top: 4px;
+      border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+    }
+
+    .notice-strip + .notice-strip {
+      border-top: 1px solid var(--border);
+    }
+
+    p.notice-strip:last-of-type {
+      margin-bottom: 20px;
+      border-radius: 0 0 var(--radius-inner) var(--radius-inner);
     }
 
     .jegal-gloss {
@@ -436,15 +455,16 @@
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 28px;
+      padding: 24px;
       margin-bottom: 24px;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow-sm);
       min-width: 0;
     }
 
     .card-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
+      letter-spacing: -0.01em;
       margin-bottom: 16px;
       display: flex;
       align-items: center;
@@ -559,7 +579,8 @@
     select,
     input[type="text"],
     input[type="number"],
-    input[type="date"] {
+    input[type="date"],
+    input[type="time"] {
       width: 100%;
       max-width: 100%;
       min-width: 0;
@@ -588,11 +609,12 @@
 
     .mbti-type-badge {
       display: inline-block;
-      font-size: 1.8rem;
+      font-size: clamp(1.2rem, 1.1rem + 2.2vw, 1.8rem);
       font-weight: 900;
       letter-spacing: 0.05em;
       color: var(--primary);
       text-shadow: var(--badge-shadow);
+      word-break: keep-all;
     }
 
     .mbti-persona {
@@ -699,7 +721,7 @@
     }
 
     .metric-box-val {
-      font-size: 2rem;
+      font-size: clamp(1.4rem, 1rem + 2.5vw, 2rem);
       line-height: 1.25;
       font-weight: 700;
       color: var(--text-main);
@@ -810,6 +832,93 @@
       border: 1px solid var(--v2-tag-border);
     }
 
+    /* details 요약줄: 누르는 영역 44px 확보 */
+    summary {
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    /* 자기보고 설문: 라디오 1~5를 버튼형 선택 칸으로 */
+    #tciQuestions label {
+      flex: 1 1 0;
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+      padding: 6px 4px;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    #tciQuestions input[type="radio"] {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+
+    #tciQuestions label:has(input:checked) {
+      background-color: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    #tciQuestions label:focus-within {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* 척도 안내는 다섯 칸 아래 한 줄로 */
+    #tciQuestions label ~ span {
+      flex: 1 1 100%;
+      font-size: 0.75rem;
+    }
+
+    /* 파일 입력: 기본 선택 버튼을 보조 버튼과 같은 모양으로 */
+    #chatFileInput {
+      max-width: 100%;
+      min-height: 44px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    #chatFileInput::file-selector-button {
+      margin-right: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--btn-secondary-bg);
+      color: var(--btn-secondary-text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    #chatFileInput::file-selector-button:hover {
+      background-color: var(--btn-secondary-hover);
+    }
+
+    /* JS 가 채우는 결과 상자: 좁은 화면 넘침 방지 */
+    #deepAnalysisFreeBox,
+    #sajuResult,
+    #daewunResult,
+    #fusionBox,
+    #tciResult,
+    #jegalReportBox {
+      min-width: 0;
+    }
+
     /* 반응형 (640px 이하 / 375px 대응) */
     @media (max-width: 640px) {
       body {
@@ -819,7 +928,7 @@
         padding: 0;
       }
       header {
-        padding-top: 52px;
+        padding-top: 64px;
       }
       h1 {
         font-size: 26px;
@@ -828,9 +937,6 @@
       }
       .card {
         padding: 18px 16px;
-      }
-      .mbti-type-badge {
-        font-size: 2rem;
       }
     }
 
