@@ -17,6 +17,17 @@ const moduleCode = html.slice(startIdx, endIdx + endMarker.length);
 function createMockEnv() {
   const store = new Map();
   let throwOnSet = false;
+  // 실제 renderLegacyTciResult(index.html)의 계약을 흉내낸다: 12개 배열이면 렌더, 그 외(null)면 비움
+  const legacyRenders = [];
+  const tciLegacyBox = { innerHTML: "" };
+  const renderLegacyTciResult = (answers12) => {
+    legacyRenders.push(Array.isArray(answers12) ? answers12.slice() : answers12);
+    if (!Array.isArray(answers12) || answers12.length !== 12) {
+      tciLegacyBox.innerHTML = "";
+      return;
+    }
+    tciLegacyBox.innerHTML = "이전 12문항 결과";
+  };
 
   const localStorage = {
     getItem(k) {
@@ -111,7 +122,8 @@ function createMockEnv() {
     v2State,
     console,
     calcSajuFromInputs: () => {},
-    submitTci: () => {}
+    submitTci: () => {},
+    renderLegacyTciResult
   });
   vm.runInContext(moduleCode, ctx);
 
@@ -120,10 +132,17 @@ function createMockEnv() {
     store,
     elements,
     radios,
+    legacyRenders,
+    tciLegacyBox,
     setThrowOnSet(flag) {
       throwOnSet = flag;
     }
   };
+}
+
+// 컨텍스트 안 let 전역(jpjgLegacyTciAnswers 등)은 ctx 속성으로 보이지 않으므로 컨텍스트 내부에서 읽는다
+function readGlobal(env, expr) {
+  return vm.runInContext(expr, env.ctx);
 }
 
 function makeSampleState() {
@@ -355,6 +374,206 @@ function makeSampleState() {
   env.ctx.jpjgSave();
   parsed = JSON.parse(env.store.get("jpjg_v1_state"));
   assert.notEqual(parsed.tci, null);
+}
+
+// 9. (가) 옛 12문항 저장분은 새 24문항 제출·자기보고 삭제 전까지 저장 때 지워지지 않는다
+{
+  const env = createMockEnv();
+  const legacyTci = {
+    answers: [3, 4, 2, 5, 1, 3, 3, 4, 2, 5, 1, 3],
+    scores: {
+      "새로움 추구": { score: 3, label: "보통" },
+      "위험 회피": { score: 2.5, label: "낮음" }
+    }
+  };
+  env.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: legacyTci,
+    mbti: null
+  }));
+  assert.equal(env.ctx.jpjgRestore(), true);
+  assert.equal(env.radios.size, 0, "옛 12문항 저장분은 24문항 선택칸에 채워지지 않는다");
+  assert.ok(Array.isArray(readGlobal(env, "jpjgLegacyTciAnswers")) && readGlobal(env, "jpjgLegacyTciAnswers").length === 12);
+
+  // 새 자기보고는 없는 상태(v2State.tci null)에서 세 저장 경로를 모두 시험한다
+  const sample = makeSampleState();
+  sample.tci = null;
+  Object.assign(env.ctx.v2State, sample);
+
+  // 경로 1: 대화 분석 뒤 저장(jpjgSave('mbti'))
+  assert.equal(env.ctx.jpjgSave("mbti"), true);
+  let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.deepEqual(parsed.tci, legacyTci, "대화 분석 저장 뒤에도 옛 tci 원본(scores·12개 answers)이 보존된다");
+
+  // 경로 2: 사주 저장(jpjgSave('saju'))
+  assert.equal(env.ctx.jpjgSave("saju"), true);
+  parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.deepEqual(parsed.tci, legacyTci, "사주 저장 뒤에도 옛 tci 원본이 보존된다");
+
+  // 경로 3: 동의 체크 변경(출생 동의 토글 → jpjgSave())
+  const birthEl = env.elements.get("jpjgConsentBirth");
+  birthEl.checked = true;
+  birthEl.dispatch("change");
+  parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.deepEqual(parsed.tci, legacyTci, "동의 체크 변경 저장 뒤에도 옛 tci 원본이 보존된다");
+
+  // 세 경로 뒤 다시 복원해도 「이전 12문항 결과」가 나온다
+  const rendersBefore = env.legacyRenders.length;
+  assert.equal(env.ctx.jpjgRestore(), true);
+  assert.equal(env.radios.size, 0, "다시 복원 때도 옛 답을 24문항 선택칸에 채우지 않는다");
+  assert.equal(env.legacyRenders.length, rendersBefore + 1, "다시 복원 때 이전 12문항 결과를 렌더한다");
+  const lastRender = env.legacyRenders[env.legacyRenders.length - 1];
+  // 렌더 배열은 vm 컨텍스트(다른 realm) 출신이므로 Array.from으로 렘 중립 배열로 바꿔 비교한다
+  assert.deepEqual(Array.from(lastRender), legacyTci.answers, "렌더된 답은 저장된 옛 12개 답 그대로다");
+}
+
+// 10. (가) 새 24문항 제출 뒤 교체, 자기보고·전체 기록 삭제 뒤에는 되살아나지 않는다
+{
+  // 10-1. 24문항 제출 뒤에는 새 24개 답이 저장되고 옛 원본은 더 보존되지 않는다
+  const env = createMockEnv();
+  env.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: { answers: Array(12).fill(3), scores: { "새로움 추구": { score: 3, label: "보통" } } },
+    mbti: null
+  }));
+  assert.equal(env.ctx.jpjgRestore(), true);
+  const newTciState = { "새로움 추구": { score: 4, label: "높음", rawAvg: 4.2 } };
+  env.ctx.v2State.tci = newTciState;
+  for (let i = 0; i < 24; i++) env.radios.set("tciq" + i, (i % 5) + 1);
+  assert.equal(env.ctx.jpjgSave("tci"), true);
+  let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(parsed.tci.answers.length, 24, "24문항 제출 뒤에는 새 24개 답이 저장된다");
+  assert.deepEqual(parsed.tci.answers, Array.from({ length: 24 }, (_, i) => (i % 5) + 1));
+  assert.deepEqual(parsed.tci.scores, { "새로움 추구": { score: 4, label: "높음" } }, "새 점수가 저장된다");
+  // 새 세대로 교체된 뒤 상태가 비면 옛 12문항이 되살아나지 않는다
+  env.ctx.v2State.tci = null;
+  for (let i = 0; i < 24; i++) env.radios.delete("tciq" + i);
+  assert.equal(env.ctx.jpjgSave("mbti"), true);
+  parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(parsed.tci, null, "24문항 제출 뒤에는 옛 12문항 원본이 더 이상 붙지 않는다");
+
+  // 10-2. 자기보고(TCI) 기록 삭제 뒤에는 되살아나지 않는다
+  const env2 = createMockEnv();
+  env2.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: { answers: Array(12).fill(2), scores: { "새로움 추구": { score: 2, label: "낮음" } } },
+    mbti: null
+  }));
+  assert.equal(env2.ctx.jpjgRestore(), true);
+  Object.assign(env2.ctx.v2State, makeSampleState());
+  env2.ctx.v2State.tci = null;
+  env2.ctx.jpjgClearEngine("tci");
+  assert.equal(env2.ctx.jpjgSave("mbti"), true);
+  parsed = JSON.parse(env2.store.get("jpjg_v1_state"));
+  assert.equal(parsed.tci, null, "자기보고 기록 삭제 뒤 저장에 옛 tci가 되살아나지 않는다");
+  assert.equal(env2.ctx.jpjgRestore(), true);
+  assert.ok(!Array.isArray(env2.legacyRenders[env2.legacyRenders.length - 1]), "재복원 때도 이전 12문항 결과가 나오지 않는다");
+
+  // 10-3. 전체 기록 삭제 뒤에는 되살아나지 않는다
+  const env3 = createMockEnv();
+  env3.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: { answers: Array(12).fill(4), scores: { "새로움 추구": { score: 4, label: "높음" } } },
+    mbti: null
+  }));
+  assert.equal(env3.ctx.jpjgRestore(), true);
+  Object.assign(env3.ctx.v2State, makeSampleState());
+  env3.ctx.v2State.tci = null;
+  env3.ctx.jpjgClearAll();
+  assert.equal(env3.ctx.jpjgSave("mbti"), true);
+  parsed = JSON.parse(env3.store.get("jpjg_v1_state"));
+  assert.equal(parsed.tci, null, "전체 기록 삭제 뒤 저장에 옛 tci가 되살아나지 않는다");
+}
+
+// 11. (나) 동점 축 저장 요약은 dominant 글자 대신 '-'를 표시한다
+{
+  const env = createMockEnv();
+  const tieAxis = (dominant) => ({
+    dominant,
+    leftRatio: 50,
+    rightRatio: 50,
+    confidence: "보통",
+    isLack: true,
+    isTie: true
+  });
+  env.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: null,
+    mbti: {
+      mbtiType: "판단 보류",
+      isLack: true,
+      tieOnly: true,
+      axes: {
+        EI: tieAxis("E"),
+        SN: tieAxis("S"),
+        TF: tieAxis("T"),
+        JP: tieAxis("J")
+      }
+    }
+  }));
+  assert.equal(env.ctx.jpjgRestore(), true);
+  const text = env.elements.get("jpjgRestoredMbti").textContent;
+  for (const key of ["EI", "SN", "TF", "JP"]) {
+    assert.ok(text.includes(key + ": - ("), `${key} 동점 축 요약은 '-'를 쓴다`);
+    assert.doesNotMatch(text, new RegExp(key + ": [EISNTFJP] \\("), `${key} 동점 축에 한쪽 글자 판정이 앞에 붙지 않는다`);
+  }
+  assert.ok(text.includes("50% / 50%"), "비율 표기는 그대로다");
+  assert.ok(text.includes("신뢰도"), "확신도 표기는 그대로다");
+}
+
+// 12. (다) 전체 삭제·동의 해제 뒤에도 옛 12문항 결과가 화면에 남지 않는다
+{
+  const seedTci = { answers: Array(12).fill(3), scores: { "새로움 추구": { score: 3, label: "보통" } } };
+  const seedRecord = () => JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: false },
+    saju: null,
+    tci: seedTci,
+    mbti: null
+  });
+
+  // 경로 1: 「분석 기록 전체 삭제」 버튼(jpjgClearAll())
+  const env = createMockEnv();
+  env.store.set("jpjg_v1_state", seedRecord());
+  assert.equal(env.ctx.jpjgRestore(), true);
+  assert.equal(env.tciLegacyBox.innerHTML, "이전 12문항 결과", "삭제 전에는 이전 12문항 결과가 보인다");
+  env.ctx.jpjgClearAll();
+  assert.equal(env.tciLegacyBox.innerHTML, "", "전체 삭제 뒤 tciLegacyResult 내용이 빈다");
+  assert.equal(env.legacyRenders[env.legacyRenders.length - 1], null, "전체 삭제가 렌더 클리어(null)를 부른다");
+
+  // 경로 2: 저장 동의 해제(같은 jpjgClearAll 경로)
+  const env2 = createMockEnv();
+  env2.store.set("jpjg_v1_state", seedRecord());
+  assert.equal(env2.ctx.jpjgRestore(), true);
+  assert.equal(env2.tciLegacyBox.innerHTML, "이전 12문항 결과");
+  const saveEl = env2.elements.get("jpjgConsentSave");
+  saveEl.checked = false;
+  saveEl.dispatch("change");
+  assert.equal(env2.tciLegacyBox.innerHTML, "", "저장 동의 해제 뒤에도 tciLegacyResult 내용이 빈다");
+  assert.equal(env2.legacyRenders[env2.legacyRenders.length - 1], null, "동의 해제도 같은 렌더 클리어를 탄다");
+  assert.equal(env2.store.get("jpjg_v1_state"), undefined);
 }
 
 console.log("ALL STORAGE REGRESSION TESTS PASSED");

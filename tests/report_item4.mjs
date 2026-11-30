@@ -87,7 +87,6 @@ function createHarness() {
 
 const { storage, radios, listeners, drawnTexts, domElements, sandbox, call } = createHarness();
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-let reportCopyIsPlaceholder;
 
 // === 1. REPORT_COPY: 순수 JSON, 키 구조·말단 수·일관된 문구 상태 ===
 {
@@ -114,7 +113,6 @@ let reportCopyIsPlaceholder;
     h2: obj(['2', '7'])
   };
   let leafCount = 0;
-  const modes = new Set();
   const walk = (node, expected, path) => {
     if (expected !== null) {
       assert.ok(node && typeof node === 'object', `${path || 'REPORT_COPY'}는 구조를 유지해야 합니다.`);
@@ -126,21 +124,15 @@ let reportCopyIsPlaceholder;
     leafCount++;
     assert.strictEqual(typeof node, 'string', `${path}는 문자열이어야 합니다.`);
     assert.ok(node.trim(), `${path}는 비어 있으면 안 됩니다.`);
-    const isPlaceholder = node.startsWith('[[');
-    modes.add(isPlaceholder);
+    assert.ok(!node.startsWith('[['), `${path}는 자리표시자가 아니라 실제 문장이어야 합니다.`);
     if (path === 'h1.2') {
-      if (isPlaceholder) assert.ok(node.startsWith('[[h1.2]] '), 'h1.2는 자기 경로 자리표시자로 시작해야 합니다.');
       for (const v of ['대상화자', '총메시지수', '유효인용문장수', '대화개시율', '평균응답지연', 'MBTI결과']) {
         assert.ok(node.includes('{{' + v + '}}'), `h1.2에 {{${v}}} 치환 변수가 있어야 합니다.`);
       }
-    } else if (isPlaceholder) {
-      assert.strictEqual(node, '[[' + path + ']]', `말단 ${path} 값은 자기 경로 자리표시자여야 합니다.`);
     }
   };
   walk(parsed, schema, '');
   assert.strictEqual(leafCount, 109, `REPORT_COPY 말단 수는 109개여야 합니다(현재 ${leafCount}).`);
-  assert.strictEqual(modes.size, 1, '자리표시자와 실제 문장이 섞이면 안 됩니다.');
-  reportCopyIsPlaceholder = modes.has(true);
 }
 
 // === 2. 24문항·역채점·구간 경계(rawAvg 4.25/4.0, 3.5/3.25, 2.5/2.25, 2.0/1.75)·미응답 ===
@@ -416,10 +408,8 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   assert.ok(!reportHtml.includes('자기보고(6영역 점수)'), '자기보고가 없으면 H-1 6·7·8번은 숨김');
   assert.ok(!reportHtml.includes('구간 라벨과 응답 패턴'), '자기보고가 없으면 H-1 7번은 숨김');
   assert.ok(!reportHtml.includes('관점 교차(3대 생활 주제)'));
-  if (!reportCopyIsPlaceholder) {
-    assert.ok(!reportHtml.includes('[[') && !reportHtml.includes('{{'), '실제 문장의 분석서에 미치환 표시는 없어야 합니다.');
-    assert.ok(drawnTexts.every(t => !t.includes('[[') && !t.includes('{{')), '실제 문장의 공유 카드에 미치환 표시는 없어야 합니다.');
-  }
+  assert.ok(!reportHtml.includes('[[') && !reportHtml.includes('{{'), '실제 문장의 분석서에 미치환 표시는 없어야 합니다.');
+  assert.ok(drawnTexts.every(t => !t.includes('[[') && !t.includes('{{')), '실제 문장의 공유 카드에 미치환 표시는 없어야 합니다.');
   // 예외는 측정값 자리뿐이다: 습관 점수가 없는 대화는 개시율·응답 지연 「값」이 근거 부족으로 표시된다(판정 문구가 아님).
   // H-1 2번 줄은 위에서 전체 문자열을 확인했고, 틀 문장 자체에는 부족 문구가 없어야 한다.
   assert.ok(!/근거 부족|표본 부족/.test(copy.h1['2']), 'H-1 2번 틀 문장에 부족 문구 없음');

@@ -3157,6 +3157,8 @@ let jpjgInitialized = false;
 let jpjgRestoredMbtiCache = null;
 let jpjgCachedTciAnswers = null;
 let jpjgLegacyTciAnswers = null;
+// 새 24문항 제출·자기보고(또는 전체) 기록 삭제 전까지 유지되는 저장된 옛 tci 원본(12개 answers·scores)
+let jpjgPreservedTci = null;
 
 function jpjgById(id) {
   if (typeof document === "undefined" || typeof document.getElementById !== "function") return null;
@@ -3279,6 +3281,16 @@ function jpjgSerialize(state, consent, extra) {
       answers: ans && ans.length ? ans : null,
       scores: cleanTciScores
     };
+  } else if (
+    ex.preservedTci && typeof ex.preservedTci === "object" &&
+    Array.isArray(ex.preservedTci.answers) && ex.preservedTci.answers.length > 0 &&
+    ex.preservedTci.scores && typeof ex.preservedTci.scores === "object"
+  ) {
+    // 새 24문항 제출 전까지는 옛 12문항 저장분 원본을 그대로 보존한다(24문항 선택칸·새 점수에는 쓰지 않는다)
+    tci = {
+      answers: ex.preservedTci.answers.slice(),
+      scores: jpjgSafeClone(ex.preservedTci.scores)
+    };
   }
 
   const mbtiSource = st.mbti ? st.mbti : (ex.preservedMbti || null);
@@ -3356,8 +3368,10 @@ function jpjgRenderRestoredMbti(mbtiData) {
     const ax = mbtiData.axes && mbtiData.axes[key];
     if (ax) {
       const lackTag = ax.isTie && tieTag ? ", " + tieTag : (ax.isLack ? ", 표본 부족" : "");
+      // 동점 축은 한쪽 글자 판정 대신 '-'로 표시한다(비율·확신도·꼬리표는 그대로 둔다)
+      const domText = ax.isTie ? "-" : (ax.dominant || "-");
       lines.push(
-        key + ": " + (ax.dominant || "-") +
+        key + ": " + domText +
         " (" + jpjgFormatRatio(ax.leftRatio, ax.rightRatio) +
         ", 신뢰도 " + (ax.confidence !== "" ? ax.confidence : "-") +
         lackTag + ")"
@@ -3421,7 +3435,8 @@ function jpjgSave(engine) {
   const payload = jpjgSerialize(filteredState, consent, {
     birthInput: (!jpjgSuppress.saju && consent.birthInput) ? jpjgReadBirthInput() : null,
     tciAnswers: jpjgSuppress.tci ? null : jpjgReadTciAnswers(),
-    preservedMbti: jpjgSuppress.mbti ? null : jpjgRestoredMbtiCache
+    preservedMbti: jpjgSuppress.mbti ? null : jpjgRestoredMbtiCache,
+    preservedTci: jpjgSuppress.tci ? null : jpjgPreservedTci
   });
   if (!payload) return false;
 
@@ -3429,6 +3444,10 @@ function jpjgSave(engine) {
     if (typeof localStorage === "undefined" || !localStorage) throw new Error("no storage");
     localStorage.setItem(JPJG_STORAGE_KEY, JSON.stringify(payload));
     if (payload.mbti) jpjgRestoredMbtiCache = payload.mbti;
+    // 새 24문항 저장에 성공하면 옛 12문항 보존은 끝난다(새 세대로 교체)
+    if (payload.tci && Array.isArray(payload.tci.answers) && payload.tci.answers.length === 24) {
+      jpjgPreservedTci = null;
+    }
     jpjgSetStatus("이 기기에 분석 결과를 저장했습니다.");
     return true;
   } catch (_) {
@@ -3446,6 +3465,7 @@ function jpjgClearEngine(name, silent) {
   } else if (name === "tci") {
     jpjgCachedTciAnswers = null;
     jpjgLegacyTciAnswers = null;
+    jpjgPreservedTci = null;
     if (typeof renderLegacyTciResult === "function") {
       try { renderLegacyTciResult(null); } catch (_) {}
     }
@@ -3485,6 +3505,11 @@ function jpjgClearAll(keepFlags) {
   jpjgRestoredMbtiCache = null;
   jpjgCachedTciAnswers = null;
   jpjgLegacyTciAnswers = null;
+  jpjgPreservedTci = null;
+  // 전체 삭제(및 동의 해제) 때도 옛 12문항 결과를 화면에서 비운다 — jpjgClearEngine('tci')와 같은 경로
+  if (typeof renderLegacyTciResult === "function") {
+    try { renderLegacyTciResult(null); } catch (_) {}
+  }
   jpjgRenderRestoredMbti(null);
   jpjgRenderRestoredSaju(null);
 
@@ -3557,6 +3582,7 @@ function jpjgRestore() {
     if (data.tci && Array.isArray(data.tci.answers) && data.tci.answers.length) {
       if (data.tci.answers.length === 24) {
         // 새 24문항 저장분: 라디오에 그대로 복원하고 새 분석을 이어간다
+        jpjgPreservedTci = null;
         jpjgCachedTciAnswers = data.tci.answers.slice();
         if (typeof document !== "undefined" && typeof document.querySelector === "function") {
           for (let i = 0; i < data.tci.answers.length; i++) {
@@ -3571,6 +3597,7 @@ function jpjgRestore() {
         }
       } else if (data.tci.answers.length === 12) {
         // 옛 12문항 저장분: 24문항 라디오에 절대 채우지 않고 「이전 12문항 결과」 표시만 한다
+        jpjgPreservedTci = jpjgSafeClone(data.tci);
         jpjgLegacyTciAnswers = data.tci.answers.slice();
         if (typeof renderLegacyTciResult === "function") {
           try { renderLegacyTciResult(jpjgLegacyTciAnswers); } catch (_) {}
@@ -3928,8 +3955,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       }
       v2State.tci = tciScore(answers);
       v2State.tciAnswers = answers;
-      // 새 24문항 분석이 완료되면 옛 12문항 표시는 대체된다
+      // 새 24문항 분석이 완료되면 옛 12문항 표시와 보존 원본은 대체된다
       jpjgLegacyTciAnswers = null;
+      jpjgPreservedTci = null;
       renderLegacyTciResult(null);
       renderTci(v2State.tci); if (typeof jpjgSave === 'function') jpjgSave('tci');
       renderFusionIfReady();
