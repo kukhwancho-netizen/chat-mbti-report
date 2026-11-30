@@ -818,3 +818,36 @@ console.log('PASS: CSV 입력 지원 (헤더 감지·열 자동 매핑·한글 �
 console.log('\n모든 노드 내장 테스트 통과 완료 (ALL TESTS PASSED)');
 
 }
+
+console.log('--- Test Suite 23: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 검증 ---');
+
+// 23-1. 같은 위치에서 겹치는 낱말은 가장 긴 낱말 하나만 센다(극이 달라도):
+// '체크리스트'가 S '체크'와 J '체크리스트'에 동시에 잡히지 않아야 한다
+const checklistMsgs = [mkMsg('체크리스트 보내줘', 0)];
+const checklistScore = scoreMBTI(checklistMsgs, calculateMetrics(checklistMsgs));
+assert.strictEqual(checklistScore.scores.J, 1, "'체크리스트'는 J 근거 1이어야 합니다.");
+assert.strictEqual(checklistScore.scores.S, 0, "'체크리스트'에 겹치는 S '체크'는 세지 않아야 합니다.");
+
+// 23-2. '자유롭게'가 P '자유'와 '자유롭게'로 두 번 잡히지 않아야 한다
+const freelyMsgs = [mkMsg('자유롭게 해', 0)];
+const freelyScore = scoreMBTI(freelyMsgs, calculateMetrics(freelyMsgs));
+assert.strictEqual(freelyScore.scores.P, 1, "'자유롭게' 구절은 P 근거 1이어야 합니다(자유+자유롭게 이중 계산 금지).");
+
+// 23-3. 한 구절에 겹치지 않는 별도 출현은 남는다: 앞 '체크'(S) + '체크리스트'(J)
+const bothCheckMsgs = [mkMsg('체크해 줘 체크리스트도 줘', 0)];
+const bothCheckScore = scoreMBTI(bothCheckMsgs, calculateMetrics(bothCheckMsgs));
+assert.strictEqual(bothCheckScore.scores.S, 1, "겹치지 않는 별도 '체크'는 S 근거로 남아야 합니다.");
+assert.strictEqual(bothCheckScore.scores.J, 1, "'체크리스트'는 J 근거로 남아야 합니다.");
+
+// 23-4. 같은 구절의 겹치지 않는 서로 다른 낱말은 모두 센다
+const multiWordMsgs = [mkMsg('계획하고 체크해 줘', 0)];
+const multiWordScore = scoreMBTI(multiWordMsgs, calculateMetrics(multiWordMsgs));
+assert.strictEqual(multiWordScore.scores.J, 1, "'계획'은 J 근거 1이어야 합니다.");
+assert.strictEqual(multiWordScore.scores.S, 1, "'체크'는 S 근거 1이어야 합니다.");
+
+// 23-5. '생각보다'의 I 1은 이번 변경과 무관하게 유지된다
+const thoughtMsgs = [mkMsg('생각보다', 0)];
+const thoughtScore = scoreMBTI(thoughtMsgs, calculateMetrics(thoughtMsgs));
+assert.strictEqual(thoughtScore.scores.I, 1, "'생각'은 겹침이 없어 I 근거 1로 유지되어야 합니다.");
+
+console.log('PASS: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 통과');

@@ -2303,27 +2303,54 @@
           const clauses = s.split(CLAUSE_SPLIT_RE).map(c => c.trim()).filter(c => c.length >= 2);
           let sentenceHasHit = false;
 
-          Object.keys(DICTIONARY).forEach(pole => {
-            const keywords = DICTIONARY[pole];
-            let hits = [];
-            let quotePart = "";
-            clauses.forEach(clause => {
-              // 부정문 가드(절 단위): 부정 표현이 포함된 절은 근거로 채택하지 않는다.
-              // 부정절을 근거로 채택하는 거짓 양성이 근거 누락보다 나쁘다(Codex 자문 반례: '계획은 싫어').
-              if (NEGATION_RE.test(clause)) return;
-              keywords.forEach(kw => {
-                let idx = -1;
+          // 구절마다 모든 극의 모든 낱말 출현 위치(start,end)를 모은다.
+          // 길이가 긴 것부터(같으면 시작이 앞선 것부터) 채택하고, 이미 채택한 위치와
+          // 글자가 하나라도 겹치는 출현은 버린다('체크리스트'의 '체크', '자유롭게'의 '자유' 이중 계산 방지).
+          const pickedByClause = clauses.map(clause => {
+            // 부정문 가드(절 단위): 부정 표현이 포함된 절은 근거로 채택하지 않는다.
+            // 부정절을 근거로 채택하는 거짓 양성이 근거 누락보다 나쁘다(Codex 자문 반례: '계획은 싫어').
+            if (NEGATION_RE.test(clause)) return [];
+            const found = [];
+            Object.keys(DICTIONARY).forEach(pole => {
+              DICTIONARY[pole].forEach(kw => {
                 if (kw.length === 1) {
                   // 1자 키워드는 어절 경계에서만 인정한다(예: '편집' 안의 '집' 제외)
                   const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
                   // 조사(에서·에·를 등) 결합은 허용하고, 어간에 바로 붙는 경우(집결)만 거부한다
                   const JOSA = "(?:에서|으로|로|에|을|를|이|가|은|는|도|와|과|만|랑|부터|까지|하고|에다)?";
-                  const mm = new RegExp("(?<![가-힣a-zA-Z0-9])" + esc + JOSA + "(?![가-힣])").exec(clause);
-                  if (mm) idx = mm.index;
+                  const re = new RegExp("(?<![가-힣a-zA-Z0-9])" + esc + JOSA + "(?![가-힣])", "g");
+                  let mm;
+                  while ((mm = re.exec(clause)) !== null) {
+                    // 겹침 판정은 낱말 글자 자체만으로 본다(조사 글자는 위치 계산에서 뺀다)
+                    found.push({ pole, kw, start: mm.index, end: mm.index + kw.length });
+                  }
                 } else {
-                  idx = clause.indexOf(kw);
+                  let idx = clause.indexOf(kw);
+                  while (idx !== -1) {
+                    found.push({ pole, kw, start: idx, end: idx + kw.length });
+                    idx = clause.indexOf(kw, idx + 1);
+                  }
                 }
-                if (idx === -1) return;
+              });
+            });
+            found.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
+            const picked = [];
+            found.forEach(occ => {
+              if (picked.some(p => occ.start < p.end && p.start < occ.end)) return;
+              picked.push(occ);
+            });
+            return picked;
+          });
+
+          Object.keys(DICTIONARY).forEach(pole => {
+            const keywords = DICTIONARY[pole];
+            let hits = [];
+            let quotePart = "";
+            clauses.forEach((clause, ci) => {
+              keywords.forEach(kw => {
+                // (극, 낱말)은 한 구절에서 한 번만 센다(기존과 같다)
+                const isPicked = pickedByClause[ci].some(p => p.pole === pole && p.kw === kw);
+                if (!isPicked) return;
                 hits.push(kw);
                 quotePart = s;
               });
