@@ -82,7 +82,9 @@ function createMockEnv() {
     "v2BirthDate",
     "v2BirthTime",
     "v2NoTime",
-    "v2Gender"
+    "v2Gender",
+    "v2BirthLon",
+    "v2DayBoundary"
   ]) {
     elements.set(id, makeEl(id));
   }
@@ -615,6 +617,77 @@ function makeSampleState() {
   const legacy = env.elements.get('jpjgRestoredMbti').textContent.split('\n');
   assert.equal(legacy.find(x => x.startsWith('EI:')), 'EI: - (판단 보류)', '이유 없는 옛 보류는 이유를 추정하지 않는다');
   assert.ok(legacy.find(x => x.startsWith('TF:')).includes('동점'), '옛 isTie는 동점으로 표시한다');
+}
+
+// 14. 사주 선택 항목(출생지 경도·날짜 경계)의 저장·복원·옛 저장분 기본값·삭제
+{
+  // 14-1. 출생 정보 저장에 동의한 경우에만 두 값이 저장된다
+  const env = createMockEnv();
+  Object.assign(env.ctx.v2State, makeSampleState());
+  env.elements.get("v2BirthDate").value = "2000-03-15";
+  env.elements.get("v2BirthLon").value = "126.98";
+  env.elements.get("v2DayBoundary").value = "zi23";
+  env.elements.get("jpjgConsentSave").checked = true;
+  assert.equal(env.ctx.jpjgSave(), true);
+  let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(parsed.saju.input, undefined, "출생 정보 저장 미동의 시 선택 두 값도 저장하지 않는다");
+  assert.ok(!env.store.get("jpjg_v1_state").includes("birthLongitude"));
+
+  env.elements.get("jpjgConsentBirth").checked = true;
+  assert.equal(env.ctx.jpjgSave(), true);
+  parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(parsed.saju.input.birthLongitude, "126.98", "동의한 경우 경도를 문자열로 저장한다");
+  assert.equal(parsed.saju.input.dayBoundary, "zi23", "동의한 경우 날짜 경계 선택을 저장한다");
+
+  // 14-2. 복원 때 두 값을 계산 전 입력에 채운다
+  const env2 = createMockEnv();
+  env2.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: true },
+    saju: { input: { birthDate: "2001-01-01", birthTime: "00:10", noTime: false, gender: "M", birthLongitude: "126.98", dayBoundary: "zi23" } },
+    tci: null,
+    mbti: null
+  }));
+  assert.equal(env2.ctx.jpjgRestore(), true);
+  assert.equal(env2.elements.get("v2BirthLon").value, "126.98", "복원 때 경도 입력을 채운다");
+  assert.equal(env2.elements.get("v2DayBoundary").value, "zi23", "복원 때 날짜 경계 선택을 채운다");
+
+  // 14-3. 두 값이 없는 옛 저장분은 기본값(빈 값·midnight)이고 이상한 값은 midnight으로 정규화한다
+  const env3 = createMockEnv();
+  env3.store.set("jpjg_v1_state", JSON.stringify({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-11-29T00:00:00.000Z",
+    consent: { save: true, birthInput: true },
+    saju: { input: { birthDate: "1999-02-04", birthTime: "16:02", noTime: false, gender: "M", dayBoundary: "weird" } },
+    tci: null,
+    mbti: null
+  }));
+  assert.equal(env3.ctx.jpjgRestore(), true);
+  assert.equal(env3.elements.get("v2BirthLon").value, "", "옛 저장분 경도는 빈 값(보정 안 함)이 기본값이다");
+  assert.equal(env3.elements.get("v2DayBoundary").value, "midnight", "옛 저장분과 이상한 값은 midnight이 기본값이다");
+
+  // 14-4. 전체 삭제 뒤 두 값은 저장분에서 사라지고 입력은 기본값(빈 값·midnight)으로 돌아간다
+  env3.ctx.jpjgClearAll();
+  assert.equal(env3.store.get("jpjg_v1_state"), undefined);
+  assert.equal(env3.elements.get("v2BirthLon").value, "", "삭제 뒤 경도는 빈다");
+  assert.equal(env3.elements.get("v2DayBoundary").value, "midnight", "삭제 뒤 날짜 경계는 midnight이다");
+
+  // 14-5. 사주 기록만 삭제한 뒤에도 저장분에 두 값이 남지 않는다
+  const env4 = createMockEnv();
+  Object.assign(env4.ctx.v2State, makeSampleState());
+  env4.elements.get("v2BirthDate").value = "2000-03-15";
+  env4.elements.get("v2BirthLon").value = "126.98";
+  env4.elements.get("v2DayBoundary").value = "zi23";
+  env4.elements.get("jpjgConsentSave").checked = true;
+  env4.elements.get("jpjgConsentBirth").checked = true;
+  assert.equal(env4.ctx.jpjgSave(), true);
+  env4.ctx.jpjgClearEngine("saju");
+  parsed = JSON.parse(env4.store.get("jpjg_v1_state"));
+  assert.equal(parsed.saju, null);
+  assert.ok(!env4.store.get("jpjg_v1_state").includes("birthLongitude"), "사주 삭제 뒤 저장분에 경도 값이 남지 않는다");
 }
 
 console.log("ALL STORAGE REGRESSION TESTS PASSED");

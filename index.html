@@ -1358,6 +1358,19 @@
               </select>
             </div>
             <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px;"><input type="checkbox" id="v2NoTime"> 시간 모름</div>
+            <div>
+              <label for="v2BirthLon" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">출생지 경도 보정 (선택)</label>
+              <input type="text" id="v2BirthLon" inputmode="decimal" aria-label="출생지 경도 보정 (선택)" placeholder="예: 126.98 (서울 근처)" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+              <p style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;">비워 두면 보정하지 않습니다. 동경 124~132도만 입력할 수 있고 해외 출생은 지원하지 않습니다. 한국 표준시 기준선인 동경 135도에서 1도 차이마다 4분씩 계산용 시각을 옮기며, 날짜 경계와 일주, 시주에만 적용합니다. 연주, 월주, 절입 전후 15분 계산 보류, 대운수는 바뀌지 않고 균시차는 적용하지 않아 진태양시가 아닙니다.</p>
+            </div>
+            <div>
+              <label for="v2DayBoundary" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">날짜가 바뀌는 시각</label>
+              <select id="v2DayBoundary" aria-label="날짜가 바뀌는 시각" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+                <option value="midnight">0시 (기본값)</option>
+                <option value="zi23">23시</option>
+              </select>
+              <p style="font-size: 14px; line-height: 20px; color: var(--text-muted); margin: 4px 0 0;">23시를 고르면 계산용 시각이 23시대인 출생은 다음 날의 일주를 쓰고 시주의 천간도 다음 날 일주를 따릅니다. 자시(23시~1시) 출생의 일주는 유파에 따라 다르며, 이 앱은 0시와 23시 두 방식만 제공하고 야자시·조자시를 나누지 않습니다. 어느 방식이 맞는지는 이 앱이 정하지 않습니다.</p>
+            </div>
             <button id="btnCalcSaju" class="btn-primary">명식 계산</button>
           </div>
         </details>
@@ -1736,6 +1749,22 @@
         "7": "7. 신뢰도·타당도 미측정: 심리검사는 하위 척도별 계수 알파[R6]와 점수 의미·해석 결과에 대한 타당도[R7 읽을거리/개념의 출처·본문 미확인, R8, B2 읽을거리/개념의 출처·본문 미확인]를 실제 표본 데이터로 확인해야 합니다. 계수 알파는 동등성 지표이며, 아주 짧은 검사를 빼면 첫 요인 집중도의 지표이기도 합니다[R6]. 이 앱은 영역당 4문항으로 구성되어 있으며, 자체 문항·단어 사전·점수 구간·3주제 교차 짝의 신뢰도와 타당도를 둘 다 아직 재지 않았습니다."
       }
     }/*REPORT_COPY_END*/;
+    // ===================== 사주 선택 항목 고정 문구 (SAJU_OPTION_COPY — REPORT_COPY 밖) =====================
+    // 화면에는 이 문장을 글자 그대로만 쓴다. 새 화면 문장을 짓지 않는다.
+    const SAJU_OPTION_COPY = {
+      "lonLabel": "출생지 경도 보정 (선택)",
+      "lonPlaceholder": "예: 126.98 (서울 근처)",
+      "lonHelp": "비워 두면 보정하지 않습니다. 동경 124~132도만 입력할 수 있고 해외 출생은 지원하지 않습니다. 한국 표준시 기준선인 동경 135도에서 1도 차이마다 4분씩 계산용 시각을 옮기며, 날짜 경계와 일주, 시주에만 적용합니다. 연주, 월주, 절입 전후 15분 계산 보류, 대운수는 바뀌지 않고 균시차는 적용하지 않아 진태양시가 아닙니다.",
+      "lonRangeError": "동경 124~132도 범위의 숫자만 입력할 수 있습니다.",
+      "boundaryLabel": "날짜가 바뀌는 시각",
+      "boundaryMidnight": "0시 (기본값)",
+      "boundaryZi23": "23시",
+      "boundaryHelp": "23시를 고르면 계산용 시각이 23시대인 출생은 다음 날의 일주를 쓰고 시주의 천간도 다음 날 일주를 따릅니다. 자시(23시~1시) 출생의 일주는 유파에 따라 다르며, 이 앱은 0시와 23시 두 방식만 제공하고 야자시·조자시를 나누지 않습니다. 어느 방식이 맞는지는 이 앱이 정하지 않습니다.",
+      "noteBasisMidnight": "0시 일자 경계·현행 KST 기준입니다.",
+      "noteBasisZi23": "23시 일자 경계·현행 KST 기준입니다.",
+      "noteLonApplied": "출생지 경도 {경도}도 기준 {분}분 보정을 적용했으며 균시차는 적용하지 않았습니다.",
+      "ziNoticeZi23": "23:00~01:00(자시) 출생은 유파에 따라 일주가 다를 수 있어요. 지금은 23시 일자 경계로 계산했습니다."
+    };
     // 6영역 고정 순서 (SPEC G-2)
     const TCI_AREA_ORDER = ["새로움 추구", "위험 회피", "유대 민감", "인내력", "자기지향", "협력성"];
     // SPEC A절·G-2 원문 — 1절 상태 안내문 3종
@@ -2602,10 +2631,25 @@
       return 0;
     }
 
-    function calcPillars(y, m, d, hour, noTime, minute = 0) {
+    function calcPillars(y, m, d, hour, noTime, minute = 0, options = null) {
       const check = new Date(Date.UTC(y, m - 1, d));
       if (!Number.isInteger(y) || y < 1900 || y > 2100 || check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) throw new Error("유효한 양력 날짜를 입력해 주세요.");
       if (!noTime && (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59)) throw new Error("출생 시각을 확인해 주세요.");
+      // 출생지 경도 보정·23시 일자 경계 — 절입은 절대 시각이므로 연주·월주·15분 보류·대운 비교는 아래 보정 전 KST 시각으로 한다.
+      // 보정한 계산용 시각은 날짜 넘김, 일주, 시지·시간, 자시 안내에만 쓴다. 계산 중 두 시계를 섞지 않는다.
+      const optLongitude = (!noTime && options && typeof options.longitude === "number" && Number.isFinite(options.longitude)) ? options.longitude : null;
+      const optBoundary = (!noTime && options && options.dayBoundary === "zi23") ? "zi23" : "midnight";
+      const offsetMinutes = optLongitude === null ? 0 : Math.round((optLongitude - 135) * 4);
+      let dayDelta = 0;
+      let calcHour = null;
+      if (optLongitude !== null || optBoundary === "zi23") {
+        const calcMinutes = hour * 60 + minute + offsetMinutes;
+        dayDelta = Math.floor(calcMinutes / 1440);
+        const minutesOfDay = calcMinutes - dayDelta * 1440;
+        calcHour = minutesOfDay / 60;
+        // 보정으로 0시 앞으로 넘어가면 일주 날짜를 하루 앞당기고, zi23에서 계산용 시각이 23시대면 하루 뒤로 한다.
+        if (optBoundary === "zi23" && Math.floor(calcHour) === 23) dayDelta += 1;
+      }
       const term = findTermKST(y, m);
       if (!term) throw new Error("절기 계산을 확인할 수 없습니다.");
       const currentTermMinutes = term.day * 1440 + term.hour * 60 + term.minute;
@@ -2623,22 +2667,25 @@
       const yearStem = yearIdx % 10;
       const monthStem = ((yearStem % 5) * 2 + 2 + ((branch - 2 + 12) % 12)) % 10;
       const monthIdx = gzIndex(monthStem, branch);
-      const dayIdx = (jdn(y, m, d) + 49) % 60;
+      const dayIdx = (jdn(y, m, d) + 49 + dayDelta) % 60;
       const dayStem = dayIdx % 10;
       let hourIdx = null;
       let hourBranch = null;
       if (!noTime && hour !== null && hour !== undefined && !isNaN(hour)) {
-        hourBranch = Math.floor(((hour + 1) % 24) / 2);
+        const hourOfCalc = calcHour === null ? hour : Math.floor(calcHour);
+        hourBranch = Math.floor(((hourOfCalc + 1) % 24) / 2);
         const hourStem = ((dayStem % 5) * 2 + hourBranch) % 10;
         hourIdx = gzIndex(hourStem, hourBranch);
       }
-      return {
+      const result = {
         year: { gz: yearIdx, gan: GAN[yearIdx % 10], ji: JI[yearIdx % 12] },
         month: { gz: monthIdx, gan: GAN[monthIdx % 10], ji: JI[branch] },
         day: { gz: dayIdx, gan: GAN[dayIdx % 10], ji: JI[dayIdx % 12] },
         hour: hourIdx === null ? null : { gz: hourIdx, gan: GAN[hourIdx % 10], ji: JI[hourIdx % 12] },
         ruleVersion: "v2.1-termlong"
       };
+      if (calcHour !== null) result.options = { longitude: optLongitude, offsetMinutes, dayBoundary: optBoundary, calcHour };
+      return result;
     }
 
     function tenGod(ds, os) {
@@ -3273,7 +3320,9 @@ function jpjgPickBirthInput(inp) {
     birthDate,
     birthTime: typeof inp.birthTime === "string" ? inp.birthTime : "",
     noTime: Boolean(inp.noTime),
-    gender: typeof inp.gender === "string" ? inp.gender : ""
+    gender: typeof inp.gender === "string" ? inp.gender : "",
+    birthLongitude: typeof inp.birthLongitude === "string" ? inp.birthLongitude : "",
+    dayBoundary: inp.dayBoundary === "zi23" ? "zi23" : "midnight"
   };
 }
 
@@ -3340,12 +3389,16 @@ function jpjgReadBirthInput() {
   const timeEl = jpjgById("v2BirthTime");
   const noTimeEl = jpjgById("v2NoTime");
   const genderEl = jpjgById("v2Gender");
+  const lonEl = jpjgById("v2BirthLon");
+  const boundaryEl = jpjgById("v2DayBoundary");
   if (!dateEl || !dateEl.value) return null;
   return {
     birthDate: String(dateEl.value),
     birthTime: timeEl ? String(timeEl.value || "") : "",
     noTime: Boolean(noTimeEl && noTimeEl.checked),
-    gender: genderEl ? String(genderEl.value || "") : ""
+    gender: genderEl ? String(genderEl.value || "") : "",
+    birthLongitude: lonEl ? String(lonEl.value || "").trim() : "",
+    dayBoundary: (boundaryEl && boundaryEl.value === "zi23") ? "zi23" : "midnight"
   };
 }
 
@@ -3533,6 +3586,11 @@ function jpjgClearAll(keepFlags) {
   }
   jpjgRenderRestoredMbti(null);
   jpjgRenderRestoredSaju(null);
+  // 삭제 뒤 선택 칸 두 개는 기본값(경도 비움·midnight)으로 되돌린다. 기존 네 출생 입력은 기존 동작대로 그대로 둔다.
+  const clearLonEl = jpjgById("v2BirthLon");
+  const clearBoundaryEl = jpjgById("v2DayBoundary");
+  if (clearLonEl) clearLonEl.value = "";
+  if (clearBoundaryEl) clearBoundaryEl.value = "midnight";
 
   try {
     if (typeof localStorage === "undefined" || !localStorage) throw new Error("no storage");
@@ -3587,6 +3645,11 @@ function jpjgRestore() {
         if (timeEl) timeEl.value = data.saju.input.birthTime || "";
         if (noTimeEl) noTimeEl.checked = Boolean(data.saju.input.noTime);
         if (genderEl && data.saju.input.gender) genderEl.value = data.saju.input.gender;
+        // 선택 칸 두 개도 계산 전에 채운다. 옛 저장분(키 없음)은 기본값(빈 값·midnight)이다.
+        const lonEl = jpjgById("v2BirthLon");
+        const boundaryEl = jpjgById("v2DayBoundary");
+        if (lonEl) lonEl.value = typeof data.saju.input.birthLongitude === "string" ? data.saju.input.birthLongitude : "";
+        if (boundaryEl) boundaryEl.value = data.saju.input.dayBoundary === "zi23" ? "zi23" : "midnight";
         if (typeof calcSajuFromInputs === "function") {
           try { calcSajuFromInputs(); } catch (_) {}
         }
@@ -3710,7 +3773,7 @@ function jpjgInit() {
     }
   }
 
-  const birthIds = ["v2BirthDate", "v2BirthTime", "v2NoTime", "v2Gender"];
+  const birthIds = ["v2BirthDate", "v2BirthTime", "v2NoTime", "v2Gender", "v2BirthLon", "v2DayBoundary"];
   const onBirthInputChange = function () {
     if (jpjgRestoring) return;
     jpjgClearEngine("saju", true);
@@ -3741,7 +3804,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       if (lastShareCardArgs) drawShareCard(...lastShareCardArgs);
       renderFusionIfReady();
     }
-    ["v2BirthDate", "v2BirthTime", "v2NoTime", "v2Gender"].forEach(id => {
+    ["v2BirthDate", "v2BirthTime", "v2NoTime", "v2Gender", "v2BirthLon", "v2DayBoundary"].forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.addEventListener("input", invalidateBirthResults); el.addEventListener("change", invalidateBirthResults); }
     });
@@ -3774,7 +3837,12 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       Object.keys(summary.groupCount).forEach(g => {
         if (summary.groupCount[g] >= 2) notes += `<div>${g}(${summary.groupCount[g]}개): ${SIPSONG_NOTE[g]}</div>`;
       });
-      notes += `<div>${elementCountReading(summary)}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. 지장간·월령·합충 해석은 포함하지 않습니다. ${pillars.hour ? "0시 일자 경계·현행 KST 기준입니다." : "시간 미상: 시주와 대운을 계산하지 않았습니다."}</div>`;
+      const sajuOpt = pillars.options || null;
+      let basisNote = pillars.hour ? (sajuOpt && sajuOpt.dayBoundary === "zi23" ? SAJU_OPTION_COPY.noteBasisZi23 : SAJU_OPTION_COPY.noteBasisMidnight) : "시간 미상: 시주와 대운을 계산하지 않았습니다.";
+      if (pillars.hour && sajuOpt && typeof sajuOpt.longitude === "number") {
+        basisNote += " " + SAJU_OPTION_COPY.noteLonApplied.replace("{경도}", String(sajuOpt.longitude)).replace("{분}", String(sajuOpt.offsetMinutes));
+      }
+      notes += `<div>${elementCountReading(summary)}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. 지장간·월령·합충 해석은 포함하지 않습니다. ${basisNote}</div>`;
       box.innerHTML = `
         <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px;">
           <div style="font-weight: 700; margin-bottom: 8px;">명식: ${pillarsRow}</div>
@@ -3830,6 +3898,20 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         </div>`).join("");
     }
 
+    // 두 선택 칸(출생지 경도·날짜 경계)을 읽어 calcPillars 옵션으로 바꾼다. 비어 있거나 기본값이면 options 인자를 만들지 않는다.
+    function readSajuCalcOptions() {
+      const lonEl = document.getElementById("v2BirthLon");
+      const boundaryEl = document.getElementById("v2DayBoundary");
+      const lonRaw = lonEl ? String(lonEl.value || "").trim() : "";
+      const dayBoundary = (boundaryEl && boundaryEl.value === "zi23") ? "zi23" : "midnight";
+      if (lonRaw === "") return { longitude: null, offsetMinutes: 0, dayBoundary, error: "" };
+      const longitude = Number(lonRaw);
+      if (!Number.isFinite(longitude) || longitude < 124 || longitude > 132) {
+        return { longitude: null, offsetMinutes: 0, dayBoundary, error: SAJU_OPTION_COPY.lonRangeError };
+      }
+      return { longitude, offsetMinutes: Math.round((longitude - 135) * 4), dayBoundary, error: "" };
+    }
+
     function calcSajuFromInputs() {
       v2State.saju = null; v2State.daewun = null; v2State.birthY = null;
       jegalState.sections = null; jegalState.shown = 0;
@@ -3841,15 +3923,22 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       if (!dv) { alert("생년월일을 먼저 입력해주세요."); return false; }
       const parts = dv.split("-").map(Number);
       if (parts[0] < 1989 || dv > new Date().toISOString().slice(0, 10)) { alert("역사적 표준시·서머타임 보정 미지원으로 1989년 이후의 과거 양력 출생일만 지원합니다."); return false; }
+      const sajuOpts = readSajuCalcOptions();
+      if (sajuOpts.error) { alert(sajuOpts.error); return false; }
       let hour = null;
       if (!noTime && tv) hour = parseInt(tv.split(":")[0], 10);
       let pillars;
       const minute = (!noTime && tv) ? Number(tv.split(":")[1]) : 0;
-      try { pillars = calcPillars(parts[0], parts[1], parts[2], hour, noTime || !tv, minute); }
+      const useOptions = !(noTime || !tv) && (sajuOpts.longitude !== null || sajuOpts.dayBoundary === "zi23");
+      try { pillars = useOptions ? calcPillars(parts[0], parts[1], parts[2], hour, noTime || !tv, minute, { longitude: sajuOpts.longitude, offsetMinutes: sajuOpts.offsetMinutes, dayBoundary: sajuOpts.dayBoundary }) : calcPillars(parts[0], parts[1], parts[2], hour, noTime || !tv, minute); }
       catch (err) { v2State.saju = null; v2State.daewun = null; document.getElementById("sajuResult").textContent = err.message; document.getElementById("daewunResult").innerHTML = ""; alert(err.message); return false; }
       v2State.saju = sajuSummary(pillars);
       renderSaju(pillars);
-      if (!noTime && tv && (hour === 23 || hour === 0)) document.getElementById("sajuResult").insertAdjacentHTML("beforeend", '<div role="note" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">23:00~01:00(자시) 출생은 유파에 따라 일주가 다를 수 있어요. 이 앱은 0시 일자 경계로 계산합니다.</div>');
+      const calcHourShown = (pillars.options && typeof pillars.options.calcHour === "number") ? Math.floor(pillars.options.calcHour) : hour;
+      if (!noTime && tv && (calcHourShown === 23 || calcHourShown === 0)) {
+        const ziNotice = (pillars.options && pillars.options.dayBoundary === "zi23") ? SAJU_OPTION_COPY.ziNoticeZi23 : "23:00~01:00(자시) 출생은 유파에 따라 일주가 다를 수 있어요. 이 앱은 0시 일자 경계로 계산합니다.";
+        document.getElementById("sajuResult").insertAdjacentHTML("beforeend", '<div role="note" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">' + ziNotice + '</div>');
+      }
       const minuteOf = (!noTime && tv) ? parseInt(tv.split(":")[1], 10) : 0;
       const dw = calcDaewun(pillars, parts[0], parts[1], parts[2], document.getElementById("v2Gender").value, hour, minuteOf);
       v2State.daewun = dw;
@@ -4470,16 +4559,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     document.getElementById("v2BirthDate").addEventListener("change", resetOneShotPending);
     document.getElementById("v2BirthTime").addEventListener("change", resetOneShotPending);
     document.getElementById("v2NoTime").addEventListener("change", resetOneShotPending);
+    document.getElementById("v2BirthLon").addEventListener("change", resetOneShotPending);
+    document.getElementById("v2DayBoundary").addEventListener("change", resetOneShotPending);
     document.getElementById("v2Gender").addEventListener("change", () => {
       resetOneShotPending();
       // 사주가 이미 계산돼 있으면 대운만 재계산·렌더
       if (v2State.saju && document.getElementById("v2BirthDate").value) {
+        const sajuOpts = readSajuCalcOptions();
+        if (sajuOpts.error) { alert(sajuOpts.error); return; }
         const dv = document.getElementById("v2BirthDate").value.split("-").map(Number);
         const tv2 = document.getElementById("v2BirthTime").value;
         const noTime2 = document.getElementById("v2NoTime").checked;
         const hour2 = (!noTime2 && tv2) ? parseInt(tv2.split(":")[0], 10) : null;
         const min2 = (!noTime2 && tv2) ? parseInt(tv2.split(":")[1], 10) : 0;
-        const pillars = calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2);
+        const useOptions = !(noTime2 || !tv2) && (sajuOpts.longitude !== null || sajuOpts.dayBoundary === "zi23");
+        const pillars = useOptions ? calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2, { longitude: sajuOpts.longitude, offsetMinutes: sajuOpts.offsetMinutes, dayBoundary: sajuOpts.dayBoundary }) : calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2);
         const dw = calcDaewun(pillars, dv[0], dv[1], dv[2], document.getElementById("v2Gender").value, hour2, min2);
         renderDaewun(dw, dv[0]);
       }
