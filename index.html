@@ -1107,7 +1107,9 @@
   :root,:root[data-theme=light]{--primary:#303030;--primary-hover:#303030;--primary-light:#eee;--primary-contrast:#fff;--bg:#fff;--card-bg:#fff;--text-main:#171717;--text-secondary:#303030;--text-muted:#444;--border:#777;--surface-muted:#eee;--surface-subtle:#f5f5f5;--input-bg:#fff;--textarea-bg:#fff;--danger:#333;--notice-text:#333;--notice-strong:#171717;--btn-secondary-bg:#eee;--btn-secondary-hover:#ddd;--btn-secondary-text:#171717;--report-bg-start:#fff;--report-bg-end:#fff;--persona-text:#171717;--target-info-text:#333;--bar-track:#ccc;--status-ok-bg:#eee;--status-ok-text:#171717;--status-lack-bg:#eee;--status-lack-text:#171717;--v2-tag-bg:#fff;--v2-tag-text:#171717;--v2-tag-border:#777;--canvas-bg:#fff;--focus-ring:#303030;--radius:0;--radius-inner:0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}}:root[data-theme=dark]{color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}
 *,*::before,*::after{box-shadow:none;border-radius:0;color:var(--text-main)}button,select,input:not([type=radio]):not([type=checkbox]):not([type=file]),summary,#chatFileInputLabel{min-height:44px}input[type=radio],input[type=checkbox]{accent-color:var(--primary)}#tciQuestions label{min-width:40px;min-height:44px}#tciQuestions label:has(input:checked){background:var(--primary);color:var(--primary-contrast)}:focus-visible,#tciQuestions label:focus-within{outline:3px solid var(--focus-ring)!important;outline-offset:2px}#premiumGate,.report-header,.canvas-preview-container{text-align:left!important}#shareCanvas{max-width:100%;height:auto}.container,.container *{min-width:0}@media(max-width:480px){body{padding:16px 12px 48px}.container{padding:0}.card-title{flex-wrap:wrap}#tciQuestions label{min-width:40px}}body{line-height:1.8}.container{max-width:780px}header{padding-top:58px;margin-bottom:42px}/* 나눔명조 추가 위치 */
-h1,.card-title,.mbti-type-badge{font-family:"AppleMyungjo","Nanum Myeongjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0} 
+@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0}
 .hero-story{border:0}.notice-strip,.notice-strip+.notice-strip,p.notice-strip:first-of-type,p.notice-strip:last-of-type{border:0;border-bottom:1px solid var(--border);margin:0;padding:12px 0;background:transparent}.notice-strip:last-of-type+.card{border-top:0;margin-top:0}.axis-card{border-bottom:0}
 </style>
 </head>
@@ -4837,6 +4839,14 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 5. Canvas 공유 카드 렌더링 (P1-1: 실명 완전 제거)
       lastShareCardArgs = [mbti, metrics, "나(화자A)"];
       drawShareCard(...lastShareCardArgs);
+      const cardArgs = lastShareCardArgs;
+      if (document.fonts && typeof document.fonts.load === "function") {
+        try {
+          document.fonts.load('100px "Nanum Myeongjo"').then(faces => {
+            if (faces.length && lastShareCardArgs === cardArgs) drawShareCard(...cardArgs);
+          }).catch(() => {});
+        } catch (_) {}
+      }
 
       // 6. 통합 분석서 (1~6절, 2절은 기존 심층 MBTI 해설 포함)
       v2State.mbti = mbti;
@@ -4873,7 +4883,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       // MBTI 결과 중앙 (상자·테두리 없이 글자만)
       ctx.fillStyle = mbti.isLack ? "#303030" : "#303030";
-      ctx.font = "100px \"AppleMyungjo\", \"Nanum Myeongjo\", Batang, serif";
+      ctx.font = "100px \"Nanum Myeongjo\", \"AppleMyungjo\", Batang, serif";
       ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 255, 690);
 
       ctx.fillStyle = "#171717";
