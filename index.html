@@ -95,7 +95,7 @@
       --btn-secondary-text: #5C4632;
       --report-bg-start: #FBF3E4;
       --report-bg-end: #F6E3CB;
-      --badge-shadow: 0 2px 4px rgba(168, 71, 6, 0.18);
+      --badge-shadow:none;
       --persona-text: #4A2E17;
       --target-info-text: #96521B;
       --bar-track: #EAD9BF;
@@ -110,9 +110,9 @@
       --focus-ring: #A84706;
       --radius: 12px;
       --radius-inner: 10px;
-      --shadow: none;
-      --shadow-sm: 0 1px 3px rgba(93, 58, 20, 0.03);
-      --shadow-lg: 0 8px 28px rgba(93, 58, 20, 0.08);
+      --shadow:none;
+      --shadow-sm:none;
+      --shadow-lg:none;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -141,7 +141,7 @@
         --btn-secondary-text: #E0D3C1;
         --report-bg-start: #32271D;
         --report-bg-end: #403124;
-        --badge-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        --badge-shadow:none;
         --persona-text: #F5DEC2;
         --target-info-text: #FFC896;
         --bar-track: #463828;
@@ -154,9 +154,9 @@
         --v2-tag-border: #8A6A3B;
         --canvas-bg: #2B211A;
         --focus-ring: #FFC68C;
-        --shadow: none;
-        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
-        --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.4);
+        --shadow:none;
+        --shadow-sm:none;
+        --shadow-lg:none;
       }
     }
 
@@ -185,7 +185,7 @@
       --btn-secondary-text: #E0D3C1;
       --report-bg-start: #32271D;
       --report-bg-end: #403124;
-      --badge-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      --badge-shadow:none;
       --persona-text: #F5DEC2;
       --target-info-text: #FFC896;
       --bar-track: #463828;
@@ -198,16 +198,16 @@
       --v2-tag-border: #8A6A3B;
       --canvas-bg: #2B211A;
       --focus-ring: #FFC68C;
-      --shadow: none;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
-      --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.4);
+      --shadow:none;
+      --shadow-sm:none;
+      --shadow-lg:none;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
     }
 
     html,
@@ -258,10 +258,10 @@
       background-color: var(--card-bg);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 9999px;
+      border-radius:0;
       font-size: 0.85rem;
       font-weight: 600;
-      box-shadow: var(--shadow-sm);
+      box-shadow:none;
     }
 
     #themeToggle:hover {
@@ -304,7 +304,7 @@
       padding: 14px 16px;
       background-color: var(--surface-muted);
       border: 1px solid var(--border);
-      border-radius: var(--radius-inner);
+      border-radius:0;
       text-align: left;
       min-width: 0;
     }
@@ -350,7 +350,7 @@
       font-weight: 600;
       color: var(--primary);
       background-color: var(--primary-light);
-      border-radius: 9999px;
+      border-radius:0;
       margin-bottom: 8px;
     }
 
@@ -398,7 +398,7 @@
 
     p.notice-strip:first-of-type {
       margin-top: 4px;
-      border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+      border-radius:0;
     }
 
     .notice-strip + .notice-strip {
@@ -407,7 +407,7 @@
 
     p.notice-strip:last-of-type {
       margin-bottom: 20px;
-      border-radius: 0 0 var(--radius-inner) var(--radius-inner);
+      border-radius:0;
     }
 
     .jegal-gloss {
@@ -423,7 +423,7 @@
     .notice-card {
       background-color: var(--surface-muted);
       border: none;
-      border-radius: var(--radius-inner);
+      border-radius:0;
       padding: 12px 16px;
       margin-bottom: 24px;
       display: flex;
@@ -453,10 +453,10 @@
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius:0;
       padding: 24px;
       margin-bottom: 24px;
-      box-shadow: var(--shadow-sm);
+      box-shadow:none;
       min-width: 0;
     }
 
@@ -483,12 +483,12 @@
       font-size: 0.95rem;
       line-height: 1.6;
       border: 1px solid var(--border);
-      border-radius: var(--radius-inner);
+      border-radius:0;
       background-color: var(--textarea-bg);
       color: var(--text-main);
       resize: vertical;
       transition: border-color 0.2s, background-color 0.2s;
-      font-family: monospace;
+      font-family:ui-monospace,Menlo,monospace;
     }
 
     textarea:focus {
@@ -514,7 +514,7 @@
       min-height: 44px;
       min-width: 44px;
       padding: 10px 18px;
-      border-radius: 8px;
+      border-radius:0;
       border: none;
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
       display: inline-flex;
@@ -528,7 +528,7 @@
       background-color: var(--primary);
       color: var(--primary-contrast);
       font-weight: 600;
-      border-radius: 8px;
+      border-radius:0;
     }
     .btn-primary:hover {
       background-color: var(--primary-hover);
@@ -585,7 +585,7 @@
       min-width: 0;
       min-height: 44px;
       padding: 9px 12px;
-      border-radius: 8px;
+      border-radius:0;
       border: 1px solid var(--border);
       background-color: var(--input-bg);
       color: var(--text-main);
@@ -601,7 +601,7 @@
       text-align: left;
       padding: 24px;
       background: var(--report-bg-start);
-      border-radius: var(--radius);
+      border-radius:0;
       margin-bottom: 24px;
       min-width: 0;
     }
@@ -641,7 +641,7 @@
       background: transparent;
       border: none;
       border-bottom: 1px solid var(--border);
-      border-radius: 0;
+      border-radius:0;
       padding: 8px 0;
       min-width: 0;
     }
@@ -659,7 +659,7 @@
     .axis-ratio-bar-wrapper {
       height: 12px;
       background: var(--bar-track);
-      border-radius: 999px;
+      border-radius:0;
       overflow: hidden;
       display: flex;
     }
@@ -739,9 +739,9 @@
     .quote-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius:0;
       padding: 14px 16px;
-      box-shadow: var(--shadow-sm);
+      box-shadow:none;
       min-width: 0;
     }
 
@@ -784,15 +784,15 @@
       margin-top: 20px;
       padding: 20px;
       background: var(--surface-muted);
-      border-radius: var(--radius);
+      border-radius:0;
       min-width: 0;
     }
 
     #shareCanvas {
       max-width: 100%;
       height: auto;
-      border-radius: 12px;
-      box-shadow: var(--shadow-lg);
+      border-radius:0;
+      box-shadow:none;
       background-color: var(--canvas-bg);
     }
 
@@ -801,12 +801,12 @@
       margin-top: 16px;
       padding: 14px;
       background: var(--surface-subtle);
-      border-radius: 8px;
+      border-radius:0;
       border: 1px solid var(--border);
       max-height: 200px;
       overflow-y: auto;
       font-size: 0.8rem;
-      font-family: monospace;
+      font-family:ui-monospace,Menlo,monospace;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       color: var(--text-secondary);
@@ -819,7 +819,7 @@
       font-size: 0.75rem;
       font-weight: 700;
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius:0;
       border: 1px solid var(--v2-tag-border);
     }
 
@@ -838,7 +838,7 @@
       padding: 6px 4px;
       background-color: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius:0;
       font-size: 0.9rem;
       font-weight: 600;
       color: var(--text-secondary);
@@ -887,7 +887,7 @@
       min-height: 44px;
       padding: 10px 16px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius:0;
       background-color: var(--btn-secondary-bg);
       color: var(--btn-secondary-text);
       font-size: 0.85rem;
@@ -997,7 +997,7 @@
       color: var(--text-muted);
       background: var(--surface-muted);
       border: 1px solid var(--border);
-      border-radius: 9999px;
+      border-radius:0;
       padding: 2px 10px;
       margin: 0 6px 6px 0;
       max-width: 100%;
@@ -1009,7 +1009,7 @@
       color: var(--notice-text);
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius:0;
       padding: 8px 10px;
       margin-bottom: 8px;
       word-break: keep-all;
@@ -1033,7 +1033,7 @@
     .isec-bar {
       height: 10px;
       background: var(--bar-track);
-      border-radius: 999px;
+      border-radius:0;
       overflow: hidden;
       min-width: 0;
     }
@@ -1078,7 +1078,7 @@
     }
     .isec-h3 {
       border: 1px solid var(--border);
-      border-radius: var(--radius-inner);
+      border-radius:0;
       background: var(--surface-muted);
       padding: 10px 12px;
       font-size: 0.82rem;
@@ -1104,7 +1104,12 @@
         animation: none !important;
       }
     }
-  </style>
+  :root,:root[data-theme=light]{--primary:#303030;--primary-hover:#303030;--primary-light:#eee;--primary-contrast:#fff;--bg:#fff;--card-bg:#fff;--text-main:#171717;--text-secondary:#303030;--text-muted:#444;--border:#777;--surface-muted:#eee;--surface-subtle:#f5f5f5;--input-bg:#fff;--textarea-bg:#fff;--danger:#333;--notice-text:#333;--notice-strong:#171717;--btn-secondary-bg:#eee;--btn-secondary-hover:#ddd;--btn-secondary-text:#171717;--report-bg-start:#fff;--report-bg-end:#fff;--persona-text:#171717;--target-info-text:#333;--bar-track:#ccc;--status-ok-bg:#eee;--status-ok-text:#171717;--status-lack-bg:#eee;--status-lack-text:#171717;--v2-tag-bg:#fff;--v2-tag-text:#171717;--v2-tag-border:#777;--canvas-bg:#fff;--focus-ring:#303030;--radius:0;--radius-inner:0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}}:root[data-theme=dark]{color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}
+*,*::before,*::after{box-shadow:none;border-radius:0;color:var(--text-main)}button,select,input:not([type=radio]):not([type=checkbox]):not([type=file]),summary,#chatFileInputLabel{min-height:44px}input[type=radio],input[type=checkbox]{accent-color:var(--primary)}#tciQuestions label{min-width:40px;min-height:44px}#tciQuestions label:has(input:checked){background:var(--primary);color:var(--primary-contrast)}:focus-visible,#tciQuestions label:focus-within{outline:3px solid var(--focus-ring)!important;outline-offset:2px}#premiumGate,.report-header,.canvas-preview-container{text-align:left!important}#shareCanvas{max-width:100%;height:auto}.container,.container *{min-width:0}@media(max-width:480px){body{padding:16px 12px 48px}.container{padding:0}.card-title{flex-wrap:wrap}#tciQuestions label{min-width:40px}}body{line-height:1.8}.container{max-width:780px}header{padding-top:58px;margin-bottom:42px}/* 나눔명조 추가 위치 */
+h1,.card-title,.mbti-type-badge{font-family:"AppleMyungjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0} 
+.hero-story{border:0}.notice-strip,.notice-strip+.notice-strip,p.notice-strip:first-of-type,p.notice-strip:last-of-type{border:0;border-bottom:1px solid var(--border);margin:0;padding:12px 0;background:transparent}.notice-strip:last-of-type+.card{border-top:0;margin-top:0}.axis-card{border-bottom:0}
+</style>
 </head>
 <body>
   <div class="container">
@@ -4854,36 +4859,29 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const H = shareCanvas.height; // 960
 
       // 배경 단색
-      ctx.fillStyle = "#FBF3E4";
+      ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, W, H);
 
-      // 상단 헤더 배너
-      ctx.fillStyle = "#A84706";
-      ctx.beginPath();
-      ctx.roundRect(40, 40, W - 80, 80, 16);
-      ctx.fill();
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "bold 26px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("지피지기 백전백승 나의 대화 성향", W / 2, 88);
-
+      ctx.fillStyle = "#171717";
+      ctx.fillStyle = "#171717"; ctx.textAlign = "left";
+      ctx.font = '22px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 85, 690);
       // 분석 대상 및 비전송 안심 마크 (P1-1)
-      ctx.fillStyle = "#6B543F";
-      ctx.font = "16px sans-serif";
-      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, W / 2, 150);
+      ctx.fillStyle = "#444444";
+      ctx.font = "16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 150, 690);
 
       // MBTI 결과 중앙 (상자·테두리 없이 글자만)
-      ctx.fillStyle = mbti.isLack ? "#B91C1C" : "#A84706";
-      ctx.font = "bold 64px sans-serif";
-      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, W / 2, 255);
+      ctx.fillStyle = mbti.isLack ? "#303030" : "#303030";
+      ctx.font = "100px \"AppleMyungjo\", Batang, serif";
+      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 255, 690);
 
-      ctx.fillStyle = "#4A2E17";
-      ctx.font = "bold 22px sans-serif";
+      ctx.fillStyle = "#171717";
+      ctx.font = "bold 22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
       const personaText = mbti.isLack
         ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.")
         : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
-      ctx.fillText(personaText, W / 2, 305);
+      ctx.fillText(personaText, 55, 305, 690);
 
       // 4축 비율 게이지 바
       const axesList = [
@@ -4897,31 +4895,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       axesList.forEach((ax, idx) => {
         const y = barStartY + (idx * 55);
 
-        ctx.font = "bold 16px sans-serif";
-        ctx.fillStyle = "#5C4632";
+        ctx.font = "bold 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.fillStyle = "#333333";
         ctx.textAlign = "left";
         ctx.fillText(`${ax.labelL}${ax.data.isLack ? "" : ` ${ax.rL}%`}`, 90, y);
 
         ctx.textAlign = "right";
         ctx.fillText(`${ax.data.isLack ? "" : `${ax.rR}% `}${ax.labelR}`, W - 90, y);
         if (ax.data.isLack) {
-          ctx.textAlign = "center";
+          ctx.textAlign = "left";
           ctx.fillText(axisHoldLabel(ax.data), W / 2, y + 24);
           return;
         }
 
-        // 바 배경
-        ctx.fillStyle = "#EAD9BF";
-        ctx.beginPath();
-        ctx.roundRect(90, y + 8, W - 180, 16, 8);
-        ctx.fill();
-
-        // 좌측 바
-        const leftWidth = ((W - 180) * ax.rL) / 100;
-        ctx.fillStyle = "#A84706";
-        ctx.beginPath();
-        ctx.roundRect(90, y + 8, leftWidth, 16, [8, 0, 0, 8]);
-        ctx.fill();
+        ctx.strokeStyle = "#777"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(90,y+14); ctx.lineTo(W-90,y+14); ctx.stroke();
+        ctx.fillStyle = "#171717"; ctx.fillRect(90 + (W-180)*ax.rL/100 - 2, y+8, 4, 12);
       });
 
       // 명식·대운 요약(v2.1 — 500원 상세 리포트 약속 정합) — 지표 박스에 통합
@@ -4932,24 +4920,24 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       }
 
       // 정량 지표 요약 (P2-6) — 상자·테두리 없이 글자만
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#3D2E20";
-      ctx.font = "bold 17px sans-serif";
-      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, W / 2, 655);
-      ctx.fillStyle = "#6B543F";
-      ctx.font = "15px sans-serif";
-      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, W / 2, 685);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#171717";
+      ctx.font = "bold 17px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, 55, 655, 690);
+      ctx.fillStyle = "#444444";
+      ctx.font = "15px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, 55, 685, 690);
       if (sajuLine) {
-        ctx.fillStyle = "#33251A";
-        ctx.font = "bold 16px sans-serif";
-        ctx.fillText(sajuLine, W / 2, 715);
+        ctx.fillStyle = "#171717";
+        ctx.font = "bold 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.fillText(sajuLine, 55, 715, 690);
         if (v2State && v2State.daewun && birthYear2 !== null) {
           const ageNow = thisYear2 - birthYear2;
           const cur = v2State.daewun.list.find(d => ageNow >= d.age && ageNow < d.age + 10);
           if (cur) {
-            ctx.fillStyle = "#6B543F";
-            ctx.font = "14px sans-serif";
-            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, W / 2, 740);
+            ctx.fillStyle = "#444444";
+            ctx.font = "14px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, 55, 740, 690);
           }
         }
       }
@@ -4965,30 +4953,30 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       }
 
       if (featuredQuote) {
-        ctx.fillStyle = "#5C4632";
-        ctx.font = "italic 16px sans-serif";
+        ctx.fillStyle = "#333333";
+        ctx.font = "italic 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
         if (featuredQuote.length > 45) {
           featuredQuote = featuredQuote.substring(0, 43) + "…”";
         }
-        ctx.fillText(featuredQuote, W / 2, 770);
+        ctx.fillText(featuredQuote, 55, 770, 690);
       } else {
-        ctx.fillStyle = "#6B543F";
-        ctx.font = "italic 15px sans-serif";
+        ctx.fillStyle = "#444444";
+        ctx.font = "italic 15px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
         ctx.fillText([mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP].every(axis => axis.isTie)
           ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
-          : "근거로 실을 문장이 아직 없습니다.", W / 2, 770);
+          : "근거로 실을 문장이 아직 없습니다.", 55, 770, 690);
       }
 
       // 신박한 태그라인 (형님 확정: 컨텐츠는 신박하고 재미있게)
-      ctx.fillStyle = "#A84706";
-      ctx.font = "bold 18px sans-serif";
+      ctx.fillStyle = "#303030";
+      ctx.font = "bold 18px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
       const cardTagline = mbti.isLack ? "네 카톡, 아직 말해줄 게 남았어요" : "네 카톡이 너를 말해줬어요";
-      ctx.fillText(cardTagline, W / 2, 815);
+      ctx.fillText(cardTagline, 55, 815, 690);
 
       // 하단 카피라이트 및 비진단 안내
-      ctx.fillStyle = "#6B543F";
-      ctx.font = "13px sans-serif";
-      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", W / 2, 870);
+      ctx.fillStyle = "#444444";
+      ctx.font = "13px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 870, 690);
     }
 
     function escapeHtml(str) {
