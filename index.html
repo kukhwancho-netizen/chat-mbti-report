@@ -1128,9 +1128,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       <p class="subtitle">카톡이나 지피티 대화를 붙여 넣으면 개인정보를 자동으로 가린 뒤, 대화 패턴과 사주, 자기보고를 나란히 비교해 드립니다.</p>
     </header>
 
-    <p class="notice-strip">입력한 대화는 이 기기에서만 처리되고 외부로 전송되거나 저장되지 않습니다.</p>
+    <p class="notice-strip">입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.</p>
     <p class="notice-strip">대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.</p>
-    <p class="notice-strip">이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 공식 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.</p>
+    <p class="notice-strip">이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 표준화·공인 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.</p>
+    <p class="notice-strip">MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.</p>
 
     <!-- 대화 텍스트 입력 및 PII 설정 카드 -->
     <section class="card">
@@ -1344,7 +1345,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           <span>사주 · 기질·성격 자기보고(24문항) 3소스 종합 (v2)</span>
         </div>
         <button id="btnOneShot" class="btn-primary" style="width: 100%; margin-bottom: 12px;">한방에 전체 리포트 만들기 (대화 + 사주 + 24문항 기질·성격 자기보고)</button>
-        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">1소스 대화 분석에 명식 계산(2소스)과 24문항 기질·성격 자기보고(3소스)를 더해 관점을 나란히 비교합니다. 사주는 전통 명리 관행을 규칙화한 것으로 과학적 검증은 아닙니다. 절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 공식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 적용하지 않습니다. 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
+        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">1소스 대화 분석에 명식 계산(2소스)과 24문항 기질·성격 자기보고(3소스)를 더해 관점을 나란히 비교합니다. 사주는 전통 명리 관행을 규칙화한 것으로 과학적 검증은 아닙니다. 절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 적용하지 않습니다. 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
         <details id="birthDetails">
           <summary style="cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-main); padding: 6px 0;">출생정보 입력·변경</summary>
           <div class="v2-input-grid" style="margin-top: 10px;">
@@ -1389,13 +1390,14 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       <span>이 기기에 결과 저장</span>
     </label>
     <label style="display:flex; align-items:center; gap:8px; min-height:44px; padding-left:20px; cursor:pointer;">
-      <input type="checkbox" id="jpjgConsentBirth" disabled />
-      <span>출생 정보도 함께 저장</span>
+      <input type="checkbox" id="jpjgConsentBirth" aria-describedby="jpjgBirthConsentHelp" disabled />
+      <span>출생 정보·사주 결과를 이 기기에 저장 (선택)</span>
     </label>
 
     <ul style="margin:0; padding-left:18px; color:var(--text-muted); font-size:0.9em; line-height:1.5;">
       <li>대화 원문은 절대 저장하지 않습니다.</li>
       <li>이 기기 브라우저에만 저장되며 서버로 가지 않습니다.</li>
+      <li id="jpjgBirthConsentHelp">위 선택을 체크하지 않으면 생년월일·사주 결과는 현재 화면 메모리에만 남고 저장하지 않습니다.</li>
       <li>공용 기기에서는 켜지 마세요. 브라우저 데이터를 지우면 사라집니다.</li>
     </ul>
 
@@ -1441,7 +1443,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           </div>
         </div>
           <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 12px;">명리 용어는 전부 "쉽게 말해서" 풀이하고, 단계를 하나씩 열어 보는 구성이다. 운세 확정 표현 없이 관찰과 조언만 담는다.</p>
-          <p id="jegalLimitNotice" role="note" style="font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 10px;">이 리포트는 공식 심리검사·의학 진단·운세 확정이 아닌 자기이해를 돕는 참고 자료입니다.</p>
+          <p id="jegalLimitNotice" role="note" style="font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 10px;">이 리포트는 표준화·공인 심리검사·의학 진단·운세 확정이 아닌 자기이해를 돕는 참고 자료입니다.</p>
           <button id="btnJegalReport" class="btn-primary">멘탈제갈량 리포트 열기</button>
           <div id="jegalReportBox"></div>
         </div>
@@ -1826,12 +1828,12 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     const H2_ITEMS = [
       "1. 자기보고 6영역의 배경: '새로움 추구·위험 회피·유대 민감·인내력·자기지향·협력성'이라는 6개 영역 이름은 기질·성격의 심리생물학 모형 연구[R1, R2]에서 차원 이름만 빌려왔습니다.",
       null,
-      "3. 대화 4축과 유형론 논의: MBTI 4축 개념은 심리 유형 논의[B1, 읽을거리/개념의 출처·본문 미확인]에서 출발했으나, 연구[R3]에서는 MBTI가 이분법적 선호나 질적으로 다른 유형을 측정한다는 관점에 대한 지지가 없었고 4개의 비교적 독립적인 차원을 측정하며 판단-인식(J/P) 지표 해석에도 의문이 제기되었습니다. 또한 연구[R4]는 4글자 유형 공식에서 추론할 때 상당한 주의가 필요한 심리측정학적 한계와 비판을 다루었고, 분류계량 연구 종합[R5]에서는 정상 성격 영역에서 범주(유형) 증거가 설득력이 약했습니다(R5는 MBTI를 직접 평가한 연구가 아닙니다).",
+      "3. 대화 4축과 유형론 논의: MBTI 4축 개념은 심리 유형 논의[B1, 읽을거리/개념의 출처·본문 미확인]에서 출발했으나, 연구[R3]에서는 MBTI가 이분법적 선호나 질적으로 다른 유형을 측정한다는 관점에 대한 지지가 없었고 4개의 비교적 독립적인 차원을 측정하며 판단-인식(J/P) 지표 해석에도 의문이 제기되었습니다. 또한 연구[R4]는 4글자 유형 조합에서 추론할 때 상당한 주의가 필요한 심리측정학적 한계와 비판을 다루었고, 분류계량 연구 종합[R5]에서는 정상 성격 영역에서 범주(유형) 증거가 설득력이 약했습니다(R5는 MBTI를 직접 평가한 연구가 아닙니다).",
       "4. 비율과 점수의 의미: 위 문헌들은 이 앱의 비율 막대나 6영역 점수를 지지하지 않습니다. 대화 4축 비율은 사전에 걸린 낱말 점수의 나눔이지 성향의 세기가 아니며, 네 글자 조합과 별칭도 앱 자체 규칙의 요약일 뿐입니다.",
       "5. 언어 분석 연구와의 차이: 일기·글쓰기 과제·학술지 초록의 단어 사용과 5요인 척도 등을 비교한 연구[R9], 심리적 의미 범주의 단어를 세는 LIWC 개관[R10], 페이스북 언어와 5요인을 다룬 연구[R12]가 있으나, 세 문헌 모두 초록에 한국어 대화 키워드로 MBTI를 추정하는 내용은 없으며 이 앱의 단어 사전과 가중치를 뒷받침하지 않습니다.",
       "6. 관점이 갈릴 때의 한계: 연구[R11]는 본인과 타인이 잘 보는 특성이 다를 수 있다는 연구이며, 단어 세기를 다룬 연구가 아닙니다. 대화 관찰과 자기보고가 갈릴 때 어느 쪽이 맞는지 이 앱은 판단할 수 없고, 특히 대화 쪽은 단어 세기라 틀릴 수 있습니다.",
       null,
-      "8. 활용 범위: 이 분석서의 모든 수치는 앱 자체의 임의 규칙으로 계산한 자기성찰·소통 참고 자료이며, 의학적·임상적 판정이나 공식 심리검사 결과를 대신하지 않습니다."
+      "8. 활용 범위: 이 분석서의 모든 수치는 앱 자체의 임의 규칙으로 계산한 자기성찰·소통 참고 자료이며, 의학적·임상적 판정이나 표준화·공인 심리검사 결과를 대신하지 않습니다."
     ];
     // SPEC H-3 원문 (제목 줄 + 3문장)
     const H3_LINES = [
@@ -1972,57 +1974,70 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       return masked;
     }
 
-    // 메시지 헤더 분리 순수 함수 (P2 수정: 첫 ' : '(공백-콜론-공백) 기준 우선, 없으면 마지막 콜론 폴백)
+    function isKakaoHeaderLine(line) {
+      const normalized = typeof line === "string" ? line.trim() : "";
+      return /^\[(오전|오후)\s*\d{1,2}:\d{2}\]/.test(normalized) ||
+        /^\[[^\]\r\n]{1,30}\]\s*\[(오전|오후)\s*\d{1,2}:\d{2}\]/.test(normalized);
+    }
+
+    // 메시지 헤더 분리 순수 함수: 시간-선행 및 이름-선행 카카오톡 형식을 모두 처리한다.
     function splitHeaderAndContent(line) {
       if (!line) return null;
-      const timeMatch = line.match(/^\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s*(.*)$/);
-      if (!timeMatch) return null;
+      const normalized = String(line).trim();
+      const nameLeadingMatch = normalized.match(/^\[([^\]\r\n]{1,30})\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s*(.*)$/);
+      const timeLeadingMatch = normalized.match(/^\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s*(.*)$/);
+      if (!nameLeadingMatch && !timeLeadingMatch) return null;
 
-      const ampm = timeMatch[1];
-      let hour = parseInt(timeMatch[2], 10);
-      const minute = parseInt(timeMatch[3], 10);
+      const ampm = nameLeadingMatch ? nameLeadingMatch[2] : timeLeadingMatch[1];
+      const hourRaw = nameLeadingMatch ? nameLeadingMatch[3] : timeLeadingMatch[2];
+      const minuteRaw = nameLeadingMatch ? nameLeadingMatch[4] : timeLeadingMatch[3];
+      let hour = parseInt(hourRaw, 10);
+      const minute = parseInt(minuteRaw, 10);
       if (ampm === "오후" && hour < 12) hour += 12;
       if (ampm === "오전" && hour === 12) hour = 0;
 
-      const rest = timeMatch[4];
-      let rawSpeaker = "";
-      let content = "";
-
-      // 첫 ' : '(공백-콜론-공백) 기준 우선, 없으면 왼쪽 스캔 폴백
-      const firstSpacedColon = rest.indexOf(" : ");
-      if (firstSpacedColon !== -1) {
-        rawSpeaker = rest.substring(0, firstSpacedColon).trim();
-        content = rest.substring(firstSpacedColon + 3);
-      } else {
-        // 공백 없는 헤더 폴백: URL 스킴(://) 콜론을 건너뛰고, 화자 후보에 URL이
-        // 없으면서 1~30자인 첫 콜론에서만 분리한다(본문 URL·문장 콜론 오분리 방지)
-        let colonIdx = -1;
-        for (let i = 0; i < rest.length; i++) {
-          if (rest[i] !== ":") continue;
-          if (rest.slice(i + 1, i + 3) === "//") continue;
-          const candidate = rest.substring(0, i).trim();
-          if (candidate.length > 0 && candidate.length <= 30 && !candidate.includes("://")) {
-            colonIdx = i;
-            break;
-          }
-        }
-        if (colonIdx !== -1) {
-          rawSpeaker = rest.substring(0, colonIdx).trim();
-          content = rest.substring(colonIdx + 1).trim();
+      let rawSpeaker = nameLeadingMatch ? nameLeadingMatch[1].trim() : "";
+      let content = nameLeadingMatch ? nameLeadingMatch[5] : "";
+      if (!nameLeadingMatch) {
+        const rest = timeLeadingMatch[4];
+        // 첫 ' : '(공백-콜론-공백) 기준 우선, 없으면 왼쪽 스캔 폴백
+        const firstSpacedColon = rest.indexOf(" : ");
+        if (firstSpacedColon !== -1) {
+          rawSpeaker = rest.substring(0, firstSpacedColon).trim();
+          content = rest.substring(firstSpacedColon + 3);
         } else {
-          // 신뢰할 수 있는 화자 경계가 없으면 메시지 헤더로 인정하지 않는다
-          // (여러 줄 본문으로 처리)
-          return null;
+          // 공백 없는 헤더 폴백: URL 스킴(://) 콜론을 건너뛰고, 화자 후보에 URL이
+          // 없으면서 1~30자인 첫 콜론에서만 분리한다(본문 URL·문장 콜론 오분리 방지)
+          let colonIdx = -1;
+          for (let i = 0; i < rest.length; i++) {
+            if (rest[i] !== ":") continue;
+            if (rest.slice(i + 1, i + 3) === "//") continue;
+            const candidate = rest.substring(0, i).trim();
+            if (candidate.length > 0 && candidate.length <= 30 && !candidate.includes("://")) {
+              colonIdx = i;
+              break;
+            }
+          }
+          if (colonIdx !== -1) {
+            rawSpeaker = rest.substring(0, colonIdx).trim();
+            content = rest.substring(colonIdx + 1).trim();
+          } else {
+            // 신뢰할 수 있는 화자 경계가 없으면 메시지 헤더로 인정하지 않는다
+            // (여러 줄 본문으로 처리)
+            return null;
+          }
         }
       }
 
+      if (!rawSpeaker || rawSpeaker.length > 30 || rawSpeaker.includes("://")) return null;
+
       return {
         ampm,
-        hourRaw: timeMatch[2],
-        minuteRaw: timeMatch[3],
+        hourRaw,
+        minuteRaw,
         hour,
         minute,
-        timeString: `${ampm} ${timeMatch[2]}:${timeMatch[3]}`,
+        timeString: `${ampm} ${hourRaw}:${minuteRaw}`,
         rawSpeaker,
         content
       };
@@ -2096,7 +2111,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       // 입력 소스 일반화: 카톡 시간 헤더가 없으면 '화자: 내용' 일반 대화(지피티 등)도 받는다.
       // 거짓 흡수(실제 화자가 본문에 남는 프라이버시 결함)가 거짓 분할보다 나쁘므로,
       // 라인 시작 레이블은 1회 등장도 화자로 인정하고 본문 중간 콜론은 흡수한다.
-      const isKakaoFormat = lines.some(l => /^\[(오전|오후)\s*\d{1,2}:\d{2}\]/.test(l.trim()));
+      const isKakaoFormat = lines.some(isKakaoHeaderLine);
       const genericHeaderRegex = /^(.{1,30}?):\s*(.*)$/;
       // URL(`https://…`)은 화자 레이블이 될 수 없다: 스킴 이름·`//` 본문·후보 내 스킴을 모두 걸러낸다
       const isGenericSpeakerLabel = (label, rest) =>
@@ -2803,7 +2818,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       { area: "협력성", text: "의견이 달라도 상대의 이유를 먼저 듣는 편이다" },
       { area: "협력성", text: "갈등이 생기면 내가 먼저 대화를 열어 본다" }
     ];
-    // TCI식 미니 자기보고 (TCI 6영역 착안 비표준 24문항 — 공식 TCI가 아님; 3·4·23번 문장은 REPORT_COPY.items 사용)
+    // TCI식 미니 자기보고 (TCI 6영역 착안 비표준 24문항 — 원본 TCI가 아님; 3·4·23번 문장은 REPORT_COPY.items 사용)
     const TCI_QUESTIONS = [
       { area: "새로움 추구", text: "처음 접하는 활동이 눈에 띄면 직접 해 보려 하는 편이다.", rev: false },
       { area: "새로움 추구", text: "평소 안 해 본 새로운 방식을 시도할 때 활기가 생긴다.", rev: false },
@@ -3124,7 +3139,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         html: `
           <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">전략은 상징을 운명으로 받아들이는 데서 시작하지 않는다. 이 풀이에서 마음에 걸린 질문 하나를 고르고, 실제 경험 한 가지와 맞지 않았던 반례 한 가지를 함께 적어 보자. 행동의 선택권은 이 표가 아니라 본인에게 있다.</p>
           <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">대화 기록을 한 달에 한 번 다시 불러와 비교하라. 대화의 주제·상대·기간이 다르면 결과도 달라질 수 있으니 가능한 한 비슷한 맥락끼리 비교하자. 이 도구는 원문을 저장하지 않으므로 필요한 기록은 본인이 보관해야 한다.</p>
-          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 공식 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기를 바탕으로 추정한 값이라 바뀌는 시점을 예언하지 않으며, 지장간·신강약·용신·정밀 역법은 계산하지 않는다${insightCount < 2 ? ". 대화 분석이나 24문항 성향 설문을 더하면 대조 절이 추가된다" : ""}.</p>`
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기를 바탕으로 추정한 값이라 바뀌는 시점을 예언하지 않으며, 지장간·신강약·용신·정밀 역법은 계산하지 않는다${insightCount < 2 ? ". 대화 분석이나 24문항 성향 설문을 더하면 대조 절이 추가된다" : ""}.</p>`
       });
 
       return sections;
@@ -3370,7 +3385,8 @@ function jpjgSerialize(state, consent, extra) {
   const ex = extra && typeof extra === "object" ? extra : {};
 
   let saju = null;
-  if (st.saju || st.daewun) {
+  // 생년월일·사주 요약·출생연도는 전용 선택 동의가 있을 때만 브라우저 저장소에 남긴다.
+  if (c.birthInput && (st.saju || st.daewun)) {
     const summary = jpjgSafeClone(st.saju);
     if (summary && summary.pillars && typeof summary.pillars === "object") {
       delete summary.pillars.options;
@@ -3380,10 +3396,8 @@ function jpjgSerialize(state, consent, extra) {
       daewun: jpjgSafeClone(st.daewun),
       birthY: (typeof st.birthY === "number" || typeof st.birthY === "string") ? st.birthY : null
     };
-    if (c.birthInput) {
-      const cleanInput = jpjgPickBirthInput(ex.birthInput);
-      if (cleanInput) saju.input = cleanInput;
-    }
+    const cleanInput = jpjgPickBirthInput(ex.birthInput);
+    if (cleanInput) saju.input = cleanInput;
   }
 
   let tci = null;
@@ -3608,6 +3622,82 @@ function jpjgClearEngine(name, silent) {
   }
 }
 
+function jpjgClearLiveAnalysis() {
+  const stateRef = typeof v2State !== "undefined" ? v2State : null;
+  if (stateRef) {
+    stateRef.saju = null;
+    stateRef.daewun = null;
+    stateRef.birthY = null;
+    stateRef.tci = null;
+    stateRef.tciAnswers = null;
+    stateRef.mbti = null;
+  }
+  if (typeof jegalState !== "undefined" && jegalState) {
+    jegalState.sections = null;
+    jegalState.shown = 0;
+  }
+  if (typeof parsedData !== "undefined") parsedData = null;
+  if (typeof selectedSpeaker !== "undefined") selectedSpeaker = "";
+  if (typeof lastShareCardArgs !== "undefined") lastShareCardArgs = null;
+  if (typeof lastReportMetrics !== "undefined") lastReportMetrics = null;
+  if (typeof oneShotPending !== "undefined") oneShotPending = false;
+
+  // 대화 결과 화면의 세부 요소·캔버스까지 비우는 기존 경로를 함께 탄다.
+  if (typeof resetAnalysisState === "function") {
+    try { resetAnalysisState(); } catch (_) {}
+  }
+
+  const inputValues = {
+    rawChatInput: "",
+    chatFileInput: "",
+    v2BirthDate: "",
+    v2BirthTime: "",
+    v2Gender: "",
+    v2BirthLon: "",
+    v2DayBoundary: "midnight"
+  };
+  Object.keys(inputValues).forEach(function (id) {
+    const el = jpjgById(id);
+    if (el && "value" in el) el.value = inputValues[id];
+  });
+  const noTimeEl = jpjgById("v2NoTime");
+  if (noTimeEl) noTimeEl.checked = false;
+  const speakerEl = jpjgById("speakerSelect");
+  if (speakerEl) {
+    speakerEl.value = "";
+    if ("innerHTML" in speakerEl) speakerEl.innerHTML = '<option value="">대화를 입력하거나 파싱하면 화자 목록이 나타납니다</option>';
+  }
+  const birthDetails = jpjgById("birthDetails");
+  if (birthDetails && "open" in birthDetails) birthDetails.open = false;
+
+  if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+    try {
+      const answers = document.querySelectorAll('input[name^="tciq"]');
+      for (let i = 0; i < answers.length; i++) answers[i].checked = false;
+    } catch (_) {}
+  }
+
+  [
+    "sajuResult", "daewunResult", "tciResult", "tciLegacyResult", "fusionBox", "jegalReportBox",
+    "deepAnalysisFreeBox", "deepMbtiAnalysisBox", "quoteCardsGrid", "maskedChatPreview"
+  ].forEach(function (id) {
+    const el = jpjgById(id);
+    if (el && "innerHTML" in el) el.innerHTML = "";
+    if (el && id === "maskedChatPreview" && "textContent" in el) el.textContent = "";
+  });
+  ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper", "paywallUnlockedView"].forEach(function (id) {
+    const el = jpjgById(id);
+    if (el && el.style) el.style.display = "none";
+  });
+  const canvas = jpjgById("shareCanvas");
+  if (canvas && typeof canvas.getContext === "function") {
+    try {
+      const ctx = canvas.getContext("2d");
+      if (ctx && canvas.width) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    } catch (_) {}
+  }
+}
+
 function jpjgClearAll(keepFlags) {
   if (!keepFlags) {
     jpjgSuppress.saju = true;
@@ -3624,16 +3714,21 @@ function jpjgClearAll(keepFlags) {
   }
   jpjgRenderRestoredMbti(null);
   jpjgRenderRestoredSaju(null);
-  // 삭제 뒤 선택 칸 두 개는 기본값(경도 비움·midnight)으로 되돌린다. 기존 네 출생 입력은 기존 동작대로 그대로 둔다.
-  const clearLonEl = jpjgById("v2BirthLon");
-  const clearBoundaryEl = jpjgById("v2DayBoundary");
-  if (clearLonEl) clearLonEl.value = "";
-  if (clearBoundaryEl) clearBoundaryEl.value = "midnight";
+  jpjgClearLiveAnalysis();
+
+  // 전체 삭제는 분석 입력까지 비우고, 이후 저장에는 새 동의를 다시 받는다.
+  const saveEl = jpjgById("jpjgConsentSave");
+  const birthEl = jpjgById("jpjgConsentBirth");
+  if (saveEl) saveEl.checked = false;
+  if (birthEl) {
+    birthEl.checked = false;
+    birthEl.disabled = true;
+  }
 
   try {
     if (typeof localStorage === "undefined" || !localStorage) throw new Error("no storage");
     localStorage.removeItem(JPJG_STORAGE_KEY);
-    jpjgSetStatus("분석 기록을 전체 삭제했습니다. 결제 상태는 유지됩니다.");
+    jpjgSetStatus("분석 입력과 기록을 전체 삭제했습니다. 결제 상태는 유지됩니다.");
     return true;
   } catch (_) {
     jpjgSetStatus(JPJG_SAVE_ERR_MSG);
@@ -3770,6 +3865,12 @@ function jpjgLoad() {
     return { ok: false, data: null, message: JPJG_VERSION_MISMATCH_MSG };
   }
 
+  // 이전 버전이 전용 동의 없이 남긴 사주·출생 데이터를 발견하면 복원하지 않고 즉시 제거한다.
+  if ((!parsed.consent || parsed.consent.birthInput !== true) && parsed.saju) {
+    parsed.saju = null;
+    try { localStorage.setItem(JPJG_STORAGE_KEY, JSON.stringify(parsed)); } catch (_) {}
+  }
+
   return { ok: true, data: parsed, message: "" };
 }
 
@@ -3900,7 +4001,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <span>${k}</span><span style="color: var(--text-muted);">${tci[k].score}: ${tci[k].label}</span>
         </div>`;
       });
-      html += "<p style=\"font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;\">자체 문항으로 만든 성향 설문이라 공식 심리검사 점수나 백분위가 아니며, 정상이나 비정상을 가리는 판정이 아닙니다.</p>";
+      html += "<p style=\"font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;\">자체 문항으로 만든 성향 설문이라 표준화·공인 심리검사 점수나 백분위가 아니며, 정상이나 비정상을 가리는 판정이 아닙니다.</p>";
       box.innerHTML = html;
     }
 
@@ -4080,7 +4181,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             <div style="margin-top: 8px;">${restHtml}</div>
           </details>
           <div style="font-size: 0.85rem; margin-top: 8px;"><strong>향후 10년 세운:</strong> ${yeonunRows}</div>
-          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 공식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 미적용하며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 미적용하며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">1989년 이전 출생은 역사적 표준시·서머타임 보정이 없어 지원하지 않습니다.</p>
         </div>`;
     }
@@ -4550,7 +4651,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       }
 
       // 입력 소스 일반화: 카톡 형식이 아니면 '레이블: 내용' 일반 대화(지피티 등)의 화자도 감지
-      const isKakaoInput = /^\[(오전|오후)\s*\d{1,2}:\d{2}\]/m.test(text);
+      const isKakaoInput = lines.some(isKakaoHeaderLine);
       if (!isKakaoInput) {
         lines.forEach(l => {
           const t = l.trim();

@@ -435,13 +435,13 @@ for (const birthConsent of [false, true]) {
   assert.equal(call('v2State.saju.pillars.options.offsetMinutes'), -32);
   assert.equal(call('v2State.saju.pillars.options.dayBoundary'), 'zi23');
   const saved = JSON.parse(mockStorage.get('jpjg_v1_state'));
-  assert.ok(saved.saju);
   if (birthConsent) {
+    assert.ok(saved.saju);
     assert.equal(saved.saju.input.birthLongitude, '126.98');
     assert.equal(saved.saju.input.dayBoundary, 'zi23');
   } else {
-    assert.equal(saved.saju.input, undefined);
-    assert.doesNotMatch(JSON.stringify(saved.saju), /birthLongitude|dayBoundary|offsetMinutes/);
+    assert.equal(saved.saju, null, '출생·사주 전용 동의가 없으면 사주 결과 전체를 저장하지 않는다');
+    assert.doesNotMatch(JSON.stringify(saved), /birthLongitude|dayBoundary|offsetMinutes|birthY/);
   }
   el('v2BirthLon').value = '';
   el('v2DayBoundary').value = 'midnight';

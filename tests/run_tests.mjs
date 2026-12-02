@@ -129,6 +129,23 @@ assert.strictEqual(parsed.messages[2].maskedSpeaker, '화자C');
 assert(parsed.messages[2].maskedContent.includes('[계좌번호 마스킹]'), '마스킹된 내용이어야 합니다.');
 console.log('PASS: P1-1 & P1-2 원문 비보존 및 실명 은닉 통과');
 
+console.log('--- Test Suite 2-1: 이름-선행 카카오톡 형식의 화자·공유용 마스킹 회귀 ---');
+const nameLeadingKakao = `--------------- 2026년 12월 2일 수요일 ---------------
+[김철수] [오전 10:15] 김철수님, 회의 자료를 먼저 정리할게요.
+[이영희] [오전 10:16] 김철수님 감사합니다. 이영희씨도 확인할게요.`;
+const nameLeadingHeader = splitHeaderAndContent('[김철수] [오전 10:15] 김철수님, 회의 자료를 먼저 정리할게요.');
+assert.strictEqual(nameLeadingHeader.rawSpeaker, '김철수', '이름-선행 카카오톡 헤더에서 화자를 분리해야 합니다.');
+assert.strictEqual(nameLeadingHeader.content, '김철수님, 회의 자료를 먼저 정리할게요.');
+const nameLeadingParsed = parseChatText(nameLeadingKakao, '김철수');
+assert.strictEqual(nameLeadingParsed.messages.length, 2, '이름-선행 카카오톡 줄 두 개를 모두 파싱해야 합니다.');
+assert.strictEqual(nameLeadingParsed.messages[0].maskedSpeaker, '나(화자A)');
+assert.strictEqual(nameLeadingParsed.messages[1].maskedSpeaker, '화자B');
+const nameLeadingCopyPayload = JSON.stringify(nameLeadingParsed);
+assert.ok(!nameLeadingCopyPayload.includes('김철수') && !nameLeadingCopyPayload.includes('이영희'), '미리보기·인용·공유 카드의 원천 데이터에 실명이 남지 않아야 합니다.');
+assert.ok(nameLeadingParsed.messages[0].maskedContent.includes('나(화자A)님'), '본문의 이름 호칭도 대상 화자 라벨로 바꿔야 합니다.');
+assert.ok(nameLeadingParsed.messages[1].maskedContent.includes('화자B씨'), '본문의 상대 이름 호칭도 상대 화자 라벨로 바꿔야 합니다.');
+console.log('PASS: 이름-선행 카카오톡 파싱·화자 마스킹 통과');
+
 console.log('--- Test Suite 3: P2-4 날짜 구분선 확장 및 시간 역행 방어 ---');
 const variedDatesChat = `--- 2026. 11. 14. 토요일 ---
 [오전 10:15] 화자1 : 안녕하세요

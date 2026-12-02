@@ -48,6 +48,7 @@ function createMockEnv() {
       disabled: false,
       value: "",
       textContent: "",
+      innerHTML: "",
       style: {},
       addEventListener(type, fn) {
         listeners[type] = listeners[type] || [];
@@ -75,13 +76,33 @@ function createMockEnv() {
     "v2NoTime",
     "v2Gender",
     "v2BirthLon",
-    "v2DayBoundary"
+    "v2DayBoundary",
+    "rawChatInput",
+    "chatFileInput",
+    "speakerSelect",
+    "birthDetails",
+    "sajuResult",
+    "daewunResult",
+    "tciResult",
+    "tciQuestions",
+    "fusionBox",
+    "jegalReportBox",
+    "deepAnalysisFreeBox",
+    "deepMbtiAnalysisBox",
+    "quoteCardsGrid",
+    "maskedChatPreview",
+    "maskedPreviewWrapper",
+    "reportSection",
+    "deepAnalysisSection",
+    "paywallUnlockedView",
+    "shareCanvas"
   ]) {
     elements.set(id, makeEl(id));
   }
   elements.get("jpjgConsentBirth").disabled = true;
 
   const radios = new Map();
+  const tciInputs = Array.from({ length: 24 }, (_, index) => ({ name: "tciq" + index, checked: false }));
   const document = {
     readyState: "complete",
     addEventListener() {},
@@ -105,6 +126,9 @@ function createMockEnv() {
         };
       }
       return null;
+    },
+    querySelectorAll(sel) {
+      return sel === 'input[name^="tciq"]' ? tciInputs : [];
     }
   };
 
@@ -139,6 +163,7 @@ function createMockEnv() {
     store,
     elements,
     radios,
+    tciInputs,
     legacyRenders,
     tciLegacyBox,
     setThrowOnSet(flag) {
@@ -204,6 +229,7 @@ function makeSampleState() {
   assert.equal(pureOut.mbti.scores, undefined);
   assert.equal(pureOut.mbti.axes.EI.bestQuote, undefined);
   assert.ok(!JSON.stringify(pureOut).includes("합성테스트문장ABC"));
+  assert.equal(pureOut.saju, null, "출생·사주 전용 동의 전에는 사주 요약도 직렬화하지 않는다");
 
   env.elements.get("jpjgConsentSave").checked = true;
   assert.equal(env.ctx.jpjgSave(), true);
@@ -217,7 +243,40 @@ function makeSampleState() {
   assert.equal(parsed.mbti.scores, undefined);
   assert.equal(parsed.mbti.mbtiType, "INTJ");
   assert.equal(parsed.mbti.axes.EI.dominant, "I");
-  assert.equal(parsed.saju.input, undefined, "출생 정보 저장 미동의 시 input 미포함");
+  assert.equal(parsed.saju, null, "출생 정보 저장 미동의 시 사주·출생연도를 저장하지 않는다");
+  assert.ok(!raw.includes("birthY"), "출생 정보 저장 미동의 시 birthY가 남지 않는다");
+}
+
+// 2-1. 전용 opt-in 전에는 출생·사주가 저장되지 않고, 해제하면 기존 저장분도 즉시 제거한다.
+{
+  const env = createMockEnv();
+  const birthOptInMarkup = html.match(/<input[^>]*id="jpjgConsentBirth"[^>]*>/);
+  assert.ok(birthOptInMarkup, "출생·사주 저장 전용 opt-in 체크박스가 있어야 한다");
+  assert.doesNotMatch(birthOptInMarkup[0], /\schecked(?:\s|=|>)/, "출생·사주 저장 opt-in은 HTML 기본값이 해제여야 한다");
+  Object.assign(env.ctx.v2State, makeSampleState());
+  env.elements.get("v2BirthDate").value = "2000-03-15";
+  env.elements.get("v2BirthTime").value = "23:30";
+  env.elements.get("v2Gender").value = "M";
+  env.elements.get("jpjgConsentSave").checked = true;
+  const birthEl = env.elements.get("jpjgConsentBirth");
+  assert.equal(birthEl.checked, false, "출생·사주 저장 opt-in은 기본 해제여야 한다");
+  assert.equal(env.ctx.jpjgSave("saju"), true);
+  let stored = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(stored.saju, null, "전용 opt-in 전에는 사주 결과를 저장하지 않는다");
+  assert.doesNotMatch(JSON.stringify(stored), /2000-03-15|23:30|birthY/, "전용 opt-in 전에는 출생 필드가 저장분에 없어야 한다");
+  assert.notEqual(env.ctx.v2State.saju, null, "전용 opt-in 전 사주 결과는 현재 메모리에서만 계속 사용할 수 있다");
+
+  birthEl.checked = true;
+  birthEl.dispatch("change");
+  stored = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.ok(stored.saju, "전용 opt-in 후에는 사주 결과를 저장할 수 있다");
+  assert.equal(stored.saju.input.birthDate, "2000-03-15");
+
+  birthEl.checked = false;
+  birthEl.dispatch("change");
+  stored = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.equal(stored.saju, null, "전용 opt-in 해제 즉시 저장된 사주 결과를 제거한다");
+  assert.notEqual(env.ctx.v2State.saju, null, "전용 opt-in 해제는 현재 화면의 사주 결과를 지우지 않는다");
 }
 
 // 3. 엔진별 삭제
@@ -336,12 +395,17 @@ function makeSampleState() {
   assert.notEqual(parsed.mbti, null);
   assert.notEqual(parsed.tci, null);
 
+  env.elements.get("jpjgConsentBirth").checked = true;
   env.ctx.jpjgSave("saju");
   parsed = JSON.parse(env.store.get("jpjg_v1_state"));
   assert.notEqual(parsed.saju, null);
 
   env.ctx.jpjgClearAll();
   assert.equal(env.store.get("jpjg_v1_state"), undefined);
+  assert.equal(env.elements.get("jpjgConsentSave").checked, false, "전체 삭제는 결과 저장 동의도 초기화한다");
+  assert.equal(env.elements.get("jpjgConsentBirth").checked, false, "전체 삭제는 출생·사주 저장 opt-in도 초기화한다");
+  env.elements.get("jpjgConsentSave").checked = true;
+  env.ctx.v2State.mbti = makeSampleState().mbti;
   env.ctx.jpjgSave("mbti");
   parsed = JSON.parse(env.store.get("jpjg_v1_state"));
   assert.equal(parsed.saju, null);
@@ -367,7 +431,16 @@ function makeSampleState() {
   saveEl.checked = true;
   saveEl.dispatch("change");
   let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
-  assert.notEqual(parsed.saju, null);
+  assert.equal(parsed.saju, null, "동의 철회 뒤에는 이전 사주 결과를 되살리지 않는다");
+  assert.equal(parsed.tci, null, "동의 철회 뒤에는 이전 설문 결과를 되살리지 않는다");
+  assert.equal(parsed.mbti, null, "동의 철회 뒤에는 이전 대화 결과를 되살리지 않는다");
+
+  Object.assign(env.ctx.v2State, makeSampleState());
+  const birthEl = env.elements.get("jpjgConsentBirth");
+  birthEl.checked = true;
+  birthEl.dispatch("change");
+  parsed = JSON.parse(env.store.get("jpjg_v1_state"));
+  assert.notEqual(parsed.saju, null, "새 전용 opt-in 뒤 새 사주 결과는 저장한다");
   assert.notEqual(parsed.tci, null);
   assert.notEqual(parsed.mbti, null);
 
@@ -503,6 +576,8 @@ function makeSampleState() {
   Object.assign(env3.ctx.v2State, makeSampleState());
   env3.ctx.v2State.tci = null;
   env3.ctx.jpjgClearAll();
+  env3.elements.get("jpjgConsentSave").checked = true;
+  env3.ctx.v2State.mbti = makeSampleState().mbti;
   assert.equal(env3.ctx.jpjgSave("mbti"), true);
   parsed = JSON.parse(env3.store.get("jpjg_v1_state"));
   assert.equal(parsed.tci, null, "전체 기록 삭제 뒤 저장에 옛 tci가 되살아나지 않는다");
@@ -588,6 +663,50 @@ function makeSampleState() {
   assert.equal(env2.store.get("jpjg_v1_state"), undefined);
 }
 
+// 12-1. 전체 삭제는 저장소뿐 아니라 화면 입력·렌더 결과·메모리 상태를 같은 클릭에서 모두 비운다.
+{
+  const env = createMockEnv();
+  Object.assign(env.ctx.v2State, makeSampleState(), { tciAnswers: Array(24).fill(4) });
+  env.elements.get("rawChatInput").value = "민감한 대화 원문";
+  env.elements.get("chatFileInput").value = "chat.txt";
+  env.elements.get("speakerSelect").value = "실명화자";
+  env.elements.get("v2BirthDate").value = "2000-03-15";
+  env.elements.get("v2BirthTime").value = "23:30";
+  env.elements.get("v2Gender").value = "M";
+  env.elements.get("v2NoTime").checked = true;
+  env.elements.get("v2BirthLon").value = "126.98";
+  env.elements.get("v2DayBoundary").value = "zi23";
+  env.elements.get("jpjgConsentSave").checked = true;
+  env.elements.get("jpjgConsentBirth").checked = true;
+  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "deepMbtiAnalysisBox", "quoteCardsGrid", "maskedChatPreview"]) {
+    env.elements.get(id).innerHTML = "이전 분석 결과";
+  }
+  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper", "paywallUnlockedView"]) {
+    env.elements.get(id).style.display = "block";
+  }
+  env.tciInputs.forEach(input => { input.checked = true; });
+
+  env.elements.get("jpjgClearAll").dispatch("click");
+  for (const key of ["saju", "daewun", "birthY", "tci", "tciAnswers", "mbti"]) {
+    assert.equal(env.ctx.v2State[key], null, `전체 삭제 뒤 ${key} 메모리 상태가 비어야 한다`);
+  }
+  for (const id of ["rawChatInput", "chatFileInput", "speakerSelect", "v2BirthDate", "v2BirthTime", "v2Gender", "v2BirthLon"]) {
+    assert.equal(env.elements.get(id).value, "", `전체 삭제 뒤 ${id} 입력이 비어야 한다`);
+  }
+  assert.equal(env.elements.get("v2NoTime").checked, false);
+  assert.equal(env.elements.get("v2DayBoundary").value, "midnight");
+  assert.ok(env.tciInputs.every(input => input.checked === false), "전체 삭제 뒤 모든 설문 응답이 해제되어야 한다");
+  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "deepMbtiAnalysisBox", "quoteCardsGrid", "maskedChatPreview"]) {
+    assert.equal(env.elements.get(id).innerHTML, "", `전체 삭제 뒤 ${id} 렌더 결과가 비어야 한다`);
+  }
+  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper", "paywallUnlockedView"]) {
+    assert.equal(env.elements.get(id).style.display, "none", `전체 삭제 뒤 ${id}가 숨겨져야 한다`);
+  }
+  assert.equal(env.elements.get("jpjgConsentSave").checked, false);
+  assert.equal(env.elements.get("jpjgConsentBirth").checked, false);
+  assert.equal(env.elements.get("jpjgConsentBirth").disabled, true);
+}
+
 
 // 13. 사유가 있는 저장분과 사유 없는 옛 저장분을 추측 없이 복원한다.
 {
@@ -637,7 +756,7 @@ function makeSampleState() {
   env.elements.get("jpjgConsentSave").checked = true;
   assert.equal(env.ctx.jpjgSave(), true);
   let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
-  assert.equal(parsed.saju.input, undefined, "출생 정보 저장 미동의 시 선택 두 값도 저장하지 않는다");
+  assert.equal(parsed.saju, null, "출생 정보 저장 미동의 시 사주 결과와 선택 값도 저장하지 않는다");
   assert.ok(!env.store.get("jpjg_v1_state").includes("birthLongitude"));
 
   env.elements.get("jpjgConsentBirth").checked = true;
@@ -729,7 +848,7 @@ function makeSampleState() {
   for (const forbidden of ["options", "birthLongitude", "calcHour", "offsetMinutes", "126.98", "zi23"]) {
     assert.ok(!withoutBirthJson.includes(forbidden), `출생 정보 미동의 저장분에 ${forbidden}이 없어야 한다`);
   }
-  assert.equal(withoutBirth.saju.input, undefined);
+  assert.equal(withoutBirth.saju, null, "출생·사주 전용 동의가 없으면 사주 요약 전체를 제외한다");
   assert.strictEqual(state.saju.pillars.options, options, "직렬화가 원본 options를 지우거나 교체하지 않는다");
   assert.equal(JSON.stringify(state), original, "출생 정보 미동의 직렬화 뒤 원본 상태가 유지된다");
 
