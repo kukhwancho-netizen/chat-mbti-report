@@ -1114,6 +1114,97 @@
 @font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
 h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0}
 .hero-story{border:0}.notice-strip,.notice-strip+.notice-strip,p.notice-strip:first-of-type,p.notice-strip:last-of-type{border:0;border-bottom:1px solid var(--border);margin:0;padding:12px 0;background:transparent}.notice-strip:last-of-type+.card{border-top:0;margin-top:0}.axis-card{border-bottom:0}
+
+    /* Engine v3 — 따뜻한 에디토리얼 리포트 레이어 */
+    :root, :root[data-theme="light"] {
+      --bg: #faf8f5;
+      --card-bg: #ffffff;
+      --text-main: #202833;
+      --text-secondary: #4f5965;
+      --text-muted: #6c737c;
+      --border: #e5e0d8;
+      --surface-muted: #f4f0ea;
+      --surface-subtle: #fdfbf8;
+      --textarea-bg: #fdfbf8;
+      --primary: #334a67;
+      --primary-hover: #263b55;
+      --primary-light: #e7edf4;
+      --primary-contrast: #ffffff;
+      --accent: #b65f49;
+      --accent-soft: #f4dfd8;
+      --bar-track: #e7e1d9;
+      --report-bg-start: #ffffff;
+      --report-bg-end: #f7f2ec;
+      --shadow-sm: 0 5px 16px rgba(35, 42, 50, .06);
+      --shadow-lg: 0 18px 44px rgba(35, 42, 50, .09);
+    }
+    :root[data-theme="dark"] {
+      --bg: #151b24;
+      --card-bg: #1d2632;
+      --text-main: #f7f4ef;
+      --text-secondary: #d7dbe1;
+      --text-muted: #abb4c0;
+      --border: #354150;
+      --surface-muted: #242f3d;
+      --surface-subtle: #19222e;
+      --textarea-bg: #19222e;
+      --primary: #a9c3e2;
+      --primary-hover: #c6daf0;
+      --primary-light: #2c3d51;
+      --primary-contrast: #17202b;
+      --accent: #e6a18e;
+      --accent-soft: #49342f;
+      --bar-track: #344150;
+      --report-bg-start: #1d2632;
+      --report-bg-end: #19222e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #151b24; --card-bg: #1d2632; --text-main: #f7f4ef; --text-secondary: #d7dbe1;
+        --text-muted: #abb4c0; --border: #354150; --surface-muted: #242f3d; --surface-subtle: #19222e;
+        --textarea-bg: #19222e; --primary: #a9c3e2; --primary-hover: #c6daf0; --primary-light: #2c3d51;
+        --primary-contrast: #17202b; --accent: #e6a18e; --accent-soft: #49342f; --bar-track: #344150;
+        --report-bg-start: #1d2632; --report-bg-end: #19222e;
+      }
+    }
+    body { background: var(--bg); }
+    .card, .report-header { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px !important; box-shadow: var(--shadow-sm) !important; }
+    .report-header { background: linear-gradient(135deg, var(--report-bg-start), var(--report-bg-end)); }
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover { background: #984c3b; }
+    .btn-secondary, #chatFileInputLabel { border-radius: 10px !important; }
+    #btnLoadSample { background: var(--primary); color: var(--primary-contrast); border-color: var(--primary); font-weight: 800; }
+    #btnLoadSample:hover { background: var(--primary-hover); }
+    #chatFileInputLabel { border: 1px solid var(--border); background: var(--surface-subtle); font-weight: 700; }
+    .hero-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 24px; max-width: 720px; }
+    .hero-flow-step { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text-secondary); font-size: .82rem; font-weight: 700; box-shadow: var(--shadow-sm); }
+    .hero-flow-num { display: grid; flex: 0 0 25px; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .76rem; }
+    .input-meta { display: flex; justify-content: flex-end; margin-top: 8px; min-width: 0; }
+    .input-counter { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-subtle); color: var(--text-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+    .reliability-banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; margin: 0 0 18px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 14px; background: var(--card-bg); box-shadow: var(--shadow-sm); }
+    .reliability-banner-title { color: var(--text-muted); font-size: .78rem; font-weight: 800; letter-spacing: .04em; }
+    .confidence-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .78rem; font-weight: 800; white-space: nowrap; }
+    .reliability-banner-copy { color: var(--text-secondary); font-size: .86rem; }
+    .axis-card { padding: 16px !important; border: 1px solid var(--border) !important; border-radius: 14px !important; background: var(--surface-subtle) !important; }
+    .axis-ratio-bar-wrapper { height: 14px; border-radius: 999px !important; background: var(--bar-track); }
+    .axis-bar-left, .axis-bar-right { transition: width .35s ease; }
+    .axis-bar-left { background: var(--primary); }
+    .axis-bar-right { background: var(--accent); }
+    .axis-card.axis-dominant-left .axis-bar-left { background: var(--accent); }
+    .axis-card.axis-dominant-left .axis-bar-right { background: #aeb8c3; }
+    .axis-meta { align-items: center; margin-top: 8px; }
+    .status-badge { padding: 4px 9px; border-radius: 999px; background: var(--primary-light); color: var(--primary); font-size: .72rem; font-weight: 800; }
+    .axis-evidence-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; min-width: 0; }
+    .evidence-quote-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--card-bg); color: var(--text-secondary); font-size: .76rem; line-height: 1.35; }
+    .evidence-reason-tag { flex: 0 0 auto; padding: 2px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .68rem; font-weight: 800; }
+    .evidence-quote-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #shareCanvas { border: 1px solid var(--border); border-radius: 12px !important; box-shadow: var(--shadow-lg) !important; }
+    @media (max-width: 640px) {
+      .hero-flow { grid-template-columns: 1fr; gap: 7px; }
+      .hero-flow-step { padding: 10px; }
+      .reliability-banner { align-items: flex-start; gap: 8px; }
+      .axis-card { padding: 13px !important; }
+    }
 </style>
 </head>
 <body>
@@ -1129,6 +1220,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         <p class="hero-story-note">지금은 무료 데모입니다. 실제 결제는 아직 열리지 않았습니다.</p>
       </div>
       <p class="subtitle">카톡이나 지피티 대화를 붙여 넣으면 개인정보를 자동으로 가린 뒤, 대화 패턴과 사주, 자기보고를 나란히 비교해 드립니다.</p>
+      <div class="hero-flow" aria-label="분석 진행 순서">
+        <div class="hero-flow-step"><span class="hero-flow-num">1</span><span>대화 입력</span></div>
+        <div class="hero-flow-step"><span class="hero-flow-num">2</span><span>화자 선택</span></div>
+        <div class="hero-flow-step"><span class="hero-flow-num">3</span><span>성향·근거·신뢰도 확인</span></div>
+      </div>
     </header>
 
     <p class="notice-strip">입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.</p>
@@ -1146,11 +1242,12 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           </label>
           <input type="file" id="chatFileInput" accept=".txt,.csv,text/plain,text/csv" aria-label="대화 TXT 또는 CSV 파일 선택">
           <button id="btnLoadSample" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">
-            예시로 체험
+            예시 대화 1초 체험
           </button>
         </div>
       </div>
       <textarea id="rawChatInput" placeholder="카톡 대화(내보내기 텍스트)나 지피티 대화·CSV를 붙여넣으세요. [시간] 이름 : 내용 또는 이름: 내용 형식이면 자동으로 인식합니다."></textarea>
+      <div class="input-meta"><span id="inputCounter" class="input-counter" aria-live="polite">0자 · 0줄</span></div>
       
       <div class="settings-row">
         <div class="form-group">
@@ -1184,6 +1281,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
 
     <!-- 분석 결과 리포트 영역 -->
     <div id="reportSection" style="display: none;">
+      <section class="reliability-banner" aria-live="polite">
+        <span class="reliability-banner-title">ENGINE V3 신뢰도 요약</span>
+        <span id="overallReliabilityPill" class="confidence-pill">신뢰도 보류 · 0%</span>
+        <span id="overallReliabilityCopy" class="reliability-banner-copy">실질 발화 0개를 바탕으로 판단합니다.</span>
+      </section>
       <!-- 결과 요약 헤더 -->
       <section class="report-header">
         <div class="mbti-type-badge" id="mbtiTypeDisplay">ENFJ</div>
@@ -1248,6 +1350,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <span id="evidenceE">활동·관계 에너지 지표 반영</span>
               <span id="statusE" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsE" class="axis-evidence-chips"></div>
           </div>
 
           <!-- S/N Axis -->
@@ -1264,6 +1367,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <span id="evidenceS">구체적 팩트 vs 아이디어 비전 지표</span>
               <span id="statusS" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsS" class="axis-evidence-chips"></div>
           </div>
 
           <!-- T/F Axis -->
@@ -1280,6 +1384,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <span id="evidenceT">논리·원칙 vs 공감·관계 중심 지표</span>
               <span id="statusT" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsT" class="axis-evidence-chips"></div>
           </div>
 
           <!-- J/P Axis -->
@@ -1296,6 +1401,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <span id="evidenceJ">계획·체계성 vs 유연성·즉흥성 지표</span>
               <span id="statusJ" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsJ" class="axis-evidence-chips"></div>
           </div>
         </div>
       </section>
@@ -2335,6 +2441,21 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       };
     }
 
+    // 키워드 앞뒤의 가까운 부정 표현을 찾아, 반대 의미의 낱말 매칭을 막는다.
+    // 절 전체를 버리지 않아 대비절의 독립 신호는 보존한다.
+    function isNegatedContext(text, matchIndex, matchedToken) {
+      const before = text.slice(Math.max(0, matchIndex - 14), matchIndex);
+      const after = text.slice(matchIndex + matchedToken.length, matchIndex + matchedToken.length + 14);
+      const context = `${before} ${after}`;
+      return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context);
+    }
+
+    function isSubstantiveMBTIMsg(text) {
+      const compact = String(text || "").replace(/[\s\p{P}\p{S}]/gu, "");
+      if (!compact) return false;
+      return !(/^(?:[ㅋㅎㅇ]+|네|넵|응|웅|굿|오케이|ok|okay)$/iu.test(compact));
+    }
+
     // 4축 스코어러 및 원문 인용 발췌기 (점수는 낱말 사전 일치만으로 정산, 습관 지표는 관찰값)
     function scoreMBTI(targetMsgs, metrics) {
       const scores = {
@@ -2351,13 +2472,14 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         J: [], P: []
       };
 
-      // 문장 분리 후 키워드 탐색 (Codex 자문 반영: 반복 문장 누적·부정문 채택·부분문자열 매칭 결함 수정)
-      const NEGATION_RE = /(싫|아니[다야에요라가는은요]|아닙|않(?:습니다|습니까|[다했어아는은를])|못[하했랄]|말고|그만해|그만두|취소|거절|반대)/;
-      // 대절 접속사로 절을 나눠 부정을 절 단위로 판정한다('계획은 싫지만 일정은 체계적으로 정리해' 보존)
+      // 문장 분리 후 키워드 탐색 (반복 문장 누적·부정문·부분문자열 매칭 방지)
+      // 대절 접속사로 절을 나눠 가까운 부정 표현의 적용 범위를 좁힌다.
       const CLAUSE_SPLIT_RE = /(?:하지만|그렇지만|지만|반면에?|대신|근데)/;
       const scoredSentences = new Set();
       let evidenceSentenceCount = 0;
-      targetMsgs.forEach(m => {
+      const perMessagePoleWeight = new Map();
+      const substantiveMsgCount = targetMsgs.filter(m => isSubstantiveMBTIMsg(m.maskedContent)).length;
+      targetMsgs.forEach((m, messageIndex) => {
         const sentences = m.maskedContent.split(/(?<=[.?!~])\s+|\n+/);
         sentences.forEach(st => {
           const s = st.trim();
@@ -2375,9 +2497,6 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           // 길이가 긴 것부터(같으면 시작이 앞선 것부터) 채택하고, 이미 채택한 위치와
           // 글자가 하나라도 겹치는 출현은 버린다('체크리스트'의 '체크', '자유롭게'의 '자유' 이중 계산 방지).
           const pickedByClause = clauses.map(clause => {
-            // 부정문 가드(절 단위): 부정 표현이 포함된 절은 근거로 채택하지 않는다.
-            // 부정절을 근거로 채택하는 거짓 양성이 근거 누락보다 나쁘다(Codex 자문 반례: '계획은 싫어').
-            if (NEGATION_RE.test(clause)) return [];
             const found = [];
             Object.keys(DICTIONARY).forEach(pole => {
               DICTIONARY[pole].forEach(kw => {
@@ -2401,9 +2520,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
                 }
               });
             });
-            found.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
+            const affirmed = found.filter(occ => !isNegatedContext(clause, occ.start, occ.kw));
+            affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
             const picked = [];
-            found.forEach(occ => {
+            affirmed.forEach(occ => {
               if (picked.some(p => occ.start < p.end && p.start < occ.end)) return;
               picked.push(occ);
             });
@@ -2425,13 +2545,19 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
             });
 
             if (hits.length > 0) {
-              const weight = hits.length;
+              // 복사·붙여넣기 한 턴이 축 하나를 지배하지 않도록 극별 기여를 제한한다.
+              const capKey = `${messageIndex}:${pole}`;
+              const priorWeight = perMessagePoleWeight.get(capKey) || 0;
+              const weight = Math.min(hits.length, Math.max(0, 2.5 - priorWeight));
+              if (weight <= 0) return;
+              perMessagePoleWeight.set(capKey, priorWeight + weight);
               scores[pole] += weight;
               sentenceHasHit = true;
               quotesByPole[pole].push({
                 sentence: quotePart,
                 hits: hits,
-                weight: weight
+                weight: weight,
+                messageIndex
               });
             }
           });
@@ -2457,9 +2583,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         let isTie = false;
         let holdReason = null;
 
-        if (total === 0 || targetMsgs.length < 2 || validQuotes === 0) {
+        const matchedSignalCount = quotesByPole[leftKey].reduce((sum, q) => sum + q.hits.length, 0)
+          + quotesByPole[rightKey].reduce((sum, q) => sum + q.hits.length, 0);
+        if (total === 0 || substantiveMsgCount < 2 || validQuotes === 0) {
           isLack = true;
-          holdReason = targetMsgs.length < 2 ? "tooFewMessages" : "noEvidence";
+          holdReason = substantiveMsgCount < 2 ? "tooFewMessages" : "noEvidence";
           dominant = leftKey;
           leftRatio = 50;
           rightRatio = 50;
@@ -2477,19 +2605,19 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           dominant = leftScore >= rightScore ? leftKey : rightKey;
         }
 
-        let confidence = 25;
+        let confidenceScore = 25;
         if (!isLack && total > 0 && validQuotes > 0) {
           const margin = Math.abs(leftScore - rightScore);
           const marginRatio = margin / total; // 0.0 ~ 1.0
-          const evidenceFactor = Math.min(1.0, validQuotes / 3);
-          confidence = Math.round(30 + (40 * marginRatio) + (25 * evidenceFactor));
-          // 유효 근거 문장이 2개 이하면 격차가 커도 과신하지 않는다(Codex 자문: 반복·희소 근거 과대평가 방지)
+          const messageFactor = Math.min(1.0, substantiveMsgCount / 3);
+          const signalFactor = Math.min(1.0, matchedSignalCount / 4);
+          confidenceScore = Math.round(20 + (25 * messageFactor) + (25 * signalFactor) + (30 * marginRatio));
+          // 유효 근거 문장이 2개 이하면 격차가 커도 과신하지 않는다.
           if (validQuotes <= 2) {
-            confidence = Math.min(confidence, 60);
+            confidenceScore = Math.min(confidenceScore, 60);
           }
-        } else {
-          confidence = 25;
         }
+        const confidenceGrade = isLack ? "보류" : (confidenceScore >= 75 ? "높음" : (confidenceScore >= 45 ? "보통" : "낮음"));
 
         const domQuotes = isTie ? [] : quotesByPole[dominant].sort((a, b) => b.weight - a.weight);
         const bestQuote = !isTie && domQuotes.length > 0 ? domQuotes[0] : null;
@@ -2505,8 +2633,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           isLack,
           isTie,
           holdReason,
-          confidence,
+          confidence: confidenceScore,
+          confidenceScore,
+          confidenceGrade,
           validQuotes,
+          matchedSignalCount,
           bestQuote
         };
       }
@@ -2515,13 +2646,39 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       const axisSN = calcAxis("S", "N");
       const axisTF = calcAxis("T", "F");
       const axisJP = calcAxis("J", "P");
+      const axes = [axisEI, axisSN, axisTF, axisJP];
+
+      // 축별 실제 발화 인용은 가능하면 서로 다른 메시지를 우선한다.
+      const usedEvidenceMessages = new Set();
+      axes.forEach(axis => {
+        const candidates = [
+          ...quotesByPole[axis.leftKey].map(q => ({ ...q, pole: "left" })),
+          ...quotesByPole[axis.rightKey].map(q => ({ ...q, pole: "right" }))
+        ].sort((a, b) => b.weight - a.weight);
+        const alternativesExist = candidates.some(q => !usedEvidenceMessages.has(q.messageIndex));
+        const selected = [];
+        candidates.forEach(q => {
+          if (selected.length >= 2) return;
+          if (alternativesExist && usedEvidenceMessages.has(q.messageIndex)) return;
+          if (selected.some(item => item.messageIndex === q.messageIndex)) return;
+          selected.push(q);
+          usedEvidenceMessages.add(q.messageIndex);
+        });
+        axis.evidenceQuotes = selected.map(q => ({
+          text: q.sentence.length > 90 ? `${q.sentence.slice(0, 87)}...` : q.sentence,
+          reasonTag: "낱말 근거",
+          pole: q.pole
+        }));
+      });
 
       let mbtiType = `${axisEI.dominant}${axisSN.dominant}${axisTF.dominant}${axisJP.dominant}`;
-      const isAnyLack = axisEI.isLack || axisSN.isLack || axisTF.isLack || axisJP.isLack || targetMsgs.length < 2;
+      const isAnyLack = axisEI.isLack || axisSN.isLack || axisTF.isLack || axisJP.isLack || substantiveMsgCount < 2;
       // 동점뿐인 보류: 근거 부족 축(동점 제외)이 없고 대상 메시지가 2개 이상일 때
       const tieOnly = isAnyLack
-        && targetMsgs.length >= 2
+        && substantiveMsgCount >= 2
         && [axisEI, axisSN, axisTF, axisJP].every(ax => !ax.isLack || ax.isTie);
+      const overallConfidenceScore = Math.round(axes.reduce((sum, axis) => sum + axis.confidenceScore, 0) / axes.length);
+      const overallConfidenceGrade = isAnyLack ? "보류" : (overallConfidenceScore >= 75 ? "높음" : (overallConfidenceScore >= 45 ? "보통" : "낮음"));
 
       return {
         mbtiType: isAnyLack ? (tieOnly ? "판단 보류" : "근거 부족") : mbtiType,
@@ -2529,6 +2686,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         isLack: isAnyLack,
         tieOnly,
         evidenceSentences: evidenceSentenceCount,
+        substantiveMsgCount,
+        overallConfidenceScore,
+        overallConfidenceGrade,
         axisEI,
         axisSN,
         axisTF,
@@ -2553,7 +2713,8 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         "valE", "valI", "valS", "valN", "valT", "valF", "valJ", "valP",
         "barE", "barI", "barS", "barN", "barT", "barF", "barJ", "barP",
         "evidenceE", "evidenceS", "evidenceT", "evidenceJ",
-        "statusE", "statusS", "statusT", "statusJ", "overallConfidenceBadge"
+        "statusE", "statusS", "statusT", "statusJ", "overallConfidenceBadge",
+        "overallReliabilityPill", "overallReliabilityCopy"
       ];
       resetTextIds.forEach(id => {
         const el = document.getElementById(id);
@@ -2562,6 +2723,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           // className은 구조 클래스(metric-box-val 등)를 포함하므로 지우지 않는다 — 렌더 시 덮어써진다
           if (el.style) el.style.width = "";
         }
+      });
+      ["evidenceChipsE", "evidenceChipsS", "evidenceChipsT", "evidenceChipsJ"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && typeof el.replaceChildren === "function") el.replaceChildren();
+        else if (el) el.innerHTML = "";
       });
       const typeDisplay = document.getElementById("mbtiTypeDisplay");
       if (typeDisplay && typeDisplay.style) typeDisplay.style.color = "";
@@ -4642,6 +4808,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     // textarea 입력 변경 시 핸들러 (P1 수정: selectedSpeaker, 분석결과, 마스킹뷰, 종합섹션 초기화)
     function onChatTextChange() {
+      const inputCounter = document.getElementById("inputCounter");
+      if (inputCounter) {
+        const inputText = rawChatInput.value;
+        inputCounter.textContent = `${inputText.length}자 · ${inputText ? inputText.split(/\r?\n/).length : 0}줄`;
+      }
       selectedSpeaker = "";
       resetAnalysisState();
 
@@ -4865,7 +5036,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       document.getElementById("metricEmojiDensity").textContent = `${metrics.emojiDensity}%`;
 
       // 3. 4축 바
-      function renderAxisUI(axisData, valLeftId, valRightId, barLeftId, barRightId, evidenceId, statusId, labelLeft, labelRight, desc) {
+      function renderAxisUI(axisData, valLeftId, valRightId, barLeftId, barRightId, evidenceId, statusId, chipsId, labelLeft, labelRight, desc) {
         document.getElementById(valLeftId).textContent = axisData.isLack ? "" : `${axisData.leftRatio}%`;
         document.getElementById(valRightId).textContent = axisData.isLack ? "" : `${axisData.rightRatio}%`;
         const leftBar = document.getElementById(barLeftId);
@@ -4874,27 +5045,50 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         rightBar.style.width = axisData.isLack ? "" : `${axisData.rightRatio}%`;
         leftBar.style.display = rightBar.style.display = axisData.isLack ? "none" : "";
         if (leftBar.parentElement) leftBar.parentElement.style.display = axisData.isLack ? "none" : "";
+        const axisCard = typeof leftBar.closest === "function" ? leftBar.closest(".axis-card") : null;
+        if (axisCard && axisCard.classList) axisCard.classList.toggle("axis-dominant-left", !axisData.isLack && axisData.dominant === axisData.leftKey);
 
         const stEl = document.getElementById(statusId);
-        stEl.textContent = "";
+        stEl.textContent = `신뢰도 ${axisData.confidenceGrade} · ${axisData.confidenceScore}%`;
+        stEl.className = "status-badge";
         if (axisData.isLack) {
           document.getElementById(evidenceId).textContent = `${desc}: ${axisHoldLabel(axisData)}`;
         } else {
           document.getElementById(evidenceId).textContent = `${desc}: ${axisData.dominant} 쪽 관찰됨 (근거 문장 ${axisData.validQuotes}개)`;
         }
+        const chips = document.getElementById(chipsId);
+        if (chips) {
+          if (typeof chips.replaceChildren === "function") chips.replaceChildren();
+          else chips.innerHTML = "";
+          (axisData.evidenceQuotes || []).slice(0, 2).forEach(quote => {
+            const chip = document.createElement("span");
+            chip.className = "evidence-quote-chip";
+            const reason = document.createElement("span");
+            reason.className = "evidence-reason-tag";
+            reason.textContent = quote.reasonTag || "근거";
+            const text = document.createElement("span");
+            text.className = "evidence-quote-text";
+            text.textContent = `“${quote.text || ""}”`;
+            if (typeof chip.append === "function") chip.append(reason, text);
+            else { chip.appendChild(reason); chip.appendChild(text); }
+            chips.appendChild(chip);
+          });
+        }
       }
 
-      renderAxisUI(mbti.axisEI, "valE", "valI", "barE", "barI", "evidenceE", "statusE", "외향(E)", "내향(I)", "활동·에너지 방향");
-      renderAxisUI(mbti.axisSN, "valS", "valN", "barS", "barN", "evidenceS", "statusS", "감각(S)", "직관(N)", "정보 수집 및 인식");
-      renderAxisUI(mbti.axisTF, "valT", "valF", "barT", "barF", "evidenceT", "statusT", "사고(T)", "감정(F)", "판단 및 의사결정");
-      renderAxisUI(mbti.axisJP, "valJ", "valP", "barJ", "barP", "evidenceJ", "statusJ", "판단(J)", "인식(P)", "생활 양식 및 행동");
+      renderAxisUI(mbti.axisEI, "valE", "valI", "barE", "barI", "evidenceE", "statusE", "evidenceChipsE", "외향(E)", "내향(I)", "활동·에너지 방향");
+      renderAxisUI(mbti.axisSN, "valS", "valN", "barS", "barN", "evidenceS", "statusS", "evidenceChipsS", "감각(S)", "직관(N)", "정보 수집 및 인식");
+      renderAxisUI(mbti.axisTF, "valT", "valF", "barT", "barF", "evidenceT", "statusT", "evidenceChipsT", "사고(T)", "감정(F)", "판단 및 의사결정");
+      renderAxisUI(mbti.axisJP, "valJ", "valP", "barJ", "barP", "evidenceJ", "statusJ", "evidenceChipsJ", "판단(J)", "인식(P)", "생활 양식 및 행동");
 
       const overallBadge = document.getElementById("overallConfidenceBadge");
-      if (mbti.isLack) {
-        overallBadge.textContent = mbti.tieOnly ? REPORT_COPY.tie.short_tag : "근거 부족 (대화 추가 필요)";
-      } else {
-        overallBadge.textContent = "규칙 기반 추정 결과";
-      }
+      overallBadge.textContent = mbti.tieOnly
+        ? REPORT_COPY.tie.short_tag
+        : `전체 신뢰 ${mbti.overallConfidenceGrade} ${mbti.overallConfidenceScore}점`;
+      const reliabilityPill = document.getElementById("overallReliabilityPill");
+      const reliabilityCopy = document.getElementById("overallReliabilityCopy");
+      if (reliabilityPill) reliabilityPill.textContent = `신뢰도 ${mbti.overallConfidenceGrade} · ${mbti.overallConfidenceScore}%`;
+      if (reliabilityCopy) reliabilityCopy.textContent = `실질 발화 ${mbti.substantiveMsgCount}개 · 축별 근거 문장을 함께 확인하세요.`;
 
       // 4. 원문 근거 인용 카드
       const quoteGrid = document.getElementById("quoteCardsGrid");
@@ -4972,133 +5166,121 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       return true;
     }
 
-    // Canvas 공유 카드 그리기 (P1-1, P2-6)
+    // Canvas 공유 카드 그리기 — 800 × 960 에디토리얼 카드
     function drawShareCard(mbti, metrics, speakerLabel) {
-      const thisYear2 = new Date().getFullYear();
-      const birthYear2 = v2State && v2State.birthY ? v2State.birthY : null;
       const ctx = shareCanvas.getContext("2d");
-      const W = shareCanvas.width;  // 800
-      const H = shareCanvas.height; // 960
-
-      // 배경 단색
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = "#171717";
-      ctx.fillStyle = "#171717"; ctx.textAlign = "left";
-      ctx.font = '30px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 85, 690);
-      // 분석 대상 및 비전송 안심 마크 (P1-1)
-      ctx.fillStyle = "#444444";
-      ctx.font = "24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 145, 690);
-
-      // MBTI 결과 중앙 (상자·테두리 없이 글자만)
-      ctx.fillStyle = mbti.isLack ? "#303030" : "#303030";
-      ctx.font = "100px \"Nanum Myeongjo\", \"AppleMyungjo\", Batang, serif";
-      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 270, 690);
-
-      ctx.fillStyle = "#171717";
-      ctx.font = "bold 28px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      const personaText = mbti.isLack
-        ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.")
-        : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
-      ctx.fillText(personaText, 55, 325, 690);
-
-      // 4축 비율 게이지 바
+      const W = shareCanvas.width;
+      const H = shareCanvas.height;
+      const ink = "#202833";
+      const muted = "#69727d";
+      const border = "#ded8cf";
+      const accent = "#b65f49";
+      const accentSoft = "#f2ddd6";
+      const indigo = "#405a7a";
       const axesList = [
-        { labelL: "외향 E", labelR: "내향 I", rL: mbti.axisEI.leftRatio, rR: mbti.axisEI.rightRatio, data: mbti.axisEI },
-        { labelL: "감각 S", labelR: "직관 N", rL: mbti.axisSN.leftRatio, rR: mbti.axisSN.rightRatio, data: mbti.axisSN },
-        { labelL: "사고 T", labelR: "감정 F", rL: mbti.axisTF.leftRatio, rR: mbti.axisTF.rightRatio, data: mbti.axisTF },
-        { labelL: "판단 J", labelR: "인식 P", rL: mbti.axisJP.leftRatio, rR: mbti.axisJP.rightRatio, data: mbti.axisJP }
+        { labelL: "외향 E", labelR: "내향 I", data: mbti.axisEI },
+        { labelL: "감각 S", labelR: "직관 N", data: mbti.axisSN },
+        { labelL: "사고 T", labelR: "감정 F", data: mbti.axisTF },
+        { labelL: "판단 J", labelR: "인식 P", data: mbti.axisJP }
       ];
+      const roundRect = (x, y, width, height, radius) => {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + width, y, x + width, y + height, r);
+        ctx.arcTo(x + width, y + height, x, y + height, r); ctx.arcTo(x, y + height, x, y, r);
+        ctx.arcTo(x, y, x + width, y, r); ctx.closePath();
+      };
+      const drawWrapped = (text, x, y, maxWidth, lineHeight, maxLines) => {
+        const words = String(text || "").split(/\s+/);
+        const lines = []; let line = "";
+        words.forEach(word => {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = word; }
+          else line = next;
+        });
+        if (line) lines.push(line);
+        lines.slice(0, maxLines).forEach((part, i) => ctx.fillText(i === maxLines - 1 && lines.length > maxLines ? `${part}…` : part, x, y + i * lineHeight));
+      };
 
-      let barStartY = 400;
-      axesList.forEach((ax, idx) => {
-        const y = barStartY + (idx * 60);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#faf8f5";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, W, 14);
+      roundRect(23, 25, W - 46, H - 50, 18);
+      ctx.strokeStyle = border; ctx.lineWidth = 2; ctx.stroke();
 
-        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillStyle = "#333333";
-        ctx.textAlign = "left";
-        ctx.fillText(`${ax.labelL}${ax.data.isLack ? "" : ` ${ax.rL}%`}`, 90, y);
-
-        ctx.textAlign = "right";
-        ctx.fillText(`${ax.data.isLack ? "" : `${ax.rR}% `}${ax.labelR}`, W - 90, y);
-        if (ax.data.isLack) {
-          ctx.textAlign = "left";
-          ctx.fillText(axisHoldLabel(ax.data), W / 2, y + 30);
-          return;
-        }
-
-        ctx.strokeStyle = "#777"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(90,y+14); ctx.lineTo(W-90,y+14); ctx.stroke();
-        ctx.fillStyle = "#171717"; ctx.fillRect(90 + (W-180)*ax.rL/100 - 2, y+8, 4, 12);
-      });
-
-      // 명식·대운 요약(v2.1 — 500원 상세 리포트 약속 정합) — 지표 박스에 통합
-      let sajuLine = null;
-      if (v2State && v2State.saju) {
-        const pp = v2State.saju.pillars;
-        sajuLine = "명식 " + [pp.year, pp.month, pp.day, pp.hour].map(x => x ? `${x.gan}${x.ji}` : "—").join(" ");
-      }
-
-      // 정량 지표 요약 (P2-6) — 상자·테두리 없이 글자만
       ctx.textAlign = "left";
-      ctx.fillStyle = "#171717";
-      ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, 55, 680, 690);
-      ctx.fillStyle = "#444444";
-      ctx.font = "22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, 55, 718, 690);
-      if (sajuLine) {
-        ctx.fillStyle = "#171717";
-        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillText(sajuLine, 55, 756, 690);
-        if (v2State && v2State.daewun && birthYear2 !== null) {
-          const ageNow = thisYear2 - birthYear2;
-          const cur = v2State.daewun.list.find(d => ageNow >= d.age && ageNow < d.age + 10);
-          if (cur) {
-            ctx.fillStyle = "#444444";
-            ctx.font = "20px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, 55, 790, 690);
+      ctx.fillStyle = ink;
+      ctx.font = '700 25px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 82);
+      ctx.fillStyle = muted;
+      ctx.font = '20px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 114);
+
+      const pillText = `신뢰도 ${mbti.overallConfidenceGrade} · ${mbti.overallConfidenceScore}%`;
+      ctx.font = '700 19px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      const pillW = Math.max(185, ctx.measureText(pillText).width + 34);
+      roundRect(W - 55 - pillW, 66, pillW, 42, 21);
+      ctx.fillStyle = accentSoft; ctx.fill();
+      ctx.fillStyle = accent; ctx.textAlign = "center";
+      ctx.fillText(pillText, W - 55 - pillW / 2, 93);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = ink;
+      ctx.font = `${mbti.isLack ? 64 : 96}px "Nanum Myeongjo", "AppleMyungjo", Batang, serif`;
+      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 230);
+      const personaText = mbti.isLack
+        ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축은 근거가 부족해 보류했습니다.")
+        : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
+      ctx.fillStyle = ink; ctx.font = '700 26px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      drawWrapped(personaText, 55, 274, 650, 32, 2);
+      ctx.fillStyle = muted; ctx.font = '18px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText(`실질 발화 ${mbti.substantiveMsgCount}개 · 분석 발화 ${metrics.count}개 · ${speakerLabel}`, 55, 334);
+
+      axesList.forEach((axis, idx) => {
+        const y = 390 + idx * 66;
+        const data = axis.data;
+        const left = Number.isFinite(data.leftRatio) ? data.leftRatio : 50;
+        const right = Number.isFinite(data.rightRatio) ? data.rightRatio : 50;
+        ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.font = '700 19px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.fillText(`${axis.labelL}${data.isLack ? "" : `  ${left}%`}`, 55, y);
+        ctx.textAlign = "right";
+        ctx.fillText(`${data.isLack ? "" : `${right}%  `}${axis.labelR}`, W - 55, y);
+        roundRect(55, y + 13, W - 110, 13, 7); ctx.fillStyle = "#e6e0d8"; ctx.fill();
+        if (!data.isLack) {
+          const barW = (W - 110) * left / 100;
+          roundRect(55, y + 13, barW, 13, 7);
+          ctx.fillStyle = data.dominant === data.leftKey ? accent : indigo; ctx.fill();
+          if (barW < W - 110) {
+            roundRect(55 + barW, y + 13, (W - 110) - barW, 13, 7);
+            ctx.fillStyle = data.dominant === data.rightKey ? accent : "#aab5c1"; ctx.fill();
           }
         }
-      }
+        ctx.textAlign = "left"; ctx.fillStyle = muted; ctx.font = '16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.fillText(data.isLack ? axisHoldLabel(data) : `축 신뢰도 ${data.confidenceGrade} · ${data.confidenceScore}%`, 55, y + 48);
+      });
 
-      // 대표 발화 인용문 (유효 인용이 없으면 문장을 만들지 않고 근거 부족을 표시한다 — 가짜 인용 금지)
-      let featuredQuote = null;
-      const sampleQuotes = [mbti.axisEI.bestQuote, mbti.axisTF.bestQuote, mbti.axisSN.bestQuote, mbti.axisJP.bestQuote];
-      for (const q of sampleQuotes) {
-        if (q && q.sentence) {
-          featuredQuote = `“${q.sentence.replace(/\n/g, ' ')}”`;
-          break;
-        }
-      }
-
-      if (featuredQuote) {
-        ctx.fillStyle = "#333333";
-        ctx.font = "italic 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        if (featuredQuote.length > 45) {
-          featuredQuote = featuredQuote.substring(0, 43) + "…”";
-        }
-        ctx.fillText(featuredQuote, 55, 830, 690);
+      const quoteData = axesList.map(axis => axis.data.isLack ? null : (axis.data.evidenceQuotes || [])[0]).find(Boolean);
+      const fallbackQuote = axesList.map(axis => axis.data.isLack ? null : axis.data.bestQuote).find(q => q && q.sentence);
+      const noEvidenceText = axesList.every(axis => axis.data.isTie)
+        ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
+        : "근거로 실을 문장이 아직 없습니다.";
+      const featuredQuote = quoteData && quoteData.text ? quoteData.text : (fallbackQuote ? fallbackQuote.sentence : noEvidenceText);
+      roundRect(55, 678, W - 110, 145, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = accent; ctx.font = '700 16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText("FEATURED EVIDENCE", 77, 711);
+      ctx.fillStyle = ink; ctx.font = 'italic 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      if (featuredQuote === noEvidenceText) {
+        ctx.fillText(featuredQuote, 77, 751);
       } else {
-        ctx.fillStyle = "#444444";
-        ctx.font = "italic 22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillText([mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP].every(axis => axis.isTie)
-          ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
-          : "근거로 실을 문장이 아직 없습니다.", 55, 830, 690);
+        drawWrapped(`“${featuredQuote.replace(/\n/g, " ")}”`, 77, 751, W - 154, 31, 2);
       }
 
-      // 신박한 태그라인 (형님 확정: 컨텐츠는 신박하고 재미있게)
-      ctx.fillStyle = "#303030";
-      ctx.font = "bold 26px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      const cardTagline = mbti.isLack ? "네 카톡, 아직 말해줄 게 남았어요" : "네 카톡이 너를 말해줬어요";
-      ctx.fillText(cardTagline, 55, 875, 690);
-
-      // 하단 카피라이트 및 비진단 안내
-      ctx.fillStyle = "#444444";
-      ctx.font = "18px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 930, 690);
+      ctx.fillStyle = ink; ctx.font = '700 20px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText(mbti.isLack ? "더 많은 대화에서 다시 살펴보세요" : "대화의 결을 근거와 함께 읽어보세요", 55, 873);
+      ctx.fillStyle = muted; ctx.font = '17px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText("의료·심리 진단이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 910);
     }
 
     function escapeHtml(str) {
@@ -5149,6 +5331,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.splitHeaderAndContent = splitHeaderAndContent;
       globalThis.parseChatText = parseChatText;
       globalThis.calculateMetrics = calculateMetrics;
+      globalThis.isNegatedContext = isNegatedContext;
+      globalThis.isSubstantiveMBTIMsg = isSubstantiveMBTIMsg;
       globalThis.scoreMBTI = scoreMBTI;
       globalThis.DICTIONARY = DICTIONARY;
       globalThis.PERSONA_MAP = PERSONA_MAP;
@@ -5201,6 +5385,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         splitHeaderAndContent,
         parseChatText,
         calculateMetrics,
+        isNegatedContext,
+        isSubstantiveMBTIMsg,
         scoreMBTI,
         DICTIONARY,
         PERSONA_MAP,
