@@ -32,6 +32,7 @@ const createMockElement = (id = '') => {
     value: '',
     textContent: '',
     innerHTML: '',
+    insertAdjacentHTML(position, text) { this.innerHTML += text; },
     scrollIntoView: () => {}
   };
   return el;
@@ -249,3 +250,246 @@ try {
   sandbox.renderDaewun = originalRenderDaewun;
 }
 console.log('PASS: 대운 재계산 경로에 출생 분 전달');
+
+// ===================== 사주 선택 항목(출생지 경도 보정·23시 일자 경계) =====================
+// 화면에서 보이던 원문과 렌더된 속성을 각각 비교한다.
+const sajuCopy = call('SAJU_OPTION_COPY');
+assert.equal(Object.keys(sajuCopy).length, 12, 'SAJU_OPTION_COPY는 12건이어야 합니다');
+for (const [key, value] of Object.entries(sajuCopy)) {
+  assert.ok(html.includes(value), `SAJU_OPTION_COPY.${key} 문장이 index.html에 글자 그대로 있어야 합니다`);
+}
+const expected = {
+  lonLabel: '출생지 경도 보정 (선택)',
+  lonPlaceholder: '예: 126.98 (서울 근처)',
+  lonHelp: '비워 두면 보정하지 않습니다. 동경 124~132도만 입력할 수 있고 해외 출생은 지원하지 않습니다. 한국 표준시 기준선인 동경 135도에서 1도 차이마다 4분씩 계산용 시각을 옮기며, 날짜 경계와 일주, 시주에만 적용합니다. 연주, 월주, 절입 전후 15분 계산 보류, 대운수는 바뀌지 않고 균시차는 적용하지 않아 진태양시가 아닙니다.',
+  boundaryLabel: '날짜가 바뀌는 시각',
+  boundaryMidnight: '0시 (기본값)',
+  boundaryZi23: '23시',
+  boundaryHelp: '23시를 고르면 계산용 시각이 23시대인 출생은 다음 날의 일주를 쓰고 시주의 천간도 다음 날 일주를 따릅니다. 자시(23시~1시) 출생의 일주는 유파에 따라 다르며, 이 앱은 0시와 23시 두 방식만 제공하고 야자시·조자시를 나누지 않습니다. 어느 방식이 맞는지는 이 앱이 정하지 않습니다.'
+};
+call('renderSajuOptionCopy()');
+const targets = {
+  sajuLonLabel: 'lonLabel', sajuLonHelp: 'lonHelp',
+  sajuBoundaryLabel: 'boundaryLabel', sajuBoundaryMidnight: 'boundaryMidnight',
+  sajuBoundaryZi23: 'boundaryZi23', sajuBoundaryHelp: 'boundaryHelp'
+};
+const inputHtml = html.slice(html.indexOf('id="sajuLonLabel"'), html.indexOf('id="btnCalcSaju"'));
+for (const [key, value] of Object.entries(expected)) {
+  assert.equal(sajuCopy[key], value, key);
+  assert.ok(!inputHtml.includes(value), `입력부에 ${key} 사본이 없어야 합니다`);
+}
+for (const [id, key] of Object.entries(targets)) assert.equal(domElements.get(id).textContent, expected[key], id);
+assert.equal(domElements.get('v2BirthLon').placeholder, expected.lonPlaceholder);
+assert.equal(domElements.get('v2BirthLon').ariaLabel, expected.lonLabel);
+assert.equal(domElements.get('v2DayBoundary').ariaLabel, expected.boundaryLabel);
+assert.match(html, /id="v2BirthLon"/);
+assert.match(html, /inputmode="decimal"/);
+assert.match(html, /id="v2DayBoundary"/);
+assert.match(html, /<option id="sajuBoundaryMidnight" value="midnight"><\/option>/);
+assert.match(html, /<option id="sajuBoundaryZi23" value="zi23"><\/option>/);
+console.log('PASS: SAJU_OPTION_COPY 12건과 입력부 렌더링 확인');
+
+// 정답표 — 기대값은 WO decisions_made의 표를 그대로 쓴다(코드 출력에서 만들지 않는다).
+const LON = { longitude: 126.98, offsetMinutes: -32, dayBoundary: "midnight" };
+const LON_ZI = { longitude: 126.98, offsetMinutes: -32, dayBoundary: "zi23" };
+const ZI = { longitude: null, offsetMinutes: 0, dayBoundary: "zi23" };
+const OPTION_TABLE = [
+  [[2000, 3, 15, 23, 30], null, "壬申", "庚子"],
+  [[2000, 3, 15, 23, 30], ZI, "癸酉", "壬子"],
+  [[2000, 3, 15, 23, 30], LON, "壬申", "辛亥"],
+  [[2000, 3, 15, 23, 30], LON_ZI, "壬申", "辛亥"],
+  [[2000, 3, 15, 0, 30], null, "壬申", "庚子"],
+  [[2000, 3, 15, 0, 30], ZI, "壬申", "庚子"],
+  [[2000, 3, 15, 0, 30], LON, "辛未", "戊子"],
+  [[2000, 3, 15, 0, 30], LON_ZI, "壬申", "庚子"],
+  [[2000, 3, 16, 0, 20], null, "癸酉", "壬子"],
+  [[2000, 3, 16, 0, 20], LON, "壬申", "庚子"],
+  [[2000, 3, 16, 0, 20], LON_ZI, "癸酉", "壬子"],
+  [[2001, 1, 1, 0, 10], LON, "癸亥", "壬子"],
+  [[2001, 1, 1, 0, 10], ZI, "甲子", "甲子"],
+  [[2001, 3, 1, 0, 10], LON, "壬戌", "庚子"],
+  [[2001, 3, 1, 0, 10], ZI, "癸亥", "壬子"],
+  [[2000, 12, 31, 23, 30], LON, "癸亥", "癸亥"],
+  [[2000, 12, 31, 23, 30], ZI, "甲子", "甲子"]
+];
+for (const [[y, m, d, hh, mm], opts, dayGz, hourGz] of OPTION_TABLE) {
+  const p = opts ? sandbox.calcPillars(y, m, d, hh, false, mm, opts) : sandbox.calcPillars(y, m, d, hh, false, mm);
+  const label = `${y}-${m}-${d} ${hh}:${mm} ${opts ? JSON.stringify(opts) : '선택 없음'}`;
+  assert.equal(p.day.gan + p.day.ji, dayGz, `정답표 일주(${label}): ${p.day.gan}${p.day.ji} ≠ ${dayGz}`);
+  assert.equal(p.hour.gan + p.hour.ji, hourGz, `정답표 시주(${label}): ${p.hour.gan}${p.hour.ji} ≠ ${hourGz}`);
+}
+console.log('PASS: 정답표 17건 일주·시주 일치');
+
+// 기본 호출은 options 속성 없이 지금 구조 그대로고, 기본값이 아닐 때만 options가 붙는다.
+const pDefault = sandbox.calcPillars(2000, 3, 15, 23, false, 30);
+assert.ok(!("options" in pDefault), '선택 없음 계산에는 options 속성이 없어야 합니다');
+assert.deepEqual(Object.keys(pDefault), ["year", "month", "day", "hour", "ruleVersion"]);
+const pZi = sandbox.calcPillars(2000, 3, 15, 23, false, 30, ZI);
+assert.deepEqual(pZi.options, { longitude: null, offsetMinutes: 0, dayBoundary: "zi23", calcHour: 23.5 });
+const pLon = sandbox.calcPillars(2000, 3, 15, 23, false, 30, LON);
+assert.deepEqual(pLon.options, { longitude: 126.98, offsetMinutes: -32, dayBoundary: "midnight", calcHour: (23 * 60 + 30 - 32) / 60 });
+// 시간 모름이면 두 선택을 모두 무시한다.
+const pUnknown0 = sandbox.calcPillars(2000, 3, 15, null, true, 0);
+const pUnknownOpt = sandbox.calcPillars(2000, 3, 15, null, true, 0, LON_ZI);
+assert.ok(!("options" in pUnknownOpt), '시간 모름 계산에는 options 속성이 없어야 합니다');
+assert.equal(JSON.stringify(pUnknownOpt), JSON.stringify(pUnknown0), '시간 모름이면 두 선택을 무시한다');
+console.log('PASS: options 속성 붙임 규칙·시간 모름 무시');
+
+// 절입 비교는 보정 전 KST 시각 — 절입 40분 뒤 출생은 -32분 보정해도(절입 8분 뒤가 되지만) 계산되고 연주·월주는 같다.
+const t2024 = sandbox.findTermKST(2024, 2);
+const after40 = new Date(Date.UTC(2024, 1, t2024.day, t2024.hour, t2024.minute + 40));
+const [ay, am, ad, ah, amm] = [after40.getUTCFullYear(), after40.getUTCMonth() + 1, after40.getUTCDate(), after40.getUTCHours(), after40.getUTCMinutes()];
+const pPlain40 = sandbox.calcPillars(ay, am, ad, ah, false, amm);
+const pLon40 = sandbox.calcPillars(ay, am, ad, ah, false, amm, LON);
+assert.equal(pPlain40.year.gz, pLon40.year.gz, '절입 40분 뒤 연주는 경도 보정으로 바뀌지 않습니다');
+assert.equal(pPlain40.month.gz, pLon40.month.gz, '절입 40분 뒤 월주는 경도 보정으로 바뀌지 않습니다');
+// 보류 구간(절입 10분 뒤)은 선택과 무관하게 보류한다.
+const near10 = new Date(Date.UTC(2024, 1, t2024.day, t2024.hour, t2024.minute + 10));
+assert.throws(
+  () => sandbox.calcPillars(near10.getUTCFullYear(), near10.getUTCMonth() + 1, near10.getUTCDate(), near10.getUTCHours(), false, near10.getUTCMinutes(), LON),
+  /15분/, '보류 구간 시각은 경도 보정이 있어도 보류해야 합니다'
+);
+// 2001-03-01 00:10 — 월주와 대운은 경도 보정과 무관하다.
+const pMon0 = sandbox.calcPillars(2001, 3, 1, 0, false, 10);
+const pMonL = sandbox.calcPillars(2001, 3, 1, 0, false, 10, LON);
+assert.equal(pMon0.month.gz, pMonL.month.gz, '2001-03-01 00:10 월주는 경도 보정으로 바뀌지 않습니다');
+assert.equal(JSON.stringify(sandbox.calcDaewun(pMonL, 2001, 3, 1, "M", 0, 10)), JSON.stringify(sandbox.calcDaewun(pMon0, 2001, 3, 1, "M", 0, 10)), '대운수·대운 목록은 경도 보정으로 바뀌지 않습니다');
+console.log('PASS: 절입 40분 뒤 계산·보류 구간 보류·월주·대운 불변');
+
+// 경도 입력 검증 — 범위 밖·비숫자는 거부하고 경계값 124·132와 빈 값은 허용한다.
+const lonCases = [["124", true, -44], ["132", true, -12], ["126.98", true, -32], ["120", false], ["133", false], ["abc", false], ["", true, 0]];
+for (const [input, ok, offset] of lonCases) {
+  domElements.get('v2BirthLon').value = input;
+  const r = call('readSajuCalcOptions()');
+  assert.equal(r.error !== "", !ok, `경도 입력 ${JSON.stringify(input)} 판정`);
+  if (ok) assert.equal(r.offsetMinutes, offset, `경도 입력 ${JSON.stringify(input)} 보정 분`);
+}
+domElements.get('v2BirthLon').value = "";
+// 경도가 범위 밖이면 alert을 내고 명식을 계산하지 않는다.
+const alertCalls = [];
+sandbox.alert = (msg) => { alertCalls.push(String(msg)); };
+domElements.get('v2BirthDate').value = '2000-03-15';
+domElements.get('v2BirthTime').value = '23:30';
+domElements.get('v2NoTime').checked = false;
+domElements.get('v2BirthLon').value = '999';
+call('v2State.saju = null');
+assert.equal(call('calcSajuFromInputs()'), false, '경도 범위 밖이면 명식을 계산하지 않습니다');
+assert.equal(alertCalls.at(-1), call('SAJU_OPTION_COPY.lonRangeError'), '범위 밖 경도는 lonRangeError alert을 냅니다');
+assert.equal(call('v2State.saju'), null, '거부 경로에서 사주 상태는 비어 있어야 합니다');
+// 성별 변경 처리기도 같은 이유로 계산하지 않는다.
+const genderChangeOptions = domElements.get('v2Gender').listeners.change.at(-1);
+const originalCalcPillars2 = sandbox.calcPillars;
+let genderCalcCalled = false;
+try {
+  call('v2State.saju = {}');
+  sandbox.calcPillars = () => { genderCalcCalled = true; return {}; };
+  genderChangeOptions();
+  assert.equal(genderCalcCalled, false, '경도가 범위 밖이면 성별 변경 처리기도 계산하지 않습니다');
+  assert.equal(alertCalls.at(-1), call('SAJU_OPTION_COPY.lonRangeError'));
+} finally {
+  sandbox.calcPillars = originalCalcPillars2;
+}
+domElements.get('v2BirthLon').value = "";
+console.log('PASS: 경도 범위 밖·비숫자 거부와 계산 중단(본 경로·성별 변경 경로)');
+
+// 기준 문장·자시 안내 — 23시 경계와 경도 보정 문구를 그대로 쓴다.
+domElements.get('v2DayBoundary').value = 'zi23';
+call(`document.getElementById("sajuResult").innerHTML = ""; renderSaju(calcPillars(2000,3,15,23,false,30,${JSON.stringify(LON_ZI)}))`);
+const basisHtml = domElements.get('sajuResult').innerHTML;
+assert.ok(basisHtml.includes(sajuCopy.noteBasisZi23), 'zi23 기준 문장이 나옵니다');
+assert.ok(basisHtml.includes('출생지 경도 126.98도 기준 -32분 보정을 적용했으며 균시차는 적용하지 않았습니다.'), '경도 보정 문장이 {경도}·{분}을 채워 나옵니다');
+call(`document.getElementById("sajuResult").innerHTML = ""; renderSaju(calcPillars(2000,3,15,12,false))`);
+assert.ok(domElements.get('sajuResult').innerHTML.includes(sajuCopy.noteBasisMidnight), '기본 기준 문장은 지금 문장 그대로입니다');
+assert.ok(!domElements.get('sajuResult').innerHTML.includes('보정을 적용'), '선택 없음 계산에는 경도 보정 문장이 없습니다');
+// 자시 안내: 보정 뒤 계산용 시각이 23시·0시일 때만, zi23이면 ziNoticeZi23.
+call(`calcSajuFromInputs()`);
+let ziHtml = domElements.get('sajuResult').innerHTML;
+assert.ok(ziHtml.includes(sajuCopy.ziNoticeZi23), 'zi23 자시 안내 문장이 나옵니다');
+domElements.get('v2DayBoundary').value = 'midnight';
+call(`document.getElementById("sajuResult").innerHTML = ""; calcSajuFromInputs()`);
+ziHtml = domElements.get('sajuResult').innerHTML;
+assert.ok(ziHtml.includes('이 앱은 0시 일자 경계로 계산합니다.'), 'midnight 자시 안내는 지금 문장 그대로입니다');
+assert.ok(ziHtml.includes(sajuCopy.noteBasisMidnight));
+domElements.get('v2BirthLon').value = '126.98';
+call(`document.getElementById("sajuResult").innerHTML = ""; calcSajuFromInputs()`);
+ziHtml = domElements.get('sajuResult').innerHTML;
+assert.ok(!ziHtml.includes('자시'), '경도 보정으로 22시대가 된 출생에는 자시 안내가 없습니다');
+assert.ok(ziHtml.includes('출생지 경도 126.98도 기준 -32분 보정을 적용했으며 균시차는 적용하지 않았습니다.'));
+domElements.get('v2BirthLon').value = "";
+console.log('PASS: 기준 문장·경도 보정 문장·자시 안내 조건');
+
+// 실제 버튼 → 계산 → 저장 → 복원. 출생정보 동의 여부를 각각 독립적으로 확인한다.
+call('jpjgInit()');
+for (const birthConsent of [false, true]) {
+  mockStorage.clear();
+  const el = id => domElements.get(id);
+  el('jpjgConsentSave').checked = true;
+  el('jpjgConsentBirth').checked = birthConsent;
+  el('v2BirthDate').value = '2000-03-15';
+  el('v2BirthTime').value = '23:30';
+  el('v2NoTime').checked = false;
+  el('v2Gender').value = 'M';
+  el('v2BirthLon').value = '126.98';
+  el('v2DayBoundary').value = 'zi23';
+  el('btnCalcSaju').listeners.click[0]();
+  assert.equal(call('v2State.saju.pillars.options.offsetMinutes'), -32);
+  assert.equal(call('v2State.saju.pillars.options.dayBoundary'), 'zi23');
+  const saved = JSON.parse(mockStorage.get('jpjg_v1_state'));
+  if (birthConsent) {
+    assert.ok(saved.saju);
+    assert.equal(saved.saju.input.birthLongitude, '126.98');
+    assert.equal(saved.saju.input.dayBoundary, 'zi23');
+  } else {
+    assert.equal(saved.saju, null, '출생·사주 전용 동의가 없으면 사주 결과 전체를 저장하지 않는다');
+    assert.doesNotMatch(JSON.stringify(saved), /birthLongitude|dayBoundary|offsetMinutes|birthY/);
+  }
+  el('v2BirthLon').value = '';
+  el('v2DayBoundary').value = 'midnight';
+  assert.equal(call('jpjgRestore()'), true);
+  assert.equal(el('v2BirthLon').value, birthConsent ? '126.98' : '');
+  assert.equal(el('v2DayBoundary').value, birthConsent ? 'zi23' : 'midnight');
+}
+console.log('PASS: 실제 사주 버튼·동의별 저장과 복원');
+
+// index.html의 저장 쓰기 함수 전체: saveTheme, savePremiumToken,
+// jpjgSave, jpjgClearEngine, savePaywallToken (setItem 호출 전수 확인).
+// 대화 분석과 사주·자기보고·동의 저장, 삭제 시 재쓰기도 각각 검사한다.
+{
+  mockStorage.clear();
+  const marker = '비밀표식QZ731문장';
+  const speaker = '화자원문QZ731';
+  const line = `${speaker}: ${marker} 나는 혼자 생각해요`;
+  domElements.get('rawChatInput').value = Array(16).fill(line).join('\n');
+  domElements.get('jpjgConsentSave').checked = true;
+  sandbox.drawShareCard = () => {};
+  call('runAnalysis()');
+  assert.ok(call('v2State.mbti'), '실제 대화 분석이 완료되어야 한다');
+  const check = label => {
+    for (const [key, value] of mockStorage) {
+      for (const secret of [marker, speaker, line]) {
+        assert.ok(!String(key).includes(secret) && !String(value).includes(secret), `${label}: ${key}에 원문 유출`);
+      }
+    }
+  };
+  check('대화 분석');
+  for (const engine of ['saju', 'tci', 'mbti']) {
+    assert.equal(sandbox.jpjgSave(engine), true);
+    check(`jpjgSave ${engine}`);
+    assert.equal(sandbox.jpjgClearEngine(engine), true);
+    check(`jpjgClearEngine ${engine}`);
+  }
+  assert.equal(sandbox.jpjgSave(), true);
+  check('동의 저장');
+  call('savePremiumToken(true); savePaywallToken()');
+  check('결제 토큰');
+  const themeButton = createMockElement('themeToggle');
+  themeButton.setAttribute = () => {};
+  const themeScript = html.match(/<script id="themeBoot">([\s\S]*?)<\/script>/)[1];
+  vm.runInNewContext(themeScript, {
+    window: { localStorage: mockLocalStorage },
+    document: { readyState: 'complete', documentElement: { setAttribute() {}, removeAttribute() {} }, getElementById: () => themeButton }
+  });
+  themeButton.listeners.click[0]();
+  check('테마');
+}
+console.log('PASS: 대화 원문은 모든 저장 쓰기 경로에서 제외');

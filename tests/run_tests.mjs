@@ -129,6 +129,23 @@ assert.strictEqual(parsed.messages[2].maskedSpeaker, '화자C');
 assert(parsed.messages[2].maskedContent.includes('[계좌번호 마스킹]'), '마스킹된 내용이어야 합니다.');
 console.log('PASS: P1-1 & P1-2 원문 비보존 및 실명 은닉 통과');
 
+console.log('--- Test Suite 2-1: 이름-선행 카카오톡 형식의 화자·공유용 마스킹 회귀 ---');
+const nameLeadingKakao = `--------------- 2026년 12월 2일 수요일 ---------------
+[김철수] [오전 10:15] 김철수님, 회의 자료를 먼저 정리할게요.
+[이영희] [오전 10:16] 김철수님 감사합니다. 이영희씨도 확인할게요.`;
+const nameLeadingHeader = splitHeaderAndContent('[김철수] [오전 10:15] 김철수님, 회의 자료를 먼저 정리할게요.');
+assert.strictEqual(nameLeadingHeader.rawSpeaker, '김철수', '이름-선행 카카오톡 헤더에서 화자를 분리해야 합니다.');
+assert.strictEqual(nameLeadingHeader.content, '김철수님, 회의 자료를 먼저 정리할게요.');
+const nameLeadingParsed = parseChatText(nameLeadingKakao, '김철수');
+assert.strictEqual(nameLeadingParsed.messages.length, 2, '이름-선행 카카오톡 줄 두 개를 모두 파싱해야 합니다.');
+assert.strictEqual(nameLeadingParsed.messages[0].maskedSpeaker, '나(화자A)');
+assert.strictEqual(nameLeadingParsed.messages[1].maskedSpeaker, '화자B');
+const nameLeadingCopyPayload = JSON.stringify(nameLeadingParsed);
+assert.ok(!nameLeadingCopyPayload.includes('김철수') && !nameLeadingCopyPayload.includes('이영희'), '미리보기·인용·공유 카드의 원천 데이터에 실명이 남지 않아야 합니다.');
+assert.ok(nameLeadingParsed.messages[0].maskedContent.includes('나(화자A)님'), '본문의 이름 호칭도 대상 화자 라벨로 바꿔야 합니다.');
+assert.ok(nameLeadingParsed.messages[1].maskedContent.includes('화자B씨'), '본문의 상대 이름 호칭도 상대 화자 라벨로 바꿔야 합니다.');
+console.log('PASS: 이름-선행 카카오톡 파싱·화자 마스킹 통과');
+
 console.log('--- Test Suite 3: P2-4 날짜 구분선 확장 및 시간 역행 방어 ---');
 const variedDatesChat = `--- 2026. 11. 14. 토요일 ---
 [오전 10:15] 화자1 : 안녕하세요
@@ -206,18 +223,54 @@ assert.strictEqual(metricsOneWay.initiateRateDisplay, '근거 부족');
 assert.strictEqual(metricsOneWay.hasAvgLatency, false, '유효 회신 쌍이 0건이면 응답지연은 근거 부족이어야 합니다.');
 assert.strictEqual(metricsOneWay.avgLatencyDisplay, '근거 부족');
 
-// E/J 스코어 가중치 배제 단언
+// 습관 가산점 제거 회귀: 습관 값을 어떻게 바꿔 넣어도 8개 극 점수와 4축 판정은 같다
 const targetOneWayMsgs = parsedOneWay.messages.filter(m => m.isTarget);
 const mbtiOneWay = scoreMBTI(targetOneWayMsgs, metricsOneWay);
-const mbtiHypotheticalPartner = scoreMBTI(targetOneWayMsgs, {
-  ...metricsOneWay,
-  hasInitiateRate: true,
-  initiateRate: 100,
-  hasAvgLatency: true,
-  avgLatency: 1
+const habitVariants = [
+  { hasInitiateRate: true, initiateRate: 0, hasAvgLatency: true, avgLatency: 1, laughDensity: 0, emojiDensity: 0 },
+  { hasInitiateRate: true, initiateRate: 100, hasAvgLatency: true, avgLatency: 60, laughDensity: 9, emojiDensity: 9 },
+  { hasInitiateRate: true, initiateRate: 0, hasAvgLatency: true, avgLatency: 60, laughDensity: 9, emojiDensity: 0 }
+];
+habitVariants.forEach((habit, i) => {
+  const variant = scoreMBTI(targetOneWayMsgs, { ...metricsOneWay, ...habit });
+  assert.deepStrictEqual(variant.scores, mbtiOneWay.scores, `습관 값 조합 ${i}에서도 8개 극 점수가 같아야 합니다.`);
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) {
+    assert.deepStrictEqual(variant[key], mbtiOneWay[key], `습관 값 조합 ${i}에서도 ${key} 축 판정이 같아야 합니다.`);
+  }
+  assert.strictEqual(variant.mbtiType, mbtiOneWay.mbtiType, `습관 값 조합 ${i}에서도 4축 종합 판정이 같아야 합니다.`);
+  assert.strictEqual(variant.rawType, mbtiOneWay.rawType, `습관 값 조합 ${i}에서도 낱말만의 유형이 같아야 합니다.`);
 });
-assert.strictEqual(mbtiHypotheticalPartner.scores.E - mbtiOneWay.scores.E, 2, '일방향 대화에서는 개시율 E 가중치(+2)가 배제되어야 합니다.');
-assert.strictEqual(mbtiHypotheticalPartner.scores.J - mbtiOneWay.scores.J, 1, '일방향 대화에서는 응답지연 J 가중치(+1)가 배제되어야 합니다.');
+
+// 낱말이 하나도 없는 입력: 습관 값과 무관하게 4축 모두 보류
+const noWordMsgs = [
+  { maskedContent: '오늘 날씨 좋네', isTarget: true, date: 'd', hour: 10, minute: 0 },
+  { maskedContent: '점심 뭐 먹을까', isTarget: true, date: 'd', hour: 10, minute: 3 }
+];
+habitVariants.forEach((habit, i) => {
+  const noWord = scoreMBTI(noWordMsgs, { ...habit });
+  ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P'].forEach(pole => {
+    assert.strictEqual(noWord.scores[pole], 0, `낱말 없는 입력 조합 ${i}의 ${pole} 점수는 0이어야 합니다.`);
+  });
+  for (const key of ['axisEI', 'axisSN', 'axisTF', 'axisJP']) {
+    assert.strictEqual(noWord[key].isLack, true, `낱말 없는 입력 조합 ${i}의 ${key} 축은 습관 값과 무관하게 보류여야 합니다.`);
+  }
+  assert.strictEqual(noWord.mbtiType, '근거 부족', `낱말 없는 입력 조합 ${i}의 종합 표시는 근거 부족이어야 합니다.`);
+});
+
+// 한 축의 낱말이 1:1인 입력(J 1 : P 1): 습관 값과 무관하게 동점 보류
+const tiePairMsgs = [
+  { maskedContent: '계획 세웠어', isTarget: true, date: 'd', hour: 10, minute: 0 },
+  { maskedContent: '그냥 즉흥적으로', isTarget: true, date: 'd', hour: 10, minute: 2 }
+];
+habitVariants.forEach((habit, i) => {
+  const tiePair = scoreMBTI(tiePairMsgs, { ...habit });
+  assert.strictEqual(tiePair.scores.J, 1, `1:1 입력 조합 ${i}에서 J 낱말 점수는 1이어야 합니다.`);
+  assert.strictEqual(tiePair.scores.P, 1, `1:1 입력 조합 ${i}에서 P 낱말 점수는 1이어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.isTie, true, `1:1 입력 조합 ${i}의 J/P 축은 습관 값과 무관하게 동점 보류여야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.isLack, true, `1:1 입력 조합 ${i}의 J/P 축 보류 표지가 유지되어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.leftRatio, 50, `1:1 입력 조합 ${i}의 J/P 비율은 50이어야 합니다.`);
+  assert.strictEqual(tiePair.axisJP.confidence, 25, `1:1 입력 조합 ${i}의 J/P 확신도는 25이어야 합니다.`);
+});
 console.log('PASS: P2 타 화자 회신 쌍 0건 및 "나→상대" 일방향 회귀 통과');
 
 console.log('--- Test Suite 6: P2-7 신뢰도 산식 개선 검증 ---');
@@ -367,6 +420,48 @@ ALL_TYPES.forEach(t => {
   assert(PERSONA_MAP[t] && PERSONA_MAP[t].length >= 2, `페르소나 이름 누락: ${t}`);
   assert(PERSONA_ONE_LINER[t] && PERSONA_ONE_LINER[t].length >= 10, `한 줄 요약 누락: ${t}`);
 });
+const expectedPERSONA_MAP = {
+      "INTJ": "앞날 설계자",
+      "INTP": "물음표 수집가",
+      "ENTJ": "목표 추진대장",
+      "ENTP": "발상 뒤집기 선수",
+      "INFJ": "속마음 관찰자",
+      "INFP": "상상 이야기꾼",
+      "ENFJ": "대화 진행자",
+      "ENFP": "호기심 탐험가",
+      "ISTJ": "약속 지킴이",
+      "ISFJ": "살뜰한 배려왕",
+      "ESTJ": "일정 조율사",
+      "ESFJ": "손님맞이 담당",
+      "ISTP": "고장 수리꾼",
+      "ISFP": "취향 기록가",
+      "ESTP": "일단 한 판 도전자",
+      "ESFP": "흥 부자"
+    };
+const expectedPERSONA_ONE_LINER = {
+      "INTJ": "금요일 밤 달력에 주말 계획을 적고 빈칸까지 궁리하곤 합니다.",
+      "INTP": "새벽 침대에서 검색창에 '그런데 왜?'를 한 번 더 입력하곤 합니다.",
+      "ENTJ": "회의실 화이트보드에 목표를 적고 첫 할 일을 나눠보는 편입니다.",
+      "ENTP": "회의 중 나온 아이디어에 '거꾸로 하면 어떨까?'를 보태곤 합니다.",
+      "INFJ": "늦은 밤 친구의 긴 채팅을 읽고 말끝의 망설임을 살펴보곤 합니다.",
+      "INFP": "퇴근길 버스에서 들은 한마디로 혼자 영화 한 편을 상상하곤 합니다.",
+      "ENFJ": "단체 채팅에서 조용한 친구에게도 의견을 물어보곤 합니다.",
+      "ENFP": "서점에 갔다가 요리책 옆 여행 코너에서 새 관심사를 발견하곤 합니다.",
+      "ISTJ": "외출 전 현관에서 열쇠와 지갑을 한 번 더 확인하곤 합니다.",
+      "ISFJ": "어제 친구가 추워했다는 말이 떠올라 담요를 챙겨가곤 합니다.",
+      "ESTJ": "회의 5분 전, 안건을 정리하고 끝날 시간부터 확인하곤 합니다.",
+      "ESFJ": "점심 약속을 잡으며 '다들 못 먹는 건 없어?'부터 물어보곤 합니다.",
+      "ISTP": "집에서 느슨해진 의자를 보면 공구함부터 열어볼지 모릅니다.",
+      "ISFP": "카페 창에 맺힌 빗방울을 보고 휴대폰 각도를 바꿔보곤 합니다.",
+      "ESTP": "여행지에서 처음 본 게임을 보고 일단 한 판 해보자고 할지 모릅니다.",
+      "ESFP": "노래방 전주가 나오면 마이크를 잡기 전부터 어깨가 들썩이곤 합니다."
+    };
+for (const t of ALL_TYPES) {
+  assert.strictEqual(PERSONA_MAP[t], expectedPERSONA_MAP[t], `페르소나 원본 불일치: ${t}`);
+  assert.strictEqual(PERSONA_ONE_LINER[t], expectedPERSONA_ONE_LINER[t], `한 줄 원본 불일치: ${t}`);
+}
+assert.strictEqual(Object.keys(PERSONA_MAP).length, 16);
+assert.strictEqual(Object.keys(PERSONA_ONE_LINER).length, 16);
 const uniquePersonas = new Set(ALL_TYPES.map(t => PERSONA_MAP[t]));
 assert.strictEqual(uniquePersonas.size, 16, '페르소나 이름은 16유형 모두 서로 달라야 합니다.');
 console.log('PASS: 컨텐츠 톤 가이드 (16유형 페르소나·한 줄 요약 전부 존재) 통과');
@@ -553,14 +648,14 @@ assert.strictEqual(tenGod(0, 6), '편관', '甲-庚은 편관이어야 합니다
 assert.strictEqual(tenGod(0, 8), '편인', '甲-壬은 편인이어야 합니다.');
 assert.strictEqual(tenGod(0, 9), '정인', '甲-癸은 정인이어야 합니다.');
 
-// 15-5. TCI 채점: 영역별 평균·라벨
-const tciOut = tciScore([5, 4, 1, 1, 3, 3, 4, 4, 3, 3, 3, 3]);
+// 15-5. TCI 채점: 영역별 평균·라벨 (24문항 전환: 역문항 6-x 후 반올림 전 평균 기준)
+const tciOut = tciScore([5, 5, 1, 1, 1, 1, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
 assert(tciOut['새로움 추구'].score > 3, '새로움 추구는 높게 나와야 합니다.');
 assert.strictEqual(tciOut['위험 회피'].label, '낮음', '위험 회피 1점 응답은 낮음이어야 합니다.');
 assert.strictEqual(Object.keys(tciOut).length, 6, 'TCI는 6영역이어야 합니다.');
 
-// 15-6. 문항 수: 12문항·6영역×2
-assert.strictEqual(TCI_QUESTIONS.length, 12, 'TCI 문항은 12개여야 합니다.');
+// 15-6. 문항 수: 24문항·6영역×4
+assert.strictEqual(TCI_QUESTIONS.length, 24, 'TCI 문항은 24개여야 합니다.');
 
 console.log('PASS: v2 명식 계산·TCI·3소스 융합 (KASI 검증) 통과');
 
@@ -573,6 +668,12 @@ assert(typeof buildJegalReport === 'function', 'buildJegalReport가 로드되지
 
 const pSaju = sandbox.calcPillars(1990, 5, 15, 14, false);
 const summary = { pillars: pSaju, elCount: { "木": 2, "火": 1, "土": 2, "金": 1, "水": 2 }, tenGods: ["비견", "편관", "편인", "편재"], groupCount: { "비겁": 1, "관성": 1, "인성": 1, "재성": 1 } };
+vm.runInContext('v2State.saju = sajuSummary(calcPillars(1990, 1, 1, 12, false)); v2State.mbti = {axisEI:{isLack:false,dominant:"E",validQuotes:3},axisSN:{isLack:false,dominant:"S",validQuotes:2},axisTF:{isLack:false,dominant:"T",validQuotes:4},axisJP:{isLack:false,dominant:"J",validQuotes:2}}; v2State.tci = null; openJegalReport()', sandbox);
+const reportMarkup = domElements.get('jegalReportBox').innerHTML;
+const detailsTags = [...reportMarkup.matchAll(/<details\b[^>]*>/g)].map(match => match[0]);
+assert.strictEqual(detailsTags.length, 7, '리포트는 7단계여야 합니다.');
+assert(detailsTags.every(tag => /\sopen(?:\s|>)/.test(tag)), '모든 단계가 처음부터 펼쳐져야 합니다.');
+assert(reportMarkup.includes('전체 7단계를 모두 펼쳐 두었습니다. 제목을 누르면 접을 수 있어요'));
 const sections = buildJegalReport(summary, null, null);
 assert(sections.length >= 6, `제갈량 리포트는 6단계 이상이어야 합니다(현재 ${sections.length}).`);
 
@@ -582,7 +683,7 @@ assert(allHtml.includes("쉽게 말해서"), "명리 용어에 '쉽게 말해서
 assert(Object.keys(JEGAL_GLOSSARY).length >= 8, "용어 해설 사전이 8개 이상이어야 합니다.");
 
 // 한계 고지: 운세 확정·진단 아님 고지 포함
-assert(allHtml.includes("한계 고지"), "한계 고지가 포함되어야 합니다.");
+assert(allHtml.includes("한계 안내:"), "한계 안내가 포함되어야 합니다.");
 assert(allHtml.includes("운세 확정이 아니며") || allHtml.includes("운세 확정이 아니"), "운세 확정 부정 고지가 있어야 합니다.");
 
 // 슬롯 방지: 확정형 금지어('반드시 ~한다' 운명 단정) 미사용
@@ -604,10 +705,11 @@ console.log('--- Test Suite 17: 한방에 원샷(방향 3상태·관점 비교·
 // (순수 로직은 fusionRow가 export되지 않으므로 내장 페이지 스모크로 대신 검증 — 여기선 사전 조건만 단언)
 assert(typeof sandbox.calcPillars === 'function', 'v2 모듈 로드 확인');
 
-// 17-2. TCI 방향 경계값: 평균 3.5=high, 2.5=mid 경계 확인
-const hi = sandbox.tciScore([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
-const mid = sandbox.tciScore([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
-const lo = sandbox.tciScore([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+// 17-2. TCI 방향 경계값: 평균 3.5=high, 2.5=mid 경계 확인 (24문항 전환: 역문항 6-x 반영해 rawAvg 4/3/2가 되게 배치)
+const mkAreaAnswers = (posVal, revVal) => sandbox.TCI_QUESTIONS.map((q) => q.rev ? revVal : posVal);
+const hi = sandbox.tciScore(mkAreaAnswers(4, 2));
+const mid = sandbox.tciScore(mkAreaAnswers(3, 3));
+const lo = sandbox.tciScore(mkAreaAnswers(2, 4));
 assert.strictEqual(hi['새로움 추구'].label, '높음', '4점 평균은 높음이어야 합니다.');
 assert.strictEqual(mid['새로움 추구'].label, '보통', '3점 평균은 보통이어야 합니다.');
 assert.strictEqual(lo['새로움 추구'].label, '낮음', '2점 평균은 낮음이어야 합니다.');
@@ -667,7 +769,7 @@ assert(capTci.innerHTML.includes('자동으로 이어집니다'), 'TCI 미응답
 // 3. TCI 전부 응답 → change 위임 핸들러 → 자동 채점·융합·제갈량 1단계
 const capChange = capListeners.get('tciQuestions:change');
 assert(capChange, 'tciQuestions change 위임 핸들러가 등록되어야 합니다.');
-// querySelector 라디오 mock — 12문항 응답 시뮬레이션
+// querySelector 라디오 mock — 24문항 응답 시뮬레이션
 let qIndex = 0;
 capSandbox.document.querySelector = (sel) => {
   const m = sel.match(/tciq(\d+)/);
@@ -781,3 +883,36 @@ console.log('PASS: CSV 입력 지원 (헤더 감지·열 자동 매핑·한글 �
 console.log('\n모든 노드 내장 테스트 통과 완료 (ALL TESTS PASSED)');
 
 }
+
+console.log('--- Test Suite 23: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 검증 ---');
+
+// 23-1. 같은 위치에서 겹치는 낱말은 가장 긴 낱말 하나만 센다(극이 달라도):
+// '체크리스트'가 S '체크'와 J '체크리스트'에 동시에 잡히지 않아야 한다
+const checklistMsgs = [mkMsg('체크리스트 보내줘', 0)];
+const checklistScore = scoreMBTI(checklistMsgs, calculateMetrics(checklistMsgs));
+assert.strictEqual(checklistScore.scores.J, 1, "'체크리스트'는 J 근거 1이어야 합니다.");
+assert.strictEqual(checklistScore.scores.S, 0, "'체크리스트'에 겹치는 S '체크'는 세지 않아야 합니다.");
+
+// 23-2. '자유롭게'가 P '자유'와 '자유롭게'로 두 번 잡히지 않아야 한다
+const freelyMsgs = [mkMsg('자유롭게 해', 0)];
+const freelyScore = scoreMBTI(freelyMsgs, calculateMetrics(freelyMsgs));
+assert.strictEqual(freelyScore.scores.P, 1, "'자유롭게' 구절은 P 근거 1이어야 합니다(자유+자유롭게 이중 계산 금지).");
+
+// 23-3. 한 구절에 겹치지 않는 별도 출현은 남는다: 앞 '체크'(S) + '체크리스트'(J)
+const bothCheckMsgs = [mkMsg('체크해 줘 체크리스트도 줘', 0)];
+const bothCheckScore = scoreMBTI(bothCheckMsgs, calculateMetrics(bothCheckMsgs));
+assert.strictEqual(bothCheckScore.scores.S, 1, "겹치지 않는 별도 '체크'는 S 근거로 남아야 합니다.");
+assert.strictEqual(bothCheckScore.scores.J, 1, "'체크리스트'는 J 근거로 남아야 합니다.");
+
+// 23-4. 같은 구절의 겹치지 않는 서로 다른 낱말은 모두 센다
+const multiWordMsgs = [mkMsg('계획하고 체크해 줘', 0)];
+const multiWordScore = scoreMBTI(multiWordMsgs, calculateMetrics(multiWordMsgs));
+assert.strictEqual(multiWordScore.scores.J, 1, "'계획'은 J 근거 1이어야 합니다.");
+assert.strictEqual(multiWordScore.scores.S, 1, "'체크'는 S 근거 1이어야 합니다.");
+
+// 23-5. '생각보다'의 I 1은 이번 변경과 무관하게 유지된다
+const thoughtMsgs = [mkMsg('생각보다', 0)];
+const thoughtScore = scoreMBTI(thoughtMsgs, calculateMetrics(thoughtMsgs));
+assert.strictEqual(thoughtScore.scores.I, 1, "'생각'은 겹침이 없어 I 근거 1로 유지되어야 합니다.");
+
+console.log('PASS: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 통과');
