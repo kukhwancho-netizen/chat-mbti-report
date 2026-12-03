@@ -88,13 +88,11 @@ function createMockEnv() {
     "fusionBox",
     "jegalReportBox",
     "deepAnalysisFreeBox",
-    "deepMbtiAnalysisBox",
     "quoteCardsGrid",
     "maskedChatPreview",
     "maskedPreviewWrapper",
     "reportSection",
     "deepAnalysisSection",
-    "paywallUnlockedView",
     "shareCanvas"
   ]) {
     elements.set(id, makeEl(id));
@@ -379,6 +377,34 @@ function makeSampleState() {
   assert.ok(env.elements.get("jpjgRestoredMbti").textContent.includes("INTJ"));
 }
 
+// 6-1. 전용 동의 없는 이전 저장분의 사주를 제거·재저장하고, 동의한 사주는 보존한다.
+{
+  const legacySaju = { input: { birthDate: "2000-03-15" }, summary: { dayMaster: "갑목" } };
+  const baseRecord = (birthInput) => ({
+    schemaVersion: 1,
+    engineVersion: "v2.1-termlong",
+    savedAt: "2026-12-03T00:00:00.000Z",
+    consent: { save: true, birthInput },
+    saju: legacySaju,
+    tci: null,
+    mbti: null
+  });
+
+  const withoutBirthConsent = createMockEnv();
+  withoutBirthConsent.store.set("jpjg_v1_state", JSON.stringify(baseRecord(false)));
+  const stripped = withoutBirthConsent.ctx.jpjgLoad();
+  assert.equal(stripped.ok, true);
+  assert.equal(stripped.data.saju, null, "출생 저장 동의가 없으면 이전 사주를 복원하지 않는다");
+  assert.equal(JSON.parse(withoutBirthConsent.store.get("jpjg_v1_state")).saju, null, "제거한 이전 사주가 저장소에도 반영된다");
+
+  const withBirthConsent = createMockEnv();
+  withBirthConsent.store.set("jpjg_v1_state", JSON.stringify(baseRecord(true)));
+  const preserved = withBirthConsent.ctx.jpjgLoad();
+  assert.equal(preserved.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(preserved.data.saju)), legacySaju, "출생 저장 동의가 있으면 사주를 보존한다");
+  assert.deepEqual(JSON.parse(withBirthConsent.store.get("jpjg_v1_state")).saju, legacySaju, "보존 경로는 저장분을 변경하지 않는다");
+}
+
 // 7. 엔진별 삭제·전체 삭제 후 다른 엔진 저장 시 부활 방지 및 새 결과 시 재저장
 {
   const env = createMockEnv();
@@ -413,7 +439,7 @@ function makeSampleState() {
   assert.notEqual(parsed.mbti, null);
 }
 
-// 8. 동의 철회 후 재동의 시 저장 가능, silent 삭제 미억제, 복원 시 suppress 초기화
+// 8. 동의 철회 후 재동의 시 현재 화면 결과만 다시 저장 가능, 복원 캐시는 되살리지 않는다
 {
   const env = createMockEnv();
   Object.assign(env.ctx.v2State, makeSampleState());
@@ -431,9 +457,9 @@ function makeSampleState() {
   saveEl.checked = true;
   saveEl.dispatch("change");
   let parsed = JSON.parse(env.store.get("jpjg_v1_state"));
-  assert.equal(parsed.saju, null, "동의 철회 뒤에는 이전 사주 결과를 되살리지 않는다");
-  assert.equal(parsed.tci, null, "동의 철회 뒤에는 이전 설문 결과를 되살리지 않는다");
-  assert.equal(parsed.mbti, null, "동의 철회 뒤에는 이전 대화 결과를 되살리지 않는다");
+  assert.equal(parsed.saju, null, "동의 철회 뒤에는 출생 전용 opt-in 없이 사주를 저장하지 않는다");
+  assert.notEqual(parsed.tci, null, "재동의 시 현재 화면의 설문 결과는 새 저장분으로 기록할 수 있다");
+  assert.notEqual(parsed.mbti, null, "재동의 시 현재 화면의 대화 분석은 새 저장분으로 기록할 수 있다");
 
   Object.assign(env.ctx.v2State, makeSampleState());
   const birthEl = env.elements.get("jpjgConsentBirth");
@@ -650,17 +676,24 @@ function makeSampleState() {
   env.ctx.renderLegacyTciResult(seedTci.answers);
   assert.match(env.tciLegacyBox.innerHTML, /이전 12문항 결과/, "초기화 뒤 실제 렌더가 다시 표시한다");
 
-  // 경로 2: 저장 동의 해제(같은 jpjgClearAll 경로)
+  // 경로 2: 저장 동의 해제(저장소·복원 캐시만 지우고 현재 화면 분석은 유지)
   const env2 = createMockEnv();
   env2.store.set("jpjg_v1_state", seedRecord());
   assert.equal(env2.ctx.jpjgRestore(), true);
   assert.match(env2.tciLegacyBox.innerHTML, /이전 12문항 결과/);
+  Object.assign(env2.ctx.v2State, makeSampleState());
+  env2.elements.get("rawChatInput").value = "현재 화면 대화";
+  env2.elements.get("sajuResult").innerHTML = "현재 화면 명식";
   const saveEl = env2.elements.get("jpjgConsentSave");
   saveEl.checked = false;
   saveEl.dispatch("change");
   assert.equal(env2.tciLegacyBox.innerHTML, "", "저장 동의 해제 뒤에도 tciLegacyResult 내용이 빈다");
   assert.equal(env2.legacyRenders[env2.legacyRenders.length - 1], null, "동의 해제도 같은 렌더 클리어를 탄다");
   assert.equal(env2.store.get("jpjg_v1_state"), undefined);
+  assert.match(env2.elements.get("jpjgStatus").textContent, /현재 화면 결과는 유지됩니다/, "동의 해제 상태가 화면 결과 유지 사실을 안내한다");
+  assert.equal(env2.elements.get("rawChatInput").value, "현재 화면 대화", "동의 해제는 현재 입력을 지우지 않는다");
+  assert.equal(env2.elements.get("sajuResult").innerHTML, "현재 화면 명식", "동의 해제는 현재 렌더 결과를 지우지 않는다");
+  assert.equal(env2.ctx.v2State.mbti.mbtiType, "INTJ", "동의 해제는 현재 분석 메모리를 유지한다");
 }
 
 // 12-1. 전체 삭제는 저장소뿐 아니라 화면 입력·렌더 결과·메모리 상태를 같은 클릭에서 모두 비운다.
@@ -678,10 +711,10 @@ function makeSampleState() {
   env.elements.get("v2DayBoundary").value = "zi23";
   env.elements.get("jpjgConsentSave").checked = true;
   env.elements.get("jpjgConsentBirth").checked = true;
-  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "deepMbtiAnalysisBox", "quoteCardsGrid", "maskedChatPreview"]) {
+  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "quoteCardsGrid", "maskedChatPreview"]) {
     env.elements.get(id).innerHTML = "이전 분석 결과";
   }
-  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper", "paywallUnlockedView"]) {
+  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper"]) {
     env.elements.get(id).style.display = "block";
   }
   env.tciInputs.forEach(input => { input.checked = true; });
@@ -696,10 +729,10 @@ function makeSampleState() {
   assert.equal(env.elements.get("v2NoTime").checked, false);
   assert.equal(env.elements.get("v2DayBoundary").value, "midnight");
   assert.ok(env.tciInputs.every(input => input.checked === false), "전체 삭제 뒤 모든 설문 응답이 해제되어야 한다");
-  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "deepMbtiAnalysisBox", "quoteCardsGrid", "maskedChatPreview"]) {
+  for (const id of ["sajuResult", "daewunResult", "tciResult", "fusionBox", "jegalReportBox", "deepAnalysisFreeBox", "quoteCardsGrid", "maskedChatPreview"]) {
     assert.equal(env.elements.get(id).innerHTML, "", `전체 삭제 뒤 ${id} 렌더 결과가 비어야 한다`);
   }
-  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper", "paywallUnlockedView"]) {
+  for (const id of ["reportSection", "deepAnalysisSection", "maskedPreviewWrapper"]) {
     assert.equal(env.elements.get(id).style.display, "none", `전체 삭제 뒤 ${id}가 숨겨져야 한다`);
   }
   assert.equal(env.elements.get("jpjgConsentSave").checked, false);

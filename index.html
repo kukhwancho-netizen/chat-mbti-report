@@ -915,6 +915,9 @@
       body {
         padding: 16px 12px 48px;
       }
+      #themeToggle {
+        right: 12px;
+      }
       .container {
         padding: 0;
       }
@@ -1321,6 +1324,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         </p>
         <div class="canvas-preview-container">
           <canvas id="shareCanvas" width="800" height="960"></canvas>
+          <p style="margin:0; font-size:12px; line-height:18px; color:var(--text-muted);">미리보기는 화면 폭에 맞춰 축소 표시됩니다. 이미지 저장 시 800×960 고해상도 PNG로 저장됩니다.</p>
         </div>
       </section>
 
@@ -1365,7 +1369,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
                 <option value="F">여성</option>
               </select>
             </div>
-            <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px;"><input type="checkbox" id="v2NoTime"> 시간 모름</div>
+            <label for="v2NoTime" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer;"><input type="checkbox" id="v2NoTime" aria-label="출생 시간 모름"> 시간 모름</label>
             <div>
               <label id="sajuLonLabel" for="v2BirthLon" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;"></label>
               <input type="text" id="v2BirthLon" inputmode="decimal" style="width: 100%; height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
@@ -1408,7 +1412,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     </div>
 
     <div style="display:flex; flex-direction:column; gap:4px;">
-      <button type="button" id="jpjgClearAll" aria-label="저장된 분석 기록 전체 삭제, 결제 상태는 유지됨" style="min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:var(--radius-inner); background:transparent; color:inherit; cursor:pointer;">분석 기록 전체 삭제</button>
+      <button type="button" id="jpjgClearAll" aria-label="입력한 내용과 저장된 분석 기록 전체 삭제, 결제 상태는 유지됨" style="min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:var(--radius-inner); background:transparent; color:inherit; cursor:pointer;">입력·저장 기록 전체 삭제</button>
       <span style="font-size:0.85em; color:var(--text-muted);">결제 상태는 유지됨</span>
     </div>
 
@@ -3698,7 +3702,8 @@ function jpjgClearLiveAnalysis() {
   }
 }
 
-function jpjgClearAll(keepFlags) {
+function jpjgClearAll(keepFlags, options) {
+  options = options || {};
   if (!keepFlags) {
     jpjgSuppress.saju = true;
     jpjgSuppress.tci = true;
@@ -3714,7 +3719,7 @@ function jpjgClearAll(keepFlags) {
   }
   jpjgRenderRestoredMbti(null);
   jpjgRenderRestoredSaju(null);
-  jpjgClearLiveAnalysis();
+  if (!options.keepLiveAnalysis) jpjgClearLiveAnalysis();
 
   // 전체 삭제는 분석 입력까지 비우고, 이후 저장에는 새 동의를 다시 받는다.
   const saveEl = jpjgById("jpjgConsentSave");
@@ -3728,7 +3733,7 @@ function jpjgClearAll(keepFlags) {
   try {
     if (typeof localStorage === "undefined" || !localStorage) throw new Error("no storage");
     localStorage.removeItem(JPJG_STORAGE_KEY);
-    jpjgSetStatus("분석 입력과 기록을 전체 삭제했습니다. 결제 상태는 유지됩니다.");
+    jpjgSetStatus(options.statusMessage || "분석 입력과 기록을 전체 삭제했습니다. 결제 상태는 유지됩니다.");
     return true;
   } catch (_) {
     jpjgSetStatus(JPJG_SAVE_ERR_MSG);
@@ -3886,7 +3891,10 @@ function jpjgInit() {
       if (birthEl) birthEl.disabled = !saveEl.checked;
       if (!saveEl.checked) {
         if (birthEl) birthEl.checked = false;
-        jpjgClearAll(true);
+        jpjgClearAll(true, {
+          keepLiveAnalysis: true,
+          statusMessage: "이 기기 저장을 해제하고 저장된 기록을 삭제했습니다. 현재 화면 결과는 유지됩니다."
+        });
       } else {
         jpjgSave();
       }
@@ -3903,7 +3911,10 @@ function jpjgInit() {
     ["jpjgClearSaju", function () { jpjgClearEngine("saju"); }],
     ["jpjgClearTci", function () { jpjgClearEngine("tci"); }],
     ["jpjgClearMbti", function () { jpjgClearEngine("mbti"); }],
-    ["jpjgClearAll", function () { jpjgClearAll(); }]
+    ["jpjgClearAll", function () {
+      if (typeof confirm === "function" && !confirm("입력한 대화·생년월일·설문과 저장된 분석 기록을 모두 삭제할까요? (결제 상태는 유지됩니다)")) return;
+      jpjgClearAll();
+    }]
   ];
   for (let i = 0; i < clearBindings.length; i++) {
     const btn = jpjgById(clearBindings[i][0]);
@@ -4975,24 +4986,24 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       ctx.fillStyle = "#171717";
       ctx.fillStyle = "#171717"; ctx.textAlign = "left";
-      ctx.font = '22px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.font = '30px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 85, 690);
       // 분석 대상 및 비전송 안심 마크 (P1-1)
       ctx.fillStyle = "#444444";
-      ctx.font = "16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 150, 690);
+      ctx.font = "24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 145, 690);
 
       // MBTI 결과 중앙 (상자·테두리 없이 글자만)
       ctx.fillStyle = mbti.isLack ? "#303030" : "#303030";
       ctx.font = "100px \"Nanum Myeongjo\", \"AppleMyungjo\", Batang, serif";
-      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 255, 690);
+      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 270, 690);
 
       ctx.fillStyle = "#171717";
-      ctx.font = "bold 22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.font = "bold 28px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
       const personaText = mbti.isLack
         ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.")
         : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
-      ctx.fillText(personaText, 55, 305, 690);
+      ctx.fillText(personaText, 55, 325, 690);
 
       // 4축 비율 게이지 바
       const axesList = [
@@ -5002,11 +5013,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         { labelL: "판단 J", labelR: "인식 P", rL: mbti.axisJP.leftRatio, rR: mbti.axisJP.rightRatio, data: mbti.axisJP }
       ];
 
-      let barStartY = 380;
+      let barStartY = 400;
       axesList.forEach((ax, idx) => {
-        const y = barStartY + (idx * 55);
+        const y = barStartY + (idx * 60);
 
-        ctx.font = "bold 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
         ctx.fillStyle = "#333333";
         ctx.textAlign = "left";
         ctx.fillText(`${ax.labelL}${ax.data.isLack ? "" : ` ${ax.rL}%`}`, 90, y);
@@ -5015,7 +5026,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         ctx.fillText(`${ax.data.isLack ? "" : `${ax.rR}% `}${ax.labelR}`, W - 90, y);
         if (ax.data.isLack) {
           ctx.textAlign = "left";
-          ctx.fillText(axisHoldLabel(ax.data), W / 2, y + 24);
+          ctx.fillText(axisHoldLabel(ax.data), W / 2, y + 30);
           return;
         }
 
@@ -5033,22 +5044,22 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 정량 지표 요약 (P2-6) — 상자·테두리 없이 글자만
       ctx.textAlign = "left";
       ctx.fillStyle = "#171717";
-      ctx.font = "bold 17px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, 55, 655, 690);
+      ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, 55, 680, 690);
       ctx.fillStyle = "#444444";
-      ctx.font = "15px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, 55, 685, 690);
+      ctx.font = "22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, 55, 718, 690);
       if (sajuLine) {
         ctx.fillStyle = "#171717";
-        ctx.font = "bold 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillText(sajuLine, 55, 715, 690);
+        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.fillText(sajuLine, 55, 756, 690);
         if (v2State && v2State.daewun && birthYear2 !== null) {
           const ageNow = thisYear2 - birthYear2;
           const cur = v2State.daewun.list.find(d => ageNow >= d.age && ageNow < d.age + 10);
           if (cur) {
             ctx.fillStyle = "#444444";
-            ctx.font = "14px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, 55, 740, 690);
+            ctx.font = "20px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, 55, 790, 690);
           }
         }
       }
@@ -5065,29 +5076,29 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       if (featuredQuote) {
         ctx.fillStyle = "#333333";
-        ctx.font = "italic 16px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.font = "italic 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
         if (featuredQuote.length > 45) {
           featuredQuote = featuredQuote.substring(0, 43) + "…”";
         }
-        ctx.fillText(featuredQuote, 55, 770, 690);
+        ctx.fillText(featuredQuote, 55, 830, 690);
       } else {
         ctx.fillStyle = "#444444";
-        ctx.font = "italic 15px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+        ctx.font = "italic 22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
         ctx.fillText([mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP].every(axis => axis.isTie)
           ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
-          : "근거로 실을 문장이 아직 없습니다.", 55, 770, 690);
+          : "근거로 실을 문장이 아직 없습니다.", 55, 830, 690);
       }
 
       // 신박한 태그라인 (형님 확정: 컨텐츠는 신박하고 재미있게)
       ctx.fillStyle = "#303030";
-      ctx.font = "bold 18px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.font = "bold 26px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
       const cardTagline = mbti.isLack ? "네 카톡, 아직 말해줄 게 남았어요" : "네 카톡이 너를 말해줬어요";
-      ctx.fillText(cardTagline, 55, 815, 690);
+      ctx.fillText(cardTagline, 55, 875, 690);
 
       // 하단 카피라이트 및 비진단 안내
       ctx.fillStyle = "#444444";
-      ctx.font = "13px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 870, 690);
+      ctx.font = "18px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
+      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 930, 690);
     }
 
     function escapeHtml(str) {
