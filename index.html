@@ -1107,13 +1107,63 @@
         animation: none !important;
       }
     }
-  :root,:root[data-theme=light]{--primary:#303030;--primary-hover:#303030;--primary-light:#eee;--primary-contrast:#fff;--bg:#fff;--card-bg:#fff;--text-main:#171717;--text-secondary:#303030;--text-muted:#444;--border:#777;--surface-muted:#eee;--surface-subtle:#f5f5f5;--input-bg:#fff;--textarea-bg:#fff;--danger:#333;--notice-text:#333;--notice-strong:#171717;--btn-secondary-bg:#eee;--btn-secondary-hover:#ddd;--btn-secondary-text:#171717;--report-bg-start:#fff;--report-bg-end:#fff;--persona-text:#171717;--target-info-text:#333;--bar-track:#ccc;--status-ok-bg:#eee;--status-ok-text:#171717;--status-lack-bg:#eee;--status-lack-text:#171717;--v2-tag-bg:#fff;--v2-tag-text:#171717;--v2-tag-border:#777;--canvas-bg:#fff;--focus-ring:#303030;--radius:0;--radius-inner:0}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}}:root[data-theme=dark]{color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}
-*,*::before,*::after{box-shadow:none;border-radius:0;color:var(--text-main)}button,select,input:not([type=radio]):not([type=checkbox]):not([type=file]),summary,#chatFileInputLabel{min-height:44px}input[type=radio],input[type=checkbox]{accent-color:var(--primary)}#tciQuestions label{min-width:40px;min-height:44px}#tciQuestions label:has(input:checked){background:var(--primary);color:var(--primary-contrast)}:focus-visible,#tciQuestions label:focus-within{outline:3px solid var(--focus-ring)!important;outline-offset:2px}#premiumGate,.report-header,.canvas-preview-container{text-align:left!important}#shareCanvas{max-width:100%;height:auto}.container,.container *{min-width:0}@media(max-width:480px){body{padding:16px 12px 48px}.container{padding:0}.card-title{flex-wrap:wrap}#tciQuestions label{min-width:40px}}body{line-height:1.8}.container{max-width:780px}header{padding-top:58px;margin-bottom:42px}/* 나눔명조 추가 위치 */
-@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
-h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0}
-.hero-story{border:0}.notice-strip,.notice-strip+.notice-strip,p.notice-strip:first-of-type,p.notice-strip:last-of-type{border:0;border-bottom:1px solid var(--border);margin:0;padding:12px 0;background:transparent}.notice-strip:last-of-type+.card{border-top:0;margin-top:0}.axis-card{border-bottom:0}
+    /* Mobile-safe typography and layout baseline: system fonts avoid network FOUT. */
+    body,
+    button,
+    input,
+    select,
+    textarea,
+    summary {
+      font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    h1,
+    .card-title,
+    .mbti-type-badge {
+      font-family: "AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif;
+    }
+    h1 { font-size: clamp(26px, 5.5vw, 46px); line-height: 1.34; }
+    .card-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: clamp(20px, 4.2vw, 24px);
+      line-height: 1.4;
+    }
+    details:not([open]) > *:not(summary) { display: none !important; }
+    button,
+    select,
+    input:not([type=radio]):not([type=checkbox]):not([type=file]),
+    summary,
+    #chatFileInputLabel,
+    #v2NoTime { min-height: 44px; }
+    input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
+    #tciQuestions label { min-width: 40px; min-height: 44px; }
+    #tciQuestions label:has(input:checked) { background: var(--primary); color: var(--primary-contrast); }
+    :focus-visible, #tciQuestions label:focus-within { outline: 3px solid var(--focus-ring) !important; outline-offset: 2px; }
+    #premiumGate, .report-header, .canvas-preview-container { text-align: left !important; }
+    #shareCanvas { max-width: 100%; height: auto; }
+    .container, .container * { min-width: 0; }
+    #sajuResult,
+    #daewunResult,
+    .axis-card,
+    .metric-grid,
+    .evidence-chip,
+    .step-strip {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      row-gap: 12px;
+    }
+    #sajuResult, #daewunResult, .axis-card, .metric-grid, .step-strip { margin-block: 18px; }
+    .axis-card, .metric-grid, .evidence-chip, .step-strip { flex-wrap: wrap; }
+    .container { max-width: 780px; }
+    header { padding-top: 58px; margin-bottom: 42px; }
+    @media (max-width: 640px) {
+      body { padding: 16px 12px 48px; }
+      .container { padding: 0; }
+      #themeToggle { right: 12px; }
+    }
 
     /* Engine v3 — 따뜻한 에디토리얼 리포트 레이어 */
     :root, :root[data-theme="light"] {
@@ -2953,6 +3003,94 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       "편인": "인성", "정인": "인성"
     };
 
+    // 지장간은 지지 안에 전통적으로 배속하는 천간이다. 가중치는 본기·중기·여기의
+    // 상대적 비중을 보기 위한 앱 내부 참고값이며, 점술적 판정값이 아니다.
+    const JANGGAN_MAP = {
+      "子": [{ stem: "癸", role: "primary", weight: 1 }],
+      "丑": [{ stem: "己", role: "primary", weight: 0.6 }, { stem: "癸", role: "middle", weight: 0.3 }, { stem: "辛", role: "residual", weight: 0.1 }],
+      "寅": [{ stem: "甲", role: "primary", weight: 0.6 }, { stem: "丙", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "卯": [{ stem: "乙", role: "primary", weight: 1 }],
+      "辰": [{ stem: "戊", role: "primary", weight: 0.6 }, { stem: "乙", role: "middle", weight: 0.3 }, { stem: "癸", role: "residual", weight: 0.1 }],
+      "巳": [{ stem: "丙", role: "primary", weight: 0.6 }, { stem: "庚", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "午": [{ stem: "丁", role: "primary", weight: 0.7 }, { stem: "己", role: "middle", weight: 0.3 }],
+      "未": [{ stem: "己", role: "primary", weight: 0.6 }, { stem: "丁", role: "middle", weight: 0.3 }, { stem: "乙", role: "residual", weight: 0.1 }],
+      "申": [{ stem: "庚", role: "primary", weight: 0.6 }, { stem: "壬", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "酉": [{ stem: "辛", role: "primary", weight: 1 }],
+      "戌": [{ stem: "戊", role: "primary", weight: 0.6 }, { stem: "辛", role: "middle", weight: 0.3 }, { stem: "丁", role: "residual", weight: 0.1 }],
+      "亥": [{ stem: "壬", role: "primary", weight: 0.7 }, { stem: "甲", role: "middle", weight: 0.3 }]
+    };
+    const CHEONGAN_HAP = [["甲", "己"], ["乙", "庚"], ["丙", "辛"], ["丁", "壬"], ["戊", "癸"]];
+    const JIJI_YUKHAP = [["子", "丑"], ["寅", "亥"], ["卯", "戌"], ["辰", "酉"], ["巳", "申"], ["午", "未"]];
+    const JIJI_CHUNG = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
+    const JIJI_SAMHAP = [["寅", "午", "戌"], ["巳", "酉", "丑"], ["申", "子", "辰"], ["亥", "卯", "未"]];
+
+    function mainQi(branch) { return (JANGGAN_MAP[branch] || [])[0] || null; }
+    function weightedFiveElements(pillars) {
+      const scores = { "木": 0, "火": 0, "土": 0, "金": 0, "水": 0 };
+      [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean).forEach(p => {
+        scores[GAN_EL[GAN.indexOf(p.gan)]] += 1;
+        (JANGGAN_MAP[p.ji] || []).forEach(item => { scores[GAN_EL[GAN.indexOf(item.stem)]] += item.weight; });
+      });
+      const total = Object.values(scores).reduce((sum, n) => sum + n, 0);
+      const percentages = {};
+      Object.keys(scores).forEach(el => { percentages[el] = total ? Math.round(scores[el] / total * 1000) / 10 : 0; });
+      const high = Math.max(...Object.values(scores)), low = Math.min(...Object.values(scores));
+      return { scores, percentages, total, strongest: Object.keys(scores).filter(el => scores[el] === high), weakest: Object.keys(scores).filter(el => scores[el] === low) };
+    }
+    function seasonalStrength(pillars) {
+      const dayStem = pillars.day.gz % 10;
+      const dayEl = GAN_EL[dayStem];
+      const monthQi = mainQi(pillars.month.ji);
+      const dayQi = mainQi(pillars.day.ji);
+      const deukryeong = !!monthQi && GAN_EL[GAN.indexOf(monthQi.stem)] === dayEl;
+      const deukji = !!dayQi && GAN_EL[GAN.indexOf(dayQi.stem)] === dayEl;
+      let support = 0, other = 0;
+      [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean).forEach(p => {
+        [{ stem: p.gan, weight: 1 }, ...(JANGGAN_MAP[p.ji] || [])].forEach(item => {
+          const group = TEN_GOD_GROUPS[tenGod(dayStem, GAN.indexOf(item.stem))];
+          if (group === "비겁" || group === "인성") support += item.weight;
+          else other += item.weight;
+        });
+      });
+      const deukse = support >= other;
+      const score = (deukryeong ? 2 : 0) + (deukji ? 1 : 0) + (deukse ? 1 : 0);
+      const label = score >= 3 ? "신강 참고" : score <= 1 ? "신약 참고" : "중화 참고";
+      return { score, label, deukryeong, deukji, deukse, support, other, summary: `전통 참고 모델: 월지 본기 ${deukryeong ? "득령" : "비득령"}, 일지 본기 ${deukji ? "득지" : "비득지"}, 인성·비겁 ${support.toFixed(1)} 대 식상·재성·관성 ${other.toFixed(1)}의 득세 ${deukse ? "참고" : "부족 참고"}입니다. 이는 운명 예측이 아닙니다.` };
+    }
+    function detectPillarInteractions(pillars) {
+      const named = [["년", pillars.year], ["월", pillars.month], ["일", pillars.day], ["시", pillars.hour]].filter(([, p]) => p);
+      const found = [];
+      const addPairs = (table, kind, field, description) => table.forEach(pair => {
+        const first = named.filter(([, p]) => p[field] === pair[0]);
+        const second = named.filter(([, p]) => p[field] === pair[1]);
+        first.forEach(([firstName]) => second.forEach(([secondName]) => {
+          found.push({ kind, pair: pair.join("·"), pillars: [firstName, secondName], description });
+        }));
+      });
+      addPairs(CHEONGAN_HAP, "천간합", "gan", "두 천간이 만나 관계·협력의 상징으로 읽는 전통 패턴입니다.");
+      addPairs(JIJI_YUKHAP, "지지 육합", "ji", "두 지지가 짝을 이루는 조화·연결의 상징으로 읽는 전통 패턴입니다.");
+      addPairs(JIJI_CHUNG, "지지 육충", "ji", "두 지지가 마주 보는 변화·긴장의 상징으로 읽는 전통 패턴입니다.");
+      JIJI_SAMHAP.forEach(group => {
+        const matches = named.filter(([, p]) => group.includes(p.ji));
+        const distinct = matches.filter(([, p], index) => matches.findIndex(([, candidate]) => candidate.ji === p.ji) === index);
+        if (distinct.length === 3) found.push({ kind: "지지 삼합", pair: group.join("·"), pillars: distinct.map(([name]) => name), description: "세 지지가 모이는 흐름·결집의 상징으로 읽는 전통 패턴입니다." });
+        else if (distinct.length === 2) found.push({ kind: "지지 반합", pair: distinct.map(([, p]) => p.ji).join("·"), pillars: distinct.map(([name]) => name), description: "삼합의 두 글자가 모인 연결 가능성의 상징으로 읽는 전통 패턴입니다." });
+      });
+      return found;
+    }
+    function luckProfile(dayStem, gan, ji, name) {
+      const qi = mainQi(ji);
+      const stemGod = tenGod(dayStem, GAN.indexOf(gan));
+      const branchGod = qi ? tenGod(dayStem, GAN.indexOf(qi.stem)) : null;
+      const groups = [stemGod, branchGod].filter(Boolean).map(god => TEN_GOD_GROUPS[god]);
+      const theme = [...new Set(groups)].map(group => `${group}(${SIPSONG_NOTE[group].split(" — ")[0]})`).join("·") || "관계";
+      return { name, gan, ji, stem: { god: stemGod, group: TEN_GOD_GROUPS[stemGod] }, branch: qi ? { stem: qi.stem, god: branchGod, group: TEN_GOD_GROUPS[branchGod] } : null, theme: `${name}은 ${theme} 흐름을 전통 상징으로 살펴보는 참고입니다. 실제 결과나 운명을 정하지 않습니다.` };
+    }
+    function annualLuck(pillars, year = new Date().getFullYear()) {
+      const idx = ((year - 4) % 60 + 60) % 60;
+      return { year, ...luckProfile(pillars.day.gz % 10, GAN[idx % 10], JI[idx % 12], `${year}년 세운`) };
+    }
+
     function sajuSummary(pillars) {
       const list = [pillars.year, pillars.month, pillars.day, pillars.hour].filter(p => p);
       const elCount = {};
@@ -2965,10 +3103,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         elCount[JI_EL[jIdx]] = (elCount[JI_EL[jIdx]] || 0) + 1;
         tenGods.push(p === pillars.day ? "일간(기준)" : tenGod(dayStem, gIdx));
       });
-      // 지지는 본기 오행으로 이미 가산 — 지장간은 v2.1 과제
       const groupCount = {};
       tenGods.forEach(t => { const g = TEN_GOD_GROUPS[t]; if (g) groupCount[g] = (groupCount[g] || 0) + 1; });
-      return { pillars, elCount, tenGods, groupCount, dayStem };
+      return { pillars, elCount, tenGods, groupCount, dayStem, weightedFiveElements: weightedFiveElements(pillars), seasonalStrength: seasonalStrength(pillars), interactions: detectPillarInteractions(pillars), annualLuck: annualLuck(pillars) };
     }
 
     const btnCalcSaju = document.getElementById("btnCalcSaju");
@@ -3166,6 +3303,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         return;
       }
       let html = h3NoticeHtml();
+      if (hasSaju && hasSaju.seasonalStrength) html += `<p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 10px;">사주 전통 참고: ${hasSaju.seasonalStrength.label} · ${hasSaju.seasonalStrength.summary}</p>`;
       html += "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">3소스 비교: 같은 주제를 세 관점에서</h4>";
       FUSION_THEMES.forEach(theme => {
         const row = fusionRow(theme, hasMbti ? v2State.mbti : null, hasTci ? v2State.tci : null, hasSaju && v2State.saju ? v2State.saju : null);
@@ -4143,6 +4281,16 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <span style="width: 30px; text-align: right; font-variant-numeric: tabular-nums;">${n}개</span>
         </div>`;
       });
+      let weightedBars = "";
+      Object.keys(ELEMENT_NOTE).forEach(el => {
+        const n = summary.weightedFiveElements.scores[el];
+        const pct = summary.weightedFiveElements.percentages[el];
+        weightedBars += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+          <span style="width: 48px; font-weight: 700;">${OHANG_KR[el]}(${el})</span>
+          <div style="flex: 1; height: 10px; background: var(--surface-muted); border-radius: 5px; overflow: hidden;"><div style="width: ${pct}%; height: 100%; background: var(--primary);"></div></div>
+          <span style="width: 64px; text-align: right; font-variant-numeric: tabular-nums;">${n.toFixed(1)} · ${pct}%</span>
+        </div>`;
+      });
       const pillarsRow = [pillars.year, pillars.month, pillars.day, pillars.hour].map(p => p ? `${p.gan}${p.ji}` : "—").join(" ");
       let tenGodLines = "";
       const labels = ["년주", "월주", "일주", "시주"];
@@ -4158,12 +4306,16 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       if (pillars.hour && sajuOpt && typeof sajuOpt.longitude === "number") {
         basisNote += " " + SAJU_OPTION_COPY.noteLonApplied.replace("{경도}", String(sajuOpt.longitude)).replace("{분}", String(sajuOpt.offsetMinutes));
       }
-      notes += `<div>${elementCountReading(summary)}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. 지장간·월령·합충 해석은 포함하지 않습니다. ${basisNote}</div>`;
+      const weighted = summary.weightedFiveElements;
+      const OHANG_KR_LIST = list => list.map(el => OHANG_KR[el]).join("·");
+      const interactions = summary.interactions.length ? summary.interactions.map(i => `${i.kind}(${i.pair}, ${i.pillars.join("·")}주)`).join(" / ") : "뚜렷한 합·충 관계 없음";
+      notes += `<div>${elementCountReading(summary)}</div><div><strong>지장간 가중 오행 참고</strong>: 강하게 나타난 쪽은 ${OHANG_KR_LIST(weighted.strongest)}, 낮게 나타난 쪽은 ${OHANG_KR_LIST(weighted.weakest)}입니다. 낮은 쪽을 부족함으로 단정하지 말고, 일상에서 과도하게 한 방향으로 치우치지 않는지 돌아보는 균형 질문으로만 활용해 보세요.</div><div><strong>월령·득지·득세 참고</strong>: ${summary.seasonalStrength.label} (점수 ${summary.seasonalStrength.score}) — ${summary.seasonalStrength.summary}</div><div><strong>합·충 관계 참고</strong>: ${interactions}. 이는 관계·변화를 상징적으로 읽는 전통 분류이며 실제 사건을 예고하지 않습니다.</div><div><strong>올해 세운 참고</strong>: ${summary.annualLuck.gan}${summary.annualLuck.ji} · 천간 ${summary.annualLuck.stem.god}, 지지 본기 ${summary.annualLuck.branch ? summary.annualLuck.branch.god : "—"}. ${summary.annualLuck.theme}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. ${basisNote}</div>`;
       box.innerHTML = `
         <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px;">
           <div style="font-weight: 700; margin-bottom: 8px;">명식: ${pillarsRow}</div>
           <div style="margin-bottom: 10px;">일간 ${pillars.day.gan}의 전통 상징: ${ILGAN_NOTE[dayStem]} (성격 판정 아님)</div>
           <div style="margin-bottom: 10px;">${elBars}</div>
+          <div style="font-size: 0.86rem; margin-bottom: 10px;"><strong>지장간을 반영한 가중 오행 분포</strong>${weightedBars}</div>
           <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">${tenGodLines}</div>
           <div style="font-size: 0.88rem; line-height: 1.7;">${notes}</div>
         </div>`;
@@ -4259,7 +4411,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const dw = calcDaewun(pillars, parts[0], parts[1], parts[2], document.getElementById("v2Gender").value, hour, minuteOf);
       v2State.daewun = dw;
       v2State.birthY = parts[0];
-      renderDaewun(dw, parts[0]); if (typeof jpjgSave === 'function') jpjgSave('saju');
+      renderDaewun(dw, parts[0], pillars); if (typeof jpjgSave === 'function') jpjgSave('saju');
       renderFusionIfReady();
       // 계산 완료 후 출생정보 접기 + 캔버스가 이미 렌더돼 있으면 갱신
       const bd = document.getElementById("birthDetails");
@@ -4304,14 +4456,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const gz = ((raw % 60) + 60) % 60;
         list.push({ age: startAge + i * 10, gan: GAN[gz % 10], ji: JI[gz % 12] });
       }
-      return { startAge, forward, list, ruleVersion: "v2.1-termlong" };
+      const thisYear = new Date().getFullYear();
+      const age = thisYear - birthY;
+      const active = list.find(d => age >= d.age && age < d.age + 10) || null;
+      const result = { startAge, forward, list, ruleVersion: "v2.1-termlong" };
+      // 기존 대운 반환값의 직렬화 계약을 유지하면서 렌더에만 현재 대운 십성을 제공한다.
+      Object.defineProperty(result, "activeLuck", { value: active ? luckProfile(pillars.day.gz % 10, active.gan, active.ji, "현재 대운") : null, enumerable: false });
+      return result;
     }
 
-    function renderDaewun(dw, birthY) {
+    function renderDaewun(dw, birthY, pillars = null) {
       const box = document.getElementById("daewunResult");
       if (!box) return;
       // 세운(연간지)은 성별과 무관하므로 대운 미계산 시에도 표시
       const thisYearAlways = new Date().getFullYear();
+      const annual = pillars ? annualLuck(pillars, thisYearAlways) : null;
       let seyunAlways = "";
       for (let i = 0; i < 10; i++) {
         const y = thisYearAlways + i;
@@ -4323,6 +4482,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px; margin-top: 12px;">
             <div style="font-weight: 700; margin-bottom: 8px;">향후 10년 세운</div>
             <div style="font-size: 0.85rem;">${seyunAlways}</div>
+            ${annual ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">올해 ${annual.gan}${annual.ji}: 천간 ${annual.stem.god}, 지지 본기 ${annual.branch ? annual.branch.god : "—"}. ${annual.theme}</p>` : ""}
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">대운(10년 단위 흐름)은 성별 입력 시 계산됩니다(전통 방식의 순행·역행 판단에 필요).</p>
           </div>`;
         return;
@@ -4358,6 +4518,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             <div style="margin-top: 8px;">${restHtml}</div>
           </details>
           <div style="font-size: 0.85rem; margin-top: 8px;"><strong>향후 10년 세운:</strong> ${yeonunRows}</div>
+          ${dw.activeLuck ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;"><strong>현재 대운 십성 참고:</strong> ${dw.activeLuck.gan}${dw.activeLuck.ji} · 천간 ${dw.activeLuck.stem.god}, 지지 본기 ${dw.activeLuck.branch ? dw.activeLuck.branch.god : "—"}. ${dw.activeLuck.theme}</p>` : ""}
+          ${annual ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;"><strong>올해 세운 십성 참고:</strong> ${annual.gan}${annual.ji} · 천간 ${annual.stem.god}, 지지 본기 ${annual.branch ? annual.branch.god : "—"}. ${annual.theme}</p>` : ""}
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 미적용하며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">1989년 이전 출생은 역사적 표준시·서머타임 보정이 없어 지원하지 않습니다.</p>
         </div>`;
@@ -4895,7 +5057,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const useOptions = !(noTime2 || !tv2) && (sajuOpts.longitude !== null || sajuOpts.dayBoundary === "zi23");
         const pillars = useOptions ? calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2, { longitude: sajuOpts.longitude, offsetMinutes: sajuOpts.offsetMinutes, dayBoundary: sajuOpts.dayBoundary }) : calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2);
         const dw = calcDaewun(pillars, dv[0], dv[1], dv[2], document.getElementById("v2Gender").value, hour2, min2);
-        renderDaewun(dw, dv[0]);
+        renderDaewun(dw, dv[0], pillars);
       }
     });
 
@@ -5145,14 +5307,6 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 5. Canvas 공유 카드 렌더링 (P1-1: 실명 완전 제거)
       lastShareCardArgs = [mbti, metrics, "나(화자A)"];
       drawShareCard(...lastShareCardArgs);
-      const cardArgs = lastShareCardArgs;
-      if (document.fonts && typeof document.fonts.load === "function") {
-        try {
-          document.fonts.load('100px "Nanum Myeongjo"').then(faces => {
-            if (faces.length && lastShareCardArgs === cardArgs) drawShareCard(...cardArgs);
-          }).catch(() => {});
-        } catch (_) {}
-      }
 
       // 6. 통합 분석서 (1~6절, 2절은 기존 심층 MBTI 해설 포함)
       v2State.mbti = mbti;
@@ -5177,6 +5331,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const accent = "#b65f49";
       const accentSoft = "#f2ddd6";
       const indigo = "#405a7a";
+      const canvasBodyFont = '"Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+      const canvasHeadingFont = '"AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif';
       const axesList = [
         { labelL: "외향 E", labelR: "내향 I", data: mbti.axisEI },
         { labelL: "감각 S", labelR: "직관 N", data: mbti.axisSN },
@@ -5212,14 +5368,14 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       ctx.textAlign = "left";
       ctx.fillStyle = ink;
-      ctx.font = '700 25px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.font = `700 25px ${canvasBodyFont}`;
       ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 82);
       ctx.fillStyle = muted;
-      ctx.font = '20px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.font = `20px ${canvasBodyFont}`;
       ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 114);
 
       const pillText = `신뢰도 ${mbti.overallConfidenceGrade} · ${mbti.overallConfidenceScore}%`;
-      ctx.font = '700 19px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.font = `700 19px ${canvasBodyFont}`;
       const pillW = Math.max(185, ctx.measureText(pillText).width + 34);
       roundRect(W - 55 - pillW, 66, pillW, 42, 21);
       ctx.fillStyle = accentSoft; ctx.fill();
@@ -5228,22 +5384,24 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       ctx.textAlign = "left";
       ctx.fillStyle = ink;
-      ctx.font = `${mbti.isLack ? 64 : 96}px "Nanum Myeongjo", "AppleMyungjo", Batang, serif`;
+      ctx.font = `${mbti.isLack ? 64 : 96}px ${canvasHeadingFont}`;
       ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 230);
       const personaText = mbti.isLack
         ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축은 근거가 부족해 보류했습니다.")
         : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
-      ctx.fillStyle = ink; ctx.font = '700 26px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = ink; ctx.font = `700 26px ${canvasBodyFont}`;
       drawWrapped(personaText, 55, 274, 650, 32, 2);
-      ctx.fillStyle = muted; ctx.font = '18px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = muted; ctx.font = `18px ${canvasBodyFont}`;
       ctx.fillText(`실질 발화 ${mbti.substantiveMsgCount}개 · 분석 발화 ${metrics.count}개 · ${speakerLabel}`, 55, 334);
 
+      const axisStartY = 364;
+      const axisStep = 86;
       axesList.forEach((axis, idx) => {
-        const y = 390 + idx * 66;
+        const y = axisStartY + idx * axisStep;
         const data = axis.data;
         const left = Number.isFinite(data.leftRatio) ? data.leftRatio : 50;
         const right = Number.isFinite(data.rightRatio) ? data.rightRatio : 50;
-        ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.font = '700 19px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.font = `700 19px ${canvasBodyFont}`;
         ctx.fillText(`${axis.labelL}${data.isLack ? "" : `  ${left}%`}`, 55, y);
         ctx.textAlign = "right";
         ctx.fillText(`${data.isLack ? "" : `${right}%  `}${axis.labelR}`, W - 55, y);
@@ -5257,7 +5415,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             ctx.fillStyle = data.dominant === data.rightKey ? accent : "#aab5c1"; ctx.fill();
           }
         }
-        ctx.textAlign = "left"; ctx.fillStyle = muted; ctx.font = '16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.textAlign = "left"; ctx.fillStyle = muted; ctx.font = `16px ${canvasBodyFont}`;
         ctx.fillText(data.isLack ? axisHoldLabel(data) : `축 신뢰도 ${data.confidenceGrade} · ${data.confidenceScore}%`, 55, y + 48);
       });
 
@@ -5267,19 +5425,19 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
         : "근거로 실을 문장이 아직 없습니다.";
       const featuredQuote = quoteData && quoteData.text ? quoteData.text : (fallbackQuote ? fallbackQuote.sentence : noEvidenceText);
-      roundRect(55, 678, W - 110, 145, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = accent; ctx.font = '700 16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      ctx.fillText("FEATURED EVIDENCE", 77, 711);
-      ctx.fillStyle = ink; ctx.font = 'italic 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      roundRect(55, 706, W - 110, 128, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = accent; ctx.font = `700 16px ${canvasBodyFont}`;
+      ctx.fillText("FEATURED EVIDENCE", 77, 739);
+      ctx.fillStyle = ink; ctx.font = `italic 24px ${canvasBodyFont}`;
       if (featuredQuote === noEvidenceText) {
-        ctx.fillText(featuredQuote, 77, 751);
+        ctx.fillText(featuredQuote, 77, 779);
       } else {
-        drawWrapped(`“${featuredQuote.replace(/\n/g, " ")}”`, 77, 751, W - 154, 31, 2);
+        drawWrapped(`“${featuredQuote.replace(/\n/g, " ")}”`, 77, 779, W - 154, 31, 2);
       }
 
-      ctx.fillStyle = ink; ctx.font = '700 20px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = ink; ctx.font = `700 20px ${canvasBodyFont}`;
       ctx.fillText(mbti.isLack ? "더 많은 대화에서 다시 살펴보세요" : "대화의 결을 근거와 함께 읽어보세요", 55, 873);
-      ctx.fillStyle = muted; ctx.font = '17px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = muted; ctx.font = `17px ${canvasBodyFont}`;
       ctx.fillText("의료·심리 진단이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 910);
     }
 
