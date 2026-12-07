@@ -2074,6 +2074,9 @@
       if (!text) return "";
       let masked = text;
 
+      // 주민등록번호는 전화번호나 계좌번호보다 먼저 전체를 가린다.
+      masked = masked.replace(/(?<!\d)\d{6}[-\s]?\d{7}(?!\d)/g, "[주민번호 마스킹]");
+
       // 1. 전화번호 마스킹
       // 국제전화 (+82, 0082 등)
       const intlPhoneRegex = /(?:\+82|0082)[-.\s]?(?:0?[1-9]\d{0,2})[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g;
@@ -2497,6 +2500,9 @@
       const before = text.slice(Math.max(0, matchIndex - 14), matchIndex);
       const after = text.slice(matchIndex + matchedToken.length, matchIndex + matchedToken.length + 14);
       const context = `${before} ${after}`;
+      // 두 번 부정된 표현은 단일 부정으로 취급하지 않는다.
+      if (/안\s+[^.!?]{0,10}(?:싫지|아니지|않지)\s*않/.test(context)) return true;
+      if (/(?:싫지|아니지|않지)\s*않|안\s+[^.!?]{0,10}(?:않|아니)/.test(context)) return false;
       return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context);
     }
 
@@ -2573,8 +2579,10 @@
             const affirmed = found.filter(occ => !isNegatedContext(clause, occ.start, occ.kw));
             affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
             const picked = [];
+            const occupied = new Uint8Array(clause.length);
             affirmed.forEach(occ => {
-              if (picked.some(p => occ.start < p.end && p.start < occ.end)) return;
+              for (let i = occ.start; i < occ.end; i++) if (occupied[i]) return;
+              for (let i = occ.start; i < occ.end; i++) occupied[i] = 1;
               picked.push(occ);
             });
             return picked;
@@ -2901,7 +2909,10 @@
     function calcPillars(y, m, d, hour, noTime, minute = 0, options = null) {
       const check = new Date(Date.UTC(y, m - 1, d));
       if (!Number.isInteger(y) || y < 1900 || y > 2100 || check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) throw new Error("유효한 양력 날짜를 입력해 주세요.");
+      if (noTime) { hour = null; minute = 0; }
       if (!noTime && (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59)) throw new Error("출생 시각을 확인해 주세요.");
+      if (!noTime && options && options.longitude != null &&
+          (typeof options.longitude !== "number" || !Number.isFinite(options.longitude) || options.longitude < 124 || options.longitude > 132)) throw new Error("출생지 경도를 확인해 주세요.");
       // 출생지 경도 보정·23시 일자 경계 — 절입은 절대 시각이므로 연주·월주·15분 보류·대운 비교는 아래 보정 전 KST 시각으로 한다.
       // 보정한 계산용 시각은 날짜 넘김, 일주, 시지·시간, 자시 안내에만 쓴다. 계산 중 두 시계를 섞지 않는다.
       const optLongitude = (!noTime && options && typeof options.longitude === "number" && Number.isFinite(options.longitude)) ? options.longitude : null;
@@ -3166,7 +3177,7 @@
       const out = {};
       const ok = Array.isArray(answers)
         && answers.length === TCI_QUESTIONS.length
-        && answers.every(v => Number.isFinite(Number(v)) && Number(v) >= 1 && Number(v) <= 5);
+        && Array.from(answers).every(v => (typeof v === "number" || (typeof v === "string" && /^[1-5]$/.test(v))) && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 5);
       if (!ok) {
         // 전수 응답 전에는 미응답 형태를 유지한다(fusionRow null-safe 호환)
         TCI_AREA_ORDER.forEach(k => {
@@ -3205,7 +3216,7 @@
     function tciConsistencyFlags(answers) {
       const flags = { straight: false, contradict: false, neutral: false, contradictAreas: 0 };
       if (!Array.isArray(answers) || answers.length !== TCI_QUESTIONS.length
-        || !answers.every(v => Number.isFinite(Number(v)))) return flags;
+        || !Array.from(answers).every(v => (typeof v === "number" || (typeof v === "string" && /^[1-5]$/.test(v))) && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 5)) return flags;
       const counts = {};
       let neutralCount = 0;
       answers.forEach(v => {
