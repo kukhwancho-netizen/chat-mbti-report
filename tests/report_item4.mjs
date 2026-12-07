@@ -660,7 +660,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     '입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.',
     '대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.',
     '이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 표준화·공인 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.',
-    'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.',
+    'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.',
     '각 축에서 기준 낱말이 걸린 실제 문장입니다. 개인정보는 가린 상태로 보여 드립니다.',
     '아래 이미지는 이 기기 안에서 만들어지며 파일로 저장할 수 있습니다.',
     '저장된 성향 설문 기록 삭제', '저장된 대화 분석 기록 삭제', '성향 설문 삭제', '대화 분석 삭제', '성향 설문 완료',
@@ -674,7 +674,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   ];
   for (const text of literals) assert.ok(html.includes(text), `확정 문구: ${text}`);
   assert.equal((html.match(/공식/g) || []).length, 0, 'index.html에는 "공식" 표현이 남아 있지 않아야 합니다.');
-  const disclaimer = 'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.';
+  const disclaimer = 'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.';
   assert.ok(html.indexOf(disclaimer) < html.indexOf('<!-- 대화 텍스트 입력 및 PII 설정 카드 -->'), '상표 비제휴 고지는 상단 안내에 있어야 합니다.');
   assert.ok(!html.includes('자리표시자다'));
 }

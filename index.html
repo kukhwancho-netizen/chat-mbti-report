@@ -1501,7 +1501,7 @@
     <p class="notice-strip">입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.</p>
     <p class="notice-strip">대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.</p>
     <p class="notice-strip">이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 표준화·공인 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.</p>
-    <p class="notice-strip">MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.</p>
+    <p class="notice-strip">MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.</p>
 
     <!-- 대화 텍스트 입력 및 PII 설정 카드 -->
     <section class="card">
@@ -5850,7 +5850,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     <div id="portoneCheckoutModal" class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="portoneCheckoutTitle" aria-describedby="portoneCheckoutLead" tabindex="-1">
       <button type="button" id="portoneCloseBtn" class="pc-close" aria-label="결제 창 닫기">×</button>
       <p class="pc-eyebrow">전체 리포트 · 500원</p>
-      <h2 id="portoneCheckoutTitle" class="pc-title">회원가입 없이 10초 만에 전체 리포트 열기</h2>
+      <h2 id="portoneCheckoutTitle" class="pc-title">회원가입 없이 간편하게 전체 리포트 열기</h2>
       <p id="portoneCheckoutLead" class="pc-lead">간편결제 한 번이면 남은 단계가 바로 열려요. 이름이나 계정은 묻지 않아요.</p>
       <p id="portoneSandboxBanner" class="pc-sandbox"><strong>체험 모드</strong><span>실제 결제나 청구가 일어나지 않아요. 결제 흐름만 미리 살펴보는 화면이에요.</span></p>
 
@@ -5925,8 +5925,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     busy: "결제를 확인하는 중이에요. 잠시만 기다려 주세요.",
     live_not_ready: "실결제는 아직 준비 중이에요. 지금은 체험 모드로만 살펴보실 수 있어요.",
     crypto_unavailable: "이 브라우저에서는 잠금 해제 확인을 할 수 없어요. 최신 브라우저에서 다시 열어 주세요.",
-    restored: "24시간 재열람으로 전체 리포트를 다시 열었어요.",
-    rejected: "재열람 링크가 만료됐거나 올바르지 않아요. 무료 미리 보기부터 다시 보여 드릴게요.",
+    restored: "24시간 전체 리포트 잠금 해제가 유지 중이에요. 대화 원문은 저장되지 않아 대화를 다시 붙여넣으면 잠금 없이 전체 리포트를 바로 보실 수 있어요.",
+    rejected: "재열람 링크가 만료됐거나 올바르지 않아요.",
     copied: "재열람 링크를 복사했어요. 24시간 동안 이 링크로 다시 열 수 있어요.",
     copyFailed: "복사가 막혀 있어요. 지금 주소창의 링크를 그대로 저장해 두세요."
   };
@@ -6000,7 +6000,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   function validateContact(raw) {
     var v = typeof raw === "string" ? raw.trim() : "";
     if (!v) return { ok: true, type: null };
-    if (v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { ok: true, type: "email" };
+    if (v.length <= 254 && !v.includes("..") && /^[^\s@.](?:[^\s@]*[^\s@.])?@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(v)) return { ok: true, type: "email" };
     var digits = v.replace(/[\s-]/g, "");
     if (/^[0-9+\s-]+$/.test(v) && (/^01[016789]\d{7,8}$/.test(digits) || /^\+821[016789]\d{7,8}$/.test(digits))) return { ok: true, type: "phone" };
     return { ok: false, type: null };
@@ -6188,7 +6188,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         ? await verifyUnlockToken(rec.token, rec.orderId)
         : { ok: false, reason: "malformed" };
       if (fromStore.ok && rec.provider === fromStore.claims.provider && rec.expiresAt === fromStore.claims.expiresAt) {
-        await unlockWith(fromStore.claims, rec.token, MSG.restored);
+        await unlockWith(fromStore.claims, rec.token, (qOrder !== null || qToken !== null) ? MSG.rejected + " " + MSG.restored : MSG.restored);
         return { unlocked: true, source: "storage", orderId: fromStore.claims.orderId };
       }
       dropRecord();

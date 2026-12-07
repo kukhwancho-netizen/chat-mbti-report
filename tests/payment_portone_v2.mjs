@@ -15,12 +15,17 @@ const originalFetch = globalThis.fetch;
 try {
   globalThis.fetch = () => { throw new Error('sandbox must not fetch'); };
   for (const provider of ['tosspay', 'kakaopay']) {
-    const [status, result] = await verify({ ...base, provider });
+    const [status, result] = await verify({ ...base, provider }, { PORTONE_MODE: 'sandbox' });
     assert.equal(status, 200); assert.equal(result.mode, 'sandbox');
     assert.equal(result.provider, provider); assert.ok(result.unlockToken);
   }
   for (const body of [{ ...base, paymentId: '' }, { ...base, orderId: '../bad' }, { ...base, amount: 501 }, { ...base, provider: 'other' }]) {
     assert.equal((await verify(body))[0], 400);
+  }
+  for (const env of [{ PORTONE_MODE: 'live', UNLOCK_TOKEN_SECRET: 'secret' }, { UNLOCK_TOKEN_SECRET: 'secret' }]) {
+    const [status, result] = await verify(base, env);
+    assert.equal(status, 503);
+    assert.deepEqual(result, { ok: false, error: 'payment verification secrets not configured' });
   }
   let payment = { id: base.paymentId, orderId: base.orderId, status: 'PAID', amount: { total: 500 }, storeId: 'store' };
   globalThis.fetch = async (url, options) => {
@@ -55,7 +60,7 @@ try {
   const modalTag = html.match(/<div id="portoneCheckoutModal"[^>]*>/)[0];
   assert.match(modalTag, /role="dialog"/); assert.match(modalTag, /aria-modal="true"/);
   assert.match(html, /<p id="portonePayStatus"[^>]*role="status"/);
-  assert.ok(html.includes('회원가입 없이 10초 만에 전체 리포트 열기'));
+  assert.ok(html.includes('회원가입 없이 간편하게 전체 리포트 열기'));
   assert.ok(html.includes('500원 간편결제 체험하기') && html.includes('재열람 링크 복사'));
   assert.ok(html.includes('value="tosspay"') && html.includes('value="kakaopay"'));
   for (const phrase of ['500원 1회 결제', '24시간', '환불', '참고용', '체험 모드']) assert.ok(html.includes(phrase), `안내 문구 누락: ${phrase}`);
@@ -175,7 +180,7 @@ try {
   const v = env.api.validateContact;
   for (const ok of ['', '   ', 'name@example.com', 'a.b+c@mail.co.kr', '010-1234-5678', '01012345678', '010 1234 5678', '+82 10-1234-5678', '011-123-4567']) assert.equal(v(ok).ok, true, `허용: ${ok}`);
   assert.equal(v('name@example.com').type, 'email'); assert.equal(v('010-1234-5678').type, 'phone'); assert.equal(v('').type, null);
-  for (const bad of ['hello', 'name@', '@example.com', 'name@example', '02-123-4567', '010-12-34', '0101234567890', 'abc010-1234-5678', 'a b@c.com']) assert.equal(v(bad).ok, false, `거부: ${bad}`);
+  for (const bad of ['hello', 'name@', '@example.com', 'name@example', '02-123-4567', '010-12-34', '0101234567890', 'abc010-1234-5678', 'a b@c.com', 'a@b..com', '..@a.com', 'a@b.c.']) assert.equal(v(bad).ok, false, `거부: ${bad}`);
   trigger.fire('click');
   env.el('portoneContactInput').value = '연락처아님';
   const invalid = await env.api.submitCheckout();
@@ -255,14 +260,16 @@ try {
   assert.deepEqual({ ...(await env.api.ready) }, { unlocked: true, source: 'url', orderId: ok.orderId });
   assert.equal(env.api.getState().unlocked, true);
   assert.ok(env.store.has(KEY), '주소로 복원하면 이 기기 기록도 남깁니다.');
+  assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
   env = boot({ href: 'https://report.example/app/', store: new Map([[KEY, JSON.stringify(rec)]]) });
   assert.deepEqual({ ...(await env.api.ready) }, { unlocked: true, source: 'storage', orderId: ok.orderId });
   assert.equal(new URL(env.location.href).searchParams.get('unlock'), savedToken);
+  assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
 
   // 9) Workers sandbox 토큰도 같은 규칙으로 복원
   globalThis.fetch = () => { throw new Error('sandbox must not fetch'); };
   try {
-    const [, wr] = await verify({ paymentId: 'pay_w1', orderId: 'ord_worker_1', provider: 'tosspay', amount: 500 });
+    const [, wr] = await verify({ paymentId: 'pay_w1', orderId: 'ord_worker_1', provider: 'tosspay', amount: 500 }, { PORTONE_MODE: 'sandbox' });
     const wUrl = new URL(wr.reviewUrl);
     env = boot({ href: 'https://report.example/' + wUrl.search });
     assert.equal((await env.api.ready).unlocked, true, 'Workers sandbox 재열람 링크도 열립니다.');
@@ -309,6 +316,8 @@ try {
   // 잘못된 주소 + 유효한 기기 기록 → 기기 기록으로 복원
   env = boot({ href: 'https://report.example/?orderId=x&unlock=bad', store: new Map([[KEY, JSON.stringify({ ...rec })]]) });
   assert.equal((await env.api.ready).source, 'storage');
+  assert.ok(env.el('portoneUnlockStatus').textContent.includes('만료됐거나 올바르지 않아요'));
+  assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
 
   console.log('PortOne client checkout modal & unlock flow: PASS');
 }

@@ -30,10 +30,10 @@ export default {
         if (!safeId(paymentId) || !safeId(orderId) || !["tosspay", "kakaopay"].includes(provider) || amount !== 500) {
           return json(request, env, { ok: false, error: "invalid payment details" }, 400);
         }
-        const sandbox = env.PORTONE_MODE === "sandbox" || !env.PORTONE_API_SECRET;
+        const sandbox = env && env.PORTONE_MODE === "sandbox";
         let approvedAt = new Date().toISOString();
         if (!sandbox) {
-          if (!env.UNLOCK_TOKEN_SECRET) return json(request, env, { ok: false, error: "unlock secret not configured" }, 503);
+          if (!env?.PORTONE_API_SECRET || !env?.UNLOCK_TOKEN_SECRET) return json(request, env, { ok: false, error: "payment verification secrets not configured" }, 503);
           const response = await fetch("https://api.portone.io/payments/" + encodeURIComponent(paymentId), {
             headers: { Authorization: "PortOne " + env.PORTONE_API_SECRET }
           });
