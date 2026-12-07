@@ -4,3 +4,9 @@ compatibility_date = 2026-11-01
 
 # 시크릿 키는 코드에 넣지 않고 주입:
 #   wrangler secret put TOSS_SECRET_KEY
+#   wrangler secret put PORTONE_API_SECRET
+#   wrangler secret put UNLOCK_TOKEN_SECRET
+# PORTONE_STORE_ID: optional expected store ID; configure per environment.
+# PORTONE_CHANNEL_KEY_TOSSPAY and PORTONE_CHANNEL_KEY_KAKAOPAY: configure
+# the respective PortOne channel keys per environment; never hardcode them.
+# PORTONE_MODE = "sandbox" disables external PortOne requests.

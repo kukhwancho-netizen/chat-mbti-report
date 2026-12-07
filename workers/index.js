@@ -23,6 +23,47 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: cors(request, env) });
     }
+    if (url.pathname === "/payments/portone/verify" && request.method === "POST") {
+      try {
+        const { paymentId, orderId, provider, amount } = await request.json();
+        const safeId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+        if (!safeId(paymentId) || !safeId(orderId) || !["tosspay", "kakaopay"].includes(provider) || amount !== 500) {
+          return json(request, env, { ok: false, error: "invalid payment details" }, 400);
+        }
+        const sandbox = env.PORTONE_MODE === "sandbox" || !env.PORTONE_API_SECRET;
+        let approvedAt = new Date().toISOString();
+        if (!sandbox) {
+          if (!env.UNLOCK_TOKEN_SECRET) return json(request, env, { ok: false, error: "unlock secret not configured" }, 503);
+          const response = await fetch("https://api.portone.io/payments/" + encodeURIComponent(paymentId), {
+            headers: { Authorization: "PortOne " + env.PORTONE_API_SECRET }
+          });
+          if (!response.ok) return json(request, env, { ok: false, error: "payment verification failed" }, 400);
+          const payment = await response.json();
+          let customData = payment.customData;
+          if (typeof customData === "string") {
+            try { customData = JSON.parse(customData); } catch { customData = null; }
+          }
+          if (payment.status !== "PAID" || payment.id !== paymentId || payment.amount?.total !== 500 ||
+              (env.PORTONE_STORE_ID && payment.storeId !== env.PORTONE_STORE_ID) ||
+              (payment.orderId !== orderId && customData?.orderId !== orderId)) {
+            return json(request, env, { ok: false, error: "payment verification failed" }, 400);
+          }
+          approvedAt = payment.paidAt || approvedAt;
+        }
+        const issuedAt = Date.now();
+        const claims = { orderId, paymentId, provider, amount: 500, issuedAt, expiresAt: issuedAt + 86400000, mode: sandbox ? "sandbox" : "live" };
+        const payload = btoa(JSON.stringify(claims)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.UNLOCK_TOKEN_SECRET || "sandbox-demo-only"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+        const unlockToken = payload + "." + btoa(String.fromCharCode(...signature)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const reviewUrl = new URL(request.url);
+        reviewUrl.pathname = "/";
+        reviewUrl.search = new URLSearchParams({ orderId, unlock: unlockToken }).toString();
+        return json(request, env, { ok: true, mode: claims.mode, orderId, paymentId, provider, amount: 500, approvedAt, unlockToken, reviewUrl: reviewUrl.toString() }, 200);
+      } catch {
+        return json(request, env, { ok: false, error: "invalid request" }, 400);
+      }
+    }
     if (url.pathname === "/payments/confirm" && request.method === "POST") {
       try {
         const body = await request.json();
