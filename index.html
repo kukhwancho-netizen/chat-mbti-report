@@ -1413,6 +1413,69 @@
     @media (prefers-reduced-motion: reduce) {
       .ohang-fill, .axis-bar-left, .axis-bar-right, #tciQuestions label.tci-opt { transition: none !important; }
     }
+    /* ===== 회원가입 없는 500원 간편결제 (PortOne V2 체험 모드) ===== */
+    .portone-locked #jegalReportBox > div:nth-of-type(n+3),
+    .portone-locked #jegalReportBox > p { display: none !important; }
+    #jegalReportBox:empty + #portoneUnlockGate { display: none; }
+    .pc-gate { margin-top: 16px; border: 1px solid var(--border); border-radius: 16px; padding: 20px 20px 18px; background: linear-gradient(180deg, var(--card-bg), var(--surface-subtle)); box-shadow: var(--shadow-sm); text-align: left; }
+    .pc-gate-eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); margin-bottom: 6px; }
+    .pc-gate-title { font-size: 18px; line-height: 26px; font-weight: 800; color: var(--text-main); margin: 0 0 6px; }
+    .pc-gate-copy { font-size: 14px; line-height: 22px; color: var(--text-secondary); margin: 0 0 14px; }
+    .pc-gate-meta { font-size: 12.5px; line-height: 18px; color: var(--text-muted); margin: 10px 0 0; }
+    .pc-gate .btn-primary { width: 100%; }
+    .pc-unlocked-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .pc-unlocked-title { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .pc-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .pc-pill:hover { border-color: var(--primary); }
+    .pc-pill:focus-visible, .pc-btn-ghost:focus-visible, .pc-close:focus-visible, .pc-provider input:focus-visible + .pc-provider-body, .pc-input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+    .pc-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(15, 20, 28, .56); }
+    .pc-backdrop[hidden] { display: none; }
+    html.portone-modal-open, html.portone-modal-open body { overflow: hidden; }
+    .pc-dialog { position: relative; width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 24px 22px 20px; text-align: left; }
+    .pc-dialog:focus { outline: none; }
+    .pc-close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 22px; line-height: 1; cursor: pointer; }
+    .pc-close:hover { background: var(--surface-muted); color: var(--text-main); }
+    .pc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); margin: 0 0 6px; }
+    .pc-title { font-size: 21px; line-height: 29px; font-weight: 800; letter-spacing: -0.01em; margin: 0 40px 6px 0; color: var(--text-main); }
+    .pc-lead { font-size: 14px; line-height: 22px; color: var(--text-secondary); margin: 0 0 14px; }
+    .pc-sandbox { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 20px; color: var(--text-main); background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; margin: 0 0 16px; }
+    .pc-sandbox strong { white-space: nowrap; }
+    .pc-label { display: block; font-size: 14px; font-weight: 700; color: var(--text-main); margin: 0 0 6px; }
+    .pc-optional { font-weight: 500; color: var(--text-muted); }
+    .pc-input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--textarea-bg); color: var(--text-main); font-size: 15px; }
+    .pc-input[aria-invalid="true"] { border-color: #c2412d; }
+    .pc-help { font-size: 12.5px; line-height: 18px; color: var(--text-muted); margin: 6px 0 0; }
+    .pc-field-error { font-size: 12.5px; line-height: 18px; color: #c2412d; margin: 4px 0 0; min-height: 0; }
+    :root[data-theme="dark"] .pc-field-error, :root[data-theme="dark"] .pc-status.is-error { color: #ff9b86; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc-field-error, :root:not([data-theme="light"]) .pc-status.is-error { color: #ff9b86; } }
+    .pc-fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+    .pc-providers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pc-provider { position: relative; display: block; cursor: pointer; }
+    .pc-provider input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .pc-provider-body { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface-subtle); transition: border-color .15s ease, box-shadow .15s ease; }
+    .pc-provider input:checked + .pc-provider-body { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); background: var(--card-bg); }
+    .pc-provider-name { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .pc-provider-sub { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .pc-badge { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; }
+    .pc-terms { list-style: none; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-muted); font-size: 12.5px; line-height: 19px; color: var(--text-secondary); }
+    .pc-terms li { position: relative; padding-left: 14px; }
+    .pc-terms li + li { margin-top: 4px; }
+    .pc-terms li::before { content: "·"; position: absolute; left: 2px; font-weight: 800; }
+    .pc-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .pc-actions .btn-primary { width: 100%; }
+    .pc-actions .btn-primary[aria-busy="true"] { opacity: .72; cursor: progress; }
+    .pc-btn-ghost { min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text-main); font-size: 15px; font-weight: 700; cursor: pointer; }
+    .pc-status { min-height: 20px; margin: 10px 0 0; font-size: 13.5px; line-height: 20px; color: var(--text-secondary); }
+    .pc-status.is-error { color: #b2361f; font-weight: 600; }
+    .pc-status.is-success { color: var(--primary); font-weight: 700; }
+    @media (max-width: 480px) {
+      .pc-backdrop { align-items: flex-end; padding: 0; }
+      .pc-dialog { max-width: none; max-height: 92dvh; border-radius: 20px 20px 0 0; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); }
+      .pc-title { font-size: 19px; line-height: 27px; }
+      .pc-providers { gap: 8px; }
+      .pc-provider-body { padding: 10px; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .pc-provider-body { transition: none; } }
 </style>
 </head>
 <body>
@@ -1764,6 +1827,24 @@
           <p id="jegalLimitNotice" role="note" style="font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 10px;">이 리포트는 표준화·공인 심리검사나 의학 진단, 확정된 운세가 아니라 나를 이해하는 데 보탬이 되는 참고 자료입니다.</p>
           <button id="btnJegalReport" class="btn-primary">멘탈제갈량 리포트 열기</button>
           <div id="jegalReportBox"></div>
+          <!-- 무료 미리 보기 → 전체 리포트 보기 (회원가입 없는 500원 간편결제) -->
+          <section id="portoneUnlockGate" class="pc-gate" aria-labelledby="portoneGateTitle">
+            <div id="portoneLockedView">
+              <span class="pc-gate-eyebrow">무료 미리 보기는 여기까지예요</span>
+              <h3 id="portoneGateTitle" class="pc-gate-title">남은 단계까지 이어서 읽어 보세요</h3>
+              <p class="pc-gate-copy">앞의 두 단계를 먼저 펼쳐 두었어요. 나머지 단계의 해석과 오늘의 실천 제안은 회원가입 없이 500원으로 바로 열 수 있어요.</p>
+              <button type="button" id="btnUnlockPaywall" class="btn-primary" aria-haspopup="dialog" aria-controls="portoneCheckoutModal">전체 리포트 보기</button>
+              <p class="pc-gate-meta">500원 1회 결제 · 24시간 재열람 · 지금은 체험 모드라 실제 결제가 일어나지 않아요</p>
+            </div>
+            <div id="portoneUnlockedView" hidden>
+              <div class="pc-unlocked-row">
+                <p class="pc-unlocked-title">전체 리포트가 열렸어요</p>
+                <button type="button" id="portoneCopyLinkBtn" class="pc-pill">재열람 링크 복사</button>
+              </div>
+              <p id="portoneUnlockedMeta" class="pc-gate-meta"></p>
+            </div>
+            <p id="portoneUnlockStatus" class="pc-gate-meta" role="status" aria-live="polite"></p>
+          </section>
       </section>
     </div>
 
@@ -5763,6 +5844,504 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     // 초기 상태에서 샘플 대화 자동 준비
     onChatTextChange();
+  </script>
+  <!-- 회원가입 없는 500원 간편결제 창 (PortOne V2 · 체험 모드) -->
+  <div id="portoneCheckoutBackdrop" class="pc-backdrop" hidden>
+    <div id="portoneCheckoutModal" class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="portoneCheckoutTitle" aria-describedby="portoneCheckoutLead" tabindex="-1">
+      <button type="button" id="portoneCloseBtn" class="pc-close" aria-label="결제 창 닫기">×</button>
+      <p class="pc-eyebrow">전체 리포트 · 500원</p>
+      <h2 id="portoneCheckoutTitle" class="pc-title">회원가입 없이 10초 만에 전체 리포트 열기</h2>
+      <p id="portoneCheckoutLead" class="pc-lead">간편결제 한 번이면 남은 단계가 바로 열려요. 이름이나 계정은 묻지 않아요.</p>
+      <p id="portoneSandboxBanner" class="pc-sandbox"><strong>체험 모드</strong><span>실제 결제나 청구가 일어나지 않아요. 결제 흐름만 미리 살펴보는 화면이에요.</span></p>
+
+      <label for="portoneContactInput" class="pc-label">재열람용 이메일 또는 휴대폰 번호 <span class="pc-optional">(선택)</span></label>
+      <input type="text" id="portoneContactInput" class="pc-input" inputmode="email" autocomplete="email" placeholder="name@example.com 또는 010-1234-5678" aria-describedby="portoneContactHelp portoneContactError" aria-invalid="false">
+      <p id="portoneContactHelp" class="pc-help">적어 주시면 24시간 재열람 링크를 받아 보실 수 있어요. 체험 모드에서는 실제로 보내지 않고, 이 기기에도 저장하지 않아요.</p>
+      <p id="portoneContactError" class="pc-field-error" aria-live="polite"></p>
+
+      <fieldset class="pc-fieldset">
+        <legend class="pc-label">간편결제 선택</legend>
+        <div class="pc-providers">
+          <label class="pc-provider" for="portoneProviderToss">
+            <input type="radio" id="portoneProviderToss" name="portoneProvider" value="tosspay" checked>
+            <span class="pc-provider-body">
+              <svg class="pc-badge" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="10" fill="#0064FF"/><path d="M10 11.5h14v3.4h-5.2V24h-3.6v-9.1H10z" fill="#fff"/></svg>
+              <span><span class="pc-provider-name">토스페이</span><span class="pc-provider-sub">토스 앱으로 결제</span></span>
+            </span>
+          </label>
+          <label class="pc-provider" for="portoneProviderKakao">
+            <input type="radio" id="portoneProviderKakao" name="portoneProvider" value="kakaopay">
+            <span class="pc-provider-body">
+              <svg class="pc-badge" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="10" fill="#FFEB00"/><path d="M17 9.5c-4.7 0-8.5 2.9-8.5 6.5 0 2.3 1.6 4.4 4 5.5l-.9 3.4 3.8-2.5c.5.1 1 .1 1.6.1 4.7 0 8.5-2.9 8.5-6.5s-3.8-6.5-8.5-6.5z" fill="#191919"/></svg>
+              <span><span class="pc-provider-name">카카오페이</span><span class="pc-provider-sub">카카오톡으로 결제</span></span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <ul class="pc-terms" aria-label="결제 전 안내">
+        <li>500원 1회 결제이며 정기결제가 아니에요.</li>
+        <li>결제 후 24시간 동안 다시 열 수 있는 재열람 링크를 드려요.</li>
+        <li>디지털 콘텐츠라 리포트를 열람하기 전에는 환불을 요청하실 수 있고, 열람을 시작한 뒤에는 환불이 제한될 수 있어요.</li>
+        <li>이 리포트는 심리검사나 의학 진단이 아니라 나를 이해하는 데 보탬이 되는 참고용 해석이에요.</li>
+        <li>대화 원문과 생년월일은 결제 정보에 담기지 않아요.</li>
+      </ul>
+
+      <div class="pc-actions">
+        <button type="button" id="portonePaySubmitBtn" class="btn-primary">500원 간편결제 체험하기</button>
+        <button type="button" id="portonePayCancelBtn" class="pc-btn-ghost">닫기</button>
+      </div>
+      <p id="portonePayStatus" class="pc-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script id="portoneCheckout">
+/* PORTONE_CHECKOUT_START */
+(function (root) {
+  "use strict";
+  // 회원가입 없는 500원 간편결제 — PortOne V2 클라이언트 체험(sandbox) 흐름.
+  // 체험 모드: 외부 SDK 로드·네트워크 요청·실결제 키가 전혀 없다. 결과는 window.__PORTONE_SANDBOX_OUTCOME__
+  // ('success' | 'cancel' | 'fail' | 'amount_mismatch')로 결정해 자동 QA가 같은 결과를 재현할 수 있다.
+  // 주의: 체험 모드 서명 키는 workers/index.js의 sandbox 기본 키와 같고 소스에 공개돼 있다.
+  // 손상·변조·만료 토큰을 걸러내는 무결성 검사일 뿐이며, 실결제 전환 시에는 서버(Workers) 검증 토큰만 신뢰해야 한다.
+  var doc = root.document;
+  var PRICE = 500;
+  var TTL_MS = 24 * 60 * 60 * 1000;
+  var STORAGE_KEY = "mbti_chat_report_paywall_token"; // 기존 24시간 페이월 토큰 키와 같은 자리(unlocked·amount·expiresAt 호환)
+  var SANDBOX_SECRET = "sandbox-demo-only";
+  var PROVIDERS = { tosspay: { label: "토스페이", easyPayProvider: "TOSSPAY" }, kakaopay: { label: "카카오페이", easyPayProvider: "KAKAOPAY" } };
+  var CONFIG = { mode: "sandbox", storeId: "store-sandbox-demo", channelKeys: { tosspay: "channel-key-sandbox-tosspay", kakaopay: "channel-key-sandbox-kakaopay" } };
+  var SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+  var TOKEN_RE = /^[A-Za-z0-9_-]{16,1536}\.[A-Za-z0-9_-]{16,128}$/;
+  var MSG = {
+    processing: function (p) { return PROVIDERS[p].label + " 체험 결제를 진행하고 있어요…"; },
+    success: "결제가 확인됐어요. 전체 리포트를 열었어요.",
+    cancel: "결제를 취소하셨어요. 리포트는 그대로이고, 언제든 다시 시도하실 수 있어요.",
+    fail: "결제가 완료되지 않았어요. 청구된 금액은 없으니 잠시 뒤 다시 시도해 주세요.",
+    amount_mismatch: "결제 금액이 500원과 달라 잠금 해제를 멈췄어요. 청구된 금액은 없으니 다시 시도해 주세요.",
+    invalid_contact: "이메일(예: name@example.com)이나 휴대폰 번호(예: 010-1234-5678) 형식으로 적어 주세요. 비워 두셔도 괜찮아요.",
+    invalid_provider: "토스페이나 카카오페이 중 하나를 골라 주세요.",
+    invalid_amount: "결제 금액은 500원만 가능해요.",
+    busy: "결제를 확인하는 중이에요. 잠시만 기다려 주세요.",
+    live_not_ready: "실결제는 아직 준비 중이에요. 지금은 체험 모드로만 살펴보실 수 있어요.",
+    crypto_unavailable: "이 브라우저에서는 잠금 해제 확인을 할 수 없어요. 최신 브라우저에서 다시 열어 주세요.",
+    restored: "24시간 재열람으로 전체 리포트를 다시 열었어요.",
+    rejected: "재열람 링크가 만료됐거나 올바르지 않아요. 무료 미리 보기부터 다시 보여 드릴게요.",
+    copied: "재열람 링크를 복사했어요. 24시간 동안 이 링크로 다시 열 수 있어요.",
+    copyFailed: "복사가 막혀 있어요. 지금 주소창의 링크를 그대로 저장해 두세요."
+  };
+
+  var state = { unlocked: false, record: null, busy: false, lastPayload: null, lastResult: null, returnFocus: null };
+
+  function el(id) { return doc && doc.getElementById ? doc.getElementById(id) : null; }
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function subtle() { var c = root.crypto; return c && c.subtle ? c.subtle : null; }
+  function now() { return Date.now(); }
+
+  function b64urlFromBytes(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return root.btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlEncodeAscii(str) { return root.btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function b64urlDecodeAscii(str) {
+    var b = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    return root.atob(b);
+  }
+  function randomHex(bytes) {
+    var a = new Uint8Array(bytes);
+    root.crypto.getRandomValues(a);
+    var out = "";
+    for (var i = 0; i < a.length; i++) out += (a[i] < 16 ? "0" : "") + a[i].toString(16);
+    return out;
+  }
+
+  async function sign(payload) {
+    var s = subtle();
+    if (!s) throw new Error("crypto_unavailable");
+    var enc = new root.TextEncoder();
+    var key = await s.importKey("raw", enc.encode(SANDBOX_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return b64urlFromBytes(new Uint8Array(await s.sign("HMAC", key, enc.encode(payload))));
+  }
+  function safeEqual(a, b) {
+    if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  // 토큰 claims는 Workers sandbox 토큰과 같은 형태: { orderId, paymentId, provider, amount, issuedAt, expiresAt, mode }
+  async function createUnlockToken(claims) {
+    var payload = b64urlEncodeAscii(JSON.stringify(claims));
+    return payload + "." + (await sign(payload));
+  }
+
+  // 반환: { ok: true, claims } | { ok: false, reason }
+  async function verifyUnlockToken(token, expectedOrderId) {
+    if (typeof token !== "string" || !TOKEN_RE.test(token)) return { ok: false, reason: "malformed" };
+    var parts = token.split(".");
+    var claims;
+    try { claims = JSON.parse(b64urlDecodeAscii(parts[0])); } catch (e) { return { ok: false, reason: "malformed" }; }
+    if (!claims || typeof claims !== "object" || Array.isArray(claims)) return { ok: false, reason: "malformed" };
+    var expected;
+    try { expected = await sign(parts[0]); } catch (e) { return { ok: false, reason: "crypto_unavailable" }; }
+    if (!safeEqual(expected, parts[1])) return { ok: false, reason: "signature" };
+    if (!SAFE_ID.test(String(claims.orderId)) || !SAFE_ID.test(String(claims.paymentId)) || !PROVIDERS.hasOwnProperty(claims.provider)) return { ok: false, reason: "claims" };
+    if (claims.amount !== PRICE || claims.mode !== "sandbox") return { ok: false, reason: "claims" };
+    if (typeof claims.issuedAt !== "number" || typeof claims.expiresAt !== "number" || claims.expiresAt - claims.issuedAt !== TTL_MS) return { ok: false, reason: "claims" };
+    var t = now();
+    if (claims.issuedAt > t + 5 * 60 * 1000) return { ok: false, reason: "claims" };
+    if (t >= claims.expiresAt) return { ok: false, reason: "expired" };
+    if (expectedOrderId !== undefined && expectedOrderId !== claims.orderId) return { ok: false, reason: "order_mismatch" };
+    return { ok: true, claims: claims };
+  }
+
+  function validateContact(raw) {
+    var v = typeof raw === "string" ? raw.trim() : "";
+    if (!v) return { ok: true, type: null };
+    if (v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { ok: true, type: "email" };
+    var digits = v.replace(/[\s-]/g, "");
+    if (/^[0-9+\s-]+$/.test(v) && (/^01[016789]\d{7,8}$/.test(digits) || /^\+821[016789]\d{7,8}$/.test(digits))) return { ok: true, type: "phone" };
+    return { ok: false, type: null };
+  }
+
+  // 결제 요청 본문: 금액·주문번호·결제 수단만 담는다. 연락처 원문·대화 원문·출생 정보는 넣지 않는다.
+  function buildPaymentRequest(provider, orderId, paymentId, contactType) {
+    return {
+      storeId: CONFIG.storeId,
+      channelKey: CONFIG.channelKeys[provider],
+      paymentId: paymentId,
+      orderName: "대화 성향 전체 리포트 (24시간 열람)",
+      totalAmount: PRICE,
+      currency: "CURRENCY_KRW",
+      payMethod: "EASY_PAY",
+      easyPay: { easyPayProvider: PROVIDERS[provider].easyPayProvider },
+      customData: { orderId: orderId, reviewContact: contactType || "none" }
+    };
+  }
+
+  function sandboxOutcome() {
+    var o = root.__PORTONE_SANDBOX_OUTCOME__;
+    return typeof o === "string" ? o : "success";
+  }
+  function sandboxDelay() {
+    var d = root.__PORTONE_SANDBOX_DELAY_MS__;
+    var ms = typeof d === "number" && d >= 0 ? d : 450;
+    return new Promise(function (resolve) { if (ms === 0) resolve(); else root.setTimeout(resolve, ms); });
+  }
+
+  // 체험 결제: 실제 PortOne SDK 대신 결정적 결과를 돌려준다(네트워크 없음).
+  async function sandboxRequestPayment(request) {
+    await sandboxDelay();
+    var outcome = sandboxOutcome();
+    if (outcome === "success") return { status: "PAID", paymentId: request.paymentId, amount: request.totalAmount };
+    if (outcome === "amount_mismatch") return { status: "PAID", paymentId: request.paymentId, amount: request.totalAmount * 10 };
+    if (outcome === "cancel") return { code: "PAY_PROCESS_CANCELED", message: "user canceled" };
+    return { code: "PAY_PROCESS_ABORTED", message: "sandbox failure" };
+  }
+
+  function readUrl() {
+    try { return new root.URL(root.location.href); } catch (e) { return null; }
+  }
+  function writeUrlParams(orderId, token) {
+    var url = readUrl();
+    if (!url || !root.history || typeof root.history.replaceState !== "function") return;
+    if (orderId && token) { url.searchParams.set("orderId", orderId); url.searchParams.set("unlock", token); }
+    else { url.searchParams.delete("orderId"); url.searchParams.delete("unlock"); }
+    try { root.history.replaceState(root.history.state || null, "", url.pathname + url.search + url.hash); } catch (e) {}
+  }
+  function reviewLink(record) {
+    var url = readUrl();
+    if (!url || !record) return "";
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("orderId", record.orderId);
+    url.searchParams.set("unlock", record.token);
+    return url.toString();
+  }
+
+  function saveRecord(claims, token) {
+    // 저장 항목: 주문번호·결제 수단·금액·발급/만료 시각·토큰뿐(대화·출생·연락처 없음)
+    var record = {
+      unlocked: true,
+      orderId: claims.orderId,
+      provider: claims.provider,
+      amount: claims.amount,
+      issuedAt: claims.issuedAt,
+      unlockedAt: claims.issuedAt,
+      expiresAt: claims.expiresAt,
+      token: token
+    };
+    var ls = storage();
+    try { if (ls) ls.setItem(STORAGE_KEY, JSON.stringify(record)); } catch (e) {}
+    return record;
+  }
+  function readRecord() {
+    var ls = storage();
+    if (!ls) return null;
+    try { var raw = ls.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function dropRecord() { var ls = storage(); try { if (ls) ls.removeItem(STORAGE_KEY); } catch (e) {} }
+
+  function formatExpiry(ms) {
+    var d = new Date(ms);
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function setRootClass(name, on) {
+    var html = doc && doc.documentElement;
+    if (html && html.classList) { if (on) html.classList.add(name); else html.classList.remove(name); }
+  }
+
+  function applyLockState() {
+    setRootClass("portone-locked", !state.unlocked);
+    setRootClass("portone-unlocked", state.unlocked);
+    var locked = el("portoneLockedView"), unlocked = el("portoneUnlockedView"), meta = el("portoneUnlockedMeta");
+    if (locked) locked.hidden = state.unlocked;
+    if (unlocked) unlocked.hidden = !state.unlocked;
+    if (meta) meta.textContent = state.unlocked && state.record ? (PROVIDERS[state.record.provider].label + " 체험 결제 · " + formatExpiry(state.record.expiresAt) + "까지 다시 열 수 있어요") : "";
+  }
+
+  function setStatus(id, text, kind) {
+    var node = el(id);
+    if (!node) return;
+    node.textContent = text || "";
+    if (node.classList) {
+      node.classList.remove("is-error");
+      node.classList.remove("is-success");
+      if (kind) node.classList.add(kind === "error" ? "is-error" : "is-success");
+    }
+  }
+
+  async function unlockWith(claims, token, statusText) {
+    state.record = saveRecord(claims, token);
+    state.unlocked = true;
+    writeUrlParams(claims.orderId, token);
+    applyLockState();
+    if (statusText) setStatus("portoneUnlockStatus", statusText, "success");
+    try {
+      if (typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function") {
+        root.dispatchEvent(new root.CustomEvent("portone:unlocked", { detail: { orderId: claims.orderId, provider: claims.provider } }));
+      }
+    } catch (e) {}
+  }
+
+  async function requestPortOneV2Payment(options) {
+    var opts = options || {};
+    var provider = opts.provider;
+    if (state.busy) return { ok: false, code: "busy", message: MSG.busy };
+    if (opts.amount !== PRICE) return { ok: false, code: "invalid_amount", message: MSG.invalid_amount };
+    if (!PROVIDERS.hasOwnProperty(provider)) return { ok: false, code: "invalid_provider", message: MSG.invalid_provider };
+    var contact = validateContact(opts.contact);
+    if (!contact.ok) return { ok: false, code: "invalid_contact", message: MSG.invalid_contact };
+    if (CONFIG.mode !== "sandbox") return { ok: false, code: "live_not_ready", message: MSG.live_not_ready };
+    if (!subtle() || !root.crypto.getRandomValues) return { ok: false, code: "crypto_unavailable", message: MSG.crypto_unavailable };
+
+    state.busy = true;
+    try {
+      var d = new Date(now()), stamp = String(d.getFullYear()) + String(d.getMonth() + 101).slice(1) + String(d.getDate() + 100).slice(1);
+      var orderId = "ord_" + stamp + "_" + randomHex(8);
+      var paymentId = "pay_" + randomHex(12);
+      var request = buildPaymentRequest(provider, orderId, paymentId, contact.type);
+      state.lastPayload = JSON.parse(JSON.stringify(request));
+      var response = await sandboxRequestPayment(request);
+      var result;
+      if (response.code === "PAY_PROCESS_CANCELED") result = { ok: false, code: "cancel", message: MSG.cancel };
+      else if (response.code || response.status !== "PAID" || response.paymentId !== paymentId) result = { ok: false, code: "fail", message: MSG.fail };
+      else if (response.amount !== PRICE) result = { ok: false, code: "amount_mismatch", message: MSG.amount_mismatch };
+      else {
+        var issuedAt = now();
+        var claims = { orderId: orderId, paymentId: paymentId, provider: provider, amount: PRICE, issuedAt: issuedAt, expiresAt: issuedAt + TTL_MS, mode: "sandbox" };
+        var token = await createUnlockToken(claims);
+        await unlockWith(claims, token, MSG.success);
+        result = { ok: true, code: "success", message: MSG.success, orderId: orderId, provider: provider, amount: PRICE, expiresAt: claims.expiresAt };
+      }
+      state.lastResult = result;
+      return result;
+    } catch (e) {
+      state.lastResult = { ok: false, code: "fail", message: MSG.fail };
+      return state.lastResult;
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  // 첫 화면: 주소의 ?orderId=&unlock= 또는 이 기기의 24시간 기록으로 복원한다. 실패하면 잠금 유지.
+  async function restorePortOneUnlock() {
+    var url = readUrl();
+    var qOrder = url ? url.searchParams.get("orderId") : null;
+    var qToken = url ? url.searchParams.get("unlock") : null;
+    if (qOrder !== null || qToken !== null) {
+      var fromUrl = await verifyUnlockToken(qToken, qOrder);
+      if (fromUrl.ok) {
+        await unlockWith(fromUrl.claims, qToken, MSG.restored);
+        return { unlocked: true, source: "url", orderId: fromUrl.claims.orderId };
+      }
+      writeUrlParams(null, null); // 위조·만료 링크는 주소에서 걷어낸다
+      setStatus("portoneUnlockStatus", MSG.rejected, "error");
+    }
+    var rec = readRecord();
+    if (rec) {
+      var fromStore = rec && typeof rec === "object" && typeof rec.token === "string"
+        ? await verifyUnlockToken(rec.token, rec.orderId)
+        : { ok: false, reason: "malformed" };
+      if (fromStore.ok && rec.provider === fromStore.claims.provider && rec.expiresAt === fromStore.claims.expiresAt) {
+        await unlockWith(fromStore.claims, rec.token, MSG.restored);
+        return { unlocked: true, source: "storage", orderId: fromStore.claims.orderId };
+      }
+      dropRecord();
+    }
+    state.unlocked = false;
+    state.record = null;
+    applyLockState();
+    return { unlocked: false, source: null };
+  }
+
+  // ===== 결제 창 (접근성: 포커스 이동·Tab 순환·Escape·바깥 클릭 닫기) =====
+  var FOCUS_IDS = ["portoneCloseBtn", "portoneContactInput", "portoneProviderToss", "portoneProviderKakao", "portonePaySubmitBtn", "portonePayCancelBtn"];
+  function focusables() {
+    return FOCUS_IDS.map(el).filter(function (n) { return n && !n.disabled && !n.hidden; });
+  }
+  function isOpen() { var b = el("portoneCheckoutBackdrop"); return !!(b && !b.hidden); }
+  function selectedProvider() {
+    var t = el("portoneProviderToss"), k = el("portoneProviderKakao");
+    if (t && t.checked) return "tosspay";
+    if (k && k.checked) return "kakaopay";
+    return null;
+  }
+  function setContactError(text) {
+    var input = el("portoneContactInput");
+    if (input && input.setAttribute) input.setAttribute("aria-invalid", text ? "true" : "false");
+    var err = el("portoneContactError");
+    if (err) err.textContent = text || "";
+  }
+
+  function openPortOneCheckout(trigger) {
+    var backdrop = el("portoneCheckoutBackdrop");
+    if (!backdrop) return false;
+    if (state.unlocked) { setStatus("portoneUnlockStatus", "이미 전체 리포트가 열려 있어요.", "success"); return false; }
+    state.returnFocus = trigger || (doc && doc.activeElement) || null;
+    backdrop.hidden = false;
+    setRootClass("portone-modal-open", true);
+    setStatus("portonePayStatus", "", null);
+    setContactError("");
+    var first = el("portoneContactInput") || el("portoneCheckoutModal");
+    if (first && typeof first.focus === "function") first.focus();
+    return true;
+  }
+
+  function closePortOneCheckout() {
+    var backdrop = el("portoneCheckoutBackdrop");
+    if (!backdrop || backdrop.hidden) return false;
+    backdrop.hidden = true;
+    setRootClass("portone-modal-open", false);
+    var back = state.returnFocus;
+    state.returnFocus = null;
+    if (back && typeof back.focus === "function") { try { back.focus(); } catch (e) {} }
+    return true;
+  }
+
+  async function submitCheckout() {
+    if (state.busy) { setStatus("portonePayStatus", MSG.busy, null); return null; }
+    var input = el("portoneContactInput");
+    var contactRaw = input ? input.value : "";
+    var provider = selectedProvider();
+    if (!provider) { setStatus("portonePayStatus", MSG.invalid_provider, "error"); return { ok: false, code: "invalid_provider" }; }
+    if (!validateContact(contactRaw).ok) {
+      setContactError(MSG.invalid_contact);
+      setStatus("portonePayStatus", MSG.invalid_contact, "error");
+      if (input && typeof input.focus === "function") input.focus();
+      return { ok: false, code: "invalid_contact", message: MSG.invalid_contact };
+    }
+    setContactError("");
+    var btn = el("portonePaySubmitBtn");
+    if (btn) { btn.disabled = true; if (btn.setAttribute) btn.setAttribute("aria-busy", "true"); }
+    setStatus("portonePayStatus", MSG.processing(provider), null);
+    var result;
+    try {
+      result = await requestPortOneV2Payment({ provider: provider, contact: contactRaw, amount: PRICE });
+    } finally {
+      if (btn) { btn.disabled = false; if (btn.removeAttribute) btn.removeAttribute("aria-busy"); }
+    }
+    if (result.ok) {
+      setStatus("portonePayStatus", result.message, "success");
+      if (input) input.value = "";
+      closePortOneCheckout();
+      var copy = el("portoneCopyLinkBtn");
+      if (copy && typeof copy.focus === "function") copy.focus();
+    } else {
+      setStatus("portonePayStatus", result.message, "error");
+    }
+    return result;
+  }
+
+  async function copyReviewLink() {
+    var link = reviewLink(state.record);
+    if (!state.unlocked || !link) return false;
+    try {
+      if (root.navigator && root.navigator.clipboard && typeof root.navigator.clipboard.writeText === "function") {
+        await root.navigator.clipboard.writeText(link);
+        setStatus("portoneUnlockStatus", MSG.copied, "success");
+        return true;
+      }
+    } catch (e) {}
+    setStatus("portoneUnlockStatus", MSG.copyFailed, "error");
+    return false;
+  }
+
+  function onKeydown(e) {
+    if (!isOpen()) return;
+    if (e.key === "Escape" || e.key === "Esc") { if (e.preventDefault) e.preventDefault(); closePortOneCheckout(); return; }
+    if (e.key !== "Tab") return;
+    var list = focusables();
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1], active = doc.activeElement;
+    var inside = list.indexOf(active) !== -1;
+    if (e.shiftKey && (active === first || !inside)) { if (e.preventDefault) e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || !inside)) { if (e.preventDefault) e.preventDefault(); first.focus(); }
+  }
+
+  function bind(id, type, fn) { var n = el(id); if (n && typeof n.addEventListener === "function") n.addEventListener(type, fn); }
+
+  function init() {
+    applyLockState();
+    var openFromEvent = function (e) { openPortOneCheckout(e && e.currentTarget ? e.currentTarget : null); };
+    bind("btnUnlockPaywall", "click", openFromEvent);
+    bind("btnPremiumPay", "click", openFromEvent); // 기존 프리미엄 버튼 ID도 같은 결제 창으로 연결
+    bind("portoneCloseBtn", "click", closePortOneCheckout);
+    bind("portonePayCancelBtn", "click", closePortOneCheckout);
+    bind("portonePaySubmitBtn", "click", function () { submitCheckout(); });
+    bind("portoneCopyLinkBtn", "click", function () { copyReviewLink(); });
+    bind("portoneContactInput", "input", function () { setContactError(""); });
+    bind("portoneCheckoutBackdrop", "click", function (e) { if (e && e.target === el("portoneCheckoutBackdrop")) closePortOneCheckout(); });
+    if (doc && typeof doc.addEventListener === "function") doc.addEventListener("keydown", onKeydown);
+    return restorePortOneUnlock();
+  }
+
+  var api = {
+    PRICE: PRICE,
+    STORAGE_KEY: STORAGE_KEY,
+    TTL_MS: TTL_MS,
+    requestPortOneV2Payment: requestPortOneV2Payment,
+    restorePortOneUnlock: restorePortOneUnlock,
+    openPortOneCheckout: openPortOneCheckout,
+    closePortOneCheckout: closePortOneCheckout,
+    submitCheckout: submitCheckout,
+    copyReviewLink: copyReviewLink,
+    validateContact: validateContact,
+    verifyUnlockToken: verifyUnlockToken,
+    isOpen: isOpen,
+    getState: function () { return { unlocked: state.unlocked, record: state.record, busy: state.busy, lastPayload: state.lastPayload, lastResult: state.lastResult }; },
+    ready: null
+  };
+  root.PortOneCheckout = api;
+  root.requestPortOneV2Payment = requestPortOneV2Payment;
+  root.restorePortOneUnlock = restorePortOneUnlock;
+  api.ready = init();
+})(typeof window !== "undefined" ? window : globalThis);
+/* PORTONE_CHECKOUT_END */
   </script>
 </body>
 </html>
