@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <meta name="referrer" content="no-referrer">
+  <script id="clearLegacyCredentials">try { const u = new URL(location.href); let changed = false; if (u.searchParams.has("portone_callback")) { u.search = ""; u.hash = ""; changed = true; } else { for (const k of ["unlock", "orderId", "token", "paymentKey"]) if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; } if (/unlock|token|paymentKey|orderId/i.test(u.hash)) { u.hash = ""; changed = true; } } if (changed) history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (_) {}</script>
   <script id="themeBoot">
 (function () {
   var KEY = 'jpjg_theme';
@@ -1107,13 +1109,375 @@
         animation: none !important;
       }
     }
-  :root,:root[data-theme=light]{--primary:#303030;--primary-hover:#303030;--primary-light:#eee;--primary-contrast:#fff;--bg:#fff;--card-bg:#fff;--text-main:#171717;--text-secondary:#303030;--text-muted:#444;--border:#777;--surface-muted:#eee;--surface-subtle:#f5f5f5;--input-bg:#fff;--textarea-bg:#fff;--danger:#333;--notice-text:#333;--notice-strong:#171717;--btn-secondary-bg:#eee;--btn-secondary-hover:#ddd;--btn-secondary-text:#171717;--report-bg-start:#fff;--report-bg-end:#fff;--persona-text:#171717;--target-info-text:#333;--bar-track:#ccc;--status-ok-bg:#eee;--status-ok-text:#171717;--status-lack-bg:#eee;--status-lack-text:#171717;--v2-tag-bg:#fff;--v2-tag-text:#171717;--v2-tag-border:#777;--canvas-bg:#fff;--focus-ring:#303030;--radius:0;--radius-inner:0}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}}:root[data-theme=dark]{color-scheme:dark;--primary:#eee;--primary-hover:#eee;--primary-light:#333;--primary-contrast:#111;--bg:#151515;--card-bg:#151515;--text-main:#f5f5f5;--text-secondary:#eee;--text-muted:#ddd;--border:#aaa;--surface-muted:#303030;--surface-subtle:#242424;--input-bg:#202020;--textarea-bg:#202020;--danger:#eee;--notice-text:#eee;--notice-strong:#fff;--btn-secondary-bg:#303030;--btn-secondary-hover:#444;--btn-secondary-text:#fff;--report-bg-start:#151515;--report-bg-end:#151515;--persona-text:#fff;--target-info-text:#eee;--bar-track:#666;--status-ok-bg:#303030;--status-ok-text:#fff;--status-lack-bg:#303030;--status-lack-text:#fff;--v2-tag-bg:#303030;--v2-tag-text:#fff;--v2-tag-border:#aaa;--canvas-bg:#151515;--focus-ring:#fff}
-*,*::before,*::after{box-shadow:none;border-radius:0;color:var(--text-main)}button,select,input:not([type=radio]):not([type=checkbox]):not([type=file]),summary,#chatFileInputLabel{min-height:44px}input[type=radio],input[type=checkbox]{accent-color:var(--primary)}#tciQuestions label{min-width:40px;min-height:44px}#tciQuestions label:has(input:checked){background:var(--primary);color:var(--primary-contrast)}:focus-visible,#tciQuestions label:focus-within{outline:3px solid var(--focus-ring)!important;outline-offset:2px}#premiumGate,.report-header,.canvas-preview-container{text-align:left!important}#shareCanvas{max-width:100%;height:auto}.container,.container *{min-width:0}@media(max-width:480px){body{padding:16px 12px 48px}.container{padding:0}.card-title{flex-wrap:wrap}#tciQuestions label{min-width:40px}}body{line-height:1.8}.container{max-width:780px}header{padding-top:58px;margin-bottom:42px}/* 나눔명조 추가 위치 */
-@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Nanum Myeongjo";src:url("fonts/NanumMyeongjo-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
-h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif}h1{font-size:clamp(32px,6vw,58px);line-height:1.22}.hero-story,.notice-strip{margin:20px 0;padding:12px 0;border:0;border-bottom:1px solid var(--border);background:transparent}.card,.report-header{padding:32px 0;margin:32px 0;border:0;border-top:1px solid var(--text-main);background:transparent}.card-title{font-size:25px;border:0;padding:0;margin-bottom:22px}.metric-box,.axis-card,.quote-card{border:0;border-top:1px solid var(--border);background:transparent}#tciQuestions label{border:0;border-bottom:1px solid var(--border);background:transparent}*,*::before,*::after{box-shadow:none!important;border-radius:0!important} button,input,select,textarea{font:inherit;color:var(--text-main)} #tciQuestions>div{min-width:0}
-.hero-story{border:0}.notice-strip,.notice-strip+.notice-strip,p.notice-strip:first-of-type,p.notice-strip:last-of-type{border:0;border-bottom:1px solid var(--border);margin:0;padding:12px 0;background:transparent}.notice-strip:last-of-type+.card{border-top:0;margin-top:0}.axis-card{border-bottom:0}
+    /* Mobile-safe typography and layout baseline: system fonts avoid network FOUT. */
+    body,
+    button,
+    input,
+    select,
+    textarea,
+    summary {
+      font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    h1,
+    .card-title,
+    .mbti-type-badge {
+      font-family: "AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif;
+    }
+    h1 { font-size: clamp(26px, 5.5vw, 46px); line-height: 1.34; }
+    .card-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: clamp(20px, 4.2vw, 24px);
+      line-height: 1.4;
+    }
+    details:not([open]) > *:not(summary) { display: none !important; }
+    button,
+    select,
+    input:not([type=radio]):not([type=checkbox]):not([type=file]),
+    summary,
+    #chatFileInputLabel,
+    #v2NoTime { min-height: 44px; }
+    input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
+    #tciQuestions label { min-width: 40px; min-height: 44px; }
+    #tciQuestions label:has(input:checked) { background: var(--primary); color: var(--primary-contrast); }
+    :focus-visible, #tciQuestions label:focus-within { outline: 3px solid var(--focus-ring) !important; outline-offset: 2px; }
+    #premiumGate, .report-header, .canvas-preview-container { text-align: left !important; }
+    #shareCanvas { max-width: 100%; height: auto; }
+    .container, .container * { min-width: 0; }
+    #sajuResult,
+    #daewunResult,
+    .axis-card,
+    .metric-grid,
+    .evidence-chip,
+    .step-strip {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      row-gap: 12px;
+    }
+    #sajuResult, #daewunResult, .axis-card, .metric-grid, .step-strip { margin-block: 18px; }
+    .axis-card, .metric-grid, .evidence-chip, .step-strip { flex-wrap: wrap; }
+    .container { max-width: 780px; }
+    header { padding-top: 58px; margin-bottom: 42px; }
+    @media (max-width: 640px) {
+      body { padding: 16px 12px 48px; }
+      .container { padding: 0; }
+      #themeToggle { right: 12px; }
+    }
+
+    /* Engine v3 — 따뜻한 에디토리얼 리포트 레이어 */
+    :root, :root[data-theme="light"] {
+      --bg: #faf8f5;
+      --card-bg: #ffffff;
+      --text-main: #202833;
+      --text-secondary: #4f5965;
+      --text-muted: #6c737c;
+      --border: #e5e0d8;
+      --surface-muted: #f4f0ea;
+      --surface-subtle: #fdfbf8;
+      --textarea-bg: #fdfbf8;
+      --primary: #334a67;
+      --primary-hover: #263b55;
+      --primary-light: #e7edf4;
+      --primary-contrast: #ffffff;
+      --accent: #b65f49;
+      --accent-soft: #f4dfd8;
+      --bar-track: #e7e1d9;
+      --report-bg-start: #ffffff;
+      --report-bg-end: #f7f2ec;
+      --shadow-sm: 0 5px 16px rgba(35, 42, 50, .06);
+      --shadow-lg: 0 18px 44px rgba(35, 42, 50, .09);
+    }
+    :root[data-theme="dark"] {
+      --bg: #151b24;
+      --card-bg: #1d2632;
+      --text-main: #f7f4ef;
+      --text-secondary: #d7dbe1;
+      --text-muted: #abb4c0;
+      --border: #354150;
+      --surface-muted: #242f3d;
+      --surface-subtle: #19222e;
+      --textarea-bg: #19222e;
+      --primary: #a9c3e2;
+      --primary-hover: #c6daf0;
+      --primary-light: #2c3d51;
+      --primary-contrast: #17202b;
+      --accent: #e6a18e;
+      --accent-soft: #49342f;
+      --bar-track: #344150;
+      --report-bg-start: #1d2632;
+      --report-bg-end: #19222e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #151b24; --card-bg: #1d2632; --text-main: #f7f4ef; --text-secondary: #d7dbe1;
+        --text-muted: #abb4c0; --border: #354150; --surface-muted: #242f3d; --surface-subtle: #19222e;
+        --textarea-bg: #19222e; --primary: #a9c3e2; --primary-hover: #c6daf0; --primary-light: #2c3d51;
+        --primary-contrast: #17202b; --accent: #e6a18e; --accent-soft: #49342f; --bar-track: #344150;
+        --report-bg-start: #1d2632; --report-bg-end: #19222e;
+      }
+    }
+    body { background: var(--bg); }
+    .card, .report-header { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px !important; box-shadow: var(--shadow-sm) !important; }
+    .report-header { background: linear-gradient(135deg, var(--report-bg-start), var(--report-bg-end)); }
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover { background: #984c3b; }
+    .btn-secondary, #chatFileInputLabel { border-radius: 10px !important; }
+    #btnLoadSample { background: var(--primary); color: var(--primary-contrast); border-color: var(--primary); font-weight: 800; }
+    #btnLoadSample:hover { background: var(--primary-hover); }
+    #chatFileInputLabel { border: 1px solid var(--border); background: var(--surface-subtle); font-weight: 700; }
+    .hero-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 24px; max-width: 720px; }
+    .hero-flow-step { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text-secondary); font-size: .82rem; font-weight: 700; box-shadow: var(--shadow-sm); }
+    .hero-flow-num { display: grid; flex: 0 0 25px; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .76rem; }
+    .input-meta { display: flex; justify-content: flex-end; margin-top: 8px; min-width: 0; }
+    .input-counter { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-subtle); color: var(--text-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+    .reliability-banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; margin: 0 0 18px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 14px; background: var(--card-bg); box-shadow: var(--shadow-sm); }
+    .reliability-banner-title { color: var(--text-muted); font-size: .78rem; font-weight: 800; letter-spacing: .04em; }
+    .confidence-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .78rem; font-weight: 800; white-space: nowrap; }
+    .reliability-banner-copy { color: var(--text-secondary); font-size: .86rem; }
+    .axis-card { padding: 16px !important; border: 1px solid var(--border) !important; border-radius: 14px !important; background: var(--surface-subtle) !important; }
+    .axis-ratio-bar-wrapper { height: 14px; border-radius: 999px !important; background: var(--bar-track); }
+    .axis-bar-left, .axis-bar-right { transition: width .35s ease; }
+    .axis-bar-left { background: var(--primary); }
+    .axis-bar-right { background: var(--accent); }
+    .axis-card.axis-dominant-left .axis-bar-left { background: var(--accent); }
+    .axis-card.axis-dominant-left .axis-bar-right { background: #aeb8c3; }
+    .axis-meta { align-items: center; margin-top: 8px; }
+    .status-badge { padding: 4px 9px; border-radius: 999px; background: var(--primary-light); color: var(--primary); font-size: .72rem; font-weight: 800; }
+    .axis-evidence-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; min-width: 0; }
+    .evidence-quote-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--card-bg); color: var(--text-secondary); font-size: .76rem; line-height: 1.35; }
+    .evidence-reason-tag { flex: 0 0 auto; padding: 2px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .68rem; font-weight: 800; }
+    .evidence-quote-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #shareCanvas { border: 1px solid var(--border); border-radius: 12px !important; box-shadow: var(--shadow-lg) !important; }
+    @media (max-width: 640px) {
+      .hero-flow { grid-template-columns: 1fr; gap: 7px; }
+      .hero-flow-step { padding: 10px; }
+      .reliability-banner { align-items: flex-start; gap: 8px; }
+      .axis-card { padding: 13px !important; }
+    }
+    /* ===== Stage 3 — 에디토리얼 매거진 정제 레이어 (라이트·다크 공통 토큰) ===== */
+    :root, :root[data-theme="light"] {
+      --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+      --elev-1: 0 1px 2px rgba(32, 40, 51, .05), 0 4px 14px rgba(32, 40, 51, .05);
+      --elev-2: 0 2px 4px rgba(32, 40, 51, .05), 0 14px 34px rgba(32, 40, 51, .08);
+      --hairline: rgba(32, 40, 51, .08);
+      --input-bg: #ffffff; --ohang-wood: #2f7a52; --ohang-fire: #b8432f; --ohang-earth: #9a6b1f; --ohang-metal: #5d6773; --ohang-water: #2c5d8f;
+    }
+    :root[data-theme="dark"] {
+      --elev-1: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .25);
+      --elev-2: 0 2px 6px rgba(0, 0, 0, .4), 0 16px 40px rgba(0, 0, 0, .35);
+      --hairline: rgba(255, 255, 255, .06);
+      --input-bg: #19222e;
+      --ohang-wood: #7fd1a1; --ohang-fire: #f2917d; --ohang-earth: #e3b866; --ohang-metal: #c2cad4; --ohang-water: #8fbcec;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --elev-1: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .25);
+        --elev-2: 0 2px 6px rgba(0, 0, 0, .4), 0 16px 40px rgba(0, 0, 0, .35);
+        --hairline: rgba(255, 255, 255, .06);
+        --input-bg: #19222e;
+        --ohang-wood: #7fd1a1; --ohang-fire: #f2917d; --ohang-earth: #e3b866; --ohang-metal: #c2cad4; --ohang-water: #8fbcec;
+      }
+    }
+
+    /* 타이포 리듬 */
+    body { line-height: 1.65; letter-spacing: -0.005em; word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+    h1 { font-size: clamp(28px, 6vw, 44px); line-height: 1.28; letter-spacing: -0.025em; margin-bottom: var(--space-4); }
+    .brand-name { letter-spacing: .14em; font-size: .78rem; font-weight: 800; text-transform: none; color: var(--accent); }
+    .subtitle { font-size: clamp(15px, 2.4vw, 17px); line-height: 1.75; color: var(--text-secondary); max-width: 40em; }
+    .card-title { font-size: clamp(19px, 3.6vw, 22px); line-height: 1.35; letter-spacing: -0.015em; margin-bottom: var(--space-4); }
+    .card-eyebrow-title { display: inline-flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .card-eyebrow { display: inline-block; align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: .68rem; font-weight: 800; letter-spacing: .12em; line-height: 1.4; }
+
+    /* 카드 층위 */
+    .card { padding: clamp(18px, 4vw, 30px) !important; margin-bottom: clamp(16px, 3vw, 24px) !important; box-shadow: var(--elev-1) !important; border-color: var(--border) !important; }
+    .report-header { box-shadow: var(--elev-2) !important; padding: clamp(22px, 5vw, 36px) !important; position: relative; overflow: hidden; }
+    .report-header::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--accent); }
+    .mbti-type-badge { font-size: clamp(1.75rem, 1.3rem + 2.6vw, 2.6rem) !important; letter-spacing: .02em; line-height: 1.2; color: var(--text-main) !important; }
+    .mbti-persona { font-size: clamp(1.1rem, 1rem + 1vw, 1.35rem); margin-top: var(--space-2); color: var(--accent); }
+    .mbti-target-info { font-size: .86rem; color: var(--text-muted); margin-top: var(--space-2); line-height: 1.6; }
+    .hero-flow-step { box-shadow: var(--elev-1); min-height: 52px; }
+    .hero-flow-num { background: var(--accent); color: var(--card-bg); font-weight: 800; }
+    .notice-strip { line-height: 1.6; }
+
+    /* 파일 불러오기: 기본 입력은 시각적으로만 숨기고 버튼형 라벨로 조작 (키보드 초점은 입력이 받음) */
+    #chatFileInput { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+    #chatFileInputLabel { min-height: 44px; padding: 10px 14px !important; font-size: .84rem !important; }
+    #btnLoadSample { min-height: 44px; padding: 10px 14px !important; font-size: .84rem !important; }
+    .card-title div:has(> #chatFileInput:focus-visible) #chatFileInputLabel { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    #chatFileInputLabel:hover { background: var(--btn-secondary-hover); }
+    textarea#rawChatInput { min-height: 200px; line-height: 1.7; border-radius: 12px !important; }
+
+    /* 4축 게이지 */
+    .axis-container { gap: var(--space-3) !important; }
+    .axis-card { padding: 16px 18px !important; background: var(--card-bg) !important; box-shadow: var(--elev-1); }
+    .axis-labels { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; font-size: .92rem; }
+    .axis-labels > span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .axis-labels [id^="val"] { font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
+    .axis-ratio-bar-wrapper { display: flex; height: 12px !important; margin-top: 10px; overflow: hidden; background: var(--bar-track); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .08); }
+    .axis-bar-left, .axis-bar-right { height: 100%; }
+    .axis-bar-left { background: var(--accent) !important; }
+    .axis-bar-right { background: color-mix(in srgb, var(--primary) 38%, var(--bar-track)) !important; }
+    .axis-card:not(.axis-dominant-left) .axis-bar-left { background: color-mix(in srgb, var(--primary) 38%, var(--bar-track)) !important; }
+    .axis-card:not(.axis-dominant-left) .axis-bar-right { background: var(--accent) !important; }
+    .axis-bar-left + .axis-bar-right { border-left: 2px solid var(--card-bg); }
+    .axis-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .82rem; color: var(--text-muted); line-height: 1.5; }
+    .evidence-quote-chip { padding: 7px 10px; border-radius: 10px; background: var(--surface-subtle); border-color: var(--hairline); }
+    .evidence-quote-text { font-style: normal; }
+    .quote-grid { gap: var(--space-3) !important; }
+    .quote-card { border-radius: 14px !important; padding: 16px 18px !important; box-shadow: var(--elev-1) !important; border-left: 3px solid var(--accent) !important; }
+    .quote-text { line-height: 1.7; }
+    .metric-box { border-radius: 12px !important; background: var(--surface-subtle) !important; border: 1px solid var(--hairline) !important; }
+    .metric-box-val { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+    /* 사주 v3 네 기둥 */
+    .saju-panel { border: 1px solid var(--border); border-radius: 16px; padding: clamp(16px, 3.5vw, 22px); background: var(--card-bg); box-shadow: var(--elev-1); margin-top: var(--space-3); }
+    .saju-panel-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-3); font-size: .95rem; }
+    .saju-pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--space-4); }
+    .saju-pillar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-subtle); min-width: 0; }
+    .saju-pillar.is-day { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+    .saju-pillar.is-empty { opacity: .65; }
+    .saju-pillar-label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--text-muted); }
+    .saju-glyph { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 64px; padding: 6px 0 4px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--hairline); font-family: "AppleMyungjo", "Batang", "Noto Serif KR", serif; font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; line-height: 1.15; }
+    .saju-glyph small { font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: .66rem; font-weight: 700; opacity: .85; }
+    .saju-branch { background: var(--surface-muted); }
+    .saju-pillar-god { font-size: .74rem; font-weight: 700; color: var(--text-secondary); text-align: center; line-height: 1.3; min-height: 1.3em; }
+    .ohang-wood { color: var(--ohang-wood); } .ohang-fire { color: var(--ohang-fire); } .ohang-earth { color: var(--ohang-earth); } .ohang-metal { color: var(--ohang-metal); } .ohang-water { color: var(--ohang-water); }
+    .ohang-bg-wood { background: var(--ohang-wood); } .ohang-bg-fire { background: var(--ohang-fire); } .ohang-bg-earth { background: var(--ohang-earth); } .ohang-bg-metal { background: var(--ohang-metal); } .ohang-bg-water { background: var(--ohang-water); }
+    .saju-ilgan { font-size: .9rem; line-height: 1.7; margin: 0 0 var(--space-4); color: var(--text-secondary); }
+    .saju-muted { color: var(--text-muted); font-size: .82rem; }
+    .saju-subhead { font-size: .78rem; font-weight: 800; letter-spacing: .04em; color: var(--text-muted); margin: var(--space-3) 0 var(--space-2); }
+    .ohang-bars { display: grid; gap: 6px; }
+    .ohang-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: .84rem; }
+    .ohang-name { font-weight: 800; white-space: nowrap; }
+    .ohang-track { height: 10px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
+    .ohang-fill { height: 100%; border-radius: 999px; min-width: 0; transition: width .35s ease; }
+    .ohang-val { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+    .ohang-val-wide { min-width: 76px; }
+    .saju-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-4) 0 var(--space-3); }
+    .saju-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-subtle); font-size: .76rem; font-weight: 700; color: var(--text-secondary); }
+    .saju-notes { display: grid; gap: 10px; font-size: .88rem; line-height: 1.75; color: var(--text-secondary); }
+    .saju-notes > div { padding: 10px 12px; border-radius: 10px; background: var(--surface-subtle); border: 1px solid var(--hairline); }
+    .saju-notes strong { color: var(--text-main); }
+
+    /* 24문항 설문 */
+    .tci-item { margin: 0 0 var(--space-3); padding: 14px 14px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); min-width: 0; }
+    .tci-item:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .tci-q { float: left; width: 100%; display: flex; gap: 10px; align-items: baseline; padding: 0; margin-bottom: 10px; font-size: .95rem; font-weight: 600; line-height: 1.6; color: var(--text-main); }
+    .tci-num { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: .76rem; font-weight: 800; color: var(--accent); letter-spacing: .04em; }
+    .tci-scale { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    #tciQuestions label.tci-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 54px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 10px !important; background: var(--surface-subtle); color: var(--text-secondary); cursor: pointer; text-align: center; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
+    #tciQuestions label.tci-opt input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+    .tci-opt-num { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .tci-opt-text { font-size: .66rem; font-weight: 600; line-height: 1.25; opacity: .85; }
+    #tciQuestions label.tci-opt:hover { border-color: var(--accent); }
+    #tciQuestions label.tci-opt:active { transform: scale(.97); }
+    #tciQuestions label.tci-opt:has(input:checked) { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--card-bg) !important; box-shadow: var(--elev-1); }
+    #tciQuestions label.tci-opt:has(input:checked) .tci-opt-text { opacity: 1; }
+    #tciQuestions label.tci-opt:focus-within { outline: 3px solid var(--focus-ring) !important; outline-offset: 2px; }
+    .tci-result-heading, .fusion-heading { font-size: 1rem; font-weight: 800; margin: var(--space-4) 0 var(--space-3); color: var(--text-main); }
+    .tci-result-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+    .tci-result-val { color: var(--text-secondary); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #btnTciSubmit { width: 100%; margin-top: var(--space-2); }
+
+    /* 3소스 비교 카드 */
+    .fusion-saju-note { font-size: .84rem; line-height: 1.6; color: var(--text-muted); margin: 0 0 var(--space-3); padding: 10px 12px; border-radius: 10px; background: var(--surface-subtle); }
+    .fusion-card { border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: var(--space-3); background: var(--card-bg); box-shadow: var(--elev-1); min-width: 0; }
+    .fusion-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--space-3); }
+    .fusion-card-title { font-weight: 800; font-size: 1rem; }
+    .fusion-agree { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .74rem; font-weight: 800; white-space: nowrap; }
+    .fusion-rows { display: grid; gap: 8px; }
+    .fusion-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: .88rem; line-height: 1.65; color: var(--text-secondary); }
+    .fusion-src { font-size: .72rem; font-weight: 800; letter-spacing: .02em; color: var(--text-muted); white-space: nowrap; }
+    .fusion-foot { font-size: .8rem; line-height: 1.7; color: var(--text-muted); }
+
+    /* 버튼 */
+    .btn-primary, .btn-secondary, .btn-outline { min-height: 46px; border-radius: 12px !important; font-weight: 800; letter-spacing: -0.005em; transition: background-color .15s ease, transform .1s ease, box-shadow .15s ease; }
+    .btn-primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent); color: #fff; }
+    :root[data-theme="dark"] .btn-primary { color: #1b1410; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: #1b1410; } }
+    .btn-primary:active, .btn-secondary:active, .btn-outline:active { transform: translateY(1px); }
+    #btnOneShot { min-height: 52px; font-size: 1rem; }
+
+    @media (max-width: 640px) {
+      .saju-pillars { gap: 6px; }
+      .saju-glyph { font-size: 1.45rem; }
+      .fusion-row { grid-template-columns: 1fr; gap: 2px; }
+      .tci-scale { gap: 4px; }
+      .tci-opt-text { font-size: .6rem; }
+      .ohang-row { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; }
+    }
+    @media (min-width: 1024px) {
+      .container { max-width: 820px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ohang-fill, .axis-bar-left, .axis-bar-right, #tciQuestions label.tci-opt { transition: none !important; }
+    }
+    /* ===== 회원가입 없는 500원 간편결제 (PortOne V2 체험 모드) ===== */
+    .portone-locked #jegalReportBox > div:nth-of-type(n+3),
+    .portone-locked #jegalReportBox > p { display: none !important; }
+    #jegalReportBox:empty + #portoneUnlockGate { display: none; }
+    .pc-gate { margin-top: 16px; border: 1px solid var(--border); border-radius: 16px; padding: 20px 20px 18px; background: linear-gradient(180deg, var(--card-bg), var(--surface-subtle)); box-shadow: var(--shadow-sm); text-align: left; }
+    .pc-gate-eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); margin-bottom: 6px; }
+    .pc-gate-title { font-size: 18px; line-height: 26px; font-weight: 800; color: var(--text-main); margin: 0 0 6px; }
+    .pc-gate-copy { font-size: 14px; line-height: 22px; color: var(--text-secondary); margin: 0 0 14px; }
+    .pc-gate-meta { font-size: 12.5px; line-height: 18px; color: var(--text-muted); margin: 10px 0 0; }
+    .pc-gate .btn-primary { width: 100%; }
+    .pc-unlocked-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .pc-unlocked-title { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .pc-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .pc-pill:hover { border-color: var(--primary); }
+    .pc-pill:focus-visible, .pc-btn-ghost:focus-visible, .pc-close:focus-visible, .pc-provider input:focus-visible + .pc-provider-body, .pc-input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+    .pc-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(15, 20, 28, .56); }
+    .pc-backdrop[hidden] { display: none; }
+    html.portone-modal-open, html.portone-modal-open body { overflow: hidden; }
+    .pc-dialog { position: relative; width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 24px 22px 20px; text-align: left; }
+    .pc-dialog:focus { outline: none; }
+    .pc-close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 22px; line-height: 1; cursor: pointer; }
+    .pc-close:hover { background: var(--surface-muted); color: var(--text-main); }
+    .pc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); margin: 0 0 6px; }
+    .pc-title { font-size: 21px; line-height: 29px; font-weight: 800; letter-spacing: -0.01em; margin: 0 40px 6px 0; color: var(--text-main); }
+    .pc-lead { font-size: 14px; line-height: 22px; color: var(--text-secondary); margin: 0 0 14px; }
+    .pc-sandbox { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 20px; color: var(--text-main); background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; margin: 0 0 16px; }
+    .pc-sandbox strong { white-space: nowrap; }
+    .pc-label { display: block; font-size: 14px; font-weight: 700; color: var(--text-main); margin: 0 0 6px; }
+    .pc-optional { font-weight: 500; color: var(--text-muted); }
+    .pc-input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--textarea-bg); color: var(--text-main); font-size: 15px; }
+    .pc-input[aria-invalid="true"] { border-color: #c2412d; }
+    .pc-help { font-size: 12.5px; line-height: 18px; color: var(--text-muted); margin: 6px 0 0; }
+    .pc-field-error { font-size: 12.5px; line-height: 18px; color: #c2412d; margin: 4px 0 0; min-height: 0; }
+    :root[data-theme="dark"] .pc-field-error, :root[data-theme="dark"] .pc-status.is-error { color: #ff9b86; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc-field-error, :root:not([data-theme="light"]) .pc-status.is-error { color: #ff9b86; } }
+    .pc-fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+    .pc-providers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pc-provider { position: relative; display: block; cursor: pointer; }
+    .pc-provider input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .pc-provider-body { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface-subtle); transition: border-color .15s ease, box-shadow .15s ease; }
+    .pc-provider input:checked + .pc-provider-body { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); background: var(--card-bg); }
+    .pc-provider-name { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .pc-provider-sub { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .pc-badge { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; }
+    .pc-terms { list-style: none; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-muted); font-size: 12.5px; line-height: 19px; color: var(--text-secondary); }
+    .pc-terms li { position: relative; padding-left: 14px; }
+    .pc-terms li + li { margin-top: 4px; }
+    .pc-terms li::before { content: "·"; position: absolute; left: 2px; font-weight: 800; }
+    .pc-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .pc-actions .btn-primary { width: 100%; }
+    .pc-actions .btn-primary[aria-busy="true"] { opacity: .72; cursor: progress; }
+    .pc-btn-ghost { min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text-main); font-size: 15px; font-weight: 700; cursor: pointer; }
+    .pc-status { min-height: 20px; margin: 10px 0 0; font-size: 13.5px; line-height: 20px; color: var(--text-secondary); }
+    .pc-status.is-error { color: #b2361f; font-weight: 600; }
+    .pc-status.is-success { color: var(--primary); font-weight: 700; }
+    @media (max-width: 480px) {
+      .pc-backdrop { align-items: flex-end; padding: 0; }
+      .pc-dialog { max-width: none; max-height: 92dvh; border-radius: 20px 20px 0 0; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); }
+      .pc-title { font-size: 19px; line-height: 27px; }
+      .pc-providers { gap: 8px; }
+      .pc-provider-body { padding: 10px; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .pc-provider-body { transition: none; } }
 </style>
 </head>
 <body>
@@ -1122,78 +1486,89 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     <!-- 서비스 헤더 -->
     <header>
       <div class="brand-name">지피지기 백전백승</div>
-      <h1>대화에서 나의 성향을 알아보세요</h1>
+      <h1>말투에 묻어난 나,<br class="h1-br"> 대화로 읽어 드립니다</h1>
       <div class="hero-story">
-        <p class="hero-story-line">90년대부터 궁금한건, 대한민국에선 500원이었습니다.</p>
+        <p class="hero-story-line">90년대부터 대한민국에서 궁금한 건 늘 500원이었죠.</p>
         <p class="hero-story-catch">궁금해? 그럼 500원</p>
-        <p class="hero-story-note">지금은 무료 데모입니다. 실제 결제는 아직 열리지 않았습니다.</p>
+        <p class="hero-story-note">지금은 무료 체험판이에요. 실제 결제는 아직 열려 있지 않습니다.</p>
       </div>
       <p class="subtitle">카톡이나 지피티 대화를 붙여 넣으면 개인정보를 자동으로 가린 뒤, 대화 패턴과 사주, 자기보고를 나란히 비교해 드립니다.</p>
+      <div class="hero-flow" aria-label="분석 진행 순서">
+        <div class="hero-flow-step"><span class="hero-flow-num">1</span><span>대화 붙여 넣기</span></div>
+        <div class="hero-flow-step"><span class="hero-flow-num">2</span><span>대화 속 '나' 고르기</span></div>
+        <div class="hero-flow-step"><span class="hero-flow-num">3</span><span>성향·근거·신뢰도 읽기</span></div>
+      </div>
     </header>
 
     <p class="notice-strip">입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.</p>
     <p class="notice-strip">대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.</p>
     <p class="notice-strip">이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 표준화·공인 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.</p>
-    <p class="notice-strip">MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.</p>
+    <p class="notice-strip">MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.</p>
 
     <!-- 대화 텍스트 입력 및 PII 설정 카드 -->
     <section class="card">
       <div class="card-title">
-        <span>대화 입력</span>
+        <span class="card-eyebrow-title"><span class="card-eyebrow">STEP 1</span>대화 붙여 넣기</span>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <label for="chatFileInput" id="chatFileInputLabel" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
             파일 불러오기 (.txt · .csv)
           </label>
           <input type="file" id="chatFileInput" accept=".txt,.csv,text/plain,text/csv" aria-label="대화 TXT 또는 CSV 파일 선택">
           <button id="btnLoadSample" class="btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">
-            예시로 체험
+            예시 대화로 바로 체험
           </button>
         </div>
       </div>
-      <textarea id="rawChatInput" placeholder="카톡 대화(내보내기 텍스트)나 지피티 대화·CSV를 붙여넣으세요. [시간] 이름 : 내용 또는 이름: 내용 형식이면 자동으로 인식합니다."></textarea>
+      <textarea id="rawChatInput" placeholder="카카오톡에서 내보낸 대화, 지피티 대화, CSV 내용을 그대로 붙여 넣으세요. '[시간] 이름 : 내용'이나 '이름: 내용' 형식이면 말한 사람을 자동으로 찾아 드립니다."></textarea>
+      <div class="input-meta"><span id="inputCounter" class="input-counter" aria-live="polite">0자 · 0줄</span></div>
       
       <div class="settings-row">
         <div class="form-group">
-          <label class="form-label" for="speakerSelect">본인 화자 선택 (필수)</label>
+          <label class="form-label" for="speakerSelect">대화 속 '나' 고르기 (필수)</label>
           <select id="speakerSelect">
-            <option value="">대화를 입력하거나 파싱하면 화자 목록이 나타납니다</option>
+            <option value="">대화를 붙여 넣으면 말한 사람 목록이 여기에 나타납니다</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">개인정보(PII) 마스킹 대상</label>
+          <label class="form-label">자동으로 가리는 개인정보</label>
           <div style="font-size: 0.8rem; color: var(--text-muted); padding-top: 6px;">
-마스킹 대상: 실명 화자명 · 전화번호 · 계좌번호 · 이메일 주소
+화자 실명 · 전화번호 · 계좌번호 · 이메일 주소는 분석 전에 자동으로 가립니다.
           </div>
         </div>
       </div>
 
       <div class="btn-row">
         <button id="btnAnalyze" class="btn-primary">
-          성향 리포트 만들기
+          내 대화 성향 리포트 만들기
         </button>
         <button id="btnToggleMasked" class="btn-outline">
-          마스킹된 대화 보기
+          가린 대화 미리 보기
         </button>
       </div>
 
       <div id="maskedPreviewWrapper" style="display: none; margin-top: 14px;">
-        <label class="form-label">마스킹 처리된 대화 원문 미리보기 (개인정보 보호 적용)</label>
+        <label class="form-label">개인정보를 가린 대화 미리 보기</label>
         <div id="maskedChatPreview" class="pii-preview"></div>
       </div>
     </section>
 
     <!-- 분석 결과 리포트 영역 -->
     <div id="reportSection" style="display: none;">
+      <section class="reliability-banner" aria-live="polite">
+        <span class="reliability-banner-title">이번 분석의 신뢰도</span>
+        <span id="overallReliabilityPill" class="confidence-pill">신뢰도 보류 · 0%</span>
+        <span id="overallReliabilityCopy" class="reliability-banner-copy">의미 있는 발화 0개를 바탕으로 판단합니다.</span>
+      </section>
       <!-- 결과 요약 헤더 -->
       <section class="report-header">
         <div class="mbti-type-badge" id="mbtiTypeDisplay">ENFJ</div>
         <div class="mbti-persona" id="mbtiPersonaDisplay">다정한 분위기 메이커</div>
-        <div class="mbti-target-info" id="mbtiTargetDisplay">분석 대상: 나(화자A) | 총 0개 발화 분석</div>
+        <div class="mbti-target-info" id="mbtiTargetDisplay">분석 대상: 나(화자A) · 발화 0개</div>
       </section>
 
       <!-- 정량 커뮤니케이션 지표 패널 -->
       <section class="card">
-        <div class="card-title">대화 지표</div>
+        <div class="card-title"><span class="card-eyebrow-title"><span class="card-eyebrow">STEP 2</span>숫자로 본 대화 습관</span></div>
         <div class="metric-grid">
           <div class="metric-box">
             <div class="metric-box-val" id="metricMsgCount">0</div>
@@ -1209,7 +1584,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           </div>
         </div>
         <details style="margin-top: 12px;">
-          <summary style="cursor: pointer; font-size: 14px; color: var(--primary); font-weight: 600;">대화 습관 상세 (개시율 · 웃음 · 이모지 밀도)</summary>
+          <summary style="cursor: pointer; font-size: 14px; color: var(--primary); font-weight: 600;">대화 습관 더 보기 (먼저 말 걸기 · 웃음 · 이모지)</summary>
           <div class="metric-grid" style="margin-top: 12px;">
             <div class="metric-box">
               <div class="metric-box-val" id="metricInitiateRate">0%</div>
@@ -1230,7 +1605,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       <!-- 4축 MBTI 스펙트럼 및 신뢰도 -->
       <section class="card">
         <div class="card-title">
-          <span>성향 축별 분석</span>
+          <span>네 가지 성향 축</span>
           <span id="overallConfidenceBadge" class="status-badge status-ok">근거 충분도 양호</span>
         </div>
         <div class="axis-container" id="axisBarsContainer">
@@ -1245,9 +1620,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <div id="barI" class="axis-bar-right" style="width: 50%;"></div>
             </div>
             <div class="axis-meta">
-              <span id="evidenceE">활동·관계 에너지 지표 반영</span>
+              <span id="evidenceE">에너지를 사람에게서 얻는지, 혼자만의 시간에서 얻는지</span>
               <span id="statusE" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsE" class="axis-evidence-chips"></div>
           </div>
 
           <!-- S/N Axis -->
@@ -1261,9 +1637,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <div id="barN" class="axis-bar-right" style="width: 50%;"></div>
             </div>
             <div class="axis-meta">
-              <span id="evidenceS">구체적 팩트 vs 아이디어 비전 지표</span>
+              <span id="evidenceS">눈앞의 사실을 먼저 보는지, 가능성을 먼저 보는지</span>
               <span id="statusS" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsS" class="axis-evidence-chips"></div>
           </div>
 
           <!-- T/F Axis -->
@@ -1277,9 +1654,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <div id="barF" class="axis-bar-right" style="width: 50%;"></div>
             </div>
             <div class="axis-meta">
-              <span id="evidenceT">논리·원칙 vs 공감·관계 중심 지표</span>
+              <span id="evidenceT">원칙과 논리로 정하는지, 마음과 관계로 정하는지</span>
               <span id="statusT" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsT" class="axis-evidence-chips"></div>
           </div>
 
           <!-- J/P Axis -->
@@ -1293,16 +1671,17 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
               <div id="barP" class="axis-bar-right" style="width: 50%;"></div>
             </div>
             <div class="axis-meta">
-              <span id="evidenceJ">계획·체계성 vs 유연성·즉흥성 지표</span>
+              <span id="evidenceJ">미리 정해 두는지, 흐름에 맞춰 바꾸는지</span>
               <span id="statusJ" class="status-badge status-ok"></span>
             </div>
+            <div id="evidenceChipsJ" class="axis-evidence-chips"></div>
           </div>
         </div>
       </section>
 
       <!-- 축별 마스킹 원문 근거 인용 카드 -->
       <section class="card">
-        <div class="card-title">근거 문장</div>
+        <div class="card-title">이렇게 판단한 근거 문장</div>
         <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
           각 축에서 기준 낱말이 걸린 실제 문장입니다. 개인정보는 가린 상태로 보여 드립니다.
         </p>
@@ -1314,9 +1693,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       <!-- HTML5 Canvas 요약 카드 및 PNG 다운로드 -->
       <section class="card">
         <div class="card-title">
-          <span>리포트 요약 카드 (PNG 다운로드)</span>
+          <span>공유용 요약 카드</span>
           <button id="btnDownloadCard" class="btn-primary">
-            PNG 이미지 저장
+            이미지로 저장 (PNG)
           </button>
         </div>
         <p style="font-size: 0.85rem; color: var(--text-muted);">
@@ -1324,21 +1703,21 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         </p>
         <div class="canvas-preview-container">
           <canvas id="shareCanvas" width="800" height="960"></canvas>
-          <p style="margin:0; font-size:12px; line-height:18px; color:var(--text-muted);">미리보기는 화면 폭에 맞춰 축소 표시됩니다. 이미지 저장 시 800×960 고해상도 PNG로 저장됩니다.</p>
+          <p style="margin:0; font-size:12px; line-height:18px; color:var(--text-muted);">미리보기는 화면 폭에 맞춰 줄여 보여 드립니다. 저장하면 800×960 고해상도 PNG 파일로 받을 수 있습니다.</p>
         </div>
       </section>
 
       <!-- 통합 분석서 (1~6절) -->
       <section class="card" id="deepAnalysisSection" style="display: none;">
         <div class="card-title">
-          <span>통합 분석서</span>
+          <span>통합 분석서 · 여섯 개의 절</span>
         </div>
         <div id="deepAnalysisFreeBox">
           <!-- 동적으로 렌더링 -->
         </div>
         <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 14px;">
           <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
-            아래 "사주 · 기질·성격 자기보고(24문항) 3소스 종합" 카드에서 명식 계산(사주 8자·오행·십성)과 6영역 자기보고를 바로 진행할 수 있습니다.
+            바로 아래 '세 관점 종합' 카드에서 사주 명식(여덟 글자·오행·십성)을 계산하고, 6영역 24문항 자기보고에도 이어서 답할 수 있습니다.
           </p>
         </div>
       </section>
@@ -1346,12 +1725,12 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       <!-- v2: 사주 · TCI 3소스 종합 -->
       <section class="card" id="v2Section">
         <div class="card-title">
-          <span>사주 · 기질·성격 자기보고(24문항) 3소스 종합 (v2)</span>
+          <span class="card-eyebrow-title"><span class="card-eyebrow">STEP 3</span>세 관점 종합: 대화 · 사주 · 24문항 자기보고</span>
         </div>
-        <button id="btnOneShot" class="btn-primary" style="width: 100%; margin-bottom: 12px;">한방에 전체 리포트 만들기 (대화 + 사주 + 24문항 기질·성격 자기보고)</button>
-        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">1소스 대화 분석에 명식 계산(2소스)과 24문항 기질·성격 자기보고(3소스)를 더해 관점을 나란히 비교합니다. 사주는 전통 명리 관행을 규칙화한 것으로 과학적 검증은 아닙니다. 절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 적용하지 않습니다. 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
+        <button id="btnOneShot" class="btn-primary" style="width: 100%; margin-bottom: 12px;">대화·사주·24문항 한 번에 이어 보기</button>
+        <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 16px;">대화 분석(1소스)에 사주 명식(2소스)과 24문항 기질·성격 자기보고(3소스)를 더해, 같은 주제를 세 관점에서 나란히 비교합니다. 사주는 전통 명리 관행을 규칙으로 옮긴 것이며 과학적으로 검증된 방법이 아닙니다. 절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 적용하지 않습니다. 양력·대한민국 현행 표준시 기준이며 1989년 이후 출생만 지원합니다. 음력 날짜나 해외 출생 시각을 그대로 넣지 마세요. AI 프롬프트가 아닌 기기 내 계산·해석 규칙으로 작동합니다.</p>
         <details id="birthDetails">
-          <summary style="cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-main); padding: 6px 0;">출생정보 입력·변경</summary>
+          <summary style="cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-main); padding: 6px 0;">출생 정보 입력·수정</summary>
           <div class="v2-input-grid" style="margin-top: 10px;">
             <div>
               <label for="v2BirthDate" style="display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">출생일 (양력·대한민국 출생 기준)</label>
@@ -1421,12 +1800,12 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     <div id="jpjgRestoredMbti" style="display:none; white-space:pre-line; padding:10px; border:1px solid var(--border); border-radius:var(--radius-inner); font-size:0.9em;"></div>
   </div>
 </details>
-        <p style="font-size: 12px; line-height: 18px; color: var(--text-muted); margin: 0 0 8px;">성별과 출생 시간을 입력하면 10년 단위 대운의 근사 구간을 계산합니다(전통 방식: 양년 남·음년 여 순행, 음년 남·양년 여 역행).</p>
+        <p style="font-size: 12px; line-height: 18px; color: var(--text-muted); margin: 0 0 8px;">성별과 출생 시간을 함께 넣으면 10년 단위 대운의 대략적인 구간도 계산합니다(전통 방식: 양년 남성·음년 여성은 순행, 음년 남성·양년 여성은 역행).</p>
         <div id="sajuResult"></div>
         <div id="daewunResult"></div>
         <div style="margin-top: 24px;">
           <div class="card-title" style="padding: 0; margin-bottom: 10px;">
-            <span>기질·성격 자기보고 (24문항 · 5점 척도)</span>
+            <span>24문항 기질·성격 설문 (5점 척도)</span>
           </div>
           <div id="tciQuestions"></div>
           <button id="btnTciSubmit" class="btn-primary">성향 설문 완료</button>
@@ -1436,21 +1815,38 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         <div id="fusionBox"></div>
         <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 20px;">
           <div class="card-title" style="padding: 0; margin-bottom: 10px;">
-            <span>종합 해석과 실행 제안</span>
+            <span>종합 해석과 오늘의 실천 제안</span>
           </div>
           <!-- 상세 리포트 저장 (핵심 내용을 읽은 뒤 배치) -->
           <div id="premiumGate" style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px; margin-top: 12px; text-align: center;">
             <div style="font-weight: 700; margin-bottom: 6px;">상세 리포트 (PNG 저장)</div>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">명식·대운이 표기된 종합 요약 카드를 이미지로 저장합니다.</p>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">명식과 대운까지 담긴 종합 요약 카드를 이미지로 저장합니다.</p>
             <button id="btnPremiumPay" class="btn-primary">상세 리포트 체험</button>
             <div id="premiumStatus" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;"></div>
           </div>
         </div>
-          <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 12px;">명리 용어는 전부 "쉽게 말해서" 풀이하고, 단계를 하나씩 열어 보는 구성이다. 운세 확정 표현 없이 관찰과 조언만 담는다.</p>
-          <p id="jegalLimitNotice" role="note" style="font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 10px;">이 리포트는 표준화·공인 심리검사·의학 진단·운세 확정이 아닌 자기이해를 돕는 참고 자료입니다.</p>
+          <p style="font-size: 14px; line-height: 22px; color: var(--text-muted); margin-bottom: 12px;">어려운 명리 용어는 모두 '쉽게 말해서'로 풀어 드리고, 단계를 하나씩 열어 보도록 구성했습니다. 운세를 단정하는 표현 없이 관찰과 조언만 담았습니다.</p>
+          <p id="jegalLimitNotice" role="note" style="font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 10px;">이 리포트는 표준화·공인 심리검사나 의학 진단, 확정된 운세가 아니라 나를 이해하는 데 보탬이 되는 참고 자료입니다.</p>
           <button id="btnJegalReport" class="btn-primary">멘탈제갈량 리포트 열기</button>
           <div id="jegalReportBox"></div>
-        </div>
+          <!-- 무료 미리 보기 → 전체 리포트 보기 (회원가입 없는 500원 간편결제) -->
+          <section id="portoneUnlockGate" class="pc-gate" aria-labelledby="portoneGateTitle">
+            <div id="portoneLockedView">
+              <span class="pc-gate-eyebrow">무료 미리 보기는 여기까지예요</span>
+              <h3 id="portoneGateTitle" class="pc-gate-title">남은 단계까지 이어서 읽어 보세요</h3>
+              <p class="pc-gate-copy">앞의 두 단계를 먼저 펼쳐 두었어요. 나머지 단계의 해석과 오늘의 실천 제안은 회원가입 없이 500원으로 바로 열 수 있어요.</p>
+              <button type="button" id="btnUnlockPaywall" class="btn-primary" aria-haspopup="dialog" aria-controls="portoneCheckoutModal">전체 리포트 보기</button>
+              <p id="portoneGateMeta" class="pc-gate-meta">500원 1회 결제 · 24시간 재열람 · 지금은 체험 모드라 실제 결제가 일어나지 않아요</p>
+            </div>
+            <div id="portoneUnlockedView" hidden>
+              <div class="pc-unlocked-row">
+                <p class="pc-unlocked-title">전체 리포트가 열렸어요</p>
+                <button type="button" id="portoneCopyLinkBtn" class="pc-pill">재열람 링크 복사</button>
+              </div>
+              <p id="portoneUnlockedMeta" class="pc-gate-meta"></p>
+            </div>
+            <p id="portoneUnlockStatus" class="pc-gate-meta" role="status" aria-live="polite"></p>
+          </section>
       </section>
     </div>
 
@@ -1918,6 +2314,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       if (!text) return "";
       let masked = text;
 
+      // 주민등록번호는 전화번호나 계좌번호보다 먼저 전체를 가린다.
+      masked = masked.replace(/(?<!\d)\d{6}[-\s]?\d{7}(?!\d)/g, "[주민번호 마스킹]");
+
       // 1. 전화번호 마스킹
       // 국제전화 (+82, 0082 등)
       const intlPhoneRegex = /(?:\+82|0082)[-.\s]?(?:0?[1-9]\d{0,2})[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g;
@@ -2335,6 +2734,24 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       };
     }
 
+    // 키워드 앞뒤의 가까운 부정 표현을 찾아, 반대 의미의 낱말 매칭을 막는다.
+    // 절 전체를 버리지 않아 대비절의 독립 신호는 보존한다.
+    function isNegatedContext(text, matchIndex, matchedToken) {
+      const before = text.slice(Math.max(0, matchIndex - 14), matchIndex);
+      const after = text.slice(matchIndex + matchedToken.length, matchIndex + matchedToken.length + 14);
+      const context = `${before} ${after}`;
+      // 두 번 부정된 표현은 단일 부정으로 취급하지 않는다.
+      if (/안\s+[^.!?]{0,10}(?:싫지|아니지|않지)\s*않/.test(context)) return true;
+      if (/(?:싫지|아니지|않지)\s*않|안\s+[^.!?]{0,10}(?:않|아니)/.test(context)) return false;
+      return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context);
+    }
+
+    function isSubstantiveMBTIMsg(text) {
+      const compact = String(text || "").replace(/[\s\p{P}\p{S}]/gu, "");
+      if (!compact) return false;
+      return !(/^(?:[ㅋㅎㅇ]+|네|넵|응|웅|굿|오케이|ok|okay)$/iu.test(compact));
+    }
+
     // 4축 스코어러 및 원문 인용 발췌기 (점수는 낱말 사전 일치만으로 정산, 습관 지표는 관찰값)
     function scoreMBTI(targetMsgs, metrics) {
       const scores = {
@@ -2351,13 +2768,14 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         J: [], P: []
       };
 
-      // 문장 분리 후 키워드 탐색 (Codex 자문 반영: 반복 문장 누적·부정문 채택·부분문자열 매칭 결함 수정)
-      const NEGATION_RE = /(싫|아니[다야에요라가는은요]|아닙|않(?:습니다|습니까|[다했어아는은를])|못[하했랄]|말고|그만해|그만두|취소|거절|반대)/;
-      // 대절 접속사로 절을 나눠 부정을 절 단위로 판정한다('계획은 싫지만 일정은 체계적으로 정리해' 보존)
+      // 문장 분리 후 키워드 탐색 (반복 문장 누적·부정문·부분문자열 매칭 방지)
+      // 대절 접속사로 절을 나눠 가까운 부정 표현의 적용 범위를 좁힌다.
       const CLAUSE_SPLIT_RE = /(?:하지만|그렇지만|지만|반면에?|대신|근데)/;
       const scoredSentences = new Set();
       let evidenceSentenceCount = 0;
-      targetMsgs.forEach(m => {
+      const perMessagePoleWeight = new Map();
+      const substantiveMsgCount = targetMsgs.filter(m => isSubstantiveMBTIMsg(m.maskedContent)).length;
+      targetMsgs.forEach((m, messageIndex) => {
         const sentences = m.maskedContent.split(/(?<=[.?!~])\s+|\n+/);
         sentences.forEach(st => {
           const s = st.trim();
@@ -2375,9 +2793,6 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           // 길이가 긴 것부터(같으면 시작이 앞선 것부터) 채택하고, 이미 채택한 위치와
           // 글자가 하나라도 겹치는 출현은 버린다('체크리스트'의 '체크', '자유롭게'의 '자유' 이중 계산 방지).
           const pickedByClause = clauses.map(clause => {
-            // 부정문 가드(절 단위): 부정 표현이 포함된 절은 근거로 채택하지 않는다.
-            // 부정절을 근거로 채택하는 거짓 양성이 근거 누락보다 나쁘다(Codex 자문 반례: '계획은 싫어').
-            if (NEGATION_RE.test(clause)) return [];
             const found = [];
             Object.keys(DICTIONARY).forEach(pole => {
               DICTIONARY[pole].forEach(kw => {
@@ -2401,10 +2816,13 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
                 }
               });
             });
-            found.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
+            const affirmed = found.filter(occ => !isNegatedContext(clause, occ.start, occ.kw));
+            affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
             const picked = [];
-            found.forEach(occ => {
-              if (picked.some(p => occ.start < p.end && p.start < occ.end)) return;
+            const occupied = new Uint8Array(clause.length);
+            affirmed.forEach(occ => {
+              for (let i = occ.start; i < occ.end; i++) if (occupied[i]) return;
+              for (let i = occ.start; i < occ.end; i++) occupied[i] = 1;
               picked.push(occ);
             });
             return picked;
@@ -2425,13 +2843,19 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
             });
 
             if (hits.length > 0) {
-              const weight = hits.length;
+              // 복사·붙여넣기 한 턴이 축 하나를 지배하지 않도록 극별 기여를 제한한다.
+              const capKey = `${messageIndex}:${pole}`;
+              const priorWeight = perMessagePoleWeight.get(capKey) || 0;
+              const weight = Math.min(hits.length, Math.max(0, 2.5 - priorWeight));
+              if (weight <= 0) return;
+              perMessagePoleWeight.set(capKey, priorWeight + weight);
               scores[pole] += weight;
               sentenceHasHit = true;
               quotesByPole[pole].push({
                 sentence: quotePart,
                 hits: hits,
-                weight: weight
+                weight: weight,
+                messageIndex
               });
             }
           });
@@ -2457,9 +2881,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         let isTie = false;
         let holdReason = null;
 
-        if (total === 0 || targetMsgs.length < 2 || validQuotes === 0) {
+        const matchedSignalCount = quotesByPole[leftKey].reduce((sum, q) => sum + q.hits.length, 0)
+          + quotesByPole[rightKey].reduce((sum, q) => sum + q.hits.length, 0);
+        if (total === 0 || substantiveMsgCount < 2 || validQuotes === 0) {
           isLack = true;
-          holdReason = targetMsgs.length < 2 ? "tooFewMessages" : "noEvidence";
+          holdReason = substantiveMsgCount < 2 ? "tooFewMessages" : "noEvidence";
           dominant = leftKey;
           leftRatio = 50;
           rightRatio = 50;
@@ -2477,19 +2903,19 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           dominant = leftScore >= rightScore ? leftKey : rightKey;
         }
 
-        let confidence = 25;
+        let confidenceScore = 25;
         if (!isLack && total > 0 && validQuotes > 0) {
           const margin = Math.abs(leftScore - rightScore);
           const marginRatio = margin / total; // 0.0 ~ 1.0
-          const evidenceFactor = Math.min(1.0, validQuotes / 3);
-          confidence = Math.round(30 + (40 * marginRatio) + (25 * evidenceFactor));
-          // 유효 근거 문장이 2개 이하면 격차가 커도 과신하지 않는다(Codex 자문: 반복·희소 근거 과대평가 방지)
+          const messageFactor = Math.min(1.0, substantiveMsgCount / 3);
+          const signalFactor = Math.min(1.0, matchedSignalCount / 4);
+          confidenceScore = Math.round(20 + (25 * messageFactor) + (25 * signalFactor) + (30 * marginRatio));
+          // 유효 근거 문장이 2개 이하면 격차가 커도 과신하지 않는다.
           if (validQuotes <= 2) {
-            confidence = Math.min(confidence, 60);
+            confidenceScore = Math.min(confidenceScore, 60);
           }
-        } else {
-          confidence = 25;
         }
+        const confidenceGrade = isLack ? "보류" : (confidenceScore >= 75 ? "높음" : (confidenceScore >= 45 ? "보통" : "낮음"));
 
         const domQuotes = isTie ? [] : quotesByPole[dominant].sort((a, b) => b.weight - a.weight);
         const bestQuote = !isTie && domQuotes.length > 0 ? domQuotes[0] : null;
@@ -2505,8 +2931,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           isLack,
           isTie,
           holdReason,
-          confidence,
+          confidence: confidenceScore,
+          confidenceScore,
+          confidenceGrade,
           validQuotes,
+          matchedSignalCount,
           bestQuote
         };
       }
@@ -2515,13 +2944,39 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       const axisSN = calcAxis("S", "N");
       const axisTF = calcAxis("T", "F");
       const axisJP = calcAxis("J", "P");
+      const axes = [axisEI, axisSN, axisTF, axisJP];
+
+      // 축별 실제 발화 인용은 가능하면 서로 다른 메시지를 우선한다.
+      const usedEvidenceMessages = new Set();
+      axes.forEach(axis => {
+        const candidates = [
+          ...quotesByPole[axis.leftKey].map(q => ({ ...q, pole: "left" })),
+          ...quotesByPole[axis.rightKey].map(q => ({ ...q, pole: "right" }))
+        ].sort((a, b) => b.weight - a.weight);
+        const alternativesExist = candidates.some(q => !usedEvidenceMessages.has(q.messageIndex));
+        const selected = [];
+        candidates.forEach(q => {
+          if (selected.length >= 2) return;
+          if (alternativesExist && usedEvidenceMessages.has(q.messageIndex)) return;
+          if (selected.some(item => item.messageIndex === q.messageIndex)) return;
+          selected.push(q);
+          usedEvidenceMessages.add(q.messageIndex);
+        });
+        axis.evidenceQuotes = selected.map(q => ({
+          text: q.sentence.length > 90 ? `${q.sentence.slice(0, 87)}...` : q.sentence,
+          reasonTag: "낱말 근거",
+          pole: q.pole
+        }));
+      });
 
       let mbtiType = `${axisEI.dominant}${axisSN.dominant}${axisTF.dominant}${axisJP.dominant}`;
-      const isAnyLack = axisEI.isLack || axisSN.isLack || axisTF.isLack || axisJP.isLack || targetMsgs.length < 2;
+      const isAnyLack = axisEI.isLack || axisSN.isLack || axisTF.isLack || axisJP.isLack || substantiveMsgCount < 2;
       // 동점뿐인 보류: 근거 부족 축(동점 제외)이 없고 대상 메시지가 2개 이상일 때
       const tieOnly = isAnyLack
-        && targetMsgs.length >= 2
+        && substantiveMsgCount >= 2
         && [axisEI, axisSN, axisTF, axisJP].every(ax => !ax.isLack || ax.isTie);
+      const overallConfidenceScore = Math.round(axes.reduce((sum, axis) => sum + axis.confidenceScore, 0) / axes.length);
+      const overallConfidenceGrade = isAnyLack ? "보류" : (overallConfidenceScore >= 75 ? "높음" : (overallConfidenceScore >= 45 ? "보통" : "낮음"));
 
       return {
         mbtiType: isAnyLack ? (tieOnly ? "판단 보류" : "근거 부족") : mbtiType,
@@ -2529,6 +2984,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         isLack: isAnyLack,
         tieOnly,
         evidenceSentences: evidenceSentenceCount,
+        substantiveMsgCount,
+        overallConfidenceScore,
+        overallConfidenceGrade,
         axisEI,
         axisSN,
         axisTF,
@@ -2553,7 +3011,8 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         "valE", "valI", "valS", "valN", "valT", "valF", "valJ", "valP",
         "barE", "barI", "barS", "barN", "barT", "barF", "barJ", "barP",
         "evidenceE", "evidenceS", "evidenceT", "evidenceJ",
-        "statusE", "statusS", "statusT", "statusJ", "overallConfidenceBadge"
+        "statusE", "statusS", "statusT", "statusJ", "overallConfidenceBadge",
+        "overallReliabilityPill", "overallReliabilityCopy"
       ];
       resetTextIds.forEach(id => {
         const el = document.getElementById(id);
@@ -2562,6 +3021,11 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           // className은 구조 클래스(metric-box-val 등)를 포함하므로 지우지 않는다 — 렌더 시 덮어써진다
           if (el.style) el.style.width = "";
         }
+      });
+      ["evidenceChipsE", "evidenceChipsS", "evidenceChipsT", "evidenceChipsJ"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && typeof el.replaceChildren === "function") el.replaceChildren();
+        else if (el) el.innerHTML = "";
       });
       const typeDisplay = document.getElementById("mbtiTypeDisplay");
       if (typeDisplay && typeDisplay.style) typeDisplay.style.color = "";
@@ -2685,7 +3149,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     function calcPillars(y, m, d, hour, noTime, minute = 0, options = null) {
       const check = new Date(Date.UTC(y, m - 1, d));
       if (!Number.isInteger(y) || y < 1900 || y > 2100 || check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) throw new Error("유효한 양력 날짜를 입력해 주세요.");
+      if (noTime) { hour = null; minute = 0; }
       if (!noTime && (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59)) throw new Error("출생 시각을 확인해 주세요.");
+      if (!noTime && options && options.longitude != null &&
+          (typeof options.longitude !== "number" || !Number.isFinite(options.longitude) || options.longitude < 124 || options.longitude > 132)) throw new Error("출생지 경도를 확인해 주세요.");
       // 출생지 경도 보정·23시 일자 경계 — 절입은 절대 시각이므로 연주·월주·15분 보류·대운 비교는 아래 보정 전 KST 시각으로 한다.
       // 보정한 계산용 시각은 날짜 넘김, 일주, 시지·시간, 자시 안내에만 쓴다. 계산 중 두 시계를 섞지 않는다.
       const optLongitude = (!noTime && options && typeof options.longitude === "number" && Number.isFinite(options.longitude)) ? options.longitude : null;
@@ -2787,6 +3254,94 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       "편인": "인성", "정인": "인성"
     };
 
+    // 지장간은 지지 안에 전통적으로 배속하는 천간이다. 가중치는 본기·중기·여기의
+    // 상대적 비중을 보기 위한 앱 내부 참고값이며, 점술적 판정값이 아니다.
+    const JANGGAN_MAP = {
+      "子": [{ stem: "癸", role: "primary", weight: 1 }],
+      "丑": [{ stem: "己", role: "primary", weight: 0.6 }, { stem: "癸", role: "middle", weight: 0.3 }, { stem: "辛", role: "residual", weight: 0.1 }],
+      "寅": [{ stem: "甲", role: "primary", weight: 0.6 }, { stem: "丙", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "卯": [{ stem: "乙", role: "primary", weight: 1 }],
+      "辰": [{ stem: "戊", role: "primary", weight: 0.6 }, { stem: "乙", role: "middle", weight: 0.3 }, { stem: "癸", role: "residual", weight: 0.1 }],
+      "巳": [{ stem: "丙", role: "primary", weight: 0.6 }, { stem: "庚", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "午": [{ stem: "丁", role: "primary", weight: 0.7 }, { stem: "己", role: "middle", weight: 0.3 }],
+      "未": [{ stem: "己", role: "primary", weight: 0.6 }, { stem: "丁", role: "middle", weight: 0.3 }, { stem: "乙", role: "residual", weight: 0.1 }],
+      "申": [{ stem: "庚", role: "primary", weight: 0.6 }, { stem: "壬", role: "middle", weight: 0.3 }, { stem: "戊", role: "residual", weight: 0.1 }],
+      "酉": [{ stem: "辛", role: "primary", weight: 1 }],
+      "戌": [{ stem: "戊", role: "primary", weight: 0.6 }, { stem: "辛", role: "middle", weight: 0.3 }, { stem: "丁", role: "residual", weight: 0.1 }],
+      "亥": [{ stem: "壬", role: "primary", weight: 0.7 }, { stem: "甲", role: "middle", weight: 0.3 }]
+    };
+    const CHEONGAN_HAP = [["甲", "己"], ["乙", "庚"], ["丙", "辛"], ["丁", "壬"], ["戊", "癸"]];
+    const JIJI_YUKHAP = [["子", "丑"], ["寅", "亥"], ["卯", "戌"], ["辰", "酉"], ["巳", "申"], ["午", "未"]];
+    const JIJI_CHUNG = [["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"]];
+    const JIJI_SAMHAP = [["寅", "午", "戌"], ["巳", "酉", "丑"], ["申", "子", "辰"], ["亥", "卯", "未"]];
+
+    function mainQi(branch) { return (JANGGAN_MAP[branch] || [])[0] || null; }
+    function weightedFiveElements(pillars) {
+      const scores = { "木": 0, "火": 0, "土": 0, "金": 0, "水": 0 };
+      [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean).forEach(p => {
+        scores[GAN_EL[GAN.indexOf(p.gan)]] += 1;
+        (JANGGAN_MAP[p.ji] || []).forEach(item => { scores[GAN_EL[GAN.indexOf(item.stem)]] += item.weight; });
+      });
+      const total = Object.values(scores).reduce((sum, n) => sum + n, 0);
+      const percentages = {};
+      Object.keys(scores).forEach(el => { percentages[el] = total ? Math.round(scores[el] / total * 1000) / 10 : 0; });
+      const high = Math.max(...Object.values(scores)), low = Math.min(...Object.values(scores));
+      return { scores, percentages, total, strongest: Object.keys(scores).filter(el => scores[el] === high), weakest: Object.keys(scores).filter(el => scores[el] === low) };
+    }
+    function seasonalStrength(pillars) {
+      const dayStem = pillars.day.gz % 10;
+      const dayEl = GAN_EL[dayStem];
+      const monthQi = mainQi(pillars.month.ji);
+      const dayQi = mainQi(pillars.day.ji);
+      const deukryeong = !!monthQi && GAN_EL[GAN.indexOf(monthQi.stem)] === dayEl;
+      const deukji = !!dayQi && GAN_EL[GAN.indexOf(dayQi.stem)] === dayEl;
+      let support = 0, other = 0;
+      [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean).forEach(p => {
+        [{ stem: p.gan, weight: 1 }, ...(JANGGAN_MAP[p.ji] || [])].forEach(item => {
+          const group = TEN_GOD_GROUPS[tenGod(dayStem, GAN.indexOf(item.stem))];
+          if (group === "비겁" || group === "인성") support += item.weight;
+          else other += item.weight;
+        });
+      });
+      const deukse = support >= other;
+      const score = (deukryeong ? 2 : 0) + (deukji ? 1 : 0) + (deukse ? 1 : 0);
+      const label = score >= 3 ? "신강 참고" : score <= 1 ? "신약 참고" : "중화 참고";
+      return { score, label, deukryeong, deukji, deukse, support, other, summary: `전통 참고 모델: 월지 본기 ${deukryeong ? "득령" : "비득령"}, 일지 본기 ${deukji ? "득지" : "비득지"}, 인성·비겁 ${support.toFixed(1)} 대 식상·재성·관성 ${other.toFixed(1)}의 득세 ${deukse ? "참고" : "부족 참고"}입니다. 이는 운명 예측이 아닙니다.` };
+    }
+    function detectPillarInteractions(pillars) {
+      const named = [["년", pillars.year], ["월", pillars.month], ["일", pillars.day], ["시", pillars.hour]].filter(([, p]) => p);
+      const found = [];
+      const addPairs = (table, kind, field, description) => table.forEach(pair => {
+        const first = named.filter(([, p]) => p[field] === pair[0]);
+        const second = named.filter(([, p]) => p[field] === pair[1]);
+        first.forEach(([firstName]) => second.forEach(([secondName]) => {
+          found.push({ kind, pair: pair.join("·"), pillars: [firstName, secondName], description });
+        }));
+      });
+      addPairs(CHEONGAN_HAP, "천간합", "gan", "두 천간이 만나 관계·협력의 상징으로 읽는 전통 패턴입니다.");
+      addPairs(JIJI_YUKHAP, "지지 육합", "ji", "두 지지가 짝을 이루는 조화·연결의 상징으로 읽는 전통 패턴입니다.");
+      addPairs(JIJI_CHUNG, "지지 육충", "ji", "두 지지가 마주 보는 변화·긴장의 상징으로 읽는 전통 패턴입니다.");
+      JIJI_SAMHAP.forEach(group => {
+        const matches = named.filter(([, p]) => group.includes(p.ji));
+        const distinct = matches.filter(([, p], index) => matches.findIndex(([, candidate]) => candidate.ji === p.ji) === index);
+        if (distinct.length === 3) found.push({ kind: "지지 삼합", pair: group.join("·"), pillars: distinct.map(([name]) => name), description: "세 지지가 모이는 흐름·결집의 상징으로 읽는 전통 패턴입니다." });
+        else if (distinct.length === 2) found.push({ kind: "지지 반합", pair: distinct.map(([, p]) => p.ji).join("·"), pillars: distinct.map(([name]) => name), description: "삼합의 두 글자가 모인 연결 가능성의 상징으로 읽는 전통 패턴입니다." });
+      });
+      return found;
+    }
+    function luckProfile(dayStem, gan, ji, name) {
+      const qi = mainQi(ji);
+      const stemGod = tenGod(dayStem, GAN.indexOf(gan));
+      const branchGod = qi ? tenGod(dayStem, GAN.indexOf(qi.stem)) : null;
+      const groups = [stemGod, branchGod].filter(Boolean).map(god => TEN_GOD_GROUPS[god]);
+      const theme = [...new Set(groups)].map(group => `${group}(${SIPSONG_NOTE[group].split(" — ")[0]})`).join("·") || "관계";
+      return { name, gan, ji, stem: { god: stemGod, group: TEN_GOD_GROUPS[stemGod] }, branch: qi ? { stem: qi.stem, god: branchGod, group: TEN_GOD_GROUPS[branchGod] } : null, theme: `${name}은 ${theme} 흐름을 전통 상징으로 살펴보는 참고입니다. 실제 결과나 운명을 정하지 않습니다.` };
+    }
+    function annualLuck(pillars, year = new Date().getFullYear()) {
+      const idx = ((year - 4) % 60 + 60) % 60;
+      return { year, ...luckProfile(pillars.day.gz % 10, GAN[idx % 10], JI[idx % 12], `${year}년 세운`) };
+    }
+
     function sajuSummary(pillars) {
       const list = [pillars.year, pillars.month, pillars.day, pillars.hour].filter(p => p);
       const elCount = {};
@@ -2799,10 +3354,9 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         elCount[JI_EL[jIdx]] = (elCount[JI_EL[jIdx]] || 0) + 1;
         tenGods.push(p === pillars.day ? "일간(기준)" : tenGod(dayStem, gIdx));
       });
-      // 지지는 본기 오행으로 이미 가산 — 지장간은 v2.1 과제
       const groupCount = {};
       tenGods.forEach(t => { const g = TEN_GOD_GROUPS[t]; if (g) groupCount[g] = (groupCount[g] || 0) + 1; });
-      return { pillars, elCount, tenGods, groupCount, dayStem };
+      return { pillars, elCount, tenGods, groupCount, dayStem, weightedFiveElements: weightedFiveElements(pillars), seasonalStrength: seasonalStrength(pillars), interactions: detectPillarInteractions(pillars), annualLuck: annualLuck(pillars) };
     }
 
     const btnCalcSaju = document.getElementById("btnCalcSaju");
@@ -2825,29 +3379,29 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     // TCI식 미니 자기보고 (TCI 6영역 착안 비표준 24문항 — 원본 TCI가 아님; 3·4·23번 문장은 REPORT_COPY.items 사용)
     const TCI_QUESTIONS = [
       { area: "새로움 추구", text: "처음 접하는 활동이 눈에 띄면 직접 해 보려 하는 편이다.", rev: false },
-      { area: "새로움 추구", text: "평소 안 해 본 새로운 방식을 시도할 때 활기가 생긴다.", rev: false },
+      { area: "새로움 추구", text: "안 해 본 방식으로 해 볼 때 오히려 신이 나는 편이다.", rev: false },
       { area: "새로움 추구", text: REPORT_COPY.items["3"], rev: true },
       { area: "새로움 추구", text: REPORT_COPY.items["4"], rev: true },
       { area: "위험 회피", text: "일을 시작하기 전에 잘못될까 봐 미리 긴장하는 편이다.", rev: false },
-      { area: "위험 회피", text: "결과가 불확실한 선택 앞에서는 안전한 대안이 있는지부터 확인한다.", rev: false },
+      { area: "위험 회피", text: "결과를 알 수 없는 선택 앞에서는 안전한 대안부터 찾아보는 편이다.", rev: false },
       { area: "위험 회피", text: "결과가 불확실한 상황에서도 대체로 마음이 평온한 편이다.", rev: true },
-      { area: "위험 회피", text: "예상치 못한 문제가 생길 가능성은 크게 걱정하지 않는 편이다.", rev: true },
+      { area: "위험 회피", text: "혹시 생길지 모를 문제를 미리 크게 걱정하지 않는 편이다.", rev: true },
       { area: "유대 민감", text: "대화하다가 상대와 마음이 통하면 금방 정이 드는 편이다.", rev: false },
-      { area: "유대 민감", text: "상대방이 내 이야기에 따뜻하게 반응해 주면 마음이 크게 든든해진다.", rev: false },
-      { area: "유대 민감", text: "대화 상대의 반응이 다소 무뚝뚝해도 크게 개의치 않는 편이다.", rev: true },
+      { area: "유대 민감", text: "상대가 내 이야기에 따뜻하게 반응해 주면 마음이 한결 든든해지는 편이다.", rev: false },
+      { area: "유대 민감", text: "대화 상대가 조금 무뚝뚝하게 반응해도 별로 신경 쓰지 않는 편이다.", rev: true },
       { area: "유대 민감", text: "상대가 내 말에 다정하게 공감해 주어도 마음이 무덤덤한 편이다.", rev: true },
-      { area: "인내력", text: "처음의 재미가 줄어들어도 내가 맡은 분량은 끝까지 마무리하는 편이다.", rev: false },
+      { area: "인내력", text: "처음의 재미가 식어도 내가 맡은 몫은 끝까지 마무리하는 편이다.", rev: false },
       { area: "인내력", text: "시간이 오래 걸리는 과제라도 꾸준히 이어 가는 편이다.", rev: false },
-      { area: "인내력", text: "결과가 바로 보이지 않는 일은 중간에 다른 일로 관심이 옮겨 가기 쉽다.", rev: true },
+      { area: "인내력", text: "결과가 바로 보이지 않는 일을 하다 보면 금세 다른 일로 관심이 옮겨 가는 편이다.", rev: true },
       { area: "인내력", text: "반복되는 작업이 길어지면 도중에 멈추는 편이다.", rev: true },
-      { area: "자기지향", text: "당장 기분이 내키지 않아도 내가 세운 오늘의 우선순위를 먼저 지킨다.", rev: false },
-      { area: "자기지향", text: "어떤 일을 시작할 때 내가 달성하려는 목표를 스스로 분명히 정해 둔다.", rev: false },
+      { area: "자기지향", text: "당장 내키지 않아도 오늘 하기로 정한 일부터 먼저 해내는 편이다.", rev: false },
+      { area: "자기지향", text: "어떤 일을 시작할 때 무엇을 이루고 싶은지 스스로 분명히 정해 두는 편이다.", rev: false },
       { area: "자기지향", text: "일이 기대만큼 풀리지 않으면 내 판단보다 주변 여건 때문이라고 생각하는 편이다.", rev: true },
       { area: "자기지향", text: "그날그날 흘러가는 대로 시간을 보내는 편이다.", rev: true },
-      { area: "협력성", text: "내 생각과 다른 의견을 만나도 상대가 그렇게 본 이유부터 들어 본다.", rev: false },
-      { area: "협력성", text: "함께 일하다가 의견 충돌이 생기면 서로 수용할 수 있는 타협점을 찾으려 한다.", rev: false },
+      { area: "협력성", text: "내 생각과 다른 의견을 들으면 상대가 왜 그렇게 봤는지부터 들어 보는 편이다.", rev: false },
+      { area: "협력성", text: "함께 일하다 의견이 부딪치면 서로 받아들일 만한 타협점을 찾으려는 편이다.", rev: false },
       { area: "협력성", text: REPORT_COPY.items["23"], rev: true },
-      { area: "협력성", text: "공동 작업을 할 때도 다른 사람과 보조를 맞추는 일이 번거롭게 느껴진다.", rev: true }
+      { area: "협력성", text: "함께 작업할 때 다른 사람과 속도를 맞추는 일이 번거롭게 느껴지는 편이다.", rev: true }
     ];
 
     // SPEC 구간 기준(앱 자체 임의 기준) — 반올림 전 평균(rawAvg) 기준 빈틈 없는 부등식
@@ -2863,7 +3417,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
       const out = {};
       const ok = Array.isArray(answers)
         && answers.length === TCI_QUESTIONS.length
-        && answers.every(v => Number.isFinite(Number(v)) && Number(v) >= 1 && Number(v) <= 5);
+        && Array.from(answers).every(v => (typeof v === "number" || (typeof v === "string" && /^[1-5]$/.test(v))) && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 5);
       if (!ok) {
         // 전수 응답 전에는 미응답 형태를 유지한다(fusionRow null-safe 호환)
         TCI_AREA_ORDER.forEach(k => {
@@ -2902,7 +3456,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     function tciConsistencyFlags(answers) {
       const flags = { straight: false, contradict: false, neutral: false, contradictAreas: 0 };
       if (!Array.isArray(answers) || answers.length !== TCI_QUESTIONS.length
-        || !answers.every(v => Number.isFinite(Number(v)))) return flags;
+        || !Array.from(answers).every(v => (typeof v === "number" || (typeof v === "string" && /^[1-5]$/.test(v))) && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 5)) return flags;
       const counts = {};
       let neutralCount = 0;
       answers.forEach(v => {
@@ -3000,23 +3554,24 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         return;
       }
       let html = h3NoticeHtml();
-      html += "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">3소스 비교: 같은 주제를 세 관점에서</h4>";
+      if (hasSaju && hasSaju.seasonalStrength) html += `<p class="fusion-saju-note">사주로 본 계절의 힘(전통 참고): ${hasSaju.seasonalStrength.label} · ${hasSaju.seasonalStrength.summary}</p>`;
+      html += "<h4 class=\"fusion-heading\">3소스 비교: 같은 주제, 세 가지 관점</h4>";
       FUSION_THEMES.forEach(theme => {
         const row = fusionRow(theme, hasMbti ? v2State.mbti : null, hasTci ? v2State.tci : null, hasSaju && v2State.saju ? v2State.saju : null);
         html += `
-        <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px; margin-bottom: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <div style="font-weight: 700;">${theme.label}</div>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">대화 vs 자기보고: ${row.agree}</span>
+        <div class="fusion-card">
+          <div class="fusion-card-head">
+            <div class="fusion-card-title">${theme.label}</div>
+            <span class="fusion-agree">대화 vs 자기보고: ${row.agree}</span>
           </div>
-          <div style="font-size: 0.88rem; line-height: 1.7;">
-            <div>1소스 · 대화 관찰: ${row.chat}</div>
-            <div>2소스 · 전통 해석: ${row.saju}</div>
-            <div>3소스 · 자기보고: ${row.tci}</div>
+          <div class="fusion-rows">
+            <div class="fusion-row"><span class="fusion-src">1 · 대화 관찰</span><span>${row.chat}</span></div>
+            <div class="fusion-row"><span class="fusion-src">2 · 전통 해석</span><span>${row.saju}</span></div>
+            <div class="fusion-row"><span class="fusion-src">3 · 자기보고</span><span>${row.tci}</span></div>
           </div>
         </div>`;
       });
-      html += "<p style=\"font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;\">관점이 같더라도 정확도가 올라간 뜻은 아니며, 갈리는 주제는 성찰 포인트입니다. 모든 수치는 규칙 기반 추정치입니다.</p>";
+      html += "<p class=\"fusion-foot\">세 관점이 같다고 해서 더 정확하다는 뜻은 아닙니다. 오히려 관점이 갈리는 주제가 나를 돌아볼 좋은 출발점입니다. 모든 수치는 규칙에 따른 추정치입니다.</p>";
       box.innerHTML = html;
     }
 
@@ -3203,7 +3758,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     renderPremiumState();
 
     function openJegalReport() {
-      if (!v2State.saju) { alert("명식 계산을 먼저 진행해주세요."); return; }
+      if (!v2State.saju) { alert("사주 명식을 먼저 계산해 주세요. 출생 정보를 넣고 '명식 계산'을 누르면 됩니다."); return; }
       jegalState.sections = buildJegalReport(v2State.saju, v2State.mbti, v2State.tci);
       jegalState.shown = jegalState.sections.length;
       renderJegalStep();
@@ -3232,15 +3787,15 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           submitTci();
           if (sajuDone) {
             openJegalReport();
-            alert("전체 리포트가 준비됐습니다. 아래에서 단계별로 확인해주세요.");
+            alert("전체 리포트가 준비됐어요. 아래로 내려가며 단계별로 읽어 보세요.");
           } else {
-            alert("대화와 기질·성격 자기보고(24문항) 분석이 완료됐습니다. 생년월일을 입력해 명식 계산을 진행하면 제갈량 리포트까지 완성됩니다.");
+            alert("대화 분석과 24문항 자기보고를 마쳤어요. 생년월일을 넣고 명식을 계산하면 멘탈제갈량 리포트까지 이어집니다.");
           }
         } else {
           oneShotPending = true;
           if (sajuDone) openJegalReport();
           const tr = document.getElementById("tciResult");
-          if (tr) tr.innerHTML = "<p style=\"font-size: 0.85rem; color: var(--text-muted);\">기질·성격 자기보고 24문항에 답하면 채점·3소스 비교가 자동으로 이어집니다" + (sajuDone ? "(사주 리포트는 지금 바로 아래에서 볼 수 있습니다)." : ".") + "</p>";
+          if (tr) tr.innerHTML = "<p style=\"font-size: 0.85rem; color: var(--text-muted);\">24문항에 모두 답하면 채점과 3소스 비교가 자동으로 이어집니다" + (sajuDone ? " (사주 리포트는 지금 바로 아래에서 볼 수 있습니다)." : ".") + "</p>";
           if (!sajuDone) document.getElementById("tciQuestions").scrollIntoView({ behavior: "smooth" });
         }
       });
@@ -3669,7 +4224,7 @@ function jpjgClearLiveAnalysis() {
   const speakerEl = jpjgById("speakerSelect");
   if (speakerEl) {
     speakerEl.value = "";
-    if ("innerHTML" in speakerEl) speakerEl.innerHTML = '<option value="">대화를 입력하거나 파싱하면 화자 목록이 나타납니다</option>';
+    if ("innerHTML" in speakerEl) speakerEl.innerHTML = '<option value="">대화를 붙여 넣으면 말한 사람 목록이 여기에 나타납니다</option>';
   }
   const birthDetails = jpjgById("birthDetails");
   if (birthDetails && "open" in birthDetails) birthDetails.open = false;
@@ -3967,49 +4522,74 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const dayStem = pillars.day.gz % 10;
       const totalEl = Object.values(summary.elCount).reduce((a, b) => a + b, 0);
       const OHANG_KR = { "木": "목", "火": "화", "土": "토", "金": "금", "水": "수" };
+      const OHANG_CLASS = { "木": "wood", "火": "fire", "土": "earth", "金": "metal", "水": "water" };
       let elBars = "";
       Object.keys(ELEMENT_NOTE).forEach(el => {
         const n = summary.elCount[el] || 0;
         const w = Math.round((n / totalEl) * 100);
-        elBars += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-          <span style="width: 48px; font-weight: 700;">${OHANG_KR[el]}(${el})</span>
-          <div style="flex: 1; height: 10px; background: var(--surface-muted); border-radius: 5px; overflow: hidden;"><div style="width: ${w}%; height: 100%; background: var(--primary);"></div></div>
-          <span style="width: 30px; text-align: right; font-variant-numeric: tabular-nums;">${n}개</span>
+        elBars += `<div class="ohang-row">
+          <span class="ohang-name ohang-${OHANG_CLASS[el]}">${OHANG_KR[el]}(${el})</span>
+          <div class="ohang-track"><div class="ohang-fill ohang-bg-${OHANG_CLASS[el]}" style="width: ${w}%;"></div></div>
+          <span class="ohang-val">${n}개</span>
+        </div>`;
+      });
+      let weightedBars = "";
+      Object.keys(ELEMENT_NOTE).forEach(el => {
+        const n = summary.weightedFiveElements.scores[el];
+        const pct = summary.weightedFiveElements.percentages[el];
+        weightedBars += `<div class="ohang-row">
+          <span class="ohang-name ohang-${OHANG_CLASS[el]}">${OHANG_KR[el]}(${el})</span>
+          <div class="ohang-track"><div class="ohang-fill ohang-bg-${OHANG_CLASS[el]}" style="width: ${pct}%;"></div></div>
+          <span class="ohang-val ohang-val-wide">${n.toFixed(1)} · ${pct}%</span>
         </div>`;
       });
       const pillarsRow = [pillars.year, pillars.month, pillars.day, pillars.hour].map(p => p ? `${p.gan}${p.ji}` : "—").join(" ");
       let tenGodLines = "";
       const labels = ["년주", "월주", "일주", "시주"];
       summary.tenGods.forEach((t, i) => {
-        if (t) tenGodLines += `<span style="display: inline-block; margin: 2px 8px 2px 0; color: var(--text-muted);">${labels[i]} ${t}</span>`;
+        if (t) tenGodLines += `<span class="saju-chip">${labels[i]} ${t}</span>`;
       });
+      const pillarCells = [pillars.year, pillars.month, pillars.day, pillars.hour].map((p, i) => {
+        if (!p) return `<div class="saju-pillar is-empty"><div class="saju-pillar-label">${labels[i]}</div><div class="saju-glyph">—</div><div class="saju-glyph">—</div><div class="saju-pillar-god">시간 미상</div></div>`;
+        const stemEl = GAN_EL[GAN.indexOf(p.gan)];
+        const branchEl = JI_EL[JI.indexOf(p.ji)];
+        const god = i === 2 ? "일간 · 나" : (summary.tenGods[i] || "");
+        return `<div class="saju-pillar${i === 2 ? " is-day" : ""}"><div class="saju-pillar-label">${labels[i]}</div><div class="saju-glyph saju-stem ohang-${OHANG_CLASS[stemEl] || "earth"}" title="천간 ${p.gan} · ${OHANG_KR[stemEl] || ""}">${p.gan}<small>${OHANG_KR[stemEl] || ""}</small></div><div class="saju-glyph saju-branch ohang-${OHANG_CLASS[branchEl] || "earth"}" title="지지 ${p.ji} · ${OHANG_KR[branchEl] || ""}">${p.ji}<small>${OHANG_KR[branchEl] || ""}</small></div><div class="saju-pillar-god">${god}</div></div>`;
+      }).join("");
       let notes = "";
       Object.keys(summary.groupCount).forEach(g => {
-        if (summary.groupCount[g] >= 2) notes += `<div>${g}(${summary.groupCount[g]}개): ${SIPSONG_NOTE[g]}</div>`;
+        if (summary.groupCount[g] >= 2) notes += `<div><strong>${g} ${summary.groupCount[g]}개</strong>: ${SIPSONG_NOTE[g]}</div>`;
       });
       const sajuOpt = pillars.options || null;
-      let basisNote = pillars.hour ? (sajuOpt && sajuOpt.dayBoundary === "zi23" ? SAJU_OPTION_COPY.noteBasisZi23 : SAJU_OPTION_COPY.noteBasisMidnight) : "시간 미상: 시주와 대운을 계산하지 않았습니다.";
+      let basisNote = pillars.hour ? (sajuOpt && sajuOpt.dayBoundary === "zi23" ? SAJU_OPTION_COPY.noteBasisZi23 : SAJU_OPTION_COPY.noteBasisMidnight) : "출생 시간을 모르면 시주와 대운은 계산하지 않습니다.";
       if (pillars.hour && sajuOpt && typeof sajuOpt.longitude === "number") {
         basisNote += " " + SAJU_OPTION_COPY.noteLonApplied.replace("{경도}", String(sajuOpt.longitude)).replace("{분}", String(sajuOpt.offsetMinutes));
       }
-      notes += `<div>${elementCountReading(summary)}</div><div>일간은 기준이므로 십성 집계에서 제외합니다. 지장간·월령·합충 해석은 포함하지 않습니다. ${basisNote}</div>`;
+      const weighted = summary.weightedFiveElements;
+      const OHANG_KR_LIST = list => list.map(el => OHANG_KR[el]).join("·");
+      const interactions = summary.interactions.length ? summary.interactions.map(i => `${i.kind}(${i.pair}, ${i.pillars.join("·")}주)`).join(" / ") : "눈에 띄는 합·충 관계는 없습니다";
+      notes += `<div>${elementCountReading(summary)}</div><div><strong>지장간까지 반영한 오행</strong>: 두드러진 기운은 ${OHANG_KR_LIST(weighted.strongest)}, 상대적으로 옅은 기운은 ${OHANG_KR_LIST(weighted.weakest)}입니다. 옅은 쪽을 '부족하다'고 읽기보다, 요즘 생활이 한쪽으로만 기울어 있지는 않은지 돌아보는 질문으로 써 보세요.</div><div><strong>계절의 힘(월령·득지·득세)</strong>: ${summary.seasonalStrength.label} (점수 ${summary.seasonalStrength.score}) — ${summary.seasonalStrength.summary}</div><div><strong>합·충 관계</strong>: ${interactions}. 관계와 변화를 상징으로 읽는 전통 분류일 뿐, 실제로 일어날 일을 예고하지 않습니다.</div><div><strong>올해의 흐름(세운)</strong>: ${summary.annualLuck.gan}${summary.annualLuck.ji} · 천간 ${summary.annualLuck.stem.god}, 지지 본기 ${summary.annualLuck.branch ? summary.annualLuck.branch.god : "—"}. ${summary.annualLuck.theme}</div><div>일간은 '나'를 가리키는 기준 글자라 십성 개수에서 뺐습니다. ${basisNote}</div>`;
       box.innerHTML = `
-        <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px;">
-          <div style="font-weight: 700; margin-bottom: 8px;">명식: ${pillarsRow}</div>
-          <div style="margin-bottom: 10px;">일간 ${pillars.day.gan}의 전통 상징: ${ILGAN_NOTE[dayStem]} (성격 판정 아님)</div>
-          <div style="margin-bottom: 10px;">${elBars}</div>
-          <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">${tenGodLines}</div>
-          <div style="font-size: 0.88rem; line-height: 1.7;">${notes}</div>
+        <div class="saju-panel">
+          <div class="saju-panel-head"><span class="card-eyebrow">사주 v3</span><strong>명식: ${pillarsRow}</strong></div>
+          <div class="saju-pillars" role="group" aria-label="네 기둥 명식">${pillarCells}</div>
+          <p class="saju-ilgan">일간 <strong>${pillars.day.gan}</strong>의 전통 상징 — ${ILGAN_NOTE[dayStem]} <span class="saju-muted">(성격을 판정하는 말이 아닙니다)</span></p>
+          <div class="saju-subhead">겉으로 드러난 여덟 글자의 오행</div>
+          <div class="ohang-bars">${elBars}</div>
+          <div class="saju-subhead">지장간까지 반영한 가중 오행 분포</div>
+          <div class="ohang-bars">${weightedBars}</div>
+          <div class="saju-chips">${tenGodLines}</div>
+          <div class="saju-notes">${notes}</div>
         </div>`;
     }
 
     function renderTci(tci) {
       const box = document.getElementById("tciResult");
       if (!box) return;
-      let html = "<h4 style=\"font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;\">영역별 관찰</h4>";
+      let html = "<h4 class=\"tci-result-heading\">내가 답한 6영역 결과</h4>";
       Object.keys(tci).forEach(k => {
-        html += `<div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 0.9rem;">
-          <span>${k}</span><span style="color: var(--text-muted);">${tci[k].score}: ${tci[k].label}</span>
+        html += `<div class="tci-result-row">
+          <span>${k}</span><span class="tci-result-val">${tci[k].score} · ${tci[k].label}</span>
         </div>`;
       });
       html += "<p style=\"font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;\">자체 문항으로 만든 성향 설문이라 표준화·공인 심리검사 점수나 백분위가 아니며, 정상이나 비정상을 가리는 판정이 아닙니다.</p>";
@@ -4038,14 +4618,14 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     function buildTciQuestions() {
       const box = document.getElementById("tciQuestions");
       if (!box) return;
+      const LIKERT = ["전혀 아니다", "아닌 편", "보통", "그런 편", "매우 그렇다"];
       box.innerHTML = TCI_QUESTIONS.map((q, i) => `
-        <div style="border-bottom: 1px solid var(--border); padding: 10px 0;">
-          <div style="font-size: 0.9rem; margin-bottom: 6px;">${i + 1}. ${q.text}</div>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; color: var(--text-muted); align-items: center;">
-            ${[1, 2, 3, 4, 5].map(v => `<label style="display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="tciq${i}" value="${v}">${v}</label>`).join("")}
-            <span style="margin-left: 4px;">(1 전혀 아니다, 5 매우 그렇다)</span>
+        <fieldset class="tci-item">
+          <legend class="tci-q"><span class="tci-num">${String(i + 1).padStart(2, "0")}</span><span>${q.text}</span></legend>
+          <div class="tci-scale">
+            ${[1, 2, 3, 4, 5].map(v => `<label class="tci-opt"><input type="radio" name="tciq${i}" value="${v}"><span class="tci-opt-num">${v}</span><span class="tci-opt-text">${LIKERT[v - 1]}</span></label>`).join("")}
           </div>
-        </div>`).join("");
+        </fieldset>`).join("");
     }
 
     // 두 선택 칸(출생지 경도·날짜 경계)을 읽어 calcPillars 옵션으로 바꾼다. 비어 있거나 기본값이면 options 인자를 만들지 않는다.
@@ -4070,9 +4650,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const dv = document.getElementById("v2BirthDate").value;
       const tv = document.getElementById("v2BirthTime").value;
       const noTime = document.getElementById("v2NoTime").checked;
-      if (!dv) { alert("생년월일을 먼저 입력해주세요."); return false; }
+      if (!dv) { alert("생년월일을 먼저 입력해 주세요."); return false; }
       const parts = dv.split("-").map(Number);
-      if (parts[0] < 1989 || dv > new Date().toISOString().slice(0, 10)) { alert("역사적 표준시·서머타임 보정 미지원으로 1989년 이후의 과거 양력 출생일만 지원합니다."); return false; }
+      if (parts[0] < 1989 || dv > new Date().toISOString().slice(0, 10)) { alert("옛 표준시·서머타임 보정을 지원하지 않아, 1989년 이후 오늘까지의 양력 출생일만 계산할 수 있습니다."); return false; }
       const sajuOpts = readSajuCalcOptions();
       if (sajuOpts.error) { alert(sajuOpts.error); return false; }
       let hour = null;
@@ -4093,7 +4673,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const dw = calcDaewun(pillars, parts[0], parts[1], parts[2], document.getElementById("v2Gender").value, hour, minuteOf);
       v2State.daewun = dw;
       v2State.birthY = parts[0];
-      renderDaewun(dw, parts[0]); if (typeof jpjgSave === 'function') jpjgSave('saju');
+      renderDaewun(dw, parts[0], pillars); if (typeof jpjgSave === 'function') jpjgSave('saju');
       renderFusionIfReady();
       // 계산 완료 후 출생정보 접기 + 캔버스가 이미 렌더돼 있으면 갱신
       const bd = document.getElementById("birthDetails");
@@ -4138,14 +4718,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const gz = ((raw % 60) + 60) % 60;
         list.push({ age: startAge + i * 10, gan: GAN[gz % 10], ji: JI[gz % 12] });
       }
-      return { startAge, forward, list, ruleVersion: "v2.1-termlong" };
+      const thisYear = new Date().getFullYear();
+      const age = thisYear - birthY;
+      const active = list.find(d => age >= d.age && age < d.age + 10) || null;
+      const result = { startAge, forward, list, ruleVersion: "v2.1-termlong" };
+      // 기존 대운 반환값의 직렬화 계약을 유지하면서 렌더에만 현재 대운 십성을 제공한다.
+      Object.defineProperty(result, "activeLuck", { value: active ? luckProfile(pillars.day.gz % 10, active.gan, active.ji, "현재 대운") : null, enumerable: false });
+      return result;
     }
 
-    function renderDaewun(dw, birthY) {
+    function renderDaewun(dw, birthY, pillars = null) {
       const box = document.getElementById("daewunResult");
       if (!box) return;
       // 세운(연간지)은 성별과 무관하므로 대운 미계산 시에도 표시
       const thisYearAlways = new Date().getFullYear();
+      const annual = pillars ? annualLuck(pillars, thisYearAlways) : null;
       let seyunAlways = "";
       for (let i = 0; i < 10; i++) {
         const y = thisYearAlways + i;
@@ -4157,6 +4744,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <div style="border: 1px solid var(--border); border-radius: var(--radius-inner); padding: 14px 16px; margin-top: 12px;">
             <div style="font-weight: 700; margin-bottom: 8px;">향후 10년 세운</div>
             <div style="font-size: 0.85rem;">${seyunAlways}</div>
+            ${annual ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">올해 ${annual.gan}${annual.ji}: 천간 ${annual.stem.god}, 지지 본기 ${annual.branch ? annual.branch.god : "—"}. ${annual.theme}</p>` : ""}
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">대운(10년 단위 흐름)은 성별 입력 시 계산됩니다(전통 방식의 순행·역행 판단에 필요).</p>
           </div>`;
         return;
@@ -4192,6 +4780,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             <div style="margin-top: 8px;">${restHtml}</div>
           </details>
           <div style="font-size: 0.85rem; margin-top: 8px;"><strong>향후 10년 세운:</strong> ${yeonunRows}</div>
+          ${dw.activeLuck ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;"><strong>현재 대운 십성 참고:</strong> ${dw.activeLuck.gan}${dw.activeLuck.ji} · 천간 ${dw.activeLuck.stem.god}, 지지 본기 ${dw.activeLuck.branch ? dw.activeLuck.branch.god : "—"}. ${dw.activeLuck.theme}</p>` : ""}
+          ${annual ? `<p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;"><strong>올해 세운 십성 참고:</strong> ${annual.gan}${annual.ji} · 천간 ${annual.stem.god}, 지지 본기 ${annual.branch ? annual.branch.god : "—"}. ${annual.theme}</p>` : ""}
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">절기는 태양 황경 근사 계산입니다. 한국천문연구원 달력자료(2021~2028년)와 비교한 절입 시각 차이는 최대 13분이었습니다. 이 달력자료는 정식 발표 자료(월력요항)가 아니며, 다른 연도는 비교하지 못했습니다. 절입 전후 15분은 계산을 보류합니다. ΔT·역사적 시간대·진태양시는 미적용하며 대운수·구간 해석은 관행적 프레임이고 확정 운세가 아닙니다.</p>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">1989년 이전 출생은 역사적 표준시·서머타임 보정이 없어 지원하지 않습니다.</p>
         </div>`;
@@ -4210,7 +4800,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const answers = [];
       for (let i = 0; i < TCI_QUESTIONS.length; i++) {
         const sel = document.querySelector(`input[name="tciq${i}"]:checked`);
-        if (!sel) { alert(`${i + 1}번 문항에 응답해주세요.`); return false; }
+        if (!sel) { alert(`${i + 1}번 문항이 아직 비어 있어요. 답을 골라 주세요.`); return false; }
         answers.push(Number(sel.value));
       }
       v2State.tci = tciScore(answers);
@@ -4584,18 +5174,18 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     // 파일 검증 순수 함수 (확장자·MIME·크기·빈 파일 가드)
     function validateChatFile(file) {
-      if (!file) return { ok: false, reason: "파일이 선택되지 않았습니다." };
+      if (!file) return { ok: false, reason: "선택된 파일이 없습니다. 파일을 다시 골라 주세요." };
       const MAX_FILE_SIZE = 1024 * 1024; // 1MB
       if (file.size > MAX_FILE_SIZE) {
-        return { ok: false, reason: "1MB를 초과하는 파일은 업로드할 수 없습니다." };
+        return { ok: false, reason: "1MB가 넘는 파일은 불러올 수 없습니다. 대화를 나눠서 저장해 주세요." };
       }
       const nameOk = typeof file.name === "string" && (file.name.toLowerCase().endsWith(".txt") || file.name.toLowerCase().endsWith(".csv"));
       const typeOk = typeof file.type === "string" && (["text/plain", "text/csv", "application/csv", "application/vnd.ms-excel", ""].includes(file.type));
       if (!nameOk || !typeOk) {
-        return { ok: false, reason: "텍스트(.txt) 또는 CSV(.csv) 파일만 불러올 수 있습니다." };
+        return { ok: false, reason: "텍스트(.txt)나 CSV(.csv) 파일만 불러올 수 있습니다." };
       }
       if (file.size === 0) {
-        return { ok: false, reason: "빈 파일은 업로드할 수 없습니다." };
+        return { ok: false, reason: "내용이 비어 있는 파일입니다. 대화가 담긴 파일을 골라 주세요." };
       }
       return { ok: true, reason: "" };
     }
@@ -4619,21 +5209,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           if (isCsv) {
             const converted = csvToChatText(text);
             if (converted) text = converted;
-            else { alert("CSV에서 화자·내용 열을 찾지 못했습니다. 열 이름에 '화자' 또는 '이름'이 포함되어야 합니다."); return; }
+            else { alert("CSV에서 말한 사람과 내용 열을 찾지 못했습니다. 첫 줄 열 이름에 '화자'나 '이름'이 들어 있는지 확인해 주세요."); return; }
           }
           rawChatInput.value = text;
           onChatTextChange();
         };
         reader.onerror = function() {
-          alert("파일을 읽는 중 오류가 발생했습니다. 다시 시도해주세요.");
+          alert("파일을 읽다가 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.");
         };
         reader.onabort = function() {
-          alert("파일 읽기가 중단되었습니다.");
+          alert("파일 읽기가 중간에 멈췄습니다. 다시 불러와 주세요.");
         };
         try {
           reader.readAsText(file, "utf-8");
         } catch (err) {
-          alert("파일을 읽는 중 오류가 발생했습니다: " + (err && err.message ? err.message : err));
+          alert("파일을 읽다가 문제가 생겼습니다: " + (err && err.message ? err.message : err));
           return false;
         }
       }
@@ -4642,12 +5232,17 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     // textarea 입력 변경 시 핸들러 (P1 수정: selectedSpeaker, 분석결과, 마스킹뷰, 종합섹션 초기화)
     function onChatTextChange() {
+      const inputCounter = document.getElementById("inputCounter");
+      if (inputCounter) {
+        const inputText = rawChatInput.value;
+        inputCounter.textContent = `${inputText.length}자 · ${inputText ? inputText.split(/\r?\n/).length : 0}줄`;
+      }
       selectedSpeaker = "";
       resetAnalysisState();
 
       const text = rawChatInput.value.trim();
       if (!text) {
-        speakerSelect.innerHTML = '<option value="">대화를 입력하거나 파싱하면 화자 목록이 나타납니다</option>';
+        speakerSelect.innerHTML = '<option value="">대화를 붙여 넣으면 말한 사람 목록이 여기에 나타납니다</option>';
         return;
       }
 
@@ -4677,11 +5272,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       speakerSelect.innerHTML = "";
       if (speakers.size === 0) {
-        speakerSelect.innerHTML = '<option value="">화자를 감지할 수 없습니다</option>';
+        speakerSelect.innerHTML = '<option value="">말한 사람을 찾지 못했습니다. 형식을 확인해 주세요</option>';
       } else {
         const optionDefault = document.createElement("option");
         optionDefault.value = "";
-        optionDefault.textContent = "-- 분석 대상 화자를 선택하세요 --";
+        optionDefault.textContent = "— 대화 속 '나'를 골라 주세요 —";
         speakerSelect.appendChild(optionDefault);
 
         speakers.forEach(spk => {
@@ -4724,7 +5319,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const useOptions = !(noTime2 || !tv2) && (sajuOpts.longitude !== null || sajuOpts.dayBoundary === "zi23");
         const pillars = useOptions ? calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2, { longitude: sajuOpts.longitude, offsetMinutes: sajuOpts.offsetMinutes, dayBoundary: sajuOpts.dayBoundary }) : calcPillars(dv[0], dv[1], dv[2], hour2, noTime2 || !tv2, min2);
         const dw = calcDaewun(pillars, dv[0], dv[1], dv[2], document.getElementById("v2Gender").value, hour2, min2);
-        renderDaewun(dw, dv[0]);
+        renderDaewun(dw, dv[0], pillars);
       }
     });
 
@@ -4754,7 +5349,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     btnDownloadCard.addEventListener("click", () => {
       if (!(v2State.saju && v2State.daewun)) {
-        alert("먼저 대화 분석과 명식 계산을 완료해 주세요.\n생년월일 입력 후 '명식 계산'을 누르면 사주·대운이 표에 추가됩니다.");
+        alert("대화 분석과 명식 계산을 먼저 마쳐 주세요.\n생년월일을 넣고 '명식 계산'을 누르면 사주와 대운이 카드에 더해집니다.");
         return;
       }
       if (!shareCanvas) return;
@@ -4814,13 +5409,13 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     function runAnalysis() {
       const parsed = parseAndMask();
       if (!parsed || parsed.messages.length === 0) {
-        alert("대화 텍스트를 먼저 입력해주세요.");
+        alert("분석할 대화를 먼저 붙여 넣어 주세요.");
         return false;
       }
       // 본인 화자 확인 필수(Codex 자문 반영): 여러 화자가 있는데 본인을 지정하지 않으면
       // 첫 화자가 자동 선택되어 셀프 분석이 어긋난다 — 분석을 중단하고 선택을 요구한다.
       if (parsed.speakers.length > 1 && !selectedSpeaker) {
-        alert("분석 대상 화자(본인)를 먼저 선택해주세요.\n셀프 분석은 선택한 본인의 발화만 근거로 삼습니다.");
+        alert("대화 속 '나'를 먼저 골라 주세요.\n고른 사람이 한 말만 근거로 분석합니다.");
         if (speakerSelect) {
           speakerSelect.focus();
           speakerSelect.style.outline = "3px solid var(--primary)";
@@ -4831,7 +5426,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       const targetMsgs = parsed.messages.filter(m => m.isTarget);
       if (targetMsgs.length === 0) {
-        alert("선택된 화자의 메시지가 없습니다. 상단에서 분석 대상 화자를 선택해주세요.");
+        alert("고른 사람의 메시지를 찾지 못했습니다. 위에서 대화 속 '나'를 다시 골라 주세요.");
         return false;
       }
 
@@ -4854,7 +5449,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       } else {
         mbtiPersonaDisplay.textContent = PERSONA_MAP[mbti.rawType] || "자유로운 탐구자";
       }
-      mbtiTargetDisplay.textContent = `분석에 사용된 발화 ${metrics.count}개 · 이 대화에서 관찰된 패턴입니다 (규칙 기반 추정)`;
+      mbtiTargetDisplay.textContent = `발화 ${metrics.count}개를 읽고 찾은, 이 대화 속 말버릇입니다 (규칙 기반 추정)`;
 
       // 2. 정량 지표
       document.getElementById("metricMsgCount").textContent = `${metrics.count}개`;
@@ -4865,7 +5460,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       document.getElementById("metricEmojiDensity").textContent = `${metrics.emojiDensity}%`;
 
       // 3. 4축 바
-      function renderAxisUI(axisData, valLeftId, valRightId, barLeftId, barRightId, evidenceId, statusId, labelLeft, labelRight, desc) {
+      function renderAxisUI(axisData, valLeftId, valRightId, barLeftId, barRightId, evidenceId, statusId, chipsId, labelLeft, labelRight, desc) {
         document.getElementById(valLeftId).textContent = axisData.isLack ? "" : `${axisData.leftRatio}%`;
         document.getElementById(valRightId).textContent = axisData.isLack ? "" : `${axisData.rightRatio}%`;
         const leftBar = document.getElementById(barLeftId);
@@ -4874,37 +5469,60 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         rightBar.style.width = axisData.isLack ? "" : `${axisData.rightRatio}%`;
         leftBar.style.display = rightBar.style.display = axisData.isLack ? "none" : "";
         if (leftBar.parentElement) leftBar.parentElement.style.display = axisData.isLack ? "none" : "";
+        const axisCard = typeof leftBar.closest === "function" ? leftBar.closest(".axis-card") : null;
+        if (axisCard && axisCard.classList) axisCard.classList.toggle("axis-dominant-left", !axisData.isLack && axisData.dominant === axisData.leftKey);
 
         const stEl = document.getElementById(statusId);
-        stEl.textContent = "";
+        stEl.textContent = `신뢰도 ${axisData.confidenceGrade} · ${axisData.confidenceScore}%`;
+        stEl.className = "status-badge";
         if (axisData.isLack) {
           document.getElementById(evidenceId).textContent = `${desc}: ${axisHoldLabel(axisData)}`;
         } else {
-          document.getElementById(evidenceId).textContent = `${desc}: ${axisData.dominant} 쪽 관찰됨 (근거 문장 ${axisData.validQuotes}개)`;
+          document.getElementById(evidenceId).textContent = `${desc}: ${axisData.dominant} 쪽으로 기울었습니다 (근거 문장 ${axisData.validQuotes}개)`;
+        }
+        const chips = document.getElementById(chipsId);
+        if (chips) {
+          if (typeof chips.replaceChildren === "function") chips.replaceChildren();
+          else chips.innerHTML = "";
+          (axisData.evidenceQuotes || []).slice(0, 2).forEach(quote => {
+            const chip = document.createElement("span");
+            chip.className = "evidence-quote-chip";
+            const reason = document.createElement("span");
+            reason.className = "evidence-reason-tag";
+            reason.textContent = quote.reasonTag || "근거";
+            const text = document.createElement("span");
+            text.className = "evidence-quote-text";
+            text.textContent = `“${quote.text || ""}”`;
+            if (typeof chip.append === "function") chip.append(reason, text);
+            else { chip.appendChild(reason); chip.appendChild(text); }
+            chips.appendChild(chip);
+          });
         }
       }
 
-      renderAxisUI(mbti.axisEI, "valE", "valI", "barE", "barI", "evidenceE", "statusE", "외향(E)", "내향(I)", "활동·에너지 방향");
-      renderAxisUI(mbti.axisSN, "valS", "valN", "barS", "barN", "evidenceS", "statusS", "감각(S)", "직관(N)", "정보 수집 및 인식");
-      renderAxisUI(mbti.axisTF, "valT", "valF", "barT", "barF", "evidenceT", "statusT", "사고(T)", "감정(F)", "판단 및 의사결정");
-      renderAxisUI(mbti.axisJP, "valJ", "valP", "barJ", "barP", "evidenceJ", "statusJ", "판단(J)", "인식(P)", "생활 양식 및 행동");
+      renderAxisUI(mbti.axisEI, "valE", "valI", "barE", "barI", "evidenceE", "statusE", "evidenceChipsE", "외향(E)", "내향(I)", "활동·에너지 방향");
+      renderAxisUI(mbti.axisSN, "valS", "valN", "barS", "barN", "evidenceS", "statusS", "evidenceChipsS", "감각(S)", "직관(N)", "정보 수집 및 인식");
+      renderAxisUI(mbti.axisTF, "valT", "valF", "barT", "barF", "evidenceT", "statusT", "evidenceChipsT", "사고(T)", "감정(F)", "판단 및 의사결정");
+      renderAxisUI(mbti.axisJP, "valJ", "valP", "barJ", "barP", "evidenceJ", "statusJ", "evidenceChipsJ", "판단(J)", "인식(P)", "생활 양식 및 행동");
 
       const overallBadge = document.getElementById("overallConfidenceBadge");
-      if (mbti.isLack) {
-        overallBadge.textContent = mbti.tieOnly ? REPORT_COPY.tie.short_tag : "근거 부족 (대화 추가 필요)";
-      } else {
-        overallBadge.textContent = "규칙 기반 추정 결과";
-      }
+      overallBadge.textContent = mbti.tieOnly
+        ? REPORT_COPY.tie.short_tag
+        : `전체 신뢰 ${mbti.overallConfidenceGrade} ${mbti.overallConfidenceScore}점`;
+      const reliabilityPill = document.getElementById("overallReliabilityPill");
+      const reliabilityCopy = document.getElementById("overallReliabilityCopy");
+      if (reliabilityPill) reliabilityPill.textContent = `신뢰도 ${mbti.overallConfidenceGrade} · ${mbti.overallConfidenceScore}%`;
+      if (reliabilityCopy) reliabilityCopy.textContent = `의미 있는 발화 ${mbti.substantiveMsgCount}개를 읽었습니다. 아래 축마다 근거 문장을 함께 살펴보세요.`;
 
       // 4. 원문 근거 인용 카드
       const quoteGrid = document.getElementById("quoteCardsGrid");
       quoteGrid.innerHTML = "";
 
       const axes = [
-        { data: mbti.axisEI, title: "에너지 방향 (E / I)" },
-        { data: mbti.axisSN, title: "정보 인식 (S / N)" },
-        { data: mbti.axisTF, title: "의사 결정 (T / F)" },
-        { data: mbti.axisJP, title: "행동 방식 (J / P)" }
+        { data: mbti.axisEI, title: "에너지 방향 · E / I" },
+        { data: mbti.axisSN, title: "정보 인식 · S / N" },
+        { data: mbti.axisTF, title: "의사 결정 · T / F" },
+        { data: mbti.axisJP, title: "생활 방식 · J / P" }
       ];
 
       axes.forEach(ax => {
@@ -4915,7 +5533,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         tag.className = "quote-axis-tag";
         const tagText = ax.data.isLack
           ? `<span style="color:var(--danger)">${escapeHtml(axisHoldLabel(ax.data))}</span>`
-          : '기여 성향: ' + ax.data.dominant;
+          : '기운 쪽: ' + ax.data.dominant;
         tag.innerHTML = `<span>${ax.title}</span> <span>${tagText}</span>`;
         card.appendChild(tag);
 
@@ -4951,14 +5569,6 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 5. Canvas 공유 카드 렌더링 (P1-1: 실명 완전 제거)
       lastShareCardArgs = [mbti, metrics, "나(화자A)"];
       drawShareCard(...lastShareCardArgs);
-      const cardArgs = lastShareCardArgs;
-      if (document.fonts && typeof document.fonts.load === "function") {
-        try {
-          document.fonts.load('100px "Nanum Myeongjo"').then(faces => {
-            if (faces.length && lastShareCardArgs === cardArgs) drawShareCard(...cardArgs);
-          }).catch(() => {});
-        } catch (_) {}
-      }
 
       // 6. 통합 분석서 (1~6절, 2절은 기존 심층 MBTI 해설 포함)
       v2State.mbti = mbti;
@@ -4972,133 +5582,142 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       return true;
     }
 
-    // Canvas 공유 카드 그리기 (P1-1, P2-6)
+    // Canvas 공유 카드 그리기 — 800 × 960 에디토리얼 카드
     function drawShareCard(mbti, metrics, speakerLabel) {
-      const thisYear2 = new Date().getFullYear();
-      const birthYear2 = v2State && v2State.birthY ? v2State.birthY : null;
       const ctx = shareCanvas.getContext("2d");
-      const W = shareCanvas.width;  // 800
-      const H = shareCanvas.height; // 960
-
-      // 배경 단색
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = "#171717";
-      ctx.fillStyle = "#171717"; ctx.textAlign = "left";
-      ctx.font = '30px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      ctx.fillText("지피지기 백전백승 나의 대화 성향", 55, 85, 690);
-      // 분석 대상 및 비전송 안심 마크 (P1-1)
-      ctx.fillStyle = "#444444";
-      ctx.font = "24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 55, 145, 690);
-
-      // MBTI 결과 중앙 (상자·테두리 없이 글자만)
-      ctx.fillStyle = mbti.isLack ? "#303030" : "#303030";
-      ctx.font = "100px \"Nanum Myeongjo\", \"AppleMyungjo\", Batang, serif";
-      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 55, 270, 690);
-
-      ctx.fillStyle = "#171717";
-      ctx.font = "bold 28px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      const personaText = mbti.isLack
-        ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.")
-        : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
-      ctx.fillText(personaText, 55, 325, 690);
-
-      // 4축 비율 게이지 바
+      const W = shareCanvas.width;
+      const H = shareCanvas.height;
+      const ink = "#202833";
+      const muted = "#69727d";
+      const border = "#ded8cf";
+      const accent = "#b65f49";
+      const accentSoft = "#f2ddd6";
+      const indigo = "#405a7a";
+      const canvasBodyFont = '"Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+      const canvasHeadingFont = '"AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif';
       const axesList = [
-        { labelL: "외향 E", labelR: "내향 I", rL: mbti.axisEI.leftRatio, rR: mbti.axisEI.rightRatio, data: mbti.axisEI },
-        { labelL: "감각 S", labelR: "직관 N", rL: mbti.axisSN.leftRatio, rR: mbti.axisSN.rightRatio, data: mbti.axisSN },
-        { labelL: "사고 T", labelR: "감정 F", rL: mbti.axisTF.leftRatio, rR: mbti.axisTF.rightRatio, data: mbti.axisTF },
-        { labelL: "판단 J", labelR: "인식 P", rL: mbti.axisJP.leftRatio, rR: mbti.axisJP.rightRatio, data: mbti.axisJP }
+        { labelL: "외향 E", labelR: "내향 I", data: mbti.axisEI },
+        { labelL: "감각 S", labelR: "직관 N", data: mbti.axisSN },
+        { labelL: "사고 T", labelR: "감정 F", data: mbti.axisTF },
+        { labelL: "판단 J", labelR: "인식 P", data: mbti.axisJP }
       ];
+      const roundRect = (x, y, width, height, radius) => {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + width, y, x + width, y + height, r);
+        ctx.arcTo(x + width, y + height, x, y + height, r); ctx.arcTo(x, y + height, x, y, r);
+        ctx.arcTo(x, y, x + width, y, r); ctx.closePath();
+      };
+      const drawWrapped = (text, x, y, maxWidth, lineHeight, maxLines) => {
+        const words = String(text || "").split(/\s+/);
+        const lines = []; let line = "";
+        words.forEach(word => {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = word; }
+          else line = next;
+        });
+        if (line) lines.push(line);
+        lines.slice(0, maxLines).forEach((part, i) => ctx.fillText(i === maxLines - 1 && lines.length > maxLines ? `${part}…` : part, x, y + i * lineHeight));
+      };
 
-      let barStartY = 400;
-      axesList.forEach((ax, idx) => {
-        const y = barStartY + (idx * 60);
+      ctx.clearRect(0, 0, W, H);
+      // 종이 질감 바탕 + 상단 액센트 띠 + 안쪽 프레임
+      const bg = ctx.createLinearGradient ? ctx.createLinearGradient(0, 0, 0, H) : null;
+      if (bg) { bg.addColorStop(0, "#fbf9f6"); bg.addColorStop(1, "#f4efe8"); ctx.fillStyle = bg; } else ctx.fillStyle = "#faf8f5";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, W, 10);
+      roundRect(24, 30, W - 48, H - 56, 20);
+      ctx.fillStyle = "#fffdfa"; ctx.fill();
+      ctx.strokeStyle = border; ctx.lineWidth = 1.5; ctx.stroke();
 
-        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillStyle = "#333333";
-        ctx.textAlign = "left";
-        ctx.fillText(`${ax.labelL}${ax.data.isLack ? "" : ` ${ax.rL}%`}`, 90, y);
-
-        ctx.textAlign = "right";
-        ctx.fillText(`${ax.data.isLack ? "" : `${ax.rR}% `}${ax.labelR}`, W - 90, y);
-        if (ax.data.isLack) {
-          ctx.textAlign = "left";
-          ctx.fillText(axisHoldLabel(ax.data), W / 2, y + 30);
-          return;
-        }
-
-        ctx.strokeStyle = "#777"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(90,y+14); ctx.lineTo(W-90,y+14); ctx.stroke();
-        ctx.fillStyle = "#171717"; ctx.fillRect(90 + (W-180)*ax.rL/100 - 2, y+8, 4, 12);
-      });
-
-      // 명식·대운 요약(v2.1 — 500원 상세 리포트 약속 정합) — 지표 박스에 통합
-      let sajuLine = null;
-      if (v2State && v2State.saju) {
-        const pp = v2State.saju.pillars;
-        sajuLine = "명식 " + [pp.year, pp.month, pp.day, pp.hour].map(x => x ? `${x.gan}${x.ji}` : "—").join(" ");
-      }
-
-      // 정량 지표 요약 (P2-6) — 상자·테두리 없이 글자만
+      // 마스트헤드
       ctx.textAlign = "left";
-      ctx.fillStyle = "#171717";
-      ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`발화 수: ${metrics.count}개, 평균 글자: ${metrics.avgLen}자, 개시율: ${metrics.initiateRateDisplay}`, 55, 680, 690);
-      ctx.fillStyle = "#444444";
-      ctx.font = "22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText(`응답 지연: ${metrics.avgLatencyDisplay}, 웃음(ㅋ/ㅎ): ${metrics.laughDensity}%, 이모지: ${metrics.emojiDensity}%`, 55, 718, 690);
-      if (sajuLine) {
-        ctx.fillStyle = "#171717";
-        ctx.font = "bold 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillText(sajuLine, 55, 756, 690);
-        if (v2State && v2State.daewun && birthYear2 !== null) {
-          const ageNow = thisYear2 - birthYear2;
-          const cur = v2State.daewun.list.find(d => ageNow >= d.age && ageNow < d.age + 10);
-          if (cur) {
-            ctx.fillStyle = "#444444";
-            ctx.font = "20px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-            ctx.fillText(`현재 대운: ${cur.age}세~${cur.age + 9}세 ${cur.gan}${cur.ji}`, 55, 790, 690);
+      ctx.fillStyle = accent; ctx.font = `800 13px ${canvasBodyFont}`;
+      ctx.fillText("CHAT TENDENCY REPORT", 56, 70);
+      ctx.fillStyle = ink;
+      ctx.font = `700 26px ${canvasHeadingFont}`;
+      ctx.fillText("지피지기 백전백승 나의 대화 성향", 56, 106);
+      ctx.fillStyle = muted;
+      ctx.font = `17px ${canvasBodyFont}`;
+      ctx.fillText(`분석 대상 ${speakerLabel}, 이 기기 안에서만 처리`, 56, 136);
+
+      const pillText = `신뢰도 ${mbti.overallConfidenceGrade} · ${mbti.overallConfidenceScore}%`;
+      ctx.font = `800 17px ${canvasBodyFont}`;
+      const pillW = Math.max(170, ctx.measureText(pillText).width + 32);
+      roundRect(W - 56 - pillW, 80, pillW, 38, 19);
+      ctx.fillStyle = accentSoft; ctx.fill();
+      ctx.fillStyle = accent; ctx.textAlign = "center";
+      ctx.fillText(pillText, W - 56 - pillW / 2, 105);
+      ctx.fillStyle = border; ctx.fillRect(56, 158, W - 112, 1);
+
+      // 유형 · 페르소나
+      ctx.textAlign = "left";
+      ctx.fillStyle = ink;
+      ctx.font = `700 ${mbti.isLack ? 64 : 104}px ${canvasHeadingFont}`;
+      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 52, mbti.isLack ? 236 : 256);
+      const personaText = mbti.isLack
+        ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축은 근거가 부족해 보류했습니다.")
+        : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
+      ctx.fillStyle = accent; ctx.font = `800 26px ${canvasBodyFont}`;
+      drawWrapped(personaText, 56, 298, 680, 32, 2);
+      ctx.fillStyle = muted; ctx.font = `16px ${canvasBodyFont}`;
+      ctx.fillText(`의미 있는 발화 ${mbti.substantiveMsgCount}개 · 분석 발화 ${metrics.count}개 · ${speakerLabel}`, 56, 340);
+
+      ctx.fillStyle = muted; ctx.font = `800 13px ${canvasBodyFont}`;
+      ctx.fillText("네 가지 성향 축", 56, 384);
+      const axisStartY = 414;
+      const axisStep = 72;
+      const trackW = W - 112;
+      axesList.forEach((axis, idx) => {
+        const y = axisStartY + idx * axisStep;
+        const data = axis.data;
+        const left = Number.isFinite(data.leftRatio) ? data.leftRatio : 50;
+        const right = Number.isFinite(data.rightRatio) ? data.rightRatio : 50;
+        const leftDom = !data.isLack && data.dominant === data.leftKey;
+        const rightDom = !data.isLack && data.dominant === data.rightKey;
+        ctx.textAlign = "left"; ctx.fillStyle = leftDom ? accent : ink; ctx.font = `${leftDom ? 800 : 600} 18px ${canvasBodyFont}`;
+        ctx.fillText(`${axis.labelL}${data.isLack ? "" : `  ${left}%`}`, 56, y);
+        ctx.textAlign = "right"; ctx.fillStyle = rightDom ? accent : ink; ctx.font = `${rightDom ? 800 : 600} 18px ${canvasBodyFont}`;
+        ctx.fillText(`${data.isLack ? "" : `${right}%  `}${axis.labelR}`, W - 56, y);
+        roundRect(56, y + 12, trackW, 12, 6); ctx.fillStyle = "#ebe5dc"; ctx.fill();
+        if (!data.isLack) {
+          const barW = trackW * left / 100;
+          if (barW > 0) {
+            roundRect(56, y + 12, barW, 12, 6);
+            ctx.fillStyle = leftDom ? accent : "#b9c3ce"; ctx.fill();
+          }
+          if (barW < trackW) {
+            roundRect(56 + barW + 2, y + 12, Math.max(0, trackW - barW - 2), 12, 6);
+            ctx.fillStyle = rightDom ? accent : "#b9c3ce"; ctx.fill();
           }
         }
-      }
+        ctx.textAlign = "left"; ctx.fillStyle = muted; ctx.font = `14px ${canvasBodyFont}`;
+        ctx.fillText(data.isLack ? axisHoldLabel(data) : `축 신뢰도 ${data.confidenceGrade} · ${data.confidenceScore}%`, 56, y + 44);
+      });
 
-      // 대표 발화 인용문 (유효 인용이 없으면 문장을 만들지 않고 근거 부족을 표시한다 — 가짜 인용 금지)
-      let featuredQuote = null;
-      const sampleQuotes = [mbti.axisEI.bestQuote, mbti.axisTF.bestQuote, mbti.axisSN.bestQuote, mbti.axisJP.bestQuote];
-      for (const q of sampleQuotes) {
-        if (q && q.sentence) {
-          featuredQuote = `“${q.sentence.replace(/\n/g, ' ')}”`;
-          break;
-        }
-      }
-
-      if (featuredQuote) {
-        ctx.fillStyle = "#333333";
-        ctx.font = "italic 24px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        if (featuredQuote.length > 45) {
-          featuredQuote = featuredQuote.substring(0, 43) + "…”";
-        }
-        ctx.fillText(featuredQuote, 55, 830, 690);
+      const quoteData = axesList.map(axis => axis.data.isLack ? null : (axis.data.evidenceQuotes || [])[0]).find(Boolean);
+      const fallbackQuote = axesList.map(axis => axis.data.isLack ? null : axis.data.bestQuote).find(q => q && q.sentence);
+      const noEvidenceText = axesList.every(axis => axis.data.isTie)
+        ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
+        : "근거로 실을 문장이 아직 없습니다.";
+      const featuredQuote = quoteData && quoteData.text ? quoteData.text : (fallbackQuote ? fallbackQuote.sentence : noEvidenceText);
+      roundRect(56, 700, W - 112, 134, 16); ctx.fillStyle = "#f6f1ea"; ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(56, 716, 4, 102);
+      ctx.font = `800 13px ${canvasBodyFont}`;
+      ctx.fillText("대표 근거 문장", 80, 734);
+      ctx.fillStyle = ink; ctx.font = `22px ${canvasHeadingFont}`;
+      if (featuredQuote === noEvidenceText) {
+        ctx.fillText(featuredQuote, 80, 778);
       } else {
-        ctx.fillStyle = "#444444";
-        ctx.font = "italic 22px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-        ctx.fillText([mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP].every(axis => axis.isTie)
-          ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
-          : "근거로 실을 문장이 아직 없습니다.", 55, 830, 690);
+        drawWrapped(`“${featuredQuote.replace(/\n/g, " ")}”`, 80, 774, W - 176, 32, 2);
       }
 
-      // 신박한 태그라인 (형님 확정: 컨텐츠는 신박하고 재미있게)
-      ctx.fillStyle = "#303030";
-      ctx.font = "bold 26px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      const cardTagline = mbti.isLack ? "네 카톡, 아직 말해줄 게 남았어요" : "네 카톡이 너를 말해줬어요";
-      ctx.fillText(cardTagline, 55, 875, 690);
-
-      // 하단 카피라이트 및 비진단 안내
-      ctx.fillStyle = "#444444";
-      ctx.font = "18px \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif";
-      ctx.fillText("의료·진단 목적이 아닌 대화 낱말 기반 자기이해용 리포트입니다.", 55, 930, 690);
+      ctx.fillStyle = border; ctx.fillRect(56, 856, W - 112, 1);
+      ctx.fillStyle = ink; ctx.font = `700 19px ${canvasHeadingFont}`;
+      ctx.fillText(mbti.isLack ? "대화가 더 쌓이면 다시 읽어 보세요" : "말투 속 나를, 근거와 함께 읽었습니다", 56, 890);
+      ctx.fillStyle = muted; ctx.font = `14px ${canvasBodyFont}`;
+      ctx.fillText("의료·심리 진단이 아닌, 대화 낱말에 기댄 자기이해용 참고 리포트입니다.", 56, 918);
     }
 
     function escapeHtml(str) {
@@ -5149,6 +5768,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.splitHeaderAndContent = splitHeaderAndContent;
       globalThis.parseChatText = parseChatText;
       globalThis.calculateMetrics = calculateMetrics;
+      globalThis.isNegatedContext = isNegatedContext;
+      globalThis.isSubstantiveMBTIMsg = isSubstantiveMBTIMsg;
       globalThis.scoreMBTI = scoreMBTI;
       globalThis.DICTIONARY = DICTIONARY;
       globalThis.PERSONA_MAP = PERSONA_MAP;
@@ -5201,6 +5822,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         splitHeaderAndContent,
         parseChatText,
         calculateMetrics,
+        isNegatedContext,
+        isSubstantiveMBTIMsg,
         scoreMBTI,
         DICTIONARY,
         PERSONA_MAP,
@@ -5223,6 +5846,575 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
     // 초기 상태에서 샘플 대화 자동 준비
     onChatTextChange();
+  </script>
+  <!-- 회원가입 없는 500원 간편결제 창 (PortOne V2 · 체험 모드) -->
+  <div id="portoneCheckoutBackdrop" class="pc-backdrop" hidden>
+    <div id="portoneCheckoutModal" class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="portoneCheckoutTitle" aria-describedby="portoneCheckoutLead" tabindex="-1">
+      <button type="button" id="portoneCloseBtn" class="pc-close" aria-label="결제 창 닫기">×</button>
+      <p class="pc-eyebrow">전체 리포트 · 500원</p>
+      <h2 id="portoneCheckoutTitle" class="pc-title">회원가입 없이 간편하게 전체 리포트 열기</h2>
+      <p id="portoneCheckoutLead" class="pc-lead">간편결제 한 번이면 남은 단계가 바로 열려요. 이름이나 계정은 묻지 않아요.</p>
+      <p id="portoneSandboxBanner" class="pc-sandbox"><strong>체험 모드</strong><span>실제 결제나 청구가 일어나지 않아요. 결제 흐름만 미리 살펴보는 화면이에요.</span></p>
+
+      <label for="portoneContactInput" class="pc-label">재열람용 이메일 또는 휴대폰 번호 <span class="pc-optional">(선택)</span></label>
+      <input type="text" id="portoneContactInput" class="pc-input" inputmode="email" autocomplete="email" placeholder="name@example.com 또는 010-1234-5678" aria-describedby="portoneContactHelp portoneContactError" aria-invalid="false">
+      <p id="portoneContactHelp" class="pc-help">재열람은 결제한 같은 브라우저에서 가능합니다. 체험 모드에서는 실제로 보내지 않고, 이 기기에도 저장하지 않아요.</p>
+      <p id="portoneContactError" class="pc-field-error" aria-live="polite"></p>
+
+      <fieldset class="pc-fieldset">
+        <legend class="pc-label">간편결제 선택</legend>
+        <div class="pc-providers">
+          <label class="pc-provider" for="portoneProviderToss">
+            <input type="radio" id="portoneProviderToss" name="portoneProvider" value="tosspay" checked>
+            <span class="pc-provider-body">
+              <svg class="pc-badge" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="10" fill="#0064FF"/><path d="M10 11.5h14v3.4h-5.2V24h-3.6v-9.1H10z" fill="#fff"/></svg>
+              <span><span class="pc-provider-name">토스페이</span><span class="pc-provider-sub">토스 앱으로 결제</span></span>
+            </span>
+          </label>
+          <label class="pc-provider" for="portoneProviderKakao">
+            <input type="radio" id="portoneProviderKakao" name="portoneProvider" value="kakaopay">
+            <span class="pc-provider-body">
+              <svg class="pc-badge" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="10" fill="#FFEB00"/><path d="M17 9.5c-4.7 0-8.5 2.9-8.5 6.5 0 2.3 1.6 4.4 4 5.5l-.9 3.4 3.8-2.5c.5.1 1 .1 1.6.1 4.7 0 8.5-2.9 8.5-6.5s-3.8-6.5-8.5-6.5z" fill="#191919"/></svg>
+              <span><span class="pc-provider-name">카카오페이</span><span class="pc-provider-sub">카카오톡으로 결제</span></span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <ul class="pc-terms" aria-label="결제 전 안내">
+        <li>500원 1회 결제이며 정기결제가 아니에요.</li>
+        <li>결제한 브라우저에서 24시간 동안 다시 열 수 있어요.</li>
+        <li>디지털 콘텐츠라 리포트를 열람하기 전에는 환불을 요청하실 수 있고, 열람을 시작한 뒤에는 환불이 제한될 수 있어요.</li>
+        <li>이 리포트는 심리검사나 의학 진단이 아니라 나를 이해하는 데 보탬이 되는 참고용 해석이에요.</li>
+        <li>대화 원문과 생년월일은 결제 정보에 담기지 않아요.</li>
+      </ul>
+
+      <div class="pc-actions">
+        <button type="button" id="portonePaySubmitBtn" class="btn-primary">500원 간편결제 체험하기</button>
+        <button type="button" id="portonePayCancelBtn" class="pc-btn-ghost">닫기</button>
+      </div>
+      <button type="button" id="portonePendingCancelBtn" hidden>이전 결제 대기 기록 삭제</button>
+      <p id="portonePayStatus" class="pc-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script id="portoneCheckout">
+/* PORTONE_CHECKOUT_START */
+(function (root) {
+  "use strict";
+  // 회원가입 없는 500원 간편결제 — PortOne V2 클라이언트 체험(sandbox) 흐름.
+  // 체험 모드: 외부 SDK 로드·네트워크 요청·실결제 키가 전혀 없다. 결과는 window.__PORTONE_SANDBOX_OUTCOME__
+  // ('success' | 'cancel' | 'fail' | 'amount_mismatch')로 결정해 자동 QA가 같은 결과를 재현할 수 있다.
+  // 주의: 체험 모드 서명 키는 workers/index.js의 sandbox 기본 키와 같고 소스에 공개돼 있다.
+  // 손상·변조·만료 토큰을 걸러내는 무결성 검사일 뿐이며, 실결제 전환 시에는 서버(Workers) 검증 토큰만 신뢰해야 한다.
+  var doc = root.document;
+  var PRICE = 500;
+  var TTL_MS = 24 * 60 * 60 * 1000;
+  var STORAGE_KEY = "mbti_chat_report_paywall_token"; // 기존 24시간 페이월 토큰 키와 같은 자리(unlocked·amount·expiresAt 호환)
+  var PENDING_KEY = "mbti_chat_report_payment_pending";
+  var SANDBOX_SECRET = "sandbox-demo-only";
+  var PROVIDERS = { tosspay: { label: "토스페이", easyPayProvider: "TOSSPAY" }, kakaopay: { label: "카카오페이", easyPayProvider: "KAKAOPAY" } };
+  var CONFIG = { mode: "sandbox", storeId: "store-sandbox-demo", channelKeys: { tosspay: "channel-key-sandbox-tosspay", kakaopay: "channel-key-sandbox-kakaopay" }, workerUrl: "" };
+  var SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+  var TOKEN_RE = /^[A-Za-z0-9_-]{16,1536}\.[A-Za-z0-9_-]{16,128}$/;
+  var MSG = {
+    processing: function (p) { return PROVIDERS[p].label + (CONFIG.mode === "live" ? " 결제를 진행하고 있어요…" : " 체험 결제를 진행하고 있어요…"); },
+    success: "결제가 확인됐어요. 전체 리포트를 열었어요.",
+    cancel: "결제를 취소하셨어요. 리포트는 그대로이고, 언제든 다시 시도하실 수 있어요.",
+    fail: "결제 또는 확인을 완료하지 못했어요. 결제 내역을 확인한 뒤 다시 시도해 주세요.",
+    amount_mismatch: "결제 금액이 500원과 달라 잠금 해제를 멈췄어요. 청구된 금액은 없으니 다시 시도해 주세요.",
+    invalid_contact: "이메일(예: name@example.com)이나 휴대폰 번호(예: 010-1234-5678) 형식으로 적어 주세요. 비워 두셔도 괜찮아요.",
+    invalid_provider: "토스페이나 카카오페이 중 하나를 골라 주세요.",
+    invalid_amount: "결제 금액은 500원만 가능해요.",
+    busy: "결제를 확인하는 중이에요. 잠시만 기다려 주세요.",
+    live_not_ready: "실결제는 아직 준비 중이에요. 지금은 체험 모드로만 살펴보실 수 있어요.",
+    crypto_unavailable: "이 브라우저에서는 잠금 해제 확인을 할 수 없어요. 최신 브라우저에서 다시 열어 주세요.",
+    restored: "24시간 전체 리포트 잠금 해제가 유지 중이에요. 대화 원문은 저장되지 않아 대화를 다시 붙여넣으면 잠금 없이 전체 리포트를 바로 보실 수 있어요.",
+    pending: "이전 결제를 확인하지 못했어요. 결제 내역을 확인하고 다시 확인해 주세요. 새 결제는 시작하지 않습니다.",
+    pending_expired: "이전 결제의 확인 기간이 지났어요. 결제 내역을 확인한 뒤 필요하면 대기 기록을 삭제해 주세요.",
+    copied: "주소를 복사했어요. 결제한 같은 브라우저에서 24시간 다시 열 수 있어요.",
+    copyFailed: "복사가 막혀 있어요. 지금 주소창의 링크를 그대로 저장해 두세요."
+  };
+
+  var state = { unlocked: false, record: null, busy: false, lastPayload: null, lastResult: null, returnFocus: null };
+
+  function el(id) { return doc && doc.getElementById ? doc.getElementById(id) : null; }
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function subtle() { var c = root.crypto; return c && c.subtle ? c.subtle : null; }
+  function now() { return Date.now(); }
+
+  function b64urlFromBytes(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return root.btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlEncodeAscii(str) { return root.btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function b64urlDecodeAscii(str) {
+    var b = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    return root.atob(b);
+  }
+  function randomHex(bytes) {
+    var a = new Uint8Array(bytes);
+    root.crypto.getRandomValues(a);
+    var out = "";
+    for (var i = 0; i < a.length; i++) out += (a[i] < 16 ? "0" : "") + a[i].toString(16);
+    return out;
+  }
+
+  async function sign(payload) {
+    var s = subtle();
+    if (!s) throw new Error("crypto_unavailable");
+    var enc = new root.TextEncoder();
+    var key = await s.importKey("raw", enc.encode(SANDBOX_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return b64urlFromBytes(new Uint8Array(await s.sign("HMAC", key, enc.encode(payload))));
+  }
+  function safeEqual(a, b) {
+    if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  // 토큰 claims는 Workers sandbox 토큰과 같은 형태: { orderId, paymentId, provider, amount, issuedAt, expiresAt, mode }
+  async function createUnlockToken(claims) {
+    var payload = b64urlEncodeAscii(JSON.stringify(claims));
+    return payload + "." + (await sign(payload));
+  }
+
+  function workerBase() {
+    var base = new root.URL(CONFIG.workerUrl);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash || base.pathname !== "/") throw new Error("worker configuration");
+    return base;
+  }
+  async function workerPost(path, body) {
+    var response = await root.fetch(new root.URL(path, workerBase()).toString(), { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", credentials: "omit", redirect: "error", body: JSON.stringify(body) });
+    var result = await response.json();
+    if (!response.ok || !result.ok) throw new Error("worker verification");
+    return result;
+  }
+  function pendingRead() {
+    try {
+      var p = JSON.parse(storage().getItem(PENDING_KEY));
+      return p && SAFE_ID.test(p.orderId) && SAFE_ID.test(p.paymentId) && PROVIDERS.hasOwnProperty(p.provider) && Number.isSafeInteger(p.createdAt) && p.createdAt <= now() + 300000 ? p : null;
+    } catch (e) { return null; }
+  }
+  function pendingSave(p) {
+    var ls = storage();
+    if (!ls) throw new Error("storage unavailable");
+    ls.setItem(PENDING_KEY, JSON.stringify(p));
+    if (!pendingRead()) throw new Error("storage unavailable");
+  }
+  function pendingDrop() { var ls = storage(); if (ls) ls.removeItem(PENDING_KEY); }
+  function pendingMessage(p) { return now() >= p.createdAt + TTL_MS ? MSG.pending_expired : MSG.pending; }
+  async function reconcilePending(p) {
+    if (now() >= p.createdAt + TTL_MS) return { ok: false, code: "pending_expired", message: MSG.pending_expired };
+    try {
+      var verified = await workerPost("/payments/portone/verify", { paymentId: p.paymentId, orderId: p.orderId, provider: p.provider, amount: PRICE });
+      if (verified.mode !== "live" || verified.paymentId !== p.paymentId || verified.orderId !== p.orderId || verified.provider !== p.provider) throw new Error("payment verification");
+      var checked = await verifyUnlockToken(verified.unlockToken, p.orderId);
+      if (!checked.ok || checked.claims.paymentId !== p.paymentId || checked.claims.provider !== p.provider) throw new Error("unlock verification");
+      await unlockWith(checked.claims, verified.unlockToken, MSG.success);
+      pendingDrop();
+      return { ok: true, code: "success", message: MSG.success, orderId: p.orderId, provider: p.provider, amount: PRICE, expiresAt: checked.claims.expiresAt };
+    } catch (e) { return { ok: false, code: "pending", message: MSG.pending }; }
+  }
+  function cancelPending() {
+    var p = pendingRead();
+    if (state.busy || !p || !root.confirm || !root.confirm("결제 내역을 확인하셨나요? 대기 기록을 삭제하면 이 브라우저에서 자동으로 확인할 수 없습니다. 새 결제 시 중복 청구될 수 있습니다.")) return false;
+    pendingDrop();
+    var button = el("portonePendingCancelBtn"); if (button) button.hidden = true;
+    setStatus("portonePayStatus", "대기 기록을 삭제했어요. 결제 내역을 확인한 뒤 진행해 주세요.", null);
+    return true;
+  }
+
+  // 반환: { ok: true, claims } | { ok: false, reason }
+  async function verifyUnlockToken(token, expectedOrderId) {
+    if (CONFIG.mode === "live") {
+      try {
+        var result = await workerPost("/payments/portone/unlock", { token: token, orderId: expectedOrderId });
+        return result.claims && result.claims.mode === "live" && result.claims.orderId === expectedOrderId ? { ok: true, claims: result.claims } : { ok: false };
+      } catch (e) { return { ok: false }; }
+    }
+    if (CONFIG.mode !== "sandbox") return { ok: false };
+    if (typeof token !== "string" || !TOKEN_RE.test(token)) return { ok: false, reason: "malformed" };
+    var parts = token.split(".");
+    var claims;
+    try { claims = JSON.parse(b64urlDecodeAscii(parts[0])); } catch (e) { return { ok: false, reason: "malformed" }; }
+    if (!claims || typeof claims !== "object" || Array.isArray(claims)) return { ok: false, reason: "malformed" };
+    var expected;
+    try { expected = await sign(parts[0]); } catch (e) { return { ok: false, reason: "crypto_unavailable" }; }
+    if (!safeEqual(expected, parts[1])) return { ok: false, reason: "signature" };
+    if (!SAFE_ID.test(String(claims.orderId)) || !SAFE_ID.test(String(claims.paymentId)) || !PROVIDERS.hasOwnProperty(claims.provider)) return { ok: false, reason: "claims" };
+    if (claims.amount !== PRICE || claims.mode !== "sandbox") return { ok: false, reason: "claims" };
+    if (typeof claims.issuedAt !== "number" || typeof claims.expiresAt !== "number" || claims.expiresAt - claims.issuedAt !== TTL_MS) return { ok: false, reason: "claims" };
+    var t = now();
+    if (claims.issuedAt > t + 5 * 60 * 1000) return { ok: false, reason: "claims" };
+    if (t >= claims.expiresAt) return { ok: false, reason: "expired" };
+    if (expectedOrderId !== undefined && expectedOrderId !== claims.orderId) return { ok: false, reason: "order_mismatch" };
+    return { ok: true, claims: claims };
+  }
+
+  function validateContact(raw) {
+    var v = typeof raw === "string" ? raw.trim() : "";
+    if (!v) return { ok: true, type: null };
+    if (v.length <= 254 && !v.includes("..") && /^[^\s@.](?:[^\s@]*[^\s@.])?@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(v)) return { ok: true, type: "email" };
+    var digits = v.replace(/[\s-]/g, "");
+    if (/^[0-9+\s-]+$/.test(v) && (/^01[016789]\d{7,8}$/.test(digits) || /^\+821[016789]\d{7,8}$/.test(digits))) return { ok: true, type: "phone" };
+    return { ok: false, type: null };
+  }
+
+  // 결제 요청 본문: 금액·주문번호·결제 수단만 담는다. 연락처 원문·대화 원문·출생 정보는 넣지 않는다.
+  function buildPaymentRequest(provider, orderId, paymentId, contactType) {
+    return {
+      storeId: CONFIG.storeId,
+      channelKey: CONFIG.channelKeys[provider],
+      paymentId: paymentId,
+      orderName: "대화 성향 전체 리포트 (24시간 열람)",
+      totalAmount: PRICE,
+      currency: "CURRENCY_KRW",
+      payMethod: "EASY_PAY",
+      easyPay: { easyPayProvider: PROVIDERS[provider].easyPayProvider },
+      customData: { orderId: orderId, reviewContact: contactType || "none" }
+    };
+  }
+
+  function sandboxOutcome() {
+    var o = root.__PORTONE_SANDBOX_OUTCOME__;
+    return typeof o === "string" ? o : "success";
+  }
+  function sandboxDelay() {
+    var d = root.__PORTONE_SANDBOX_DELAY_MS__;
+    var ms = typeof d === "number" && d >= 0 ? d : 450;
+    return new Promise(function (resolve) { if (ms === 0) resolve(); else root.setTimeout(resolve, ms); });
+  }
+
+  // 체험 결제: 실제 PortOne SDK 대신 결정적 결과를 돌려준다(네트워크 없음).
+  async function sandboxRequestPayment(request) {
+    await sandboxDelay();
+    var outcome = sandboxOutcome();
+    if (outcome === "success") return { status: "PAID", paymentId: request.paymentId, amount: request.totalAmount };
+    if (outcome === "amount_mismatch") return { status: "PAID", paymentId: request.paymentId, amount: request.totalAmount * 10 };
+    if (outcome === "cancel") return { code: "PAY_PROCESS_CANCELED", message: "user canceled" };
+    return { code: "PAY_PROCESS_ABORTED", message: "sandbox failure" };
+  }
+
+  function readUrl() {
+    try { return new root.URL(root.location.href); } catch (e) { return null; }
+  }
+  function reviewLink(record) {
+    var url = readUrl();
+    if (!url || !record) return "";
+    url.search = ""; url.hash = "";
+    return url.toString();
+  }
+
+  function saveRecord(claims, token) {
+    // 저장 항목: 주문번호·결제 수단·금액·발급/만료 시각·토큰뿐(대화·출생·연락처 없음)
+    var record = {
+      unlocked: true,
+      orderId: claims.orderId,
+      provider: claims.provider,
+      amount: claims.amount,
+      issuedAt: claims.issuedAt,
+      unlockedAt: claims.issuedAt,
+      expiresAt: claims.expiresAt,
+      token: token
+    };
+    var ls = storage();
+    try { if (ls) ls.setItem(STORAGE_KEY, JSON.stringify(record)); } catch (e) {}
+    return record;
+  }
+  function readRecord() {
+    var ls = storage();
+    if (!ls) return null;
+    try { var raw = ls.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function dropRecord() { var ls = storage(); try { if (ls) ls.removeItem(STORAGE_KEY); } catch (e) {} }
+
+  function formatExpiry(ms) {
+    var d = new Date(ms);
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function setRootClass(name, on) {
+    var html = doc && doc.documentElement;
+    if (html && html.classList) { if (on) html.classList.add(name); else html.classList.remove(name); }
+  }
+
+  function applyLockState() {
+    setRootClass("portone-locked", !state.unlocked);
+    setRootClass("portone-unlocked", state.unlocked);
+    var locked = el("portoneLockedView"), unlocked = el("portoneUnlockedView"), meta = el("portoneUnlockedMeta");
+    if (locked) locked.hidden = state.unlocked;
+    if (unlocked) unlocked.hidden = !state.unlocked;
+    if (meta) meta.textContent = state.unlocked && state.record ? (PROVIDERS[state.record.provider].label + (CONFIG.mode === "live" ? " 결제 · " : " 체험 결제 · ") + formatExpiry(state.record.expiresAt) + "까지 다시 열 수 있어요") : "";
+  }
+
+  function setStatus(id, text, kind) {
+    var node = el(id);
+    if (!node) return;
+    node.textContent = text || "";
+    if (node.classList) {
+      node.classList.remove("is-error");
+      node.classList.remove("is-success");
+      if (kind) node.classList.add(kind === "error" ? "is-error" : "is-success");
+    }
+  }
+
+  async function unlockWith(claims, token, statusText) {
+    state.record = saveRecord(claims, token);
+    state.unlocked = true;
+    applyLockState();
+    if (statusText) setStatus("portoneUnlockStatus", statusText, "success");
+    try {
+      if (typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function") {
+        root.dispatchEvent(new root.CustomEvent("portone:unlocked", { detail: { orderId: claims.orderId, provider: claims.provider } }));
+      }
+    } catch (e) {}
+  }
+
+  async function requestPortOneV2Payment(options) {
+    var opts = options || {};
+    var provider = opts.provider;
+    if (state.busy) return { ok: false, code: "busy", message: MSG.busy };
+    if (opts.amount !== PRICE) return { ok: false, code: "invalid_amount", message: MSG.invalid_amount };
+    if (!PROVIDERS.hasOwnProperty(provider)) return { ok: false, code: "invalid_provider", message: MSG.invalid_provider };
+    var contact = validateContact(opts.contact);
+    if (!contact.ok) return { ok: false, code: "invalid_contact", message: MSG.invalid_contact };
+    if (CONFIG.mode !== "sandbox" && (CONFIG.mode !== "live" || !CONFIG.workerUrl || !root.PortOne || typeof root.PortOne.requestPayment !== "function")) return { ok: false, code: "live_not_ready", message: MSG.live_not_ready };
+    if (!subtle() || !root.crypto.getRandomValues) return { ok: false, code: "crypto_unavailable", message: MSG.crypto_unavailable };
+
+    var existing = CONFIG.mode === "live" && pendingRead();
+    if (existing) { state.busy = true; try { return await reconcilePending(existing); } finally { state.busy = false; } }
+    state.busy = true;
+    try {
+      var d = new Date(now()), stamp = String(d.getFullYear()) + String(d.getMonth() + 101).slice(1) + String(d.getDate() + 100).slice(1);
+      var orderId = "ord_" + stamp + "_" + randomHex(8);
+      var paymentId = "pay_" + randomHex(12);
+      var request = buildPaymentRequest(provider, orderId, paymentId, contact.type);
+      if (CONFIG.mode === "live") {
+        workerBase();
+        var callback = readUrl();
+        if (!callback || callback.protocol !== "https:" || callback.username || callback.password) throw new Error("https callback required");
+        callback.search = ""; callback.hash = ""; callback.searchParams.set("portone_callback", "1");
+        request.redirectUrl = callback.toString();
+        pendingSave({ orderId: orderId, paymentId: paymentId, provider: provider, createdAt: now() });
+      }
+      state.lastPayload = JSON.parse(JSON.stringify(request));
+      var response = CONFIG.mode === "sandbox" ? await sandboxRequestPayment(request) : await root.PortOne.requestPayment(request);
+      var result;
+      if (response && response.code === "PAY_PROCESS_CANCELED") { if (CONFIG.mode === "live") pendingDrop(); result = { ok: false, code: "cancel", message: MSG.cancel }; }
+      else if (!response || response.code || (CONFIG.mode === "sandbox" && response.status !== "PAID") || response.paymentId !== paymentId) result = { ok: false, code: "fail", message: MSG.fail };
+      else if (CONFIG.mode === "sandbox" && response.amount !== PRICE) result = { ok: false, code: "amount_mismatch", message: MSG.amount_mismatch };
+      else {
+        var claims, token;
+        if (CONFIG.mode === "sandbox") {
+          var issuedAt = now();
+          claims = { orderId: orderId, paymentId: paymentId, provider: provider, amount: PRICE, issuedAt: issuedAt, expiresAt: issuedAt + TTL_MS, mode: "sandbox" };
+          token = await createUnlockToken(claims);
+        } else {
+          result = await reconcilePending(pendingRead());
+          state.lastResult = result;
+          return result;
+        }
+        await unlockWith(claims, token, MSG.success);
+        result = { ok: true, code: "success", message: MSG.success, orderId: orderId, provider: provider, amount: PRICE, expiresAt: claims.expiresAt };
+      }
+      if (CONFIG.mode === "live" && pendingRead() && !result.ok) result = { ok: false, code: "pending", message: MSG.pending };
+      state.lastResult = result;
+      return result;
+    } catch (e) {
+      state.lastResult = pendingRead() && CONFIG.mode === "live" ? { ok: false, code: "pending", message: MSG.pending } : { ok: false, code: "fail", message: MSG.fail };
+      return state.lastResult;
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  // 첫 화면에서는 이 브라우저의 검증된 열람 기록 또는 보류 중인 결제를 확인한다.
+  async function restorePortOneUnlock() {
+    var rec = readRecord();
+    if (rec && CONFIG.mode === "live" && Number.isSafeInteger(rec.expiresAt) && now() >= rec.expiresAt) {
+      dropRecord();
+      rec = null;
+    }
+    if (rec) {
+      var fromStore = rec && typeof rec === "object" && typeof rec.token === "string"
+        ? await verifyUnlockToken(rec.token, rec.orderId)
+        : { ok: false, reason: "malformed" };
+      if (fromStore.ok && rec.provider === fromStore.claims.provider && rec.expiresAt === fromStore.claims.expiresAt) {
+        await unlockWith(fromStore.claims, rec.token, MSG.restored);
+        return { unlocked: true, source: "storage", orderId: fromStore.claims.orderId };
+      }
+      if (CONFIG.mode !== "live" || fromStore.reason === "expired") dropRecord();
+    }
+    var pending = CONFIG.mode === "live" && pendingRead();
+    if (pending) {
+      var result = await reconcilePending(pending);
+      if (result.ok) return { unlocked: true, source: "pending", orderId: pending.orderId };
+      setStatus("portoneUnlockStatus", result.message, "error");
+    }
+    state.unlocked = false;
+    state.record = null;
+    applyLockState();
+    return { unlocked: false, source: null };
+  }
+
+  // ===== 결제 창 (접근성: 포커스 이동·Tab 순환·Escape·바깥 클릭 닫기) =====
+  var FOCUS_IDS = ["portoneCloseBtn", "portoneContactInput", "portoneProviderToss", "portoneProviderKakao", "portonePaySubmitBtn", "portonePayCancelBtn", "portonePendingCancelBtn"];
+  function focusables() {
+    return FOCUS_IDS.map(el).filter(function (n) { return n && !n.disabled && !n.hidden; });
+  }
+  function isOpen() { var b = el("portoneCheckoutBackdrop"); return !!(b && !b.hidden); }
+  function selectedProvider() {
+    var t = el("portoneProviderToss"), k = el("portoneProviderKakao");
+    if (t && t.checked) return "tosspay";
+    if (k && k.checked) return "kakaopay";
+    return null;
+  }
+  function setContactError(text) {
+    var input = el("portoneContactInput");
+    if (input && input.setAttribute) input.setAttribute("aria-invalid", text ? "true" : "false");
+    var err = el("portoneContactError");
+    if (err) err.textContent = text || "";
+  }
+
+  function openPortOneCheckout(trigger) {
+    var backdrop = el("portoneCheckoutBackdrop");
+    if (!backdrop) return false;
+    if (state.unlocked) { setStatus("portoneUnlockStatus", "이미 전체 리포트가 열려 있어요.", "success"); return false; }
+    state.returnFocus = trigger || (doc && doc.activeElement) || null;
+    backdrop.hidden = false;
+    setRootClass("portone-modal-open", true);
+    var pending = CONFIG.mode === "live" && pendingRead();
+    setStatus("portonePayStatus", pending ? pendingMessage(pending) : "", pending ? "error" : null);
+    var pendingButton = el("portonePendingCancelBtn"); if (pendingButton) pendingButton.hidden = !pending;
+    setContactError("");
+    var first = el("portoneContactInput") || el("portoneCheckoutModal");
+    if (first && typeof first.focus === "function") first.focus();
+    return true;
+  }
+
+  function closePortOneCheckout() {
+    var backdrop = el("portoneCheckoutBackdrop");
+    if (!backdrop || backdrop.hidden) return false;
+    backdrop.hidden = true;
+    setRootClass("portone-modal-open", false);
+    var back = state.returnFocus;
+    state.returnFocus = null;
+    if (back && typeof back.focus === "function") { try { back.focus(); } catch (e) {} }
+    return true;
+  }
+
+  async function submitCheckout() {
+    if (state.busy) { setStatus("portonePayStatus", MSG.busy, null); return null; }
+    var input = el("portoneContactInput");
+    var contactRaw = input ? input.value : "";
+    var provider = selectedProvider();
+    if (!provider) { setStatus("portonePayStatus", MSG.invalid_provider, "error"); return { ok: false, code: "invalid_provider" }; }
+    if (!validateContact(contactRaw).ok) {
+      setContactError(MSG.invalid_contact);
+      setStatus("portonePayStatus", MSG.invalid_contact, "error");
+      if (input && typeof input.focus === "function") input.focus();
+      return { ok: false, code: "invalid_contact", message: MSG.invalid_contact };
+    }
+    setContactError("");
+    var btn = el("portonePaySubmitBtn");
+    if (btn) { btn.disabled = true; if (btn.setAttribute) btn.setAttribute("aria-busy", "true"); }
+    setStatus("portonePayStatus", MSG.processing(provider), null);
+    var result;
+    try {
+      result = await requestPortOneV2Payment({ provider: provider, contact: contactRaw, amount: PRICE });
+    } finally {
+      if (btn) { btn.disabled = false; if (btn.removeAttribute) btn.removeAttribute("aria-busy"); }
+    }
+    if (result.ok) {
+      setStatus("portonePayStatus", result.message, "success");
+      if (input) input.value = "";
+      closePortOneCheckout();
+      var copy = el("portoneCopyLinkBtn");
+      if (copy && typeof copy.focus === "function") copy.focus();
+    } else {
+      setStatus("portonePayStatus", result.message, "error");
+      var pendingButton = el("portonePendingCancelBtn"); if (pendingButton) pendingButton.hidden = !pendingRead();
+    }
+    return result;
+  }
+
+  async function copyReviewLink() {
+    var link = reviewLink(state.record);
+    if (!state.unlocked || !link) return false;
+    try {
+      if (root.navigator && root.navigator.clipboard && typeof root.navigator.clipboard.writeText === "function") {
+        await root.navigator.clipboard.writeText(link);
+        setStatus("portoneUnlockStatus", MSG.copied, "success");
+        return true;
+      }
+    } catch (e) {}
+    setStatus("portoneUnlockStatus", MSG.copyFailed, "error");
+    return false;
+  }
+
+  function onKeydown(e) {
+    if (!isOpen()) return;
+    if (e.key === "Escape" || e.key === "Esc") { if (e.preventDefault) e.preventDefault(); closePortOneCheckout(); return; }
+    if (e.key !== "Tab") return;
+    var list = focusables();
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1], active = doc.activeElement;
+    var inside = list.indexOf(active) !== -1;
+    if (e.shiftKey && (active === first || !inside)) { if (e.preventDefault) e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || !inside)) { if (e.preventDefault) e.preventDefault(); first.focus(); }
+  }
+
+  function bind(id, type, fn) { var n = el(id); if (n && typeof n.addEventListener === "function") n.addEventListener(type, fn); }
+
+  function init() {
+    if (CONFIG.mode === "live") {
+      setStatus("portoneGateMeta", "500원 1회 결제 · 24시간 재열람");
+      setStatus("portonePaySubmitBtn", "500원 결제하기");
+      setStatus("portoneContactHelp", "재열람은 결제한 같은 브라우저에서 가능합니다. 이 입력란의 연락처는 전송하거나 저장하지 않아요.");
+    }
+    applyLockState();
+    var openFromEvent = function (e) { openPortOneCheckout(e && e.currentTarget ? e.currentTarget : null); };
+    bind("btnUnlockPaywall", "click", openFromEvent);
+    bind("btnPremiumPay", "click", openFromEvent); // 기존 프리미엄 버튼 ID도 같은 결제 창으로 연결
+    bind("portoneCloseBtn", "click", closePortOneCheckout);
+    bind("portonePayCancelBtn", "click", closePortOneCheckout);
+    bind("portonePaySubmitBtn", "click", function () { submitCheckout(); });
+    bind("portonePendingCancelBtn", "click", cancelPending);
+    bind("portoneCopyLinkBtn", "click", function () { copyReviewLink(); });
+    bind("portoneContactInput", "input", function () { setContactError(""); });
+    bind("portoneCheckoutBackdrop", "click", function (e) { if (e && e.target === el("portoneCheckoutBackdrop")) closePortOneCheckout(); });
+    if (doc && typeof doc.addEventListener === "function") doc.addEventListener("keydown", onKeydown);
+    return restorePortOneUnlock();
+  }
+
+  var api = {
+    PRICE: PRICE,
+    STORAGE_KEY: STORAGE_KEY,
+    TTL_MS: TTL_MS,
+    requestPortOneV2Payment: requestPortOneV2Payment,
+    restorePortOneUnlock: restorePortOneUnlock,
+    openPortOneCheckout: openPortOneCheckout,
+    closePortOneCheckout: closePortOneCheckout,
+    submitCheckout: submitCheckout,
+    copyReviewLink: copyReviewLink,
+    cancelPending: cancelPending,
+    validateContact: validateContact,
+    verifyUnlockToken: verifyUnlockToken,
+    isOpen: isOpen,
+    getState: function () { return { unlocked: state.unlocked, record: state.record, busy: state.busy, lastPayload: state.lastPayload, lastResult: state.lastResult }; },
+    ready: null
+  };
+  root.PortOneCheckout = api;
+  root.requestPortOneV2Payment = requestPortOneV2Payment;
+  root.restorePortOneUnlock = restorePortOneUnlock;
+  api.ready = init();
+})(typeof window !== "undefined" ? window : globalThis);
+/* PORTONE_CHECKOUT_END */
   </script>
 </body>
 </html>

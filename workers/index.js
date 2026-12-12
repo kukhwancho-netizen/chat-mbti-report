@@ -23,6 +23,69 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: cors(request, env) });
     }
+    if (url.pathname === "/payments/portone/unlock" && request.method === "POST") {
+      try {
+        if (!env?.UNLOCK_TOKEN_SECRET || env.PORTONE_MODE === "sandbox") return json(request, env, { ok: false }, 503);
+        const { token, orderId } = await request.json();
+        if (typeof token !== "string" || !/^[A-Za-z0-9_-]{16,1536}\.[A-Za-z0-9_-]{16,128}$/.test(token) || typeof orderId !== "string") throw new Error();
+        const [payload, signature] = token.split(".");
+        const decode = value => atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.UNLOCK_TOKEN_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+        const bytes = Uint8Array.from(decode(signature), c => c.charCodeAt(0));
+        if (!await crypto.subtle.verify("HMAC", key, bytes, new TextEncoder().encode(payload))) throw new Error();
+        const claims = JSON.parse(decode(payload));
+        const safe = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+        const now = Date.now();
+        if (!claims || claims.mode !== "live" || claims.scope !== "report:read" || claims.intent !== "paid-report" ||
+            !safe(claims.orderId) || !safe(claims.paymentId) || claims.orderId !== orderId ||
+            !["tosspay", "kakaopay"].includes(claims.provider) || claims.amount !== 500 ||
+            !Number.isSafeInteger(claims.issuedAt) || !Number.isSafeInteger(claims.expiresAt) ||
+            claims.expiresAt - claims.issuedAt !== 86400000 || claims.issuedAt > now + 300000 || now >= claims.expiresAt) throw new Error();
+        return json(request, env, { ok: true, claims }, 200);
+      } catch { return json(request, env, { ok: false }, 400); }
+    }
+    if (url.pathname === "/payments/portone/verify" && request.method === "POST") {
+      try {
+        const { paymentId, orderId, provider, amount } = await request.json();
+        const safeId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+        if (!safeId(paymentId) || !safeId(orderId) || !["tosspay", "kakaopay"].includes(provider) || amount !== 500) {
+          return json(request, env, { ok: false, error: "invalid payment details" }, 400);
+        }
+        const sandbox = env && env.PORTONE_MODE === "sandbox";
+        let approvedAt = new Date().toISOString();
+        if (!sandbox) {
+          if (!env?.PORTONE_API_SECRET || !env?.UNLOCK_TOKEN_SECRET || !env?.PORTONE_STORE_ID || !env?.PORTONE_TOSSPAY_CHANNEL_KEY || !env?.PORTONE_KAKAOPAY_CHANNEL_KEY) return json(request, env, { ok: false, error: "payment verification secrets not configured" }, 503);
+          const response = await fetch("https://api.portone.io/payments/" + encodeURIComponent(paymentId), {
+            headers: { Authorization: "PortOne " + env.PORTONE_API_SECRET }
+          });
+          if (!response.ok) return json(request, env, { ok: false, error: "payment verification failed" }, 400);
+          const payment = await response.json();
+          let customData = payment.customData;
+          if (typeof customData === "string") {
+            try { customData = JSON.parse(customData); } catch { customData = null; }
+          }
+          const expectedProvider = provider === "tosspay" ? "TOSSPAY" : "KAKAOPAY";
+          const expectedChannel = provider === "tosspay" ? env.PORTONE_TOSSPAY_CHANNEL_KEY : env.PORTONE_KAKAOPAY_CHANNEL_KEY;
+          if (payment.currency !== "KRW" || payment.method?.type !== "PaymentMethodEasyPay" || payment.method?.provider !== expectedProvider || payment.channel?.key !== expectedChannel || payment.status !== "PAID" || payment.id !== paymentId || payment.amount?.total !== 500 ||
+              (env.PORTONE_STORE_ID && payment.storeId !== env.PORTONE_STORE_ID) ||
+              customData?.orderId !== orderId) {
+            return json(request, env, { ok: false, error: "payment verification failed" }, 400);
+          }
+          const paidAt = Date.parse(payment.paidAt);
+          if (!Number.isSafeInteger(paidAt) || paidAt > Date.now() + 300000 || Date.now() >= paidAt + 86400000) return json(request, env, { ok: false, error: "invalid or expired payment time" }, 400);
+          approvedAt = payment.paidAt;
+        }
+        const issuedAt = sandbox ? Date.now() : Date.parse(approvedAt);
+        const claims = { orderId, paymentId, provider, amount: 500, issuedAt, expiresAt: issuedAt + 86400000, mode: sandbox ? "sandbox" : "live", scope: "report:read", intent: "paid-report" };
+        const payload = btoa(JSON.stringify(claims)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.UNLOCK_TOKEN_SECRET || "sandbox-demo-only"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+        const unlockToken = payload + "." + btoa(String.fromCharCode(...signature)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        return json(request, env, { ok: true, mode: claims.mode, orderId, paymentId, provider, amount: 500, approvedAt, unlockToken }, 200);
+      } catch {
+        return json(request, env, { ok: false, error: "invalid request" }, 400);
+      }
+    }
     if (url.pathname === "/payments/confirm" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -71,6 +134,6 @@ function cors(request, env) {
 function json(request, env, obj, status) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { "Content-Type": "application/json", ...cors(request, env) }
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors(request, env) }
   });
 }
