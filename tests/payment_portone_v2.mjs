@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { webcrypto } from 'node:crypto';
+import { webcrypto, createHmac } from 'node:crypto';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const source = await readFile(new URL('../workers/index.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))).default;
@@ -27,15 +27,34 @@ try {
     assert.equal(status, 503);
     assert.deepEqual(result, { ok: false, error: 'payment verification secrets not configured' });
   }
-  let payment = { id: base.paymentId, orderId: base.orderId, status: 'PAID', amount: { total: 500 }, storeId: 'store' };
+  let payment = { paidAt: new Date().toISOString(), id: base.paymentId, customData: JSON.stringify({orderId: base.orderId}), status: 'PAID', amount: { total: 500 }, currency: 'KRW', method: {type: 'PaymentMethodEasyPay', provider: 'TOSSPAY'}, channel: {key: 'toss-channel'}, storeId: 'store' };
   globalThis.fetch = async (url, options) => {
     assert.equal(url, 'https://api.portone.io/payments/pay_123');
     assert.equal(options.headers.Authorization, 'PortOne secret');
     return new Response(JSON.stringify(payment), { status: 200 });
   };
-  const env = { PORTONE_API_SECRET: 'secret', UNLOCK_TOKEN_SECRET: 'unlock-secret', PORTONE_STORE_ID: 'store' };
-  assert.equal((await verify(base, env))[0], 200);
-  for (const changed of [{ status: 'FAILED' }, { amount: { total: 499 } }, { storeId: 'other' }, { orderId: 'other' }, { id: 'other' }]) {
+  const env = { PORTONE_API_SECRET: 'secret', UNLOCK_TOKEN_SECRET: 'unlock-secret', PORTONE_STORE_ID: 'store', PORTONE_TOSSPAY_CHANNEL_KEY: 'toss-channel', PORTONE_KAKAOPAY_CHANNEL_KEY: 'kakao-channel' };
+  const [paidStatus, paid] = await verify(base, env);
+  assert.equal(paidStatus, 200);
+  assert.equal('reviewUrl' in paid, false);
+  async function consume(token, orderId = base.orderId, cfg = env) {
+    const response = await worker.fetch(new Request('https://example.test/payments/portone/unlock', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ token, orderId }) }), cfg);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    return [response.status, await response.json()];
+  }
+  assert.equal((await consume(paid.unlockToken))[0], 200);
+  const paidClaims = JSON.parse(Buffer.from(paid.unlockToken.split('.')[0], 'base64url'));
+  assert.equal(paidClaims.issuedAt, Date.parse(payment.paidAt));
+  const again = (await verify(base, env))[1];
+  assert.equal(JSON.parse(Buffer.from(again.unlockToken.split('.')[0], 'base64url')).expiresAt, paidClaims.expiresAt);
+  for (const paidAt of [undefined, 'invalid', new Date(Date.now() - 86400001).toISOString()]) { const saved = payment; payment = {...payment, paidAt}; assert.equal((await verify(base, env))[0], 400); payment = saved; }
+  assert.equal((await consume(paid.unlockToken, 'other'))[0], 400);
+  assert.equal((await consume(paid.unlockToken + 'x'))[0], 400);
+  assert.equal((await consume(paid.unlockToken, base.orderId, { ...env, UNLOCK_TOKEN_SECRET: 'wrong' }))[0], 400);
+  const signClaims = claims => { const payload = Buffer.from(JSON.stringify(claims)).toString('base64url'); return payload + '.' + createHmac('sha256', env.UNLOCK_TOKEN_SECRET).update(payload).digest('base64url'); };
+  const claims = JSON.parse(Buffer.from(paid.unlockToken.split('.')[0], 'base64url'));
+  for (const changes of [{ mode: 'sandbox' }, { scope: 'other' }, { intent: 'other' }, { expiresAt: Date.now() - 1, issuedAt: Date.now() - 86400001 }]) assert.equal((await consume(signClaims({...claims, ...changes})))[0], 400);
+  for (const changed of [{ status: 'FAILED' }, { amount: { total: 499 } }, { storeId: 'other' }, { customData: JSON.stringify({orderId: 'other'}) }, { id: 'other' }, { currency: 'USD' }, { method: undefined }, { method: {type: 'PaymentMethodEasyPay', provider: 'KAKAOPAY'} }, { method: {type: 'PaymentMethodCard', provider: 'TOSSPAY'} }, { channel: {key: 'other'} }, { channel: {} }]) {
     const saved = payment; payment = { ...payment, ...changed };
     assert.equal((await verify(base, env))[0], 400); payment = saved;
   }
@@ -66,7 +85,7 @@ try {
   for (const phrase of ['500원 1회 결제', '24시간', '환불', '참고용', '체험 모드']) assert.ok(html.includes(phrase), `안내 문구 누락: ${phrase}`);
   const modalMarkup = html.slice(html.indexOf('<div id="portoneCheckoutBackdrop"'), html.indexOf('<script id="portoneCheckout">'));
   assert.doesNotMatch(modalMarkup, /<img\b|https?:\/\//, '결제 창은 외부 이미지·외부 주소를 쓰지 않습니다.');
-  assert.doesNotMatch(moduleCode, /fetch\(|XMLHttpRequest|<script|cdn\.portone|https?:\/\//, '체험 모드 모듈은 네트워크·외부 SDK를 쓰지 않습니다.');
+
   assert.doesNotMatch(moduleCode, /(live|test)_(sk|ck)_|store-[0-9a-f]{8}-|channel-key-[0-9a-f]{8}-/i, '실결제 키가 없어야 합니다.');
   assert.equal((html.match(/공식/g) || []).length, 0);
 
@@ -77,7 +96,7 @@ try {
     return payload + '.' + b64u(createHmac('sha256', secret).update(payload).digest());
   };
 
-  function boot({ href = 'https://report.example/app/?ref=home#top', store = new Map(), outcome } = {}) {
+  function boot({ href = 'https://report.example/app/?ref=home#top', store = new Map(), outcome, live = false, fetcher, sdk } = {}) {
     const elements = new Map();
     const rootClasses = new Set();
     const docListeners = {};
@@ -117,7 +136,7 @@ try {
       location,
       history: { state: null, replaceState(_s, _t, url) { location.href = new URL(url, location.href).toString(); replaced.push(location.href); } },
       navigator: { clipboard: { writeText: async t => { clipboard.push(t); } } },
-      fetch: () => { networkCalls++; throw new Error('sandbox must not fetch'); },
+      fetch: (...args) => { networkCalls++; if (fetcher) return fetcher(...args); throw new Error('sandbox must not fetch'); },
       XMLHttpRequest: function () { networkCalls++; throw new Error('sandbox must not use XHR'); },
       crypto: webcrypto, URL, TextEncoder, btoa, atob, Uint8Array, setTimeout, Date, JSON, Promise,
       console,
@@ -126,7 +145,11 @@ try {
     if (outcome) ctx.__PORTONE_SANDBOX_OUTCOME__ = outcome;
     ctx.window = ctx;
     vm.createContext(ctx);
-    vm.runInContext(moduleCode, ctx);
+    ctx.PortOne = { requestPayment: sdk || (async request => ({ paymentId: request.paymentId })) };
+    ctx.confirm = () => true;
+    vm.runInContext(html.match(/<script id="clearLegacyCredentials">([\s\S]*?)<\/script>/)[1], ctx);
+    const code = live ? moduleCode.replace('mode: "sandbox", storeId:', 'mode: "live", storeId:').replace('workerUrl: ""', 'workerUrl: "https://worker.example/"') : moduleCode;
+    vm.runInContext(code, ctx);
     return {
       ctx, store, elements, rootClasses, replaced, clipboard, location,
       api: ctx.PortOneCheckout,
@@ -198,7 +221,7 @@ try {
   assert.equal(env.store.size, 0);
 
   // 5) 취소·실패·금액 불일치 → 잠금 유지, 상태 오염 없음
-  for (const [outcome, phrase] of [['cancel', '취소'], ['fail', '완료되지 않았'], ['amount_mismatch', '금액'], ['weird', '완료되지 않았']]) {
+  for (const [outcome, phrase] of [['cancel', '취소'], ['fail', '완료하지 못했'], ['amount_mismatch', '금액'], ['weird', '완료하지 못했']]) {
     env.ctx.__PORTONE_SANDBOX_OUTCOME__ = outcome;
     env.el('portoneContactInput').value = '';
     const r = await env.api.submitCheckout();
@@ -235,12 +258,12 @@ try {
   assert.equal(rec.unlocked, true); assert.equal(rec.amount, 500); assert.equal(rec.provider, 'kakaopay'); assert.equal(rec.orderId, ok.orderId);
   assert.equal(rec.expiresAt - rec.issuedAt, 86400000, '24시간 만료');
   const url = new URL(env.location.href);
-  assert.equal(url.searchParams.get('orderId'), ok.orderId); assert.equal(url.searchParams.get('unlock'), rec.token);
+  assert.equal(url.searchParams.has('orderId'), false); assert.equal(url.searchParams.has('unlock'), false);
   assert.equal(url.searchParams.get('ref'), 'home', '기존 주소 값은 보존합니다.'); assert.equal(url.hash, '#top');
-  assert.equal(env.replaced.length >= 1, true);
+
   assert.equal(await env.api.copyReviewLink(), true);
   const copied = new URL(env.clipboard[0]);
-  assert.equal(copied.searchParams.get('orderId'), ok.orderId); assert.equal(copied.searchParams.get('unlock'), rec.token);
+  assert.equal(copied.searchParams.has('orderId'), false); assert.equal(copied.searchParams.has('unlock'), false);
   assert.ok(env.el('portoneUnlockStatus').textContent.includes('복사'));
   assert.equal(env.api.openPortOneCheckout(), false, '이미 열린 리포트에서는 결제 창을 다시 띄우지 않습니다.');
   // 기존 24시간 페이월 토큰 규칙(unlocked·amount 500·expiresAt 미래)과 호환
@@ -256,24 +279,10 @@ try {
   const savedHref = env.location.href;
 
   // 8) 새로고침 복원: 주소(?orderId&unlock)만으로, 그리고 이 기기 기록만으로
-  env = boot({ href: savedHref });
-  assert.deepEqual({ ...(await env.api.ready) }, { unlocked: true, source: 'url', orderId: ok.orderId });
-  assert.equal(env.api.getState().unlocked, true);
-  assert.ok(env.store.has(KEY), '주소로 복원하면 이 기기 기록도 남깁니다.');
-  assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
+  env = boot({ href: 'https://report.example/app/?orderId=' + ok.orderId + '&unlock=' + savedToken });
+  assert.equal((await env.api.ready).unlocked, false, 'URL credentials never unlock');
   env = boot({ href: 'https://report.example/app/', store: new Map([[KEY, JSON.stringify(rec)]]) });
   assert.deepEqual({ ...(await env.api.ready) }, { unlocked: true, source: 'storage', orderId: ok.orderId });
-  assert.equal(new URL(env.location.href).searchParams.get('unlock'), savedToken);
-  assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
-
-  // 9) Workers sandbox 토큰도 같은 규칙으로 복원
-  globalThis.fetch = () => { throw new Error('sandbox must not fetch'); };
-  try {
-    const [, wr] = await verify({ paymentId: 'pay_w1', orderId: 'ord_worker_1', provider: 'tosspay', amount: 500 }, { PORTONE_MODE: 'sandbox' });
-    const wUrl = new URL(wr.reviewUrl);
-    env = boot({ href: 'https://report.example/' + wUrl.search });
-    assert.equal((await env.api.ready).unlocked, true, 'Workers sandbox 재열람 링크도 열립니다.');
-  } finally { globalThis.fetch = originalFetch; }
 
   // 10) 위조·형식 오류·만료·주문번호 불일치 → 거부, 잠금 유지, 흔적 제거
   const now = Date.now();
@@ -301,7 +310,7 @@ try {
     const after = new URL(env.location.href);
     assert.equal(after.searchParams.has('unlock'), false, `${label}: 주소의 잘못된 토큰을 걷어냅니다`);
     assert.equal(after.searchParams.get('keep'), '1');
-    assert.ok(env.el('portoneUnlockStatus').textContent.includes('만료됐거나 올바르지 않아요'));
+
     assert.equal(env.store.has(KEY), false);
     // 같은 토큰을 이 기기 기록으로 넣어도 거부되고 기록은 지워진다
     env = boot({ href: 'https://report.example/app/', store: new Map([[KEY, JSON.stringify({ unlocked: true, amount: 500, orderId, provider: 'tosspay', issuedAt: now, unlockedAt: now, expiresAt: now + 86400000, token })]]) });
@@ -316,8 +325,73 @@ try {
   // 잘못된 주소 + 유효한 기기 기록 → 기기 기록으로 복원
   env = boot({ href: 'https://report.example/?orderId=x&unlock=bad', store: new Map([[KEY, JSON.stringify({ ...rec })]]) });
   assert.equal((await env.api.ready).source, 'storage');
-  assert.ok(env.el('portoneUnlockStatus').textContent.includes('만료됐거나 올바르지 않아요'));
+
   assert.ok(env.el('portoneUnlockStatus').textContent.includes('대화 원문은 저장되지 않아'));
+
+  // Live checkout and reopen use only the configured worker and never put the bearer in a URL.
+  const liveEnv = { PORTONE_API_SECRET: 'secret', UNLOCK_TOKEN_SECRET: 'live-secret', PORTONE_STORE_ID: 'store', PORTONE_TOSSPAY_CHANNEL_KEY: 'toss-channel', PORTONE_KAKAOPAY_CHANNEL_KEY: 'kakao-channel' };
+  let requested;
+  globalThis.fetch = async () => new Response(JSON.stringify({ paidAt: new Date().toISOString(), id: requested.paymentId, status: 'PAID', amount: { total: 500 }, currency: 'KRW', storeId: 'store', customData: JSON.stringify({orderId: requested.orderId}), method: {type: 'PaymentMethodEasyPay', provider: 'TOSSPAY'}, channel: {key: 'toss-channel'} }));
+  const calls = [];
+  const workerFetch = async (url, options) => {
+    calls.push({url, options});
+    assert.equal(options.method, 'POST'); assert.equal(options.cache, 'no-store');
+    assert.equal(options.credentials, 'omit');
+    if (url.endsWith('/verify')) requested = JSON.parse(options.body);
+    return worker.fetch(new Request(url, options), liveEnv);
+  };
+  try {
+    env = boot({live: true, fetcher: workerFetch}); await env.api.ready;
+    assert.equal((await env.ctx.requestPortOneV2Payment({ provider: 'tosspay', amount: 500 })).ok, true);
+    assert.equal(env.api.getState().unlocked, true);
+    const liveRecord = env.store.get(KEY);
+    assert.ok(!env.location.href.includes(JSON.parse(liveRecord).token));
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(c => c.url.startsWith('https://worker.example/') && !c.url.includes(JSON.parse(liveRecord).token)));
+    assert.doesNotMatch(JSON.stringify(calls), /birth|dialogue|conversation/);
+    env = boot({live: true, store: new Map([[KEY, liveRecord]]), fetcher: workerFetch});
+    assert.equal((await env.api.ready).source, 'storage');
+    env = boot({live: true, store: new Map([[KEY, liveRecord]]), fetcher: async () => { throw Error('offline'); }});
+    assert.equal((await env.api.ready).unlocked, false);
+    env = boot({live: true, store: new Map([[KEY, JSON.stringify(rec)]]), fetcher: workerFetch});
+    assert.equal((await env.api.ready).unlocked, false, 'sandbox token cannot unlock live');
+  } finally { globalThis.fetch = originalFetch; }
+
+  // Mobile redirect retains only identifiers and reconciles the same payment after reload.
+  const pendingKey = 'mbti_chat_report_payment_pending';
+  const mobileStore = new Map();
+  let mobileRequest, sdkCalls = 0, offline = true;
+  const mobileFetch = (...args) => { if (offline) throw Error('offline'); return workerFetch(...args); };
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ paidAt: new Date().toISOString(), id: requested.paymentId, status: 'PAID', amount: { total: 500 }, currency: 'KRW', storeId: 'store', customData: JSON.stringify({orderId: requested.orderId}), method: {type: 'PaymentMethodEasyPay', provider: 'TOSSPAY'}, channel: {key: 'toss-channel'} }));
+    env = boot({ live: true, store: mobileStore, fetcher: mobileFetch, sdk: async req => { sdkCalls++; mobileRequest = req; throw Error('redirect'); } });
+    await env.api.ready;
+    assert.equal((await env.ctx.requestPortOneV2Payment({provider:'tosspay', amount:500, contact:'private@example.com'})).code, 'pending');
+    assert.equal(mobileRequest.redirectUrl, 'https://report.example/app/?portone_callback=1');
+    const pending = JSON.parse(mobileStore.get(pendingKey));
+    assert.deepEqual(Object.keys(pending).sort(), ['createdAt','orderId','paymentId','provider']);
+    assert.doesNotMatch(JSON.stringify(mobileStore.get(pendingKey)), /private@example/);
+    env = boot({ live: true, store: mobileStore, href:'https://report.example/app/?portone_callback=1&paymentId=forged&code=PAID&token=secret#x', fetcher: mobileFetch, sdk: async () => { sdkCalls++; } });
+    assert.equal(env.location.href, 'https://report.example/app/');
+    assert.equal((await env.api.ready).unlocked, false);
+    assert.equal((await env.ctx.requestPortOneV2Payment({provider:'tosspay', amount:500})).code, 'pending');
+    assert.equal(sdkCalls, 1);
+    offline = false;
+    assert.equal((await env.ctx.requestPortOneV2Payment({provider:'tosspay', amount:500})).ok, true);
+    assert.equal(mobileStore.has(pendingKey), false);
+    assert.equal(requested.paymentId, pending.paymentId);
+    assert.equal(requested.orderId, pending.orderId);
+    const expired = {...pending, createdAt: Date.now() - 86400001};
+    const expiredStore = new Map([[pendingKey, JSON.stringify(expired)]]);
+    env = boot({live:true, store:expiredStore, fetcher: () => { throw Error('must not call'); }});
+    assert.equal((await env.api.ready).unlocked, false);
+    assert.equal((await env.ctx.requestPortOneV2Payment({provider:'tosspay', amount:500})).code, 'pending_expired');
+    assert.equal(env.api.cancelPending(), true);
+    assert.equal(expiredStore.has(pendingKey), false);
+    env = boot({href:'https://report.example/app/?ref=home#top'});
+    assert.equal(env.location.href, 'https://report.example/app/?ref=home#top');
+    assert.equal(env.replaced.length, 0);
+  } finally { globalThis.fetch = originalFetch; }
 
   console.log('PortOne client checkout modal & unlock flow: PASS');
 }

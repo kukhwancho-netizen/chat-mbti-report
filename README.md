@@ -46,9 +46,9 @@
 
 ### 500원 상세 리포트 비회원 간편결제 (PortOne V2 토스페이·카카오페이 + Cloudflare Workers)
 - 현재 라이브 배포 상태: **무료 체험·샌드박스 모드 전용** (실제 결제 과금 `0건`, 실PG 가맹 키 미투입, 외부 네트워크 요청 `0건`)
-- 결제창 UX: 회원가입 없이 이메일 또는 휴대폰 번호(선택 1칸) + 토스페이/카카오페이 간편결제 선택 → 24시간 잠금 해제 및 `?orderId=...&unlock=...` 재열람 링크 발급(대화 원문은 저장되지 않아 재방문 시 대화 재입력으로 잠금 없이 바로 열람)
+- 결제창 UX: 회원가입 없이 이메일 또는 휴대폰 번호(선택 1칸) + 토스페이/카카오페이 간편결제 선택 → 24시간 잠금 해제 및 결제한 같은 브라우저에서 재열람(대화 원문은 저장되지 않아 재방문 시 대화 재입력으로 잠금 없이 바로 열람)
 - 승인 검증 서버(`workers/index.js`): `POST /payments/portone/verify`에서 `amount === 500`·결제수단·주문 결속 검증 (`PORTONE_MODE === "sandbox"` 명시 시에만 샌드박스 응답, 그 외 시크릿 누락 시 HTTP 503 fail-closed)
-- 실결제(T3) 전환 절차: 포트원 V2 가맹 심사 완료 → `wrangler secret put PORTONE_API_SECRET` · `wrangler secret put UNLOCK_TOKEN_SECRET` 주입 → `wrangler deploy` → 클라이언트 체험 서명 키 제거 후 서버 검증 토큰 전용 전환
+- 실결제(T3) 전환 절차: 포트원 V2 가맹 심사 완료 → `wrangler secret put PORTONE_API_SECRET` · `wrangler secret put UNLOCK_TOKEN_SECRET` 주입 → `wrangler deploy` → 서버 채널 키 및 클라이언트 실결제 설정 후 서버 검증 토큰 전용 전환
 - 서버는 대화 텍스트·출생 정보·연락처 원문을 저장·요청하지 않음(결제 검증만)
 
 ### 해석 평가 기준 (통합 루브릭)

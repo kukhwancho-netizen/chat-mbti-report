@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <meta name="referrer" content="no-referrer">
+  <script id="clearLegacyCredentials">try { const u = new URL(location.href); let changed = false; if (u.searchParams.has("portone_callback")) { u.search = ""; u.hash = ""; changed = true; } else { for (const k of ["unlock", "orderId", "token", "paymentKey"]) if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; } if (/unlock|token|paymentKey|orderId/i.test(u.hash)) { u.hash = ""; changed = true; } } if (changed) history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (_) {}</script>
   <script id="themeBoot">
 (function () {
   var KEY = 'jpjg_theme';
@@ -1834,7 +1836,7 @@
               <h3 id="portoneGateTitle" class="pc-gate-title">남은 단계까지 이어서 읽어 보세요</h3>
               <p class="pc-gate-copy">앞의 두 단계를 먼저 펼쳐 두었어요. 나머지 단계의 해석과 오늘의 실천 제안은 회원가입 없이 500원으로 바로 열 수 있어요.</p>
               <button type="button" id="btnUnlockPaywall" class="btn-primary" aria-haspopup="dialog" aria-controls="portoneCheckoutModal">전체 리포트 보기</button>
-              <p class="pc-gate-meta">500원 1회 결제 · 24시간 재열람 · 지금은 체험 모드라 실제 결제가 일어나지 않아요</p>
+              <p id="portoneGateMeta" class="pc-gate-meta">500원 1회 결제 · 24시간 재열람 · 지금은 체험 모드라 실제 결제가 일어나지 않아요</p>
             </div>
             <div id="portoneUnlockedView" hidden>
               <div class="pc-unlocked-row">
@@ -5856,7 +5858,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       <label for="portoneContactInput" class="pc-label">재열람용 이메일 또는 휴대폰 번호 <span class="pc-optional">(선택)</span></label>
       <input type="text" id="portoneContactInput" class="pc-input" inputmode="email" autocomplete="email" placeholder="name@example.com 또는 010-1234-5678" aria-describedby="portoneContactHelp portoneContactError" aria-invalid="false">
-      <p id="portoneContactHelp" class="pc-help">적어 주시면 24시간 재열람 링크를 받아 보실 수 있어요. 체험 모드에서는 실제로 보내지 않고, 이 기기에도 저장하지 않아요.</p>
+      <p id="portoneContactHelp" class="pc-help">재열람은 결제한 같은 브라우저에서 가능합니다. 체험 모드에서는 실제로 보내지 않고, 이 기기에도 저장하지 않아요.</p>
       <p id="portoneContactError" class="pc-field-error" aria-live="polite"></p>
 
       <fieldset class="pc-fieldset">
@@ -5881,7 +5883,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
       <ul class="pc-terms" aria-label="결제 전 안내">
         <li>500원 1회 결제이며 정기결제가 아니에요.</li>
-        <li>결제 후 24시간 동안 다시 열 수 있는 재열람 링크를 드려요.</li>
+        <li>결제한 브라우저에서 24시간 동안 다시 열 수 있어요.</li>
         <li>디지털 콘텐츠라 리포트를 열람하기 전에는 환불을 요청하실 수 있고, 열람을 시작한 뒤에는 환불이 제한될 수 있어요.</li>
         <li>이 리포트는 심리검사나 의학 진단이 아니라 나를 이해하는 데 보탬이 되는 참고용 해석이에요.</li>
         <li>대화 원문과 생년월일은 결제 정보에 담기지 않아요.</li>
@@ -5891,6 +5893,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         <button type="button" id="portonePaySubmitBtn" class="btn-primary">500원 간편결제 체험하기</button>
         <button type="button" id="portonePayCancelBtn" class="pc-btn-ghost">닫기</button>
       </div>
+      <button type="button" id="portonePendingCancelBtn" hidden>이전 결제 대기 기록 삭제</button>
       <p id="portonePayStatus" class="pc-status" role="status" aria-live="polite"></p>
     </div>
   </div>
@@ -5908,16 +5911,17 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   var PRICE = 500;
   var TTL_MS = 24 * 60 * 60 * 1000;
   var STORAGE_KEY = "mbti_chat_report_paywall_token"; // 기존 24시간 페이월 토큰 키와 같은 자리(unlocked·amount·expiresAt 호환)
+  var PENDING_KEY = "mbti_chat_report_payment_pending";
   var SANDBOX_SECRET = "sandbox-demo-only";
   var PROVIDERS = { tosspay: { label: "토스페이", easyPayProvider: "TOSSPAY" }, kakaopay: { label: "카카오페이", easyPayProvider: "KAKAOPAY" } };
-  var CONFIG = { mode: "sandbox", storeId: "store-sandbox-demo", channelKeys: { tosspay: "channel-key-sandbox-tosspay", kakaopay: "channel-key-sandbox-kakaopay" } };
+  var CONFIG = { mode: "sandbox", storeId: "store-sandbox-demo", channelKeys: { tosspay: "channel-key-sandbox-tosspay", kakaopay: "channel-key-sandbox-kakaopay" }, workerUrl: "" };
   var SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
   var TOKEN_RE = /^[A-Za-z0-9_-]{16,1536}\.[A-Za-z0-9_-]{16,128}$/;
   var MSG = {
-    processing: function (p) { return PROVIDERS[p].label + " 체험 결제를 진행하고 있어요…"; },
+    processing: function (p) { return PROVIDERS[p].label + (CONFIG.mode === "live" ? " 결제를 진행하고 있어요…" : " 체험 결제를 진행하고 있어요…"); },
     success: "결제가 확인됐어요. 전체 리포트를 열었어요.",
     cancel: "결제를 취소하셨어요. 리포트는 그대로이고, 언제든 다시 시도하실 수 있어요.",
-    fail: "결제가 완료되지 않았어요. 청구된 금액은 없으니 잠시 뒤 다시 시도해 주세요.",
+    fail: "결제 또는 확인을 완료하지 못했어요. 결제 내역을 확인한 뒤 다시 시도해 주세요.",
     amount_mismatch: "결제 금액이 500원과 달라 잠금 해제를 멈췄어요. 청구된 금액은 없으니 다시 시도해 주세요.",
     invalid_contact: "이메일(예: name@example.com)이나 휴대폰 번호(예: 010-1234-5678) 형식으로 적어 주세요. 비워 두셔도 괜찮아요.",
     invalid_provider: "토스페이나 카카오페이 중 하나를 골라 주세요.",
@@ -5926,8 +5930,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     live_not_ready: "실결제는 아직 준비 중이에요. 지금은 체험 모드로만 살펴보실 수 있어요.",
     crypto_unavailable: "이 브라우저에서는 잠금 해제 확인을 할 수 없어요. 최신 브라우저에서 다시 열어 주세요.",
     restored: "24시간 전체 리포트 잠금 해제가 유지 중이에요. 대화 원문은 저장되지 않아 대화를 다시 붙여넣으면 잠금 없이 전체 리포트를 바로 보실 수 있어요.",
-    rejected: "재열람 링크가 만료됐거나 올바르지 않아요.",
-    copied: "재열람 링크를 복사했어요. 24시간 동안 이 링크로 다시 열 수 있어요.",
+    pending: "이전 결제를 확인하지 못했어요. 결제 내역을 확인하고 다시 확인해 주세요. 새 결제는 시작하지 않습니다.",
+    pending_expired: "이전 결제의 확인 기간이 지났어요. 결제 내역을 확인한 뒤 필요하면 대기 기록을 삭제해 주세요.",
+    copied: "주소를 복사했어요. 결제한 같은 브라우저에서 24시간 다시 열 수 있어요.",
     copyFailed: "복사가 막혀 있어요. 지금 주소창의 링크를 그대로 저장해 두세요."
   };
 
@@ -5977,8 +5982,61 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     return payload + "." + (await sign(payload));
   }
 
+  function workerBase() {
+    var base = new root.URL(CONFIG.workerUrl);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash || base.pathname !== "/") throw new Error("worker configuration");
+    return base;
+  }
+  async function workerPost(path, body) {
+    var response = await root.fetch(new root.URL(path, workerBase()).toString(), { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", credentials: "omit", redirect: "error", body: JSON.stringify(body) });
+    var result = await response.json();
+    if (!response.ok || !result.ok) throw new Error("worker verification");
+    return result;
+  }
+  function pendingRead() {
+    try {
+      var p = JSON.parse(storage().getItem(PENDING_KEY));
+      return p && SAFE_ID.test(p.orderId) && SAFE_ID.test(p.paymentId) && PROVIDERS.hasOwnProperty(p.provider) && Number.isSafeInteger(p.createdAt) && p.createdAt <= now() + 300000 ? p : null;
+    } catch (e) { return null; }
+  }
+  function pendingSave(p) {
+    var ls = storage();
+    if (!ls) throw new Error("storage unavailable");
+    ls.setItem(PENDING_KEY, JSON.stringify(p));
+    if (!pendingRead()) throw new Error("storage unavailable");
+  }
+  function pendingDrop() { var ls = storage(); if (ls) ls.removeItem(PENDING_KEY); }
+  function pendingMessage(p) { return now() >= p.createdAt + TTL_MS ? MSG.pending_expired : MSG.pending; }
+  async function reconcilePending(p) {
+    if (now() >= p.createdAt + TTL_MS) return { ok: false, code: "pending_expired", message: MSG.pending_expired };
+    try {
+      var verified = await workerPost("/payments/portone/verify", { paymentId: p.paymentId, orderId: p.orderId, provider: p.provider, amount: PRICE });
+      if (verified.mode !== "live" || verified.paymentId !== p.paymentId || verified.orderId !== p.orderId || verified.provider !== p.provider) throw new Error("payment verification");
+      var checked = await verifyUnlockToken(verified.unlockToken, p.orderId);
+      if (!checked.ok || checked.claims.paymentId !== p.paymentId || checked.claims.provider !== p.provider) throw new Error("unlock verification");
+      await unlockWith(checked.claims, verified.unlockToken, MSG.success);
+      pendingDrop();
+      return { ok: true, code: "success", message: MSG.success, orderId: p.orderId, provider: p.provider, amount: PRICE, expiresAt: checked.claims.expiresAt };
+    } catch (e) { return { ok: false, code: "pending", message: MSG.pending }; }
+  }
+  function cancelPending() {
+    var p = pendingRead();
+    if (state.busy || !p || !root.confirm || !root.confirm("결제 내역을 확인하셨나요? 대기 기록을 삭제하면 이 브라우저에서 자동으로 확인할 수 없습니다. 새 결제 시 중복 청구될 수 있습니다.")) return false;
+    pendingDrop();
+    var button = el("portonePendingCancelBtn"); if (button) button.hidden = true;
+    setStatus("portonePayStatus", "대기 기록을 삭제했어요. 결제 내역을 확인한 뒤 진행해 주세요.", null);
+    return true;
+  }
+
   // 반환: { ok: true, claims } | { ok: false, reason }
   async function verifyUnlockToken(token, expectedOrderId) {
+    if (CONFIG.mode === "live") {
+      try {
+        var result = await workerPost("/payments/portone/unlock", { token: token, orderId: expectedOrderId });
+        return result.claims && result.claims.mode === "live" && result.claims.orderId === expectedOrderId ? { ok: true, claims: result.claims } : { ok: false };
+      } catch (e) { return { ok: false }; }
+    }
+    if (CONFIG.mode !== "sandbox") return { ok: false };
     if (typeof token !== "string" || !TOKEN_RE.test(token)) return { ok: false, reason: "malformed" };
     var parts = token.split(".");
     var claims;
@@ -6044,20 +6102,10 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   function readUrl() {
     try { return new root.URL(root.location.href); } catch (e) { return null; }
   }
-  function writeUrlParams(orderId, token) {
-    var url = readUrl();
-    if (!url || !root.history || typeof root.history.replaceState !== "function") return;
-    if (orderId && token) { url.searchParams.set("orderId", orderId); url.searchParams.set("unlock", token); }
-    else { url.searchParams.delete("orderId"); url.searchParams.delete("unlock"); }
-    try { root.history.replaceState(root.history.state || null, "", url.pathname + url.search + url.hash); } catch (e) {}
-  }
   function reviewLink(record) {
     var url = readUrl();
     if (!url || !record) return "";
-    url.search = "";
-    url.hash = "";
-    url.searchParams.set("orderId", record.orderId);
-    url.searchParams.set("unlock", record.token);
+    url.search = ""; url.hash = "";
     return url.toString();
   }
 
@@ -6101,7 +6149,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     var locked = el("portoneLockedView"), unlocked = el("portoneUnlockedView"), meta = el("portoneUnlockedMeta");
     if (locked) locked.hidden = state.unlocked;
     if (unlocked) unlocked.hidden = !state.unlocked;
-    if (meta) meta.textContent = state.unlocked && state.record ? (PROVIDERS[state.record.provider].label + " 체험 결제 · " + formatExpiry(state.record.expiresAt) + "까지 다시 열 수 있어요") : "";
+    if (meta) meta.textContent = state.unlocked && state.record ? (PROVIDERS[state.record.provider].label + (CONFIG.mode === "live" ? " 결제 · " : " 체험 결제 · ") + formatExpiry(state.record.expiresAt) + "까지 다시 열 수 있어요") : "";
   }
 
   function setStatus(id, text, kind) {
@@ -6118,7 +6166,6 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   async function unlockWith(claims, token, statusText) {
     state.record = saveRecord(claims, token);
     state.unlocked = true;
-    writeUrlParams(claims.orderId, token);
     applyLockState();
     if (statusText) setStatus("portoneUnlockStatus", statusText, "success");
     try {
@@ -6136,62 +6183,78 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     if (!PROVIDERS.hasOwnProperty(provider)) return { ok: false, code: "invalid_provider", message: MSG.invalid_provider };
     var contact = validateContact(opts.contact);
     if (!contact.ok) return { ok: false, code: "invalid_contact", message: MSG.invalid_contact };
-    if (CONFIG.mode !== "sandbox") return { ok: false, code: "live_not_ready", message: MSG.live_not_ready };
+    if (CONFIG.mode !== "sandbox" && (CONFIG.mode !== "live" || !CONFIG.workerUrl || !root.PortOne || typeof root.PortOne.requestPayment !== "function")) return { ok: false, code: "live_not_ready", message: MSG.live_not_ready };
     if (!subtle() || !root.crypto.getRandomValues) return { ok: false, code: "crypto_unavailable", message: MSG.crypto_unavailable };
 
+    var existing = CONFIG.mode === "live" && pendingRead();
+    if (existing) { state.busy = true; try { return await reconcilePending(existing); } finally { state.busy = false; } }
     state.busy = true;
     try {
       var d = new Date(now()), stamp = String(d.getFullYear()) + String(d.getMonth() + 101).slice(1) + String(d.getDate() + 100).slice(1);
       var orderId = "ord_" + stamp + "_" + randomHex(8);
       var paymentId = "pay_" + randomHex(12);
       var request = buildPaymentRequest(provider, orderId, paymentId, contact.type);
+      if (CONFIG.mode === "live") {
+        workerBase();
+        var callback = readUrl();
+        if (!callback || callback.protocol !== "https:" || callback.username || callback.password) throw new Error("https callback required");
+        callback.search = ""; callback.hash = ""; callback.searchParams.set("portone_callback", "1");
+        request.redirectUrl = callback.toString();
+        pendingSave({ orderId: orderId, paymentId: paymentId, provider: provider, createdAt: now() });
+      }
       state.lastPayload = JSON.parse(JSON.stringify(request));
-      var response = await sandboxRequestPayment(request);
+      var response = CONFIG.mode === "sandbox" ? await sandboxRequestPayment(request) : await root.PortOne.requestPayment(request);
       var result;
-      if (response.code === "PAY_PROCESS_CANCELED") result = { ok: false, code: "cancel", message: MSG.cancel };
-      else if (response.code || response.status !== "PAID" || response.paymentId !== paymentId) result = { ok: false, code: "fail", message: MSG.fail };
-      else if (response.amount !== PRICE) result = { ok: false, code: "amount_mismatch", message: MSG.amount_mismatch };
+      if (response && response.code === "PAY_PROCESS_CANCELED") { if (CONFIG.mode === "live") pendingDrop(); result = { ok: false, code: "cancel", message: MSG.cancel }; }
+      else if (!response || response.code || (CONFIG.mode === "sandbox" && response.status !== "PAID") || response.paymentId !== paymentId) result = { ok: false, code: "fail", message: MSG.fail };
+      else if (CONFIG.mode === "sandbox" && response.amount !== PRICE) result = { ok: false, code: "amount_mismatch", message: MSG.amount_mismatch };
       else {
-        var issuedAt = now();
-        var claims = { orderId: orderId, paymentId: paymentId, provider: provider, amount: PRICE, issuedAt: issuedAt, expiresAt: issuedAt + TTL_MS, mode: "sandbox" };
-        var token = await createUnlockToken(claims);
+        var claims, token;
+        if (CONFIG.mode === "sandbox") {
+          var issuedAt = now();
+          claims = { orderId: orderId, paymentId: paymentId, provider: provider, amount: PRICE, issuedAt: issuedAt, expiresAt: issuedAt + TTL_MS, mode: "sandbox" };
+          token = await createUnlockToken(claims);
+        } else {
+          result = await reconcilePending(pendingRead());
+          state.lastResult = result;
+          return result;
+        }
         await unlockWith(claims, token, MSG.success);
         result = { ok: true, code: "success", message: MSG.success, orderId: orderId, provider: provider, amount: PRICE, expiresAt: claims.expiresAt };
       }
+      if (CONFIG.mode === "live" && pendingRead() && !result.ok) result = { ok: false, code: "pending", message: MSG.pending };
       state.lastResult = result;
       return result;
     } catch (e) {
-      state.lastResult = { ok: false, code: "fail", message: MSG.fail };
+      state.lastResult = pendingRead() && CONFIG.mode === "live" ? { ok: false, code: "pending", message: MSG.pending } : { ok: false, code: "fail", message: MSG.fail };
       return state.lastResult;
     } finally {
       state.busy = false;
     }
   }
 
-  // 첫 화면: 주소의 ?orderId=&unlock= 또는 이 기기의 24시간 기록으로 복원한다. 실패하면 잠금 유지.
+  // 첫 화면에서는 이 브라우저의 검증된 열람 기록 또는 보류 중인 결제를 확인한다.
   async function restorePortOneUnlock() {
-    var url = readUrl();
-    var qOrder = url ? url.searchParams.get("orderId") : null;
-    var qToken = url ? url.searchParams.get("unlock") : null;
-    if (qOrder !== null || qToken !== null) {
-      var fromUrl = await verifyUnlockToken(qToken, qOrder);
-      if (fromUrl.ok) {
-        await unlockWith(fromUrl.claims, qToken, MSG.restored);
-        return { unlocked: true, source: "url", orderId: fromUrl.claims.orderId };
-      }
-      writeUrlParams(null, null); // 위조·만료 링크는 주소에서 걷어낸다
-      setStatus("portoneUnlockStatus", MSG.rejected, "error");
-    }
     var rec = readRecord();
+    if (rec && CONFIG.mode === "live" && Number.isSafeInteger(rec.expiresAt) && now() >= rec.expiresAt) {
+      dropRecord();
+      rec = null;
+    }
     if (rec) {
       var fromStore = rec && typeof rec === "object" && typeof rec.token === "string"
         ? await verifyUnlockToken(rec.token, rec.orderId)
         : { ok: false, reason: "malformed" };
       if (fromStore.ok && rec.provider === fromStore.claims.provider && rec.expiresAt === fromStore.claims.expiresAt) {
-        await unlockWith(fromStore.claims, rec.token, (qOrder !== null || qToken !== null) ? MSG.rejected + " " + MSG.restored : MSG.restored);
+        await unlockWith(fromStore.claims, rec.token, MSG.restored);
         return { unlocked: true, source: "storage", orderId: fromStore.claims.orderId };
       }
-      dropRecord();
+      if (CONFIG.mode !== "live" || fromStore.reason === "expired") dropRecord();
+    }
+    var pending = CONFIG.mode === "live" && pendingRead();
+    if (pending) {
+      var result = await reconcilePending(pending);
+      if (result.ok) return { unlocked: true, source: "pending", orderId: pending.orderId };
+      setStatus("portoneUnlockStatus", result.message, "error");
     }
     state.unlocked = false;
     state.record = null;
@@ -6200,7 +6263,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   }
 
   // ===== 결제 창 (접근성: 포커스 이동·Tab 순환·Escape·바깥 클릭 닫기) =====
-  var FOCUS_IDS = ["portoneCloseBtn", "portoneContactInput", "portoneProviderToss", "portoneProviderKakao", "portonePaySubmitBtn", "portonePayCancelBtn"];
+  var FOCUS_IDS = ["portoneCloseBtn", "portoneContactInput", "portoneProviderToss", "portoneProviderKakao", "portonePaySubmitBtn", "portonePayCancelBtn", "portonePendingCancelBtn"];
   function focusables() {
     return FOCUS_IDS.map(el).filter(function (n) { return n && !n.disabled && !n.hidden; });
   }
@@ -6225,7 +6288,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     state.returnFocus = trigger || (doc && doc.activeElement) || null;
     backdrop.hidden = false;
     setRootClass("portone-modal-open", true);
-    setStatus("portonePayStatus", "", null);
+    var pending = CONFIG.mode === "live" && pendingRead();
+    setStatus("portonePayStatus", pending ? pendingMessage(pending) : "", pending ? "error" : null);
+    var pendingButton = el("portonePendingCancelBtn"); if (pendingButton) pendingButton.hidden = !pending;
     setContactError("");
     var first = el("portoneContactInput") || el("portoneCheckoutModal");
     if (first && typeof first.focus === "function") first.focus();
@@ -6273,6 +6338,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       if (copy && typeof copy.focus === "function") copy.focus();
     } else {
       setStatus("portonePayStatus", result.message, "error");
+      var pendingButton = el("portonePendingCancelBtn"); if (pendingButton) pendingButton.hidden = !pendingRead();
     }
     return result;
   }
@@ -6306,6 +6372,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   function bind(id, type, fn) { var n = el(id); if (n && typeof n.addEventListener === "function") n.addEventListener(type, fn); }
 
   function init() {
+    if (CONFIG.mode === "live") {
+      setStatus("portoneGateMeta", "500원 1회 결제 · 24시간 재열람");
+      setStatus("portonePaySubmitBtn", "500원 결제하기");
+      setStatus("portoneContactHelp", "재열람은 결제한 같은 브라우저에서 가능합니다. 이 입력란의 연락처는 전송하거나 저장하지 않아요.");
+    }
     applyLockState();
     var openFromEvent = function (e) { openPortOneCheckout(e && e.currentTarget ? e.currentTarget : null); };
     bind("btnUnlockPaywall", "click", openFromEvent);
@@ -6313,6 +6384,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     bind("portoneCloseBtn", "click", closePortOneCheckout);
     bind("portonePayCancelBtn", "click", closePortOneCheckout);
     bind("portonePaySubmitBtn", "click", function () { submitCheckout(); });
+    bind("portonePendingCancelBtn", "click", cancelPending);
     bind("portoneCopyLinkBtn", "click", function () { copyReviewLink(); });
     bind("portoneContactInput", "input", function () { setContactError(""); });
     bind("portoneCheckoutBackdrop", "click", function (e) { if (e && e.target === el("portoneCheckoutBackdrop")) closePortOneCheckout(); });
@@ -6330,6 +6402,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     closePortOneCheckout: closePortOneCheckout,
     submitCheckout: submitCheckout,
     copyReviewLink: copyReviewLink,
+    cancelPending: cancelPending,
     validateContact: validateContact,
     verifyUnlockToken: verifyUnlockToken,
     isOpen: isOpen,
