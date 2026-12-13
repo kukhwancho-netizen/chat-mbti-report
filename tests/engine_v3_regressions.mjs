@@ -21,6 +21,7 @@ const score = messages => sandbox.scoreMBTI(messages, sandbox.calculateMetrics(m
 // 1. 가까운 부정 표현은 해당 낱말의 양(+) 극 가중치를 주지 않는다.
 const negated = score([message('계획 세우기 싫어', 0), message('자유롭게 해보자', 1)]);
 assert.equal(sandbox.isNegatedContext('계획 세우기 싫어', 0, '계획'), true, '부정 문맥을 감지해야 합니다.');
+assert.equal(sandbox.isNegatedContext('계획을 세우지 않을 거예요', 0, '계획'), true);
 assert.equal(negated.scores.J, 0, '부정된 계획 표현은 J 점수를 올리면 안 됩니다.');
 assert.ok(negated.scores.P > 0, '독립적인 P 신호는 보존해야 합니다.');
 

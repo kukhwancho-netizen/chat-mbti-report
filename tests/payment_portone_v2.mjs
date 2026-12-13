@@ -79,11 +79,13 @@ try {
   const modalTag = html.match(/<div id="portoneCheckoutModal"[^>]*>/)[0];
   assert.match(modalTag, /role="dialog"/); assert.match(modalTag, /aria-modal="true"/);
   assert.match(html, /<p id="portonePayStatus"[^>]*role="status"/);
-  assert.ok(html.includes('회원가입 없이 간편하게 전체 리포트 열기'));
+  assert.ok(html.includes('회원가입 없이 전체 리포트 열기'));
   assert.ok(html.includes('500원 간편결제 체험하기') && html.includes('재열람 링크 복사'));
   assert.ok(html.includes('value="tosspay"') && html.includes('value="kakaopay"'));
   for (const phrase of ['500원 1회 결제', '24시간', '환불', '참고용', '체험 모드']) assert.ok(html.includes(phrase), `안내 문구 누락: ${phrase}`);
   const modalMarkup = html.slice(html.indexOf('<div id="portoneCheckoutBackdrop"'), html.indexOf('<script id="portoneCheckout">'));
+  assert.match(modalMarkup, /실제 결제나 청구가 일어나지 않아요\. 결제 앱은 실행되지 않아요\./);
+  assert.match(modalMarkup, /id="portoneRefundTerm" hidden/);
   assert.doesNotMatch(modalMarkup, /<img\b|https?:\/\//, '결제 창은 외부 이미지·외부 주소를 쓰지 않습니다.');
 
   assert.doesNotMatch(moduleCode, /(live|test)_(sk|ck)_|store-[0-9a-f]{8}-|channel-key-[0-9a-f]{8}-/i, '실결제 키가 없어야 합니다.');
@@ -125,6 +127,8 @@ try {
     }
     for (const id of ['btnUnlockPaywall', 'btnPremiumPay', 'portoneCheckoutModal', 'portoneCloseBtn', 'portoneContactInput', 'portoneContactError', 'portonePaySubmitBtn', 'portonePayCancelBtn', 'portonePayStatus', 'portoneLockedView', 'portoneUnlockedView', 'portoneUnlockedMeta', 'portoneUnlockStatus', 'portoneCopyLinkBtn']) makeEl(id);
     makeEl('portoneCheckoutBackdrop').hidden = true;
+    for (const id of ['portoneSandboxBanner', 'portoneCheckoutPrice', 'portoneTossHint', 'portoneKakaoHint']) makeEl(id);
+    makeEl('portoneRefundTerm').hidden = true;
     makeEl('portoneProviderToss', { value: 'tosspay' }).checked = true;
     makeEl('portoneProviderKakao', { value: 'kakaopay' });
     const location = { href };
@@ -243,6 +247,7 @@ try {
   env.el('portoneContactInput').value = '010-9876-5432';
   const ok = await env.api.submitCheckout();
   assert.equal(ok.ok, true); assert.equal(ok.provider, 'kakaopay'); assert.equal(ok.amount, 500);
+  assert.match(ok.message, /테스트 결제가 끝났어요/);
   assert.match(ok.orderId, /^ord_\d{8}_[0-9a-f]{16}$/);
   const payload = env.api.getState().lastPayload;
   assert.equal(payload.totalAmount, 500); assert.equal(payload.easyPay.easyPayProvider, 'KAKAOPAY'); assert.equal(payload.payMethod, 'EASY_PAY');
@@ -342,7 +347,15 @@ try {
   };
   try {
     env = boot({live: true, fetcher: workerFetch}); await env.api.ready;
-    assert.equal((await env.ctx.requestPortOneV2Payment({ provider: 'tosspay', amount: 500 })).ok, true);
+    assert.equal(env.el('portoneSandboxBanner').hidden, true);
+    assert.equal(env.el('portoneRefundTerm').hidden, false);
+    assert.equal(env.el('portoneCheckoutPrice').textContent, '전체 리포트 · 500원');
+    assert.equal(env.el('portoneTossHint').textContent, '토스 앱으로 결제');
+    assert.equal(env.el('portoneKakaoHint').textContent, '카카오톡으로 결제');
+    assert.equal(env.el('portonePaySubmitBtn').textContent, '500원 결제하기');
+    const liveResult = await env.ctx.requestPortOneV2Payment({ provider: 'tosspay', amount: 500 });
+    assert.equal(liveResult.ok, true);
+    assert.equal(liveResult.message, '결제가 확인됐어요. 전체 리포트를 열었어요.');
     assert.equal(env.api.getState().unlocked, true);
     const liveRecord = env.store.get(KEY);
     assert.ok(!env.location.href.includes(JSON.parse(liveRecord).token));
