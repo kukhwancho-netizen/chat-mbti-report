@@ -2706,7 +2706,8 @@
       // 두 번 부정된 표현은 단일 부정으로 취급하지 않는다.
       if (/안\s+[^.!?]{0,10}(?:싫지|아니지|않지)\s*않/.test(context)) return true;
       if (/(?:싫지|아니지|않지)\s*않|안\s+[^.!?]{0,10}(?:않|아니)/.test(context)) return false;
-      return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context);
+      return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context) ||
+        /^(?:은|는|이|가|을|를)?\s*[^.!?,;]{0,10}(?:싫|안|못|없|아니|별로|극혐)/.test(after);
     }
 
     function isSubstantiveMBTIMsg(text) {
@@ -2773,7 +2774,10 @@
                 } else {
                   let idx = clause.indexOf(kw);
                   while (idx !== -1) {
-                    found.push({ pole, kw, start: idx, end: idx + kw.length });
+                    // 긴 낱말도 어절 중간에서는 시작하지 않는다 (무계획·비논리 등).
+                    if (idx === 0 || !/[가-힣a-zA-Z0-9]/.test(clause[idx - 1])) {
+                      found.push({ pole, kw, start: idx, end: idx + kw.length });
+                    }
                     idx = clause.indexOf(kw, idx + 1);
                   }
                 }
@@ -4543,12 +4547,13 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       box.innerHTML = `
         <div class="saju-panel">
           <div class="saju-panel-head"><span class="card-eyebrow">사주 v3</span><strong>명식: ${pillarsRow}</strong></div>
+          ${pillars.hour ? "" : `<p class="saju-ilgan">명식과 오행 분포를 먼저 확인하세요. 출생 시간을 입력하지 않으면 시주 칸에 '시간 미상'이라고 표시합니다.</p>`}
           <div class="saju-pillars" role="group" aria-label="네 기둥 명식">${pillarCells}</div>
-          <p class="saju-ilgan">일간 <strong>${pillars.day.gan}</strong>의 전통 상징 — ${ILGAN_NOTE[dayStem]} <span class="saju-muted">(성격을 판정하는 말이 아닙니다)</span></p>
           <div class="saju-subhead">겉으로 드러난 여덟 글자의 오행</div>
           <div class="ohang-bars">${elBars}</div>
           <div class="saju-subhead">지장간까지 반영한 가중 오행 분포</div>
           <div class="ohang-bars">${weightedBars}</div>
+          <p class="saju-ilgan">일간 <strong>${pillars.day.gan}</strong>의 전통 상징 — ${ILGAN_NOTE[dayStem]} <span class="saju-muted">(성격을 판정하는 말이 아닙니다)</span></p>
           <div class="saju-chips">${tenGodLines}</div>
           <div class="saju-notes">${notes}</div>
         </div>`;

@@ -24,6 +24,13 @@ assert.equal(sandbox.isNegatedContext('계획 세우기 싫어', 0, '계획'), t
 assert.equal(sandbox.isNegatedContext('계획을 세우지 않을 거예요', 0, '계획'), true);
 assert.equal(negated.scores.J, 0, '부정된 계획 표현은 J 점수를 올리면 안 됩니다.');
 assert.ok(negated.scores.P > 0, '독립적인 P 신호는 보존해야 합니다.');
+for (const [text, pole] of [['계획은 싫다', 'J'], ['무계획으로 갔다', 'J'], ['비논리적이다', 'T'], ['무논리다', 'T'], ['비체계적이다', 'J'], ['계획은 별로다', 'J'], ['논리가 없다', 'T']]) {
+  const result = score([message(text)]);
+  assert.equal(result.scores[pole], 0, `${text}는 ${pole} 점수를 올리면 안 됩니다.`);
+  assert.equal(result[`axis${pole === 'J' ? 'JP' : 'TF'}`].evidenceQuotes.some(q => q.text === text), false);
+}
+assert.ok(score([message('계획을 세웠다')]).scores.J > 0, '정상적인 조사 결합은 인정해야 합니다.');
+assert.ok(score([message('논리적이다')]).scores.T > 0, '정상적인 활용은 인정해야 합니다.');
 
 // 2. 잡음 발화는 표본에서 제외하고, 한 장문의 극별 점수는 2.5로 제한한다.
 const wall = '계획 일정 미리 체계 정리 마감 약속 체크리스트 규칙 시간표 순서 준비 기한 확정 타임테이블';
