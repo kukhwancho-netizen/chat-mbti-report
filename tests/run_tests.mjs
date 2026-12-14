@@ -673,7 +673,7 @@ const reportMarkup = domElements.get('jegalReportBox').innerHTML;
 const detailsTags = [...reportMarkup.matchAll(/<details\b[^>]*>/g)].map(match => match[0]);
 assert.strictEqual(detailsTags.length, 7, '리포트는 7단계여야 합니다.');
 assert(detailsTags.every(tag => /\sopen(?:\s|>)/.test(tag)), '모든 단계가 처음부터 펼쳐져야 합니다.');
-assert(reportMarkup.includes('전체 7단계를 모두 펼쳐 두었습니다. 제목을 누르면 접을 수 있어요'));
+assert(reportMarkup.includes('각 제목을 눌러 풀이를 접거나 펼칠 수 있어요.'));
 const sections = buildJegalReport(summary, null, null);
 assert(sections.length >= 6, `제갈량 리포트는 6단계 이상이어야 합니다(현재 ${sections.length}).`);
 

@@ -488,6 +488,8 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
   // 공유 카드(canvas로 그려진 문자열)
   assert.ok(drawnTexts.some(t => t === '판단 보류'), '카드 중앙 유형 표시');
+  assert.ok(drawnTexts.includes(`전체 ${copy.tie.short_tag}`), '카드의 전체 근거 표시는 동점 사유를 유지');
+  assert.ok(!drawnTexts.some(t => /신뢰도.*\d+%/.test(t)), '카드에 신뢰도 백분율 없음');
   assert.ok(drawnTexts.some(t => t.includes(copy.tie.card_persona)), '카드 페르소나');
   const cardRest = drawnTexts.map(t => t
     .replace(`개시율: ${metrics.initiateRateDisplay}`, '')

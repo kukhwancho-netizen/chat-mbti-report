@@ -80,7 +80,7 @@ try {
   assert.match(modalTag, /role="dialog"/); assert.match(modalTag, /aria-modal="true"/);
   assert.match(html, /<p id="portonePayStatus"[^>]*role="status"/);
   assert.ok(html.includes('회원가입 없이 전체 리포트 열기'));
-  assert.ok(html.includes('500원 간편결제 체험하기') && html.includes('재열람 링크 복사'));
+  assert.ok(html.includes('청구 없이 결제 체험하기') && html.includes('재열람 링크 복사'));
   assert.ok(html.includes('value="tosspay"') && html.includes('value="kakaopay"'));
   for (const phrase of ['500원 1회 결제', '24시간', '환불', '참고용', '체험 모드']) assert.ok(html.includes(phrase), `안내 문구 누락: ${phrase}`);
   const modalMarkup = html.slice(html.indexOf('<div id="portoneCheckoutBackdrop"'), html.indexOf('<script id="portoneCheckout">'));
@@ -125,7 +125,7 @@ try {
       elements.set(id, node);
       return node;
     }
-    for (const id of ['btnUnlockPaywall', 'btnPremiumPay', 'portoneCheckoutModal', 'portoneCloseBtn', 'portoneContactInput', 'portoneContactError', 'portonePaySubmitBtn', 'portonePayCancelBtn', 'portonePayStatus', 'portoneLockedView', 'portoneUnlockedView', 'portoneUnlockedMeta', 'portoneUnlockStatus', 'portoneCopyLinkBtn']) makeEl(id);
+    for (const id of ['btnUnlockPaywall', 'btnPremiumPay', 'portoneGateMeta', 'portoneCheckoutModal', 'portoneCloseBtn', 'portoneContactInput', 'portoneContactError', 'portonePaySubmitBtn', 'portonePayCancelBtn', 'portonePayStatus', 'portoneLockedView', 'portoneUnlockedView', 'portoneUnlockedMeta', 'portoneUnlockStatus', 'portoneCopyLinkBtn']) makeEl(id);
     makeEl('portoneCheckoutBackdrop').hidden = true;
     for (const id of ['portoneSandboxBanner', 'portoneCheckoutPrice', 'portoneTossHint', 'portoneKakaoHint']) makeEl(id);
     makeEl('portoneRefundTerm').hidden = true;
@@ -353,6 +353,7 @@ try {
     assert.equal(env.el('portoneTossHint').textContent, '토스 앱으로 결제');
     assert.equal(env.el('portoneKakaoHint').textContent, '카카오톡으로 결제');
     assert.equal(env.el('portonePaySubmitBtn').textContent, '500원 결제하기');
+    assert.equal(env.el('portoneGateMeta').textContent, '500원 1회 결제 · 같은 브라우저에 24시간 열람 권한 저장');
     const liveResult = await env.ctx.requestPortOneV2Payment({ provider: 'tosspay', amount: 500 });
     assert.equal(liveResult.ok, true);
     assert.equal(liveResult.message, '결제가 확인됐어요. 전체 리포트를 열었어요.');
