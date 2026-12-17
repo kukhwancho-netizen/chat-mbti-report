@@ -2518,7 +2518,7 @@
       }
     };
 
-    const TYPE_PROFILE_LEAD = "아래 설명은 이 유형에서 자주 보이는 경향을 이 대화의 실제 문장과 나란히 놓은 것입니다. 선호의 방향일 뿐 능력이나 우열을 뜻하지 않으며, 맞지 않는 부분은 걸러 읽으시면 됩니다.";
+    const TYPE_PROFILE_LEAD = "아래 설명은 이 유형에서 자주 보이는 경향입니다. 항목 밑 문장은 그 항목이 기대는 성향(예: 외향 E)이 이 대화에서 드러난 실제 문장으로, 설명 속 장면을 그대로 옮긴 것은 아닙니다. 선호의 방향일 뿐 능력이나 우열을 뜻하지 않으니 맞지 않는 부분은 걸러 읽으시면 됩니다.";
     const AXIS_NO_QUOTE = "이 축의 대표 문장은 축별 근거 칸에 모아 두었습니다.";
     const TYPE_PROFILE_NO_QUOTE = "이 대화에서는 이 항목을 직접 뒷받침하는 문장이 잡히지 않아 유형의 일반적인 경향으로만 드립니다.";
 
@@ -5493,23 +5493,35 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       };
 
       const profile = !mbti.isLack && TYPE_PROFILES[mbti.rawType];
+      // 근거는 축 글자 단위다. 그 항목의 장면을 직접 보여 주는 문장이 아니라 같은 성향이 드러난 문장임을 이름표로 밝히고,
+      // 이미 앞 항목에 보인 인용은 다시 싣지 않는다.
+      const POLE_KO = { E: "외향", I: "내향", S: "감각", N: "직관", T: "사고", F: "감정", J: "판단", P: "인식" };
+      const shownQuotes = new Set();
       const profileEvidence = (axes) => {
-        const quotes = [];
+        const found = [];
         for (const letter of axes) {
           const pair = ["EI", "SN", "TF", "JP"].find(p => p.includes(letter));
-          const axis = mbti[`axis${pair}`];
+          const axis = pair && mbti[`axis${pair}`];
           if (!axis) continue;
           const left = axis.leftKey || pair[0];
           const right = axis.rightKey || pair[1];
           const pole = letter === left ? "left" : letter === right ? "right" : null;
-          const quote = (axis.evidenceQuotes || []).find(q => q.pole === pole && typeof q.text === "string" && q.text.trim() && !quotes.includes(q.text));
-          if (quote) quotes.push(quote.text);
-          if (quotes.length >= 2) break;
+          const quotes = (axis.evidenceQuotes || []).filter(q => q && q.pole === pole && typeof q.text === "string" && q.text.trim());
+          if (quotes.length) found.push({ letter, quotes });
         }
-        return quotes.length ? quotes.map(q => `“${escapeHtml(q)}”`).join(" · ") : escapeHtml(TYPE_PROFILE_NO_QUOTE);
+        if (!found.length) return escapeHtml(TYPE_PROFILE_NO_QUOTE);
+        const label = found.map(f => `${POLE_KO[f.letter]}(${f.letter})`).join("·");
+        const fresh = [];
+        for (const f of found) {
+          const q = f.quotes.find(x => !shownQuotes.has(x.text) && !fresh.includes(x.text));
+          if (q) fresh.push(q.text);
+        }
+        if (!fresh.length) return escapeHtml(`앞 항목에 보인 ${label} 성향 문장과 같은 근거입니다.`);
+        fresh.forEach(t => shownQuotes.add(t));
+        return `${escapeHtml(label)} 성향이 보인 문장: ${fresh.map(q => `“${escapeHtml(q)}”`).join(" · ")}`;
       };
-      const profileItem = item => `<div style="margin-top: 8px;"><div>${escapeHtml(item.text)}</div><div style="color: var(--text-muted); font-size: 0.82rem; word-break: keep-all; overflow-wrap: anywhere;">이 대화의 근거: ${profileEvidence(item.axes)}</div></div>`;
-      const profileSection = (title, items) => `<div style="margin-top: 12px;"><strong>${escapeHtml(title)}</strong>${items.map(profileItem).join("")}</div>`;
+      const profileItem = (item, withEvidence = true) => `<div style="margin-top: 6px;"><div>${escapeHtml(item.text)}</div>${withEvidence ? `<div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere;">${profileEvidence(item.axes)}</div>` : ""}</div>`;
+      const profileSection = (title, items, withEvidence = true) => `<div style="margin-top: 12px;"><strong>${escapeHtml(title)}</strong>${items.map(it => profileItem(it, withEvidence)).join("")}</div>`;
       container.innerHTML = `
         <div style="background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;">
           <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--primary); margin-bottom: 10px;">
@@ -5519,15 +5531,15 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           <div style="background: var(--primary-light); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.9rem; font-weight: 700; color: var(--primary);">
             한 줄 요약: ${PERSONA_ONE_LINER[mbti.rawType]}
           </div>` : ""}
-          ${profile ? `<section style="margin-bottom: 16px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere;">
-            <h4>유형 설명</h4><p>${escapeHtml(TYPE_PROFILE_LEAD)}</p>
+          ${profile ? `<section style="margin-bottom: 16px; font-size: 0.88rem; color: var(--text-main); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;">
+            <h5 style="font-size: 0.95rem; font-weight: 800; margin: 0 0 4px;">유형 설명</h5><p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 10px;">${escapeHtml(TYPE_PROFILE_LEAD)}</p>
             <div><strong>개요</strong><div>${escapeHtml(profile.overview)}</div></div>
             ${profileSection("강점", profile.strengths)}
             ${profileSection("놓치기 쉬운 점", profile.blindspots)}
             ${profileSection("대인관계", [profile.relationships])}
             ${profileSection("일하는 방식", [profile.work])}
-            ${profileSection("성장 팁", [profile.growth])}
-            <div style="margin-top: 12px;"><strong>스스로 확인해 보기</strong><div style="margin-top: 8px;">${escapeHtml(profile.check)}</div></div>
+            ${profileSection("성장 팁", [profile.growth], false)}
+            <div style="margin-top: 12px;"><strong>스스로 확인해 보기</strong><div style="margin-top: 6px;">${escapeHtml(profile.check)}</div></div>
           </section>` : ""}
           <div style="font-size: 0.88rem; color: var(--text-main); line-height: 1.6; display: flex; flex-direction: column; gap: 10px;">
             ${axisLine(mbti.axisEI, "에너지 방향", "E", [
