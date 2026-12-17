@@ -64,6 +64,10 @@ for (const [file, speaker, code, held] of [['c4_isfj.txt', '은서', '?SFJ', '�
   const shown = allItems.filter(it => html.includes(it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')));
   assert(shown.length >= 4, `${file}: 실린 항목 ${shown.length}개`);
   for (const it of shown) assert([...it.axes].every(l => info.letters.includes(l)), `${file}: 보류 글자에 기댄 항목이 실림 — ${it.axes}`);
+  // 통합 보고서(6절 안내)의 결과 문구도 부분 유형으로
+  vm.runInContext('renderIntegratedReport()', sandbox);
+  const allHtml = [...els.values()].map(e => e.innerHTML).join('\n');
+  assert(allHtml.includes(`${code}에 가까운 대화 패턴(일부 축 보류)`), `${file}: 통합 보고서 결과 문구`);
   const card = drawCard();
   assert(card.includes(code), `${file}: 공유 카드에 부분 유형`);
   assert(!card.includes('판단 보류'), `${file}: 공유 카드에 판단 보류 대신 부분 유형`);
@@ -89,5 +93,17 @@ for (const [file, speaker, code, held] of [['c4_isfj.txt', '은서', '?SFJ', '�
   assert.equal(two.candidates.length, 4);
   assert(two.heldText.includes('대화 근거가 모자라') && two.heldText.includes('양쪽 점수가 같아'), '보류 사유를 축별로 구분');
   assert.equal(sandbox.partialTypeInfo({ ...base, substantiveMsgCount: 1, axisEI: mk(true), axisSN: mk(false, 'S'), axisTF: mk(false, 'F'), axisJP: mk(false, 'J') }), null, '메시지 2개 미만은 부분 유형 없음');
+}
+// 4) 저장된 요약 복원도 부분 유형을 되살린다
+{
+  const ax = (dominant, extra = {}) => ({ dominant, leftRatio: 70, rightRatio: 30, isLack: false, ...extra });
+  const held = { isLack: true, holdReason: 'noEvidence', dominant: 'E' };
+  sandbox.jpjgRenderRestoredMbti({ isLack: true, mbtiType: '근거 부족', axes: { EI: held, SN: ax('S'), TF: ax('F'), JP: ax('J') } });
+  const lines = els.get('jpjgRestoredMbti').textContent.split('\n');
+  assert.equal(lines[1], '유형: ?SFJ (일부 축 보류)', '저장 요약 부분 유형');
+  sandbox.jpjgRenderRestoredMbti({ isLack: true, mbtiType: '근거 부족', axes: { EI: held, SN: held, TF: held, JP: ax('J') } });
+  assert.equal(els.get('jpjgRestoredMbti').textContent.split('\n')[1], '유형: 판단 보류', '정해진 축 1개면 판단 보류 유지');
+  sandbox.jpjgRenderRestoredMbti({ isLack: true, mbtiType: '판단 보류', axes: { EI: ax('E', { isTie: true }), SN: ax('S'), TF: ax('F'), JP: ax('J') } });
+  assert.equal(els.get('jpjgRestoredMbti').textContent.split('\n')[1], '유형: ?SFJ (일부 축 보류)', '옛 isTie 보류도 ? 로');
 }
 console.log('PASS: partial_type (부분 유형 머리·설명 필터·확인 질문·공유 카드·비대상 경우)');

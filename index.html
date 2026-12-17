@@ -4714,6 +4714,15 @@ function jpjgFormatRatio(leftRatio, rightRatio) {
   return Math.round(l * scale) + "% / " + Math.round(r * scale) + "%";
 }
 
+// P5: 저장된 축 정보로 부분 유형(예: ?SFJ)을 되살린다. 정해진 축이 2~3개일 때만, 아니면 「판단 보류」.
+function jpjgRestoredPartialType(mbtiData) {
+  const axes = ["EI", "SN", "TF", "JP"].map(k => mbtiData.axes && mbtiData.axes[k]);
+  if (axes.some(a => !a)) return "판단 보류";
+  const decided = axes.filter(a => !(a.isLack || a.isTie) && a.dominant).length;
+  if (decided < 2 || decided === 4) return "판단 보류";
+  return axes.map(a => (a.isLack || a.isTie || !a.dominant) ? "?" : a.dominant).join("") + " (일부 축 보류)";
+}
+
 function jpjgRenderRestoredMbti(mbtiData) {
   const box = jpjgById("jpjgRestoredMbti");
   if (!box) return;
@@ -4724,7 +4733,7 @@ function jpjgRenderRestoredMbti(mbtiData) {
   }
   const lines = [
     "저장된 대화 분석 요약 (대화 원문은 저장되지 않음)",
-    "유형: " + (mbtiData.isLack ? "판단 보류" : (mbtiData.mbtiType || "-"))
+    "유형: " + (mbtiData.isLack ? jpjgRestoredPartialType(mbtiData) : (mbtiData.mbtiType || "-"))
   ];
   const order = ["EI", "SN", "TF", "JP"];
   for (let i = 0; i < order.length; i++) {
@@ -5756,7 +5765,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const fusionRows = FUSION_THEMES.map(t => fusionRow(t, mbti, hasTci ? tci : null, null));
       const axesAll = [mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP];
       const lackAxisCount = axesAll.filter(a => a.isLack && !a.isTie).length;
-      const mbtiResultText = mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`;
+      const partialResult = partialTypeInfo(mbti);
+      const mbtiResultText = partialResult ? `${partialResult.code}에 가까운 대화 패턴(일부 축 보류)` : (mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`);
 
       let html = "";
 
