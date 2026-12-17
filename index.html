@@ -2461,7 +2461,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         const leftScore = scores[leftKey];
         const rightScore = scores[rightKey];
         const total = leftScore + rightScore;
-        const validQuotes = quotesByPole[leftKey].length + quotesByPole[rightKey].length;
+        const validQuotes = new Set([...quotesByPole[leftKey], ...quotesByPole[rightKey]].map(q => q.sentence.replace(/\s+/g, " "))).size;
 
         const uncertainty = axisUncertainty(leftScore, rightScore);
         let leftRatio = 50;
