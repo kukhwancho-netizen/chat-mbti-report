@@ -1,0 +1,18 @@
+{
+  "_note": "offTargetEvidence 는 scoreMBTI 결과에 담겨 화면에 표시되는 근거(축별 대표 인용·bestQuote) 가운데 알려진 오인 문장 수. 가상 인물 합성 대화 6개(실제 개인정보 없음). intended는 작성자가 의도한 유형(정답 검증 아님). baseline은 9ed08e6 측정값 — 개선되면 이 값을 갱신해 기준선을 올린다(lanes/mbti_quality_eval.md).",
+  "cases": [
+    {"file": "c1_estj.txt", "speaker": "서준", "intended": "ESTJ", "baseline": "ESTJ"},
+    {"file": "c2_infp.txt", "speaker": "지우", "intended": "INFP", "baseline": "INF?"},
+    {"file": "c3_entp.txt", "speaker": "태오", "intended": "ENTP", "baseline": "ENTP"},
+    {"file": "c4_isfj.txt", "speaker": "은서", "intended": "ISFJ", "baseline": "??FJ"},
+    {"file": "c5_istp.txt", "speaker": "민호", "intended": "ISTP", "baseline": "ISTP"},
+    {"file": "c6_enfj.txt", "speaker": "하린", "intended": "ENFJ", "baseline": "I?FJ"}
+  ],
+  "baselineTotals": {"typeMatches": 3, "correctAxes": 19, "wrongAxes": 1, "holdAxes": 4, "offTargetEvidence": 3},
+  "offTargetEvidence": [
+    {"file": "c4_isfj.txt", "axis": "TF", "quote": "따뜻하게 입고 나오세요", "why": "옷차림 이야기 — 감정 판단 근거 아님"},
+    {"file": "c4_isfj.txt", "axis": "TF", "quote": "아빠 좋아하시는 한식집", "why": "남의 취향 — 화자 성향 아님"},
+    {"file": "c6_enfj.txt", "axis": "EI", "quote": "차분하게 잘했어요", "why": "남을 칭찬한 말 — 화자 내향 근거 아님"},
+    {"file": "c6_enfj.txt", "axis": "EI", "quote": "피곤하시죠", "why": "남의 상태 걱정 — 화자 내향 근거 아님"}
+  ]
+}
