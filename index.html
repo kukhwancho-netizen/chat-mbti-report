@@ -6025,8 +6025,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       return matchers;
     }
 
-    function maskSpeakerNamesInText(text, speakerSet, targetRaw, speakerMapping, matchers = buildSpeakerNameMatchers(speakerSet, speakerMapping)) {
+    function maskSpeakerNamesInText(text, speakerSet, targetRaw, speakerMapping, matchers) {
       if (!text) return "";
+      if (!matchers) matchers = buildSpeakerNameMatchers(speakerSet, speakerMapping);
       let masked = text;
       matchers.forEach(([re, replacement]) => { masked = masked.replace(re, replacement); });
       return masked;
@@ -6412,6 +6413,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.buildJegalReport = buildJegalReport;
       globalThis.JEGAL_GLOSSARY = JEGAL_GLOSSARY;
       globalThis.maskSpeakerNamesInText = maskSpeakerNamesInText;
+      globalThis.buildSpeakerNameMatchers = buildSpeakerNameMatchers;
       globalThis.isDatePattern = isDatePattern;
       globalThis.splitHeaderAndContent = splitHeaderAndContent;
       globalThis.parseChatText = parseChatText;
