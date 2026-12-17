@@ -20,8 +20,12 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 허용 목록(ALLOWED_ORIGIN, 쉼표 구분)에 없는 브라우저 출처는 막는다. 목록이 비어 있으면 모든 브라우저 출처를 막는다(fail-closed).
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors(request, env) });
+      return new Response(null, { status: originAllowed(request, env) ? 204 : 403, headers: cors(request, env) });
+    }
+    if (request.headers.get("Origin") && !originAllowed(request, env)) {
+      return json(request, env, { ok: false, error: "origin not allowed" }, 403);
     }
     if (url.pathname === "/payments/portone/unlock" && request.method === "POST") {
       try {
@@ -120,15 +124,24 @@ export default {
   }
 };
 
+function allowedOrigins(env) {
+  return String((env && env.ALLOWED_ORIGIN) || "").split(",").map(v => v.trim()).filter(Boolean);
+}
+
+function originAllowed(request, env) {
+  const origin = request ? request.headers.get("Origin") : null;
+  return !!origin && allowedOrigins(env).includes(origin);
+}
+
 function cors(request, env) {
-  // ALLOWED_ORIGIN 환경변수(배포 도메인) 설정 권장 — 미설정 시 "*"(데모)
-  const originHeader = request ? request.headers.get("Origin") : null;
-  const origin = (env && env.ALLOWED_ORIGIN) || "*";
-  return {
-    "Access-Control-Allow-Origin": originHeader && origin === "*" ? originHeader : origin,
+  // 정확히 일치하는 허용 출처에만 그 출처를 돌려준다. "*"나 요청 출처 그대로 돌려주기는 하지 않는다.
+  const headers = {
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin"
   };
+  if (originAllowed(request, env)) headers["Access-Control-Allow-Origin"] = request.headers.get("Origin");
+  return headers;
 }
 
 function json(request, env, obj, status) {

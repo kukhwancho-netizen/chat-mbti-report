@@ -10,3 +10,5 @@ compatibility_date = "2026-11-01"
 # PORTONE_TOSSPAY_CHANNEL_KEY and PORTONE_KAKAOPAY_CHANNEL_KEY: configure
 # the respective PortOne channel keys per environment; never hardcode them.
 # PORTONE_MODE = "sandbox" disables external PortOne requests.
+# ALLOWED_ORIGIN (required): exact browser origin(s) allowed to call this Worker,
+#   comma separated, e.g. "https://<pages-domain>". Unset = all browser origins are rejected (fail-closed).
