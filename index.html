@@ -3182,11 +3182,12 @@
       });
 
       // P1-2: parsedData에 원문 content/rawSpeaker를 보존하지 않고 마스킹 결과만 보존
+      const speakerNameMatchers = buildSpeakerNameMatchers(speakerSet, speakerMapping);
       const maskedMessages = messages.map(m => {
         const maskedSpeaker = speakerMapping[m.rawSpeaker] || m.rawSpeaker;
         // 본문 속 화자 이름·호칭 변형(길동님, 춘향씨, 학도아 등)도 치환한다
         let maskedContent = maskPII(m.rawContent);
-        maskedContent = maskSpeakerNamesInText(maskedContent, speakerSet, targetRaw, speakerMapping);
+        maskedContent = maskSpeakerNamesInText(maskedContent, speakerSet, targetRaw, speakerMapping, speakerNameMatchers);
         return {
           date: m.date,
           hour: m.hour,
@@ -6037,9 +6038,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     });
 
     // 본문 속 화자 이름·호칭 변형 마스킹 (Claude 최종 검토 반영: 길동님·춘향씨·학도아 등)
-    function maskSpeakerNamesInText(text, speakerSet, targetRaw, speakerMapping) {
-      if (!text) return "";
-      let masked = text;
+    function buildSpeakerNameMatchers(speakerSet, speakerMapping) {
+      const matchers = [];
       const SUFFIX = "(?:님|씨|야|아|이|가|은|는|을|를|도|와|과|랑|에|에서|만|부터|까지|하고|바에|한테)";
       speakerSet.forEach(rawName => {
         if (!rawName || rawName.length < 2) return;
@@ -6051,9 +6051,17 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           const esc = variant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
           // 한글 단어 중간에 끼린 경우는 제외(??앞에 한글이 오면 스킵), 뒤에 조사·호칭이 붙어도 함께 치환
           const re = new RegExp("(?<![가-힣a-zA-Z0-9])(" + esc + ")(" + SUFFIX + "?)", "g");
-          masked = masked.replace(re, mapped + "$2");
+          matchers.push([re, mapped + "$2"]);
         });
       });
+      return matchers;
+    }
+
+    function maskSpeakerNamesInText(text, speakerSet, targetRaw, speakerMapping, matchers) {
+      if (!text) return "";
+      if (!matchers) matchers = buildSpeakerNameMatchers(speakerSet, speakerMapping);
+      let masked = text;
+      matchers.forEach(([re, replacement]) => { masked = masked.replace(re, replacement); });
       return masked;
     }
 
@@ -6437,6 +6445,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.buildJegalReport = buildJegalReport;
       globalThis.JEGAL_GLOSSARY = JEGAL_GLOSSARY;
       globalThis.maskSpeakerNamesInText = maskSpeakerNamesInText;
+      globalThis.buildSpeakerNameMatchers = buildSpeakerNameMatchers;
       globalThis.isDatePattern = isDatePattern;
       globalThis.splitHeaderAndContent = splitHeaderAndContent;
       globalThis.parseChatText = parseChatText;
