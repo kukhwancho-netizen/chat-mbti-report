@@ -955,4 +955,21 @@ assert(!profileContainer.innerHTML.includes('반대 근거'));
 assert(profileContainer.innerHTML.includes('이 대화의 근거:'));
 sandbox.renderDeepMbtiAnalysis(profileContainer, {...profileMbti, isLack: true});
 assert(!profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
+{
+  // 반대 극 매핑(E·S·F·P = left 쪽 글자 포함), 인용 누락, HTML 특수문자 이스케이프
+  const ax = (leftKey, rightKey, dominant, evidenceQuotes) => ({leftKey, rightKey, dominant, evidenceQuotes, isLack: false, leftRatio: 60, rightRatio: 40});
+  const m = {isLack: false, rawType: 'ESFP', mbtiType: 'ESFP',
+    axisEI: ax('E','I','E',[{pole:'left',text:'<script>alert(1)</script> 다같이'}, {pole:'right',text:'혼자 반대쪽'}]),
+    axisSN: ax('S','N','S',undefined),
+    axisTF: ax('T','F','F',[{pole:'right',text:'<img src=x onerror=1> 고마워'}]),
+    axisJP: ax('J','P','P',[])};
+  const box = {innerHTML: ''};
+  sandbox.renderDeepMbtiAnalysis(box, m);
+  assert(box.innerHTML.includes('&lt;script&gt;alert(1)&lt;/script&gt; 다같이'), 'E 쪽(left) 인용 표시·이스케이프');
+  assert(box.innerHTML.includes('&lt;img src=x onerror=1&gt; 고마워'), 'F 쪽(right) 인용 표시·이스케이프');
+  assert(!box.innerHTML.includes('<script>') && !box.innerHTML.includes('<img'), '원문 태그가 남지 않아야 함');
+  assert(!box.innerHTML.includes('혼자 반대쪽'), '반대 극 인용은 근거로 쓰지 않음');
+  assert(box.innerHTML.includes(sandbox.TYPE_PROFILE_NO_QUOTE), '인용 없는 항목은 일반 경향 안내');
+  assert(box.innerHTML.includes('근거 문장:'), '축 설명에도 근거 문장 표시');
+}
 console.log('PASS: 유형 설명과 대화 근거');
