@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { loadApp, pipeline, syntheticChat } from '../scripts/bench_long_chat.mjs';
 
-// Captured from the unmodified application before optimization.
-const expected = '14a687eafd0f87564cebd6e5ae516868347a4b986dabae97da73234d2ac2844e';
+// v3.1: 채점 규칙 및 버전 변경에 따른 전체 출력 기준값.
+const expected = 'd491217b50b8c96a5fbc0affd1376948cccba70649f0c148e6a5733a5a51834d';
 const { times, ...output } = pipeline(loadApp(), syntheticChat(5000));
 const actual = createHash('sha256').update(JSON.stringify(output)).digest('hex');
 assert.equal(actual, expected, 'Synthetic pipeline output changed');

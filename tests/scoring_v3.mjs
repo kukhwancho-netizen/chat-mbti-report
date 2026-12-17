@@ -25,7 +25,8 @@ const fixtures=[['tests/fixtures/synthetic_kakao.txt','민준'],['sample_convers
 const snapshots=fixtures.map(([path,speaker])=>{const parsed=app.parseChatText(fs.readFileSync(path,'utf8'),speaker); const msgs=parsed.messages.filter(m=>m.isTarget); const first=app.scoreMBTI(msgs,{}); assert.equal(JSON.stringify(first),JSON.stringify(app.scoreMBTI(msgs,{}))); return snap(first)});
 // 두 번째 예제의 EI·JP는 메시지별 상한으로 변화한다. TF도 상한으로 변화하며,
 // 상한을 끈 비교에서는 병합 전 부정문 판정 차이로 이미 80:20에서 79:21로 바뀐다.
-assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[75,25,60,[0.502,0.998]]]},{type:'ENTJ',axes:[[64,36,60,[0.395,0.878]],[33,67,60,[0.031,0.635]],[60,40,72,[0.385,0.815]],[81,19,95,[0.656,0.957]]]}]);
+// v3.1: 구체적 시각 및 대상 선호 제외가 SN·TF에 반영된다.
+assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[75,25,60,[0.502,0.998]]]},{type:'ESTJ',axes:[[64,36,60,[0.395,0.878]],[57,43,64,[0.308,0.839]],[69,31,87,[0.476,0.908]],[81,19,95,[0.656,0.957]]]}]);
 const mk=s=>({maskedContent:s,isTarget:true});
 const capped=app.scoreMBTI([mk('계획 일정 미리 체계 정리'),mk('qzx')],{});
 assert.equal(capped.scores.J,2.5);
@@ -38,7 +39,8 @@ const oneMixed=app.scoreMBTI([mk('모임 혼자 함께'),mk('qzx')],{});
 assert.equal(oneMixed.axisEI.validQuotes,1);
 assert.equal(oneMixed.axisEI.isLack,false);
 assert(oneMixed.axisEI.confidence<=60);
-const closeScores=app.scoreMBTI([...Array.from({length:2000},(_,i)=>mk(`모임 번호 ${i}`)), ...Array.from({length:2001},(_,i)=>mk(`혼자 번호 ${i}`))],{});
+// v3.1: 선호 서술어를 넣어 주제어 감쇠 없이 동률을 검증한다.
+const closeScores=app.scoreMBTI([...Array.from({length:2000},(_,i)=>mk(`모임 가자 번호 ${i}`)), ...Array.from({length:2001},(_,i)=>mk(`혼자 번호 ${i}`))],{});
 assert.equal(closeScores.scores.E,8.601); assert.equal(closeScores.scores.I,8.601); assert.equal(closeScores.axisEI.isTie,false); assert.equal(closeScores.axisEI.dominant,'I');
 const jpTie=app.scoreMBTI([mk('계획 세웠어'),mk('그냥 즉흥적으로')],{});
 assert.equal(jpTie.scores.J,1); assert.equal(jpTie.scores.P,1); assert.equal(jpTie.axisJP.isTie,true); assert.equal(jpTie.axisJP.isLack,true); assert.equal(jpTie.axisJP.leftRatio,50); assert.equal(jpTie.axisJP.confidence,25);

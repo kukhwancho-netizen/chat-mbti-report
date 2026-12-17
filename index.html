@@ -1871,14 +1871,14 @@
 
     // 4축 성향 어휘 사전
     const DICTIONARY = {
-      E: ["모임", "모여", "다같이", "파티", "여럿이", "에너지", "사람들", "신나", "수다", "함께", "친구들", "외출", "대화", "놀자", "파이팅", "시끌벅적"],
+      E: ["모임", "회의", "회식", "모여", "모이는", "모이자", "모이면", "다 같이", "다같이", "파티", "여럿이", "에너지", "사람들", "신나", "수다", "함께", "친구들", "외출", "대화", "놀자", "파이팅", "시끌벅적"],
       I: ["혼자", "조용히", "집", "내면", "소수", "쉼", "쉬자", "혼밥", "생각", "차분", "침대", "피곤", "혼행", "방콕", "개인", "스스로"],
-      S: ["현실", "사실", "팩트", "구체적", "데이터", "세부", "실용", "영수증", "비용", "숫자", "정산", "실제", "꼼꼼", "정확", "현장", "체크"],
+      S: ["시각표현", "현실", "사실", "팩트", "구체적", "데이터", "세부", "실용", "영수증", "처방전", "예약", "비용", "숫자", "정산", "실제", "꼼꼼", "정확", "현장", "체크"],
       N: ["상상", "아이디어", "미래", "가능성", "영감", "직관", "비전", "의미", "꿈", "새로운", "콘셉트", "잠재력", "예감", "브레인스토밍", "창의"],
       T: ["논리", "객관", "분석", "원인", "해결", "기준", "효율", "원칙", "합리", "이유", "비판", "결론", "오류", "시스템", "과제", "공정"],
       F: ["마음", "감정", "공감", "기분", "상처", "따뜻", "배려", "힐링", "슬퍼", "위로", "고마워", "미안", "좋아", "정서", "느낌", "응원"],
       J: ["계획", "일정", "미리", "체계", "정리", "마감", "약속", "체크리스트", "규칙", "시간표", "순서", "준비", "칼같이", "기한", "확정", "타임테이블"],
-      P: ["즉흥", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게"]
+      P: ["즉흥", "기분대로", "그날그날", "그때그때", "내키는 대로", "즉석", "계획 안 세우", "계획 없이", "무계획", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게"]
     };
 
     // 사전 순서와 정규식은 문장마다 재생성하지 않는다.
@@ -3412,22 +3412,40 @@
                 }
               }
             });
-            const affirmed = found.filter(occ => !isNegatedContext(clause, occ.start, occ.kw));
+            // 가상의 사전 항목에 실제 시각·날짜 출현을 연결한다.
+            const times = /(?:오전|오후)?\s*\d+시(?:\s*반)?|\d+분|\d+월\s*\d+일/g;
+            let timeMatch;
+            while ((timeMatch = times.exec(clause))) found.push({pole: "S", kw: "시각표현", start: timeMatch.index, end: timeMatch.index + timeMatch[0].length});
+            const negPlan = /계획(?:은|을|이|도)?\s*(?:안\s*세우|없이)|무계획/g;
+            let planMatch;
+            while ((planMatch = negPlan.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true});
+            const stateWords = /^(?:혼자|조용히|차분|피곤|편하게|따뜻)$/;
+            const affirmed = found.filter(occ => {
+              if (occ.explicit) return true;
+              if (isNegatedContext(clause, occ.start, occ.kw)) return false;
+              const before = clause.slice(0, occ.start);
+              const after = clause.slice(occ.end);
+              if (stateWords.test(occ.kw) && (/(?:[가-힣A-Za-z0-9]+(?:님|씨)|화자[A-Z]|엄마|아빠|어머니|아버지|형|누나|언니|오빠|동생|너|당신|네가|니가)(?:은|는|이|가|께서|도|의)?(?:\s|$)/.test(before) || /(?:하|되|가|오|이|으)(?:시|실|셨)/.test(after) || /(?:세요|십시오|해라|해줘|해(?:[.!?]|$)|입고\s*나와|하고\s*나와)/.test(after))) return false;
+              if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
+              if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
+              return true;
+            });
             affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
             const picked = [];
             const occupied = new Uint8Array(clause.length);
             affirmed.forEach(occ => {
               for (let i = occ.start; i < occ.end; i++) if (occupied[i]) return;
               for (let i = occ.start; i < occ.end; i++) occupied[i] = 1;
+              occ.credit = occ.pole === "E" && /^(?:모임|회의|파티|회식)$/.test(occ.kw) && !/좋아|신나|재밌|즐거|기대|편해|가자|놀자|하자|보자/.test(clause) ? 0.5 : 1;
               picked.push(occ);
             });
             return picked;
           });
 
-          const sentenceHits = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Set()]));
+          const sentenceHits = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Map()]));
           const clauseHits = pickedByClause.map(picked => {
             const byPole = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Set()]));
-            picked.forEach(({pole, kw}) => { byPole[pole].add(kw); sentenceHits[pole].add(kw); });
+            picked.forEach(({pole, kw, credit}) => { byPole[pole].add(kw); sentenceHits[pole].set(kw, Math.max(sentenceHits[pole].get(kw) || 0, credit)); });
             return byPole;
           });
           Object.keys(DICTIONARY).forEach(pole => {
@@ -3442,14 +3460,14 @@
         });
         Object.keys(DICTIONARY).forEach(pole => {
           const entries = messageIncidences[pole];
-          const h = entries.reduce((sum, entry) => sum + entry.keywords.length, 0);
+          const h = entries.reduce((sum, entry) => sum + entry.keywords.reduce((n, [, weight]) => n + weight, 0), 0);
           const credit = h > 2.5 ? 2.5 / h : 1;
           entries.forEach(({ sentence, hits, keywords }) => {
-            keywords.forEach(kw => {
+            keywords.forEach(([kw, weight]) => {
               if (!keywordCounts[pole].has(kw)) keywordCounts[pole].set(kw, []);
-              keywordCounts[pole].get(kw).push(credit);
+              keywordCounts[pole].get(kw).push(credit * weight);
             });
-            quotesByPole[pole].push({ sentence, hits, weight: keywords.length * credit, messageIndex });
+            quotesByPole[pole].push({ sentence, hits, weight: keywords.reduce((n, [, weight]) => n + weight, 0) * credit, messageIndex });
           });
         });
       });
@@ -3574,7 +3592,7 @@
       const overallConfidenceGrade = isAnyLack ? "보류" : (overallConfidenceScore >= 75 ? "높음" : (overallConfidenceScore >= 45 ? "보통" : "낮음"));
 
       return {
-        algorithmVersion: "mbti-score-v3",
+        algorithmVersion: "mbti-score-v3.1",
         mbtiType: isAnyLack ? (tieOnly ? "판단 보류" : "근거 부족") : mbtiType,
         rawType: mbtiType,
         isLack: isAnyLack,
