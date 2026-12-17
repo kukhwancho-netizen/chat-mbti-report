@@ -45,3 +45,18 @@ for (const p of Object.keys(counts)) assert.equal(result.scores[p],app.evidenceF
 assert(elapsed<5000, `20k ${elapsed}ms`); assert.equal(JSON.stringify(result),JSON.stringify(app.scoreMBTI(messages,{})));
 const shuffled=app.scoreMBTI([...messages].reverse(),{}); for(const p of Object.keys(result.scores)) assert.equal(result.scores[p],shuffled.scores[p]);
 console.log(`PASS scoring_v3 20k ${elapsed.toFixed(1)} ms`);
+
+// 순서 불변: 점수뿐 아니라 축별 비율·확신도·구간·강도도 같아야 한다.
+{
+  const msgs=['모임 함께 하자','혼자 쉬자','계획 세웠어','일단 가자','마음 아파','논리 따져','현실 봐','상상 해봐'].map(t=>({maskedContent:t,isTarget:true}));
+  const f=app.scoreMBTI(msgs,{}), r=app.scoreMBTI([...msgs].reverse(),{});
+  for (const k of ['axisEI','axisSN','axisTF','axisJP']) for (const field of ['leftRatio','rightRatio','confidence','strength','dominant','isTie']) assert.deepEqual(f[k][field], r[k][field], `${k}.${field} 순서 불변`);
+  for (const k of ['axisEI','axisSN','axisTF','axisJP']) assert.deepEqual(f[k].ci80, r[k].ci80, `${k}.ci80 순서 불변`);
+}
+// 대표 인용 규칙(v2 유지): 무게가 같으면 먼저 나온 문장
+{
+  const m=[{maskedContent:'모임 가자',isTarget:true},{maskedContent:'함께 가자',isTarget:true}];
+  assert.equal(app.scoreMBTI(m,{}).axisEI.bestQuote.sentence,'모임 가자');
+  assert.equal(app.scoreMBTI([...m].reverse(),{}).axisEI.bestQuote.sentence,'함께 가자');
+}
+console.log('PASS scoring_v3 order invariance + bestQuote rule');
