@@ -426,5 +426,19 @@ try {
   assert.equal(unset.headers.get('Access-Control-Allow-Origin'), null);
   const post = await worker.fetch(new Request('https://example.test/payments/portone/unlock', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' }), { ALLOWED_ORIGIN: 'https://app.example' });
   assert.equal(post.status, 403);
+  assert.equal(post.headers.get('Access-Control-Allow-Origin'), null);
+  // 목록 미설정이면 결제 확인·열람 POST 도 모두 거부(fail-closed), 공백·빈 항목만 있는 설정도 미설정과 같다
+  for (const env of [{}, { ALLOWED_ORIGIN: '' }, { ALLOWED_ORIGIN: ' , ' }]) {
+    for (const path of ['/payments/portone/verify', '/payments/portone/unlock']) {
+      const r = await worker.fetch(new Request('https://example.test' + path, { method: 'POST', headers: { Origin: 'https://app.example', 'Content-Type': 'application/json' }, body: '{}' }), env);
+      assert.equal(r.status, 403, `${path} 미설정 거부`);
+      assert.equal(r.headers.get('Access-Control-Allow-Origin'), null);
+    }
+  }
+  // 부분 일치·대소문자·끝 슬래시 변형은 허용하지 않는다
+  for (const o of ['https://app.example.evil', 'https://APP.example', 'https://app.example/', 'http://app.example']) {
+    const r = await pre(o, { ALLOWED_ORIGIN: 'https://app.example' });
+    assert.equal(r.status, 403, `변형 출처 거부: ${o}`);
+  }
   console.log('Worker CORS allowlist (fail-closed): PASS');
 }
