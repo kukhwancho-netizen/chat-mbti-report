@@ -952,7 +952,7 @@ sandbox.renderDeepMbtiAnalysis(profileContainer, profileMbti);
 assert(profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
 assert(profileContainer.innerHTML.includes('혼자 &amp; 정리'));
 assert(!profileContainer.innerHTML.includes('반대 근거'));
-assert(profileContainer.innerHTML.includes('이 대화의 근거:'));
+assert(profileContainer.innerHTML.includes('성향이 보인 문장:'));
 sandbox.renderDeepMbtiAnalysis(profileContainer, {...profileMbti, isLack: true});
 assert(!profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
 {
@@ -971,5 +971,23 @@ assert(!profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
   assert(!box.innerHTML.includes('혼자 반대쪽'), '반대 극 인용은 근거로 쓰지 않음');
   assert(box.innerHTML.includes(sandbox.TYPE_PROFILE_NO_QUOTE), '인용 없는 항목은 일반 경향 안내');
   assert(box.innerHTML.includes('근거 문장:'), '축 설명에도 근거 문장 표시');
+}
+{
+  // 같은 인용은 유형 설명 안에서 한 번만, 이후에는 '앞 항목과 같은 근거'로 줄이고, 성장 팁에는 근거 줄이 없다
+  const ax = (l, r, d, q) => ({leftKey: l, rightKey: r, dominant: d, evidenceQuotes: q, isLack: false, leftRatio: 60, rightRatio: 40});
+  const m = {isLack: false, rawType: 'ENTJ', mbtiType: 'ENTJ',
+    axisEI: ax('E','I','E',[{pole:'left',text:'유일한외향인용'}]), axisSN: ax('S','N','N',[{pole:'right',text:'유일한직관인용'}]),
+    axisTF: ax('T','F','T',[{pole:'left',text:'유일한사고인용'}]), axisJP: ax('J','P','J',[{pole:'left',text:'유일한판단인용'}])};
+  const box = {innerHTML: ''};
+  sandbox.renderDeepMbtiAnalysis(box, m);
+  const html = box.innerHTML;
+  const profilePart = html.slice(html.indexOf('유형 설명'), html.indexOf('스스로 확인해 보기'));
+  for (const q of ['유일한외향인용','유일한직관인용','유일한사고인용','유일한판단인용']) {
+    assert(profilePart.split(q).length - 1 <= 1, `유형 설명 안에서 같은 인용 반복 금지: ${q}`);
+  }
+  assert(profilePart.includes('앞 항목에 보인'), '반복 대신 앞 항목 참조 문구');
+  const growthPart = profilePart.slice(profilePart.indexOf('성장 팁'));
+  assert(!growthPart.includes('성향이 보인 문장') && !growthPart.includes('앞 항목에 보인'), '성장 팁에는 근거 줄 없음');
+  assert(!html.includes('<h4>유형 설명</h4>'), '유형 설명 제목은 본문 크기에 맞춘 스타일 사용');
 }
 console.log('PASS: 유형 설명과 대화 근거');
