@@ -144,6 +144,7 @@ try {
       XMLHttpRequest: function () { networkCalls++; throw new Error('sandbox must not use XHR'); },
       crypto: webcrypto, URL, TextEncoder, btoa, atob, Uint8Array, setTimeout, Date, JSON, Promise,
       console,
+      PAYMENT_TRIAL_ENABLED: true,
       __PORTONE_SANDBOX_DELAY_MS__: 0
     };
     if (outcome) ctx.__PORTONE_SANDBOX_OUTCOME__ = outcome;
