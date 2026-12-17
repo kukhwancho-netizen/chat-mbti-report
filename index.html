@@ -4714,6 +4714,15 @@ function jpjgFormatRatio(leftRatio, rightRatio) {
   return Math.round(l * scale) + "% / " + Math.round(r * scale) + "%";
 }
 
+// P5: 저장된 축 정보로 부분 유형(예: ?SFJ)을 되살린다. 정해진 축이 2~3개일 때만, 아니면 「판단 보류」.
+function jpjgRestoredPartialType(mbtiData) {
+  const axes = ["EI", "SN", "TF", "JP"].map(k => mbtiData.axes && mbtiData.axes[k]);
+  if (axes.some(a => !a)) return "판단 보류";
+  const decided = axes.filter(a => !(a.isLack || a.isTie) && a.dominant).length;
+  if (decided < 2 || decided === 4) return "판단 보류";
+  return axes.map(a => (a.isLack || a.isTie || !a.dominant) ? "?" : a.dominant).join("") + " (일부 축 보류)";
+}
+
 function jpjgRenderRestoredMbti(mbtiData) {
   const box = jpjgById("jpjgRestoredMbti");
   if (!box) return;
@@ -4724,7 +4733,7 @@ function jpjgRenderRestoredMbti(mbtiData) {
   }
   const lines = [
     "저장된 대화 분석 요약 (대화 원문은 저장되지 않음)",
-    "유형: " + (mbtiData.isLack ? "판단 보류" : (mbtiData.mbtiType || "-"))
+    "유형: " + (mbtiData.isLack ? jpjgRestoredPartialType(mbtiData) : (mbtiData.mbtiType || "-"))
   ];
   const order = ["EI", "SN", "TF", "JP"];
   for (let i = 0; i < order.length; i++) {
@@ -5559,10 +5568,38 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     }
 
     // 심층 MBTI 4축 해석 & 소통 전략 렌더링 (실명 완전 마스킹 유지)
+    // P5 안 A: 일부 축만 보류되면 정해진 글자만 보이는 부분 유형(예: ?SFJ)을 만들고, 보류 축마다 확인 질문 1개를 붙인다.
+    const HOLD_AXIS_QUESTION = {
+      EI: "여러 사람과 어울리고 나면 기운이 나는 편인가요, 혼자 쉬어야 기운이 차는 편인가요?",
+      SN: "새 일을 시작할 때 해 본 방법과 사실부터 챙기나요, 새로운 가능성과 큰 그림부터 떠올리나요?",
+      TF: "어려운 결정을 할 때 이유와 기준이 맞는지를 먼저 보나요, 관련된 사람들의 마음을 먼저 살피나요?",
+      JP: "약속이나 여행은 미리 정해 두는 편인가요, 그때 상황을 보고 정하는 편인가요?"
+    };
+    const AXIS_PAIR_LABEL = { EI: "외향(E)·내향(I)", SN: "감각(S)·직관(N)", TF: "사고(T)·감정(F)", JP: "판단(J)·인식(P)" };
+    function partialTypeInfo(mbti) {
+      if (!mbti || !mbti.isLack || !(mbti.substantiveMsgCount >= 2)) return null;
+      const pairs = ["EI", "SN", "TF", "JP"];
+      const axes = pairs.map(p => mbti[`axis${p}`]);
+      if (axes.some(a => !a)) return null;
+      const decided = axes.filter(a => !a.isLack).length;
+      if (decided < 2 || decided === 4) return null;
+      const code = axes.map(a => a.isLack ? "?" : a.dominant).join("");
+      const letters = axes.filter(a => !a.isLack).map(a => a.dominant);
+      const heldPairs = pairs.filter((p, i) => axes[i].isLack);
+      let candidates = [""];
+      pairs.forEach((p, i) => { candidates = candidates.flatMap(c => axes[i].isLack ? [c + p[0], c + p[1]] : [c + axes[i].dominant]); });
+      const tiePairs = heldPairs.filter(p => mbti[`axis${p}`].isTie);
+      const lackPairs = heldPairs.filter(p => !mbti[`axis${p}`].isTie);
+      const join = ps => ps.map(p => AXIS_PAIR_LABEL[p]).join(", ");
+      const heldText = [lackPairs.length ? `${join(lackPairs)} 축은 대화 근거가 모자라` : "", tiePairs.length ? `${join(tiePairs)} 축은 양쪽 점수가 같아` : ""].filter(Boolean).join(", ");
+      return { code, letters, heldPairs, candidates, heldText };
+    }
+
     // Codex 자문 반영: 근거 부족 축은 방향을 단정하지 않고 '판단 보류'로 표시한다
     function renderDeepMbtiAnalysis(container, mbti) {
       const targetLabel = "나(화자A)";
-      const type = mbti.isLack ? "판단 보류" : mbti.mbtiType;
+      const partial = partialTypeInfo(mbti);
+      const type = partial ? `${partial.code}, 일부 축 보류` : (mbti.isLack ? "판단 보류" : mbti.mbtiType);
       const axisLine = (axis, label, posText, negText) => {
         if (axis.isLack) {
           return `<div><strong>${label}:</strong> ${escapeHtml(axisHoldDetail(axis))}</div>`;
@@ -5609,6 +5646,31 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       };
       const profileItem = (item, withEvidence = true) => `<div style="margin-top: 6px;"><div>${escapeHtml(item.text)}</div>${withEvidence ? `<div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere;">${profileEvidence(item.axes)}</div>` : ""}</div>`;
       const profileSection = (title, items, withEvidence = true) => `<div style="margin-top: 12px;"><strong>${escapeHtml(title)}</strong>${items.map(it => profileItem(it, withEvidence)).join("")}</div>`;
+      // 부분 유형: 후보 유형들의 항목 가운데 기대는 글자가 모두 정해진 글자인 것만 모은다(같은 문장은 한 번만).
+      const partialPick = (key, limit) => {
+        const out = [];
+        for (const t of partial.candidates) {
+          const v = TYPE_PROFILES[t] && TYPE_PROFILES[t][key];
+          for (const it of (Array.isArray(v) ? v : v ? [v] : [])) {
+            if (out.length >= limit) break;
+            if (it && typeof it.axes === "string" && [...it.axes].every(l => partial.letters.includes(l)) && !out.some(o => o.text === it.text)) out.push(it);
+          }
+        }
+        return out;
+      };
+      const partialSection = (title, key, limit, withEvidence = true) => {
+        const items = partialPick(key, limit);
+        return items.length ? profileSection(title, items, withEvidence) : "";
+      };
+      const partialHtml = partial ? `<section style="margin-bottom: 16px; font-size: 0.88rem; color: var(--text-main); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;">
+            <h5 style="font-size: 0.95rem; font-weight: 800; margin: 0 0 4px;">정해진 글자의 설명 (${escapeHtml(partial.code)})</h5><p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 10px;">${escapeHtml(`${partial.heldText} 정하지 않았습니다. 아래에는 정해진 글자(${partial.letters.join("·")})에만 기대는 설명을 모았습니다. ${TYPE_PROFILE_LEAD}`)}</p>
+            ${partialSection("강점", "strengths", 2)}
+            ${partialSection("놓치기 쉬운 점", "blindspots", 2)}
+            ${partialSection("대인관계", "relationships", 1)}
+            ${partialSection("일하는 방식", "work", 1)}
+            ${partialSection("성장 팁", "growth", 1, false)}
+            <div style="margin-top: 12px;"><strong>보류한 축, 스스로 확인해 보기</strong>${partial.heldPairs.map(p => `<div style="margin-top: 6px;">${escapeHtml(`${AXIS_PAIR_LABEL[p]}: ${HOLD_AXIS_QUESTION[p]}`)}</div>`).join("")}</div>
+          </section>` : "";
       container.innerHTML = `
         <div style="background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;">
           <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--primary); margin-bottom: 10px;">
@@ -5627,7 +5689,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
             ${profileSection("일하는 방식", [profile.work])}
             ${profileSection("성장 팁", [profile.growth], false)}
             <div style="margin-top: 12px;"><strong>스스로 확인해 보기</strong><div style="margin-top: 6px;">${escapeHtml(profile.check)}</div></div>
-          </section>` : ""}
+          </section>` : partialHtml}
           <div style="font-size: 0.88rem; color: var(--text-main); line-height: 1.6; display: flex; flex-direction: column; gap: 10px;">
             ${axisLine(mbti.axisEI, "에너지 방향", "E", [
               `사람들과 어울리며 생각을 바깥으로 꺼낼 때 기운이 나는 쪽을 뜻합니다. 이 대화에서는 모임을 제안하거나 여럿이 함께하자는 말이 더 자주 보였습니다. 말수가 많다는 뜻은 아니며, 바로 아래 문장이 이렇게 본 근거입니다.`,
@@ -5703,7 +5765,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const fusionRows = FUSION_THEMES.map(t => fusionRow(t, mbti, hasTci ? tci : null, null));
       const axesAll = [mbti.axisEI, mbti.axisSN, mbti.axisTF, mbti.axisJP];
       const lackAxisCount = axesAll.filter(a => a.isLack && !a.isTie).length;
-      const mbtiResultText = mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`;
+      const partialResult = partialTypeInfo(mbti);
+      const mbtiResultText = partialResult ? `${partialResult.code}에 가까운 대화 패턴(일부 축 보류)` : (mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`);
 
       let html = "";
 
@@ -6168,9 +6231,12 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const mbtiPersonaDisplay = document.getElementById("mbtiPersonaDisplay");
       const mbtiTargetDisplay = document.getElementById("mbtiTargetDisplay");
 
-      mbtiTypeDisplay.textContent = mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`;
-      mbtiTypeDisplay.style.color = mbti.isLack ? "var(--danger)" : "var(--text-main)";
-      if (mbti.isLack) {
+      const partialHead = partialTypeInfo(mbti);
+      mbtiTypeDisplay.textContent = partialHead ? `${partialHead.code}에 가까운 대화 패턴` : (mbti.isLack ? "판단 보류" : `${mbti.mbtiType}에 가까운 대화 패턴`);
+      mbtiTypeDisplay.style.color = mbti.isLack && !partialHead ? "var(--danger)" : "var(--text-main)";
+      if (partialHead) {
+        mbtiPersonaDisplay.textContent = `${partialHead.heldText} 보류했습니다. 정해진 글자의 설명만 보여 드립니다.`;
+      } else if (mbti.isLack) {
         mbtiPersonaDisplay.textContent = mbti.tieOnly ? REPORT_COPY.tie.result_persona : "일부 축에 근거가 부족해 네 글자 유형을 표시하지 않았습니다.";
       } else {
         mbtiPersonaDisplay.textContent = PERSONA_MAP[mbti.rawType] || "자유로운 탐구자";
@@ -6386,9 +6452,13 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       // 유형 · 페르소나
       ctx.textAlign = "left";
       ctx.fillStyle = ink;
-      ctx.font = `700 ${mbti.isLack ? 64 : 104}px ${canvasHeadingFont}`;
-      ctx.fillText(mbti.isLack ? "판단 보류" : mbti.mbtiType, 52, mbti.isLack ? 236 : 256);
-      const personaText = mbti.isLack
+      const cardPartial = partialTypeInfo(mbti);
+      const cardBig = !mbti.isLack || !!cardPartial;
+      ctx.font = `700 ${cardBig ? 104 : 64}px ${canvasHeadingFont}`;
+      ctx.fillText(cardPartial ? cardPartial.code : (mbti.isLack ? "판단 보류" : mbti.mbtiType), 52, cardBig ? 256 : 236);
+      const personaText = cardPartial
+        ? `${cardPartial.heldText} 보류했습니다.`
+        : mbti.isLack
         ? (mbti.tieOnly ? REPORT_COPY.tie.card_persona : "일부 축은 근거가 부족해 보류했습니다.")
         : (PERSONA_MAP[mbti.rawType] || "자유로운 탐구자");
       ctx.fillStyle = accent; ctx.font = `800 26px ${canvasBodyFont}`;
@@ -6513,6 +6583,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.axisUncertainty = axisUncertainty;
       globalThis.DICTIONARY = DICTIONARY;
       globalThis.TYPE_PROFILES = TYPE_PROFILES;
+      globalThis.partialTypeInfo = partialTypeInfo;
       globalThis.TYPE_PROFILE_LEAD = TYPE_PROFILE_LEAD;
       globalThis.TYPE_PROFILE_NO_QUOTE = TYPE_PROFILE_NO_QUOTE;
       globalThis.PERSONA_MAP = PERSONA_MAP;
