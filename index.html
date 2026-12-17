@@ -1640,6 +1640,7 @@
             <div id="evidenceChipsJ" class="axis-evidence-chips"></div>
           </div>
         </div>
+        <p class="notice-strip">막대 옆 구간은 근거 양에 따른 불확실 범위입니다. 구간이 가운데(50%)를 넘나드는 축은 어느 쪽인지 말하기 어렵습니다. 대량 자료로 학습한 연구 모형도 자기보고 성격과의 일치가 제한적이었고, 이 앱의 낱말 사전은 한국어 자료로 검증하지 않았습니다.</p>
       </section>
 
       <!-- 축별 마스킹 원문 근거 인용 카드 -->
@@ -1866,6 +1867,35 @@
       J: ["계획", "일정", "미리", "체계", "정리", "마감", "약속", "체크리스트", "규칙", "시간표", "순서", "준비", "칼같이", "기한", "확정", "타임테이블"],
       P: ["즉흥", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게"]
     };
+
+    // 사전 순서와 정규식은 문장마다 재생성하지 않는다.
+    const DICTIONARY_MATCHERS = Object.keys(DICTIONARY).flatMap(pole => DICTIONARY[pole].map(kw => ({
+      pole, kw,
+      re: kw.length === 1 ? new RegExp("(?<![가-힣a-zA-Z0-9])" + kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:에서|으로|로|에|을|를|이|가|은|는|도|와|과|만|랑|부터|까지|하고|에다)?(?![가-힣])", "g") : null
+    })));
+
+    function evidenceFromCounts(counts) {
+      return Array.from(counts.values()).sort((a, b) => a - b).reduce((sum, n) => sum + (n < 1 ? n : 1 + Math.log(n)), 0);
+    }
+
+    // Abramowitz–Stegun 7.1.26: 결정론적 정규 누적분포 근사.
+    function normalCDF(x) {
+      const sign = x < 0 ? -1 : 1;
+      const z = Math.abs(x) / Math.SQRT2;
+      const t = 1 / (1 + 0.3275911 * z);
+      const erf = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-z * z);
+      return (1 + sign * erf) / 2;
+    }
+
+    function axisUncertainty(a, b) {
+      const share = (a + 1) / (a + b + 2);
+      const sd = Math.sqrt(share * (1 - share) / (a + b + 3));
+      const low = Math.max(0, share - 1.2816 * sd);
+      const high = Math.min(1, share + 1.2816 * sd);
+      return { share, ci80: [Math.round(low * 1000) / 1000, Math.round(high * 1000) / 1000],
+        directionProb: normalCDF(Math.abs(share - 0.5) / sd),
+        strength: low <= 0.5 && high >= 0.5 ? "경계" : Math.abs(share - 0.5) < 0.15 ? "약함" : "뚜렷" };
+    }
 
     // MBTI 페르소나 매칭 테이블
     const PERSONA_MAP = {
@@ -2725,6 +2755,7 @@
         J: 0, P: 0
       };
 
+      const keywordCounts = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Map()]));
       const quotesByPole = {
         E: [], I: [],
         S: [], N: [],
@@ -2735,19 +2766,30 @@
       // 문장 분리 후 키워드 탐색 (반복 문장 누적·부정문·부분문자열 매칭 방지)
       // 대절 접속사로 절을 나눠 가까운 부정 표현의 적용 범위를 좁힌다.
       const CLAUSE_SPLIT_RE = /(?:하지만|그렇지만|지만|반면에?|대신|근데)/;
+      // 중복 문장이 여러 메시지에 있으면 내용순으로 소유 메시지를 정해 상한이 입력 순서에 흔들리지 않게 한다.
+      const sentenceOwners = new Map();
+      targetMsgs.forEach((m, index) => {
+        m.maskedContent.split(/(?<=[.?!~])\s+|\n+/).forEach(st => {
+          const s = st.trim();
+          if (s.length < 2) return;
+          const key = s.replace(/\s+/g, " ");
+          const owner = sentenceOwners.get(key);
+          if (!owner || m.maskedContent < owner.text) sentenceOwners.set(key, { index, text: m.maskedContent });
+        });
+      });
       const scoredSentences = new Set();
       let evidenceSentenceCount = 0;
-      const perMessagePoleWeight = new Map();
       const substantiveMsgCount = targetMsgs.filter(m => isSubstantiveMBTIMsg(m.maskedContent)).length;
       targetMsgs.forEach((m, messageIndex) => {
+        const messageIncidences = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, []]));
         const sentences = m.maskedContent.split(/(?<=[.?!~])\s+|\n+/);
         sentences.forEach(st => {
           const s = st.trim();
           if (s.length < 2) return;
 
-          // 동일 문장(공백 정규화)이 반복되면 첫 1회만 근거로 채택한다
+          // 동일 문장(공백 정규화)은 결정된 소유 메시지에서 한 번만 채택한다
           const sentKey = s.replace(/\s+/g, " ");
-          if (scoredSentences.has(sentKey)) return;
+          if (sentenceOwners.get(sentKey).index !== messageIndex || scoredSentences.has(sentKey)) return;
           scoredSentences.add(sentKey);
 
           const clauses = s.split(CLAUSE_SPLIT_RE).map(c => c.trim()).filter(c => c.length >= 2);
@@ -2758,30 +2800,18 @@
           // 글자가 하나라도 겹치는 출현은 버린다('체크리스트'의 '체크', '자유롭게'의 '자유' 이중 계산 방지).
           const pickedByClause = clauses.map(clause => {
             const found = [];
-            Object.keys(DICTIONARY).forEach(pole => {
-              DICTIONARY[pole].forEach(kw => {
-                if (kw.length === 1) {
-                  // 1자 키워드는 어절 경계에서만 인정한다(예: '편집' 안의 '집' 제외)
-                  const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                  // 조사(에서·에·를 등) 결합은 허용하고, 어간에 바로 붙는 경우(집결)만 거부한다
-                  const JOSA = "(?:에서|으로|로|에|을|를|이|가|은|는|도|와|과|만|랑|부터|까지|하고|에다)?";
-                  const re = new RegExp("(?<![가-힣a-zA-Z0-9])" + esc + JOSA + "(?![가-힣])", "g");
-                  let mm;
-                  while ((mm = re.exec(clause)) !== null) {
-                    // 겹침 판정은 낱말 글자 자체만으로 본다(조사 글자는 위치 계산에서 뺀다)
-                    found.push({ pole, kw, start: mm.index, end: mm.index + kw.length });
-                  }
-                } else {
-                  let idx = clause.indexOf(kw);
-                  while (idx !== -1) {
-                    // 긴 낱말도 어절 중간에서는 시작하지 않는다 (무계획·비논리 등).
-                    if (idx === 0 || !/[가-힣a-zA-Z0-9]/.test(clause[idx - 1])) {
-                      found.push({ pole, kw, start: idx, end: idx + kw.length });
-                    }
-                    idx = clause.indexOf(kw, idx + 1);
-                  }
+            DICTIONARY_MATCHERS.forEach(({ pole, kw, re }) => {
+              if (re) {
+                re.lastIndex = 0;
+                let mm;
+                while ((mm = re.exec(clause)) !== null) found.push({ pole, kw, start: mm.index, end: mm.index + kw.length });
+              } else {
+                let idx = clause.indexOf(kw);
+                while (idx !== -1) {
+                  if (idx === 0 || !/[가-힣a-zA-Z0-9]/.test(clause[idx - 1])) found.push({ pole, kw, start: idx, end: idx + kw.length });
+                  idx = clause.indexOf(kw, idx + 1);
                 }
-              });
+              }
             });
             const affirmed = found.filter(occ => !isNegatedContext(clause, occ.start, occ.kw));
             affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
@@ -2795,40 +2825,42 @@
             return picked;
           });
 
+          const sentenceHits = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Set()]));
+          const clauseHits = pickedByClause.map(picked => {
+            const byPole = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Set()]));
+            picked.forEach(({pole, kw}) => { byPole[pole].add(kw); sentenceHits[pole].add(kw); });
+            return byPole;
+          });
           Object.keys(DICTIONARY).forEach(pole => {
-            const keywords = DICTIONARY[pole];
-            let hits = [];
-            let quotePart = "";
-            clauses.forEach((clause, ci) => {
-              keywords.forEach(kw => {
-                // (극, 낱말)은 한 구절에서 한 번만 센다(기존과 같다)
-                const isPicked = pickedByClause[ci].some(p => p.pole === pole && p.kw === kw);
-                if (!isPicked) return;
-                hits.push(kw);
-                quotePart = s;
-              });
-            });
-
-            if (hits.length > 0) {
-              // 복사·붙여넣기 한 턴이 축 하나를 지배하지 않도록 극별 기여를 제한한다.
-              const capKey = `${messageIndex}:${pole}`;
-              const priorWeight = perMessagePoleWeight.get(capKey) || 0;
-              const weight = Math.min(hits.length, Math.max(0, 2.5 - priorWeight));
-              if (weight <= 0) return;
-              perMessagePoleWeight.set(capKey, priorWeight + weight);
-              scores[pole] += weight;
-              sentenceHasHit = true;
-              quotesByPole[pole].push({
-                sentence: quotePart,
-                hits: hits,
-                weight: weight,
-                messageIndex
-              });
-            }
+            if (!sentenceHits[pole].size) return;
+            const hits = [];
+            clauseHits.forEach(byPole => DICTIONARY[pole].forEach(kw => { if (byPole[pole].has(kw)) hits.push(kw); }));
+            sentenceHasHit = true;
+            messageIncidences[pole].push({ sentence: s, hits, keywords: [...sentenceHits[pole]] });
           });
 
           if (sentenceHasHit) evidenceSentenceCount++;
         });
+        Object.keys(DICTIONARY).forEach(pole => {
+          const entries = messageIncidences[pole];
+          const h = entries.reduce((sum, entry) => sum + entry.keywords.length, 0);
+          const credit = h > 2.5 ? 2.5 / h : 1;
+          entries.forEach(({ sentence, hits, keywords }) => {
+            keywords.forEach(kw => {
+              if (!keywordCounts[pole].has(kw)) keywordCounts[pole].set(kw, []);
+              keywordCounts[pole].get(kw).push(credit);
+            });
+            quotesByPole[pole].push({ sentence, hits, weight: keywords.length * credit, messageIndex });
+          });
+        });
+      });
+
+      const rawScores = {};
+      Object.keys(DICTIONARY).forEach(pole => {
+        const counts = new Map(Array.from(keywordCounts[pole], ([kw, credits]) =>
+          [kw, credits.sort((a, b) => a - b).reduce((sum, credit) => sum + credit, 0)]));
+        rawScores[pole] = evidenceFromCounts(counts);
+        scores[pole] = Math.round(rawScores[pole] * 1000) / 1000;
       });
 
       // 대화 습관(개시율·웃음·이모지·응답지연) 값은 점수에 더하지 않는다.
@@ -2836,11 +2868,12 @@
 
       // 신뢰도 산식 개선 (축 내 격차 margin과 유효 근거 문장 수 반영)
       function calcAxis(leftKey, rightKey) {
-        const leftScore = scores[leftKey];
-        const rightScore = scores[rightKey];
+        const leftScore = rawScores[leftKey];
+        const rightScore = rawScores[rightKey];
         const total = leftScore + rightScore;
-        const validQuotes = quotesByPole[leftKey].length + quotesByPole[rightKey].length;
+        const validQuotes = new Set([...quotesByPole[leftKey], ...quotesByPole[rightKey]].map(q => q.sentence.replace(/\s+/g, " "))).size;
 
+        const uncertainty = axisUncertainty(leftScore, rightScore);
         let leftRatio = 50;
         let rightRatio = 50;
         let dominant = leftKey;
@@ -2856,7 +2889,7 @@
           dominant = leftKey;
           leftRatio = 50;
           rightRatio = 50;
-        } else if (leftScore === rightScore) {
+        } else if (Math.abs(leftScore - rightScore) < 1e-9) {
           // 동점 규칙: 근거 부족이 아닌 동점 축은 「판단 보류」로 남긴다(좌우 50:50, 확신도 25, 대표 인용 없음)
           isLack = true;
           isTie = true;
@@ -2865,23 +2898,13 @@
           leftRatio = 50;
           rightRatio = 50;
         } else {
-          leftRatio = Math.round((leftScore / total) * 100);
+          leftRatio = Math.round(uncertainty.share * 100);
           rightRatio = 100 - leftRatio;
           dominant = leftScore >= rightScore ? leftKey : rightKey;
         }
 
-        let confidenceScore = 25;
-        if (!isLack && total > 0 && validQuotes > 0) {
-          const margin = Math.abs(leftScore - rightScore);
-          const marginRatio = margin / total; // 0.0 ~ 1.0
-          const messageFactor = Math.min(1.0, substantiveMsgCount / 3);
-          const signalFactor = Math.min(1.0, matchedSignalCount / 4);
-          confidenceScore = Math.round(20 + (25 * messageFactor) + (25 * signalFactor) + (30 * marginRatio));
-          // 유효 근거 문장이 2개 이하면 격차가 커도 과신하지 않는다.
-          if (validQuotes <= 2) {
-            confidenceScore = Math.min(confidenceScore, 60);
-          }
-        }
+        let confidenceScore = isLack ? 25 : Math.max(50, Math.min(95, Math.round(100 * uncertainty.directionProb)));
+        if (!isLack && validQuotes <= 2) confidenceScore = Math.min(confidenceScore, 60);
         const confidenceGrade = isLack ? "보류" : (confidenceScore >= 75 ? "높음" : (confidenceScore >= 45 ? "보통" : "낮음"));
 
         const domQuotes = isTie ? [] : quotesByPole[dominant].sort((a, b) => b.weight - a.weight);
@@ -2890,8 +2913,14 @@
         return {
           leftKey,
           rightKey,
-          leftScore,
-          rightScore,
+          leftScore: scores[leftKey],
+          rightScore: scores[rightKey],
+          evidenceLeft: scores[leftKey],
+          evidenceRight: scores[rightKey],
+          share: uncertainty.share,
+          ci80: uncertainty.ci80,
+          directionProb: uncertainty.directionProb,
+          strength: isLack ? "보류" : uncertainty.strength,
           leftRatio,
           rightRatio,
           dominant,
@@ -2946,6 +2975,7 @@
       const overallConfidenceGrade = isAnyLack ? "보류" : (overallConfidenceScore >= 75 ? "높음" : (overallConfidenceScore >= 45 ? "보통" : "낮음"));
 
       return {
+        algorithmVersion: "mbti-score-v3",
         mbtiType: isAnyLack ? (tieOnly ? "판단 보류" : "근거 부족") : mbtiType,
         rawType: mbtiType,
         isLack: isAnyLack,
@@ -5451,6 +5481,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
           document.getElementById(evidenceId).textContent = `${desc}: ${axisHoldLabel(axisData)}`;
         } else {
           document.getElementById(evidenceId).textContent = `${desc}: ${axisData.dominant} 쪽으로 기울었습니다 (근거 문장 ${axisData.validQuotes}개)`;
+          const ci = axisData.dominant === axisData.leftKey ? axisData.ci80 : [1 - axisData.ci80[1], 1 - axisData.ci80[0]];
+          stEl.textContent += ` · ${axisData.strength} · 80% 구간 ${Math.round(ci[0] * 100)}–${Math.round(ci[1] * 100)}%`;
         }
         const chips = document.getElementById(chipsId);
         if (chips) {
@@ -5741,6 +5773,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.isNegatedContext = isNegatedContext;
       globalThis.isSubstantiveMBTIMsg = isSubstantiveMBTIMsg;
       globalThis.scoreMBTI = scoreMBTI;
+      globalThis.evidenceFromCounts = evidenceFromCounts;
+      globalThis.normalCDF = normalCDF;
+      globalThis.axisUncertainty = axisUncertainty;
       globalThis.DICTIONARY = DICTIONARY;
       globalThis.PERSONA_MAP = PERSONA_MAP;
       globalThis.PERSONA_ONE_LINER = PERSONA_ONE_LINER;
@@ -5795,6 +5830,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         isNegatedContext,
         isSubstantiveMBTIMsg,
         scoreMBTI,
+        evidenceFromCounts,
+        normalCDF,
+        axisUncertainty,
         DICTIONARY,
         PERSONA_MAP,
         PERSONA_ONE_LINER,
