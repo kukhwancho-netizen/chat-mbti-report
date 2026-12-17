@@ -916,3 +916,33 @@ const thoughtScore = scoreMBTI(thoughtMsgs, calculateMetrics(thoughtMsgs));
 assert.strictEqual(thoughtScore.scores.I, 1, "'생각'은 겹침이 없어 I 근거 1로 유지되어야 합니다.");
 
 console.log('PASS: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 통과');
+
+console.log('--- Test Suite 24: 유형 설명과 대화 근거 ---');
+const profiles = sandbox.TYPE_PROFILES;
+assert.deepStrictEqual(Object.keys(profiles).sort(), Object.keys(sandbox.PERSONA_MAP).sort());
+for (const [type, profile] of Object.entries(profiles)) {
+  assert(profile.overview.length >= 80 && profile.overview.length <= 220, `${type} 개요 길이`);
+  assert(profile.check.length >= 40 && profile.check.length <= 80 && profile.check.endsWith('?'), `${type} 확인 질문`);
+  assert.strictEqual(profile.strengths.length, 2);
+  assert.strictEqual(profile.blindspots.length, 2);
+  for (const item of [...profile.strengths, ...profile.blindspots, profile.relationships, profile.work, profile.growth]) {
+    assert(item.text.length >= 40 && item.text.length <= 200, `${type} 항목 길이`);
+    assert(item.axes.length >= 1 && item.axes.length <= 2 && [...item.axes].every(letter => type.includes(letter)), `${type} 근거 축`);
+  }
+  assert(!/반드시|타고난|무조건|공식|당신은 원래/.test(JSON.stringify(profile)), `${type} 금지 표현`);
+}
+const profileAxis = (leftKey, rightKey, dominant, evidenceQuotes = []) => ({leftKey, rightKey, dominant, evidenceQuotes, isLack: false, leftRatio: 60, rightRatio: 40});
+const profileMbti = {isLack: false, rawType: 'INTJ', mbtiType: 'INTJ',
+  axisEI: profileAxis('E','I','I',[{pole:'right',text:'혼자 & 정리'}, {pole:'left',text:'반대 근거'}]),
+  axisSN: profileAxis('S','N','N',[{pole:'right',text:'가능성 확인'}]),
+  axisTF: profileAxis('T','F','T',[{pole:'left',text:'이유 확인'}]),
+  axisJP: profileAxis('J','P','J',[{pole:'left',text:'계획 확인'}])};
+const profileContainer = {innerHTML: ''};
+sandbox.renderDeepMbtiAnalysis(profileContainer, profileMbti);
+assert(profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
+assert(profileContainer.innerHTML.includes('혼자 &amp; 정리'));
+assert(!profileContainer.innerHTML.includes('반대 근거'));
+assert(profileContainer.innerHTML.includes('이 대화의 근거:'));
+sandbox.renderDeepMbtiAnalysis(profileContainer, {...profileMbti, isLack: true});
+assert(!profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
+console.log('PASS: 유형 설명과 대화 근거');
