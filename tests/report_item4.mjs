@@ -660,7 +660,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
   // 제1절 안내는 6영역이 있을 때만 한 번 나온다. 동일 꼬리 문장은 한 번만 나온다.
   const summary = { pillars: app.calcPillars(1990, 5, 15, 14, false), elCount: { 木: 2, 火: 1, 土: 2, 金: 1, 水: 2 }, groupCount: { 비겁: 1, 관성: 1, 인성: 1, 재성: 1 } };
-  const limit = '한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기로 추정합니다. 명식 화면의 가중 오행에는 지장간을 반영합니다. 신강·신약과 용신은 판정하지 않습니다.';
+  const limit = '한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠입니다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아닙니다. 출생 시각·절기·자시 기준에 따라 명식이 달라질 수 있습니다. 대운은 근사 절기로 추정합니다. 명식 화면의 가중 오행에는 지장간을 반영합니다. 신강·신약과 용신은 판정하지 않습니다.';
   const extra = '. 대화 분석을 하면 대화 관찰과의 대조를, 성향 설문에 답하면 자기보고와 함께 볼 성찰 질문을 확인할 수 있습니다';
   const withoutSources = app.buildJegalReport(summary, null, null).map(x => x.html).join('');
   const withSources = app.buildJegalReport(summary, valid, {}).map(x => x.html).join('');

@@ -4169,16 +4169,16 @@
     // ===================== 멘탈제갈량 리포트 (13단계 구조를 관찰형 7단계로 재구성) =====================
     // 페르소나: 전략가 조언 톤 — 운세 확정 표현 금지, 모든 용어에 '쉽게 말해서' 해설 부착
     const JEGAL_GLOSSARY = {
-      "사주팔자": "태어난 순간의 연·월·일·시 자리에 놓인 여덟 글자. 쉽게 말해서 태어난 순간의 '출발 지형도'란다.",
+      "사주팔자": "태어난 순간의 연·월·일·시 자리에 놓인 여덟 글자. 쉽게 말해서 태어난 순간의 '출발 지형도'입니다.",
       "일간": "일주 자리의 천간, 곧 나를 상징하는 글자. 해석의 기준 글자이며 실제 성격을 입증하지는 않습니다.",
       "오행": "목·화·토·금·수 다섯 기운. 전통 분류의 다섯 상징이며 성격 점수가 아닙니다.",
-      "상생": "기운이 서로 돕는 관계. 쉽게 말해서 물이 나무를 키우듯 이어지는 순환이란다.",
-      "십성": "일간을 기준으로 다른 글자들과의 관계를 열 이름으로 나눈 것. 쉽게 말해서 내 안의 직책 분포란다.",
-      "비겁": "비견과 겁재. 쉽게 말해서 내 편이자 경쟁자인 친구들이다.",
-      "식상": "식신과 상관. 쉽게 말해서 말과 아이디어가 흘러나오는 배관이다.",
-      "재성": "편재와 정재. 쉽게 말해서 눈에 보이는 결과와 자원을 좇는 손이다.",
-      "관성": "편관과 정관. 쉽게 말해서 규칙과 체계를 세우는 뼈대다.",
-      "인성": "편인과 정인. 쉽게 말해서 배우고 준비하며 등 떠받쳐 주는 책상이다."
+      "상생": "기운이 서로 돕는 관계. 쉽게 말해서 물이 나무를 키우듯 이어지는 순환입니다.",
+      "십성": "일간을 기준으로 다른 글자들과의 관계를 열 이름으로 나눈 것. 쉽게 말해서 내 안의 직책 분포입니다.",
+      "비겁": "비견과 겁재. 쉽게 말해서 내 편이자 경쟁자인 친구들입니다.",
+      "식상": "식신과 상관. 쉽게 말해서 말과 아이디어가 흘러나오는 통로입니다.",
+      "재성": "편재와 정재. 쉽게 말해서 눈에 보이는 결과와 자원을 좇는 손입니다.",
+      "관성": "편관과 정관. 쉽게 말해서 규칙과 체계를 세우는 뼈대입니다.",
+      "인성": "편인과 정인. 쉽게 말해서 배우고 준비하며 뒤를 받쳐 주는 책상입니다."
     };
 
     function gloss(term) {
@@ -4216,6 +4216,35 @@
       ];
     }
 
+    // 근거 글자: 각 해석이 명식의 어느 자리·어느 글자에서 나왔는지 그대로 보여 준다(벤치마크 2026-12-18).
+    const PILLAR_POS_KO = { year: "연", month: "월", day: "일", hour: "시" };
+    function sajuElementSources(saju) {
+      const out = { "木": [], "火": [], "土": [], "金": [], "水": [] };
+      ["year", "month", "day", "hour"].forEach(k => {
+        const x = saju.pillars[k];
+        if (!x) return;
+        const g = GAN.indexOf(x.gan), j = JI.indexOf(x.ji);
+        if (g >= 0) out[GAN_EL[g]].push(`${PILLAR_POS_KO[k]}간 ${x.gan}`);
+        if (j >= 0) out[JI_EL[j]].push(`${PILLAR_POS_KO[k]}지 ${x.ji}`);
+      });
+      return out;
+    }
+    function sajuTenGodSources(saju) {
+      const out = { "비겁": [], "식상": [], "재성": [], "관성": [], "인성": [] };
+      const dayStem = saju.pillars.day.gz % 10;
+      ["year", "month", "hour"].forEach(k => {
+        const x = saju.pillars[k];
+        if (!x) return;
+        const g = GAN.indexOf(x.gan);
+        if (g < 0) return;
+        const god = tenGod(dayStem, g);
+        const group = TEN_GOD_GROUPS[god];
+        if (group) out[group].push(`${PILLAR_POS_KO[k]}간 ${x.gan}(${god})`);
+      });
+      return out;
+    }
+    const sajuBasisLine = text => `<div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere;">근거 글자: ${escapeHtml(text)}</div>`;
+
     function buildJegalReport(saju, mbti, tci) {
       const dayStem = saju.pillars.day.gz % 10;
       const p = saju.pillars;
@@ -4227,8 +4256,9 @@
         title: "1. 명식 개관: 출발 지형도",
         html: `
           <div style="font-weight: 700; margin-bottom: 6px;">${pillarsRow}</div>
-          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">兵法에 이르기를 "나를 알고 적을 알면 백 번 싸워 위태롭지 않다" 하였다. 대화 기록은 知己(지기, 나를 앎)의 첫걸음이고, 이 여덟 글자는 또 하나의 지도다.</p>
-          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">일간 ${p.day.gan}, 전통 상징: ${ILGAN_NOTE[dayStem]}. 실제 성격에 대한 판정은 아니다.</p>
+          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">兵法에 "나를 알고 상대를 알면 백 번 싸워도 위태롭지 않다"는 말이 있습니다. 대화 기록이 知己(지기, 나를 앎)의 첫걸음이라면, 이 여덟 글자는 같은 나를 다른 방식으로 그린 또 하나의 지도입니다.</p>
+          <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 2px;">해석의 기준이 되는 글자는 일간 ${p.day.gan}입니다. 전통적으로 ${ILGAN_NOTE[dayStem].split(" — ")[1]}으로 읽습니다. 상징을 풀어 쓴 말일 뿐 실제 성격을 판정하지 않습니다.</p>
+          ${sajuBasisLine(`일주 ${p.day.gan}${p.day.ji} 가운데 일간 ${p.day.gan}`)}
           <p style="font-size: 0.82rem; color: var(--text-muted);">${gloss("사주팔자")} · ${gloss("일간")}</p>`
       });
 
@@ -4236,6 +4266,7 @@
         title: "2. 오행 조성: 표면 글자 분포",
         html: `
           <div style="margin-bottom: 10px;">${Object.keys(ELEMENT_NOTE).map(el => jegalBar(el, saju.elCount[el] || 0, totalEl)).join("")}</div>
+          <div style="font-size: 0.82rem; line-height: 1.7; margin-bottom: 8px;">${(() => { const src = sajuElementSources(saju); const KR = { "木": "목", "火": "화", "土": "토", "金": "금", "水": "수" }; return Object.keys(ELEMENT_NOTE).map(el => `<div><strong>${KR[el]}(${el})</strong> ${src[el].length ? escapeHtml(src[el].join(" · ")) : "해당 글자 없음"}</div>`).join(""); })()}</div>
           <p style="font-size: 0.9rem; line-height: 1.7; margin-bottom: 8px;">${elementCountReading(saju)}</p>
           <p style="font-size: 0.82rem; color: var(--text-muted);">${gloss("오행")} · ${gloss("상생")}</p>`
       });
@@ -4244,7 +4275,8 @@
         title: "3. 십성 구조: 내 안의 직책 분포",
         html: `
           <div style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">
-            ${Object.keys(SIPSONG_NOTE).map(k => saju.groupCount[k] ? `<div><strong>${k} ${saju.groupCount[k]}</strong>: ${SIPSONG_NOTE[k]}</div>` : `<div style="color: var(--text-muted);">${k} 0 — ${SIPSONG_NOTE[k].split(" — ")[1]}이라는 상징에 해당하는 천간이 없음 (능력 부족을 뜻하지 않음)</div>`).join("")}
+            ${(() => { const src = sajuTenGodSources(saju); return Object.keys(SIPSONG_NOTE).map(k => saju.groupCount[k] ? `<div style="margin-bottom: 4px;"><strong>${k} ${saju.groupCount[k]}</strong>: ${SIPSONG_NOTE[k]}${src[k].length ? sajuBasisLine(src[k].join(" · ")) : ""}</div>` : `<div style="color: var(--text-muted); margin-bottom: 4px;">${k} 0: ${SIPSONG_NOTE[k].split(" — ")[1]}이라는 상징에 해당하는 천간이 없습니다. 능력이 부족하다는 뜻은 아닙니다.</div>`).join(""); })()}
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">십성은 일간 ${p.day.gan}을 기준으로 연간·월간·시간의 관계만 셉니다. 지지와 지장간은 이 개수에 넣지 않았습니다.</div>
           </div>
           <p style="font-size: 0.82rem; color: var(--text-muted);">${gloss("십성")} · ${gloss("비겁")} · ${gloss("식상")} · ${gloss("재성")} · ${gloss("관성")} · ${gloss("인성")}</p>`
       });
@@ -4262,34 +4294,34 @@
           html: `
             ${h3NoticeHtml()}
             <div style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">${axisLines}</div>
-            <p style="font-size: 0.9rem; line-height: 1.7;">사주는 전통 상징, 대화는 입력된 발화에서 얻은 관찰이다. 표현이 비슷해도 서로의 정확성을 검증하지 않는다. 실제 행동을 설명할 때는 대화의 맥락과 본인의 확인을 우선하고, 서로 다른 부분은 별도로 남긴다.</p>
-            <p style="font-size: 0.82rem; color: var(--text-muted);">두 지도는 서로 다른 방식의 관찰이며, 하나로 합쳐 점수 매기지 않는다.</p>`
+            <p style="font-size: 0.9rem; line-height: 1.7;">사주는 전통 상징이고, 대화는 입력된 발화에서 얻은 관찰입니다. 표현이 비슷해도 서로의 정확성을 검증하지 않습니다. 실제 행동을 설명할 때는 대화의 맥락과 본인의 확인을 우선하고, 서로 다른 부분은 따로 남겨 둡니다.</p>
+            <p style="font-size: 0.82rem; color: var(--text-muted);">두 지도는 서로 다른 방식의 관찰이며, 하나로 합쳐 점수를 매기지 않습니다.</p>`
         });
       }
 
       sections.push({
         title: mbti ? "5. 생활 영역 관찰: 경향과 조언" : "4. 생활 영역 관찰: 경향과 조언",
         html: `<div style="font-size: 0.9rem; line-height: 1.8;">${jegalDomainLines(saju).map(l => `<div style="margin-bottom: 8px;"><strong>${l.title}</strong><br>${l.body}</div>`).join("")}</div>
-          <p style="font-size: 0.82rem; color: var(--text-muted);">위 문장은 십성·오행 개수에 대한 관행적 해석 프레임이며 확률·운명의 진술이 아니다.</p>`
+          <p style="font-size: 0.82rem; color: var(--text-muted);">위 문장은 십성·오행 개수에 대한 관행적 해석의 틀이며 확률이나 운명을 말하지 않습니다.</p>`
       });
 
       const insightCount = (mbti ? 1 : 0) + (tci ? 1 : 0);
       sections.push({
         title: mbti ? `6. 성찰 질문: 스스로에게 물을 세 가지` : `5. 성찰 질문: 스스로에게 물을 세 가지`,
         html: `<ol style="font-size: 0.9rem; line-height: 1.9; padding-left: 18px;">
-            <li>최근 한 달, 나는 어떤 순간에서 가장 편했는가? 그 순간이 위 지형 중 어디에 해당하는가?</li>
-            <li>관찰된 경향과 내가 아는 나 사이에 갈리는 곳은 어디인가? (갈림에는 해석 오류나 맥락 차이도 있을 수 있다)</li>
-            <li>이번 주에 바꿔 볼 작은 규칙 하나는 무엇인가?</li>
+            <li>최근 한 달 동안 가장 편했던 순간은 언제였나요? 그 순간은 위 지형 가운데 어디와 닿아 있나요?</li>
+            <li>관찰된 경향과 내가 아는 나 사이에 갈리는 곳은 어디인가요? (해석의 오류나 맥락 차이 때문에 갈릴 수도 있습니다)</li>
+            <li>이번 주에 바꿔 볼 작은 규칙 하나는 무엇인가요?</li>
           </ol>
-          <p style="font-size: 0.82rem; color: var(--text-muted);">완성된 답을 찾는 절차가 아니라 스스로 점검하는 질문이다${tci ? " — 기질·성격 자기보고(24문항) 응답과 겹쳐 보면 더 구체적이다" : ""}.</p>`
+          <p style="font-size: 0.82rem; color: var(--text-muted);">정답을 찾는 절차가 아니라 스스로 점검하는 질문입니다${tci ? ". 기질·성격 자기보고(24문항) 응답과 겹쳐 보면 더 구체적으로 볼 수 있습니다" : ""}.</p>`
       });
 
       sections.push({
         title: mbti ? `7. 인생상담: 전략가의 조언` : `6. 인생상담: 전략가의 조언`,
         html: `
-          <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">전략은 상징을 운명으로 받아들이는 데서 시작하지 않는다. 이 풀이에서 마음에 걸린 질문 하나를 고르고, 실제 경험 한 가지와 맞지 않았던 반례 한 가지를 함께 적어 보자. 행동의 선택권은 이 표가 아니라 본인에게 있다.</p>
-          <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">대화 기록을 한 달에 한 번 다시 불러와 비교하라. 대화의 주제·상대·기간이 다르면 결과도 달라질 수 있으니 가능한 한 비슷한 맥락끼리 비교하자. 이 도구는 원문을 저장하지 않으므로 필요한 기록은 본인이 보관해야 한다.</p>
-          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기로 추정합니다. 명식 화면의 가중 오행에는 지장간을 반영합니다. 신강·신약과 용신은 판정하지 않습니다${insightCount < 2 ? ". 대화 분석을 하면 대화 관찰과의 대조를, 성향 설문에 답하면 자기보고와 함께 볼 성찰 질문을 확인할 수 있습니다" : ""}.</p>`
+          <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">전략은 상징을 운명으로 받아들이는 데서 시작하지 않습니다. 이 풀이에서 마음에 걸린 질문 하나를 고르고, 들어맞았던 경험 한 가지와 맞지 않았던 반례 한 가지를 함께 적어 보세요. 행동을 고르는 사람은 이 표가 아니라 본인입니다.</p>
+          <p style="font-size: 0.9rem; line-height: 1.8; margin-bottom: 8px;">한 달에 한 번쯤 새 대화를 넣어 다시 비교해 보세요. 대화의 주제·상대·기간이 다르면 결과도 달라질 수 있으니 되도록 비슷한 맥락끼리 견주는 편이 좋습니다. 이 도구는 대화 원문을 저장하지 않으므로 필요한 기록은 직접 보관해 주세요.</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠입니다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아닙니다. 출생 시각·절기·자시 기준에 따라 명식이 달라질 수 있습니다. 대운은 근사 절기로 추정합니다. 명식 화면의 가중 오행에는 지장간을 반영합니다. 신강·신약과 용신은 판정하지 않습니다${insightCount < 2 ? ". 대화 분석을 하면 대화 관찰과의 대조를, 성향 설문에 답하면 자기보고와 함께 볼 성찰 질문을 확인할 수 있습니다" : ""}.</p>`
       });
 
       return sections;
