@@ -695,6 +695,22 @@ const hasContrast = withMbti.some(x => x.title.includes("대조"));
 assert(hasContrast, "대화 분석이 있으면 대조 절이 추가되어야 합니다.");
 assert(withMbti.length === sections.length + 1, "대조 절 추가로 단계 수가 늘어나야 합니다.");
 
+// 근거 글자: 오행·십성·일간 해석이 명식의 어느 자리·글자에서 나왔는지 표시하고, 본문 말투는 합쇼체로 통일
+{
+  const p = pSaju;
+  const s1 = sections[0].html, s2 = sections[1].html, s3 = sections[2].html;
+  assert(s1.includes(`근거 글자: 일주 ${p.day.gan}${p.day.ji} 가운데 일간 ${p.day.gan}`), '1단계에 일간 근거 글자');
+  for (const [k, pos] of [['year','연'],['month','월'],['day','일']]) {
+    assert(s2.includes(`${pos}간 ${p[k].gan}`) && s2.includes(`${pos}지 ${p[k].ji}`), `2단계 오행 근거에 ${pos}주 글자`);
+  }
+  assert(s3.includes('근거 글자:') && /[연월시]간 .\((비견|겁재|식신|상관|편재|정재|편관|정관|편인|정인)\)/.test(s3), '3단계 십성 근거 글자');
+  const body = sections.map(x => x.html).join('').replace(/<[^>]+>/g, ' ');
+  assert(!/(란다|이다|않는다|아니다|하자|비교하라|적어 보자)[.。]/.test(body), '리포트 본문에 반말 종결이 없어야 함');
+  assert(!/(란다|이다)\.?$/.test(Object.values(JEGAL_GLOSSARY).join(' ')), '용어 해설도 합쇼체');
+  const noHour = sandbox.sajuSummary(sandbox.calcPillars(1990, 5, 15, 14, true));
+  const nh = buildJegalReport(noHour, null, null);
+  assert(!nh[1].html.includes('시간 ') && !nh[1].html.includes('시지 '), '시간 미상이면 시주 근거 글자를 만들지 않음');
+}
 console.log('PASS: 멘탈제갈량 리포트 (페르소나·용어 해설·단계 구성) 통과');
 
 console.log('\n모든 노드 내장 테스트 통과 완료 (ALL TESTS PASSED)');
