@@ -1218,6 +1218,7 @@
     .status-badge { padding: 4px 9px; border-radius: 999px; background: var(--primary-light); color: var(--primary); font-size: .72rem; font-weight: 800; }
     .axis-evidence-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; min-width: 0; }
     .evidence-quote-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--card-bg); color: var(--text-secondary); font-size: .76rem; line-height: 1.35; }
+    .evidence-counter { opacity: .78; border-style: dashed; }
     .evidence-reason-tag { flex: 0 0 auto; padding: 2px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .68rem; font-weight: 800; }
     .evidence-quote-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #shareCanvas { border: 1px solid var(--border); border-radius: 12px !important; box-shadow: var(--shadow-lg) !important; }
@@ -5535,7 +5536,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         const quoteLine = axisQuotes.length
           ? `<div style="color: var(--text-muted); font-size: 0.82rem; word-break: keep-all; overflow-wrap: anywhere;">근거 문장: ${axisQuotes.map(q => `“${escapeHtml(q.text)}”`).join(" · ")}</div>`
           : `<div style="color: var(--text-muted); font-size: 0.82rem;">${escapeHtml(AXIS_NO_QUOTE)}</div>`;
-        return `<div><strong>${label} (${axis.dominant} 우세, ${axis.leftRatio}% : ${axis.rightRatio}%):</strong> ${axis.dominant === posText ? negText[0] : negText[1]}${quoteLine}</div>`;
+        // 근거 문장이 적으면 '더 자주 보였다'고 쓰지 않고, 참고 수준임을 밝힌다.
+        const few = typeof axis.validQuotes === "number" && axis.validQuotes <= 2;
+        let body = axis.dominant === posText ? negText[0] : negText[1];
+        if (few) body = body.replace("더 자주 보였습니다.", `보였습니다(근거 문장 ${axis.validQuotes}개라 참고 정도로 보시면 좋습니다).`);
+        return `<div><strong>${label} (${axis.dominant} 우세, ${axis.leftRatio}% : ${axis.rightRatio}%):</strong> ${body}${quoteLine}</div>`;
       };
 
       const profile = !mbti.isLack && TYPE_PROFILES[mbti.rawType];
@@ -6171,12 +6176,18 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         if (chips) {
           if (typeof chips.replaceChildren === "function") chips.replaceChildren();
           else chips.innerHTML = "";
-          (axisData.evidenceQuotes || []).slice(0, 2).forEach(quote => {
+          // 근거 칩마다 어느 쪽 낱말이 걸린 문장인지 밝히고, 우세 쪽 문장을 먼저 보인다. 반대쪽 문장은 '반대쪽'으로 표시한다.
+          const domPole = axisData.isLack ? null : (axisData.dominant === axisData.leftKey ? "left" : "right");
+          const poleLabel = pole => pole === "left" ? labelLeft : pole === "right" ? labelRight : "";
+          const ordered = (axisData.evidenceQuotes || []).slice(0, 2).sort((a, b) => (b.pole === domPole) - (a.pole === domPole));
+          ordered.forEach(quote => {
             const chip = document.createElement("span");
-            chip.className = "evidence-quote-chip";
+            const isCounter = !!domPole && !!quote.pole && quote.pole !== domPole;
+            chip.className = isCounter ? "evidence-quote-chip evidence-counter" : "evidence-quote-chip";
             const reason = document.createElement("span");
             reason.className = "evidence-reason-tag";
-            reason.textContent = quote.reasonTag || "근거";
+            const side = poleLabel(quote.pole);
+            reason.textContent = side ? (isCounter ? `반대쪽 · ${side} 낱말` : `${side} 낱말`) : (quote.reasonTag || "근거");
             const text = document.createElement("span");
             text.className = "evidence-quote-text";
             text.textContent = `“${quote.text || ""}”`;
@@ -6381,7 +6392,11 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         ctx.fillText(data.isLack ? axisHoldLabel(data) : evidenceLevelLabel(data.confidenceGrade), 56, y + 44);
       });
 
-      const quoteData = axesList.map(axis => axis.data.isLack ? null : (axis.data.evidenceQuotes || [])[0]).find(Boolean);
+      const quoteData = axesList.map(axis => {
+        if (axis.data.isLack) return null;
+        const dom = axis.data.dominant === axis.data.leftKey ? "left" : "right";
+        return (axis.data.evidenceQuotes || []).find(q => q && q.pole === dom) || null;
+      }).find(Boolean);
       const fallbackQuote = axesList.map(axis => axis.data.isLack ? null : axis.data.bestQuote).find(q => q && q.sentence);
       const noEvidenceText = axesList.every(axis => axis.data.isTie)
         ? "모든 축이 동점이라 대표 문장을 싣지 않았습니다."
