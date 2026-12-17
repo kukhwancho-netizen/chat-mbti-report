@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { loadApp, pipeline, syntheticChat } from '../scripts/bench_long_chat.mjs';
 
-// v3.1: 채점 규칙 및 버전 변경에 따른 전체 출력 기준값.
-const expected = 'd491217b50b8c96a5fbc0affd1376948cccba70649f0c148e6a5733a5a51834d';
+// v3.1: 채점 규칙 및 버전 변경에 따른 전체 출력 기준값. P5(부분 유형 표시)로 보고서 HTML만 바뀜 — 채점·파싱·지표 출력은 그대로.
+const expected = '5367f2b6e71a757d9fa474a6acd5ac46306c405b7487176fb29170971715d0dc';
 const { times, ...output } = pipeline(loadApp(), syntheticChat(5000));
 const actual = createHash('sha256').update(JSON.stringify(output)).digest('hex');
 assert.equal(actual, expected, 'Synthetic pipeline output changed');
