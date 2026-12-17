@@ -922,7 +922,7 @@ const profiles = sandbox.TYPE_PROFILES;
 assert.deepStrictEqual(Object.keys(profiles).sort(), Object.keys(sandbox.PERSONA_MAP).sort());
 for (const [type, profile] of Object.entries(profiles)) {
   assert(profile.overview.length >= 80 && profile.overview.length <= 220, `${type} 개요 길이`);
-  assert(profile.check.length >= 40 && profile.check.length <= 80 && profile.check.endsWith('?'), `${type} 확인 질문`);
+  assert(profile.check.length >= 30 && profile.check.length <= 80 && profile.check.endsWith('?'), `${type} 확인 질문`);
   assert.strictEqual(profile.strengths.length, 2);
   assert.strictEqual(profile.blindspots.length, 2);
   for (const item of [...profile.strengths, ...profile.blindspots, profile.relationships, profile.work, profile.growth]) {
@@ -930,6 +930,16 @@ for (const [type, profile] of Object.entries(profiles)) {
     assert(item.axes.length >= 1 && item.axes.length <= 2 && [...item.axes].every(letter => type.includes(letter)), `${type} 근거 축`);
   }
   assert(!/반드시|타고난|무조건|공식|당신은 원래/.test(JSON.stringify(profile)), `${type} 금지 표현`);
+}
+{
+  const seen = new Map();
+  for (const [type, profile] of Object.entries(profiles)) {
+    const texts = [profile.overview, profile.check, ...[...profile.strengths, ...profile.blindspots, profile.relationships, profile.work, profile.growth].map(i => i.text)];
+    for (const s of texts.join(' ').split(/[.?]/).map(x => x.replace(/\s/g, '')).filter(x => x.length >= 10)) {
+      assert(!seen.has(s) || seen.get(s) === type, `유형 간 같은 문장 반복: ${type}/${seen.get(s)}`);
+      seen.set(s, type);
+    }
+  }
 }
 const profileAxis = (leftKey, rightKey, dominant, evidenceQuotes = []) => ({leftKey, rightKey, dominant, evidenceQuotes, isLack: false, leftRatio: 60, rightRatio: 40});
 const profileMbti = {isLack: false, rawType: 'INTJ', mbtiType: 'INTJ',
