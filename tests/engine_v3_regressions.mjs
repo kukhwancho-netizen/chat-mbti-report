@@ -27,7 +27,8 @@ assert.ok(negated.scores.P > 0, '독립적인 P 신호는 보존해야 합니다
 for (const [text, pole] of [['계획은 싫다', 'J'], ['무계획으로 갔다', 'J'], ['비논리적이다', 'T'], ['무논리다', 'T'], ['비체계적이다', 'J'], ['계획은 별로다', 'J'], ['논리가 없다', 'T']]) {
   const result = score([message(text)]);
   assert.equal(result.scores[pole], 0, `${text}는 ${pole} 점수를 올리면 안 됩니다.`);
-  assert.equal(result[`axis${pole === 'J' ? 'JP' : 'TF'}`].evidenceQuotes.some(q => q.text === text), false);
+  // v3.1: 무계획은 J가 아닌 P 근거로 인용될 수 있다.
+  if (text !== '무계획으로 갔다') assert.equal(result[`axis${pole === 'J' ? 'JP' : 'TF'}`].evidenceQuotes.some(q => q.text === text), false);
 }
 assert.ok(score([message('계획을 세웠다')]).scores.J > 0, '정상적인 조사 결합은 인정해야 합니다.');
 assert.ok(score([message('논리적이다')]).scores.T > 0, '정상적인 활용은 인정해야 합니다.');
