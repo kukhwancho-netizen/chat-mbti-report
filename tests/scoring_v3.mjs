@@ -13,7 +13,7 @@ function load(path) {
 const app = load('index.html');
 const plain = x => JSON.parse(JSON.stringify(x));
 const snap = x => ({type:x.mbtiType, axes:['axisEI','axisSN','axisTF','axisJP'].map(k => {const a=x[k]; return [a.leftRatio,a.rightRatio,a.confidence,plain(a.ci80)];})});
-assert.equal(app.evidenceFromCounts(new Map([['x',10]])), 3.303);
+assert.equal(app.evidenceFromCounts(new Map([['x',10]])), 1 + Math.log(10));
 assert(Math.abs(app.normalCDF(0)-0.5)<1e-6);
 assert(Math.abs(app.normalCDF(1)-0.8413447)<1e-6);
 const u=app.axisUncertainty(1,0); assert.equal(u.share,2/3); assert.deepEqual(plain(u.ci80),[0.365,0.969]); assert.equal(u.strength,'경계');
@@ -29,6 +29,8 @@ const oneMixed=app.scoreMBTI([mk('모임 혼자 함께'),mk('qzx')],{});
 assert.equal(oneMixed.axisEI.validQuotes,1);
 assert.equal(oneMixed.axisEI.isLack,false);
 assert(oneMixed.axisEI.confidence<=60);
+const closeScores=app.scoreMBTI([...Array.from({length:2000},(_,i)=>mk(`모임 번호 ${i}`)), ...Array.from({length:2001},(_,i)=>mk(`혼자 번호 ${i}`))],{});
+assert.equal(closeScores.scores.E,8.601); assert.equal(closeScores.scores.I,8.601); assert.equal(closeScores.axisEI.isTie,false); assert.equal(closeScores.axisEI.dominant,'I');
 const jpTie=app.scoreMBTI([mk('계획 세웠어'),mk('그냥 즉흥적으로')],{});
 assert.equal(jpTie.scores.J,1); assert.equal(jpTie.scores.P,1); assert.equal(jpTie.axisJP.isTie,true); assert.equal(jpTie.axisJP.isLack,true); assert.equal(jpTie.axisJP.leftRatio,50); assert.equal(jpTie.axisJP.confidence,25);
 const repeated=Array.from({length:10},(_,i)=>mk(`일단 항목 ${i}`));
@@ -47,7 +49,7 @@ for (let i=0;i<patterns.length;i++) {
 }
 const messages=Array.from({length:20000},(_,i)=>mk(`${patterns[i%6]} 번호 ${i}`));
 const start=performance.now(); const result=app.scoreMBTI(messages,{}); const elapsed=performance.now()-start;
-for (const p of Object.keys(counts)) assert.equal(result.scores[p],app.evidenceFromCounts(counts[p]), `reference ${p}`);
+for (const p of Object.keys(counts)) assert.equal(result.scores[p],Math.round(app.evidenceFromCounts(counts[p])*1000)/1000, `reference ${p}`);
 assert(elapsed<5000, `20k ${elapsed}ms`); assert.equal(JSON.stringify(result),JSON.stringify(app.scoreMBTI(messages,{})));
 const shuffled=app.scoreMBTI([...messages].reverse(),{}); for(const p of Object.keys(result.scores)) assert.equal(result.scores[p],shuffled.scores[p]);
 console.log(`PASS scoring_v3 20k ${elapsed.toFixed(1)} ms`);

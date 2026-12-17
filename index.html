@@ -1516,7 +1516,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
     })));
 
     function evidenceFromCounts(counts) {
-      return Math.round(Array.from(counts.values()).reduce((sum, n) => sum + 1 + Math.log(n), 0) * 1000) / 1000;
+      return Array.from(counts.values()).sort((a, b) => a - b).reduce((sum, n) => sum + 1 + Math.log(n), 0);
     }
 
     // Abramowitz–Stegun 7.1.26: 결정론적 정규 누적분포 근사.
@@ -2451,15 +2451,19 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         });
       });
 
-      Object.keys(DICTIONARY).forEach(pole => { scores[pole] = evidenceFromCounts(keywordCounts[pole]); });
+      const rawScores = {};
+      Object.keys(DICTIONARY).forEach(pole => {
+        rawScores[pole] = evidenceFromCounts(keywordCounts[pole]);
+        scores[pole] = Math.round(rawScores[pole] * 1000) / 1000;
+      });
 
       // 대화 습관(개시율·웃음·이모지·응답지연) 값은 점수에 더하지 않는다.
       // 4축 점수는 위의 낱말 사전 일치로만 정하고, 습관 값은 calculateMetrics가 계산해 화면에 관찰값으로만 보여 준다.
 
       // 신뢰도 산식 개선 (축 내 격차 margin과 유효 근거 문장 수 반영)
       function calcAxis(leftKey, rightKey) {
-        const leftScore = scores[leftKey];
-        const rightScore = scores[rightKey];
+        const leftScore = rawScores[leftKey];
+        const rightScore = rawScores[rightKey];
         const total = leftScore + rightScore;
         const validQuotes = new Set([...quotesByPole[leftKey], ...quotesByPole[rightKey]].map(q => q.sentence.replace(/\s+/g, " "))).size;
 
@@ -2477,7 +2481,7 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
           dominant = leftKey;
           leftRatio = 50;
           rightRatio = 50;
-        } else if (leftScore === rightScore) {
+        } else if (Math.abs(leftScore - rightScore) < 1e-9) {
           // 동점 규칙: 근거 부족이 아닌 동점 축은 「판단 보류」로 남긴다(좌우 50:50, 확신도 25, 대표 인용 없음)
           isLack = true;
           isTie = true;
@@ -2500,10 +2504,10 @@ h1,.card-title,.mbti-type-badge{font-family:"Nanum Myeongjo","AppleMyungjo",Bata
         return {
           leftKey,
           rightKey,
-          leftScore,
-          rightScore,
-          evidenceLeft: leftScore,
-          evidenceRight: rightScore,
+          leftScore: scores[leftKey],
+          rightScore: scores[rightKey],
+          evidenceLeft: scores[leftKey],
+          evidenceRight: scores[rightKey],
           share: uncertainty.share,
           ci80: uncertainty.ci80,
           directionProb: uncertainty.directionProb,

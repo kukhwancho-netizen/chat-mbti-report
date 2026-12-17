@@ -53,7 +53,7 @@
 - 강도 라벨: 구간이 0.5를 가로지르면 **"경계"**, 아니면 `|share−0.5| < 0.15` **"약함"**, 그 이상 **"뚜렷"**.
 
 ### 2.5 보류 규칙
-v2와 같다(대상 메시지 <2 → `tooFewMessages`, 근거 0 → `noEvidence`, a = b → `tie`). "경계" 축은 보류가 아니라 방향을 표시하되 라벨과 구간으로 불확실함을 드러낸다.
+v2와 같다(대상 메시지 <2 → `tooFewMessages`, 근거 0 → `noEvidence`, 반올림 전 근거량 차 `|a - b| < 1e-9` → `tie`). "경계" 축은 보류가 아니라 방향을 표시하되 라벨과 구간으로 불확실함을 드러낸다.
 
 ### 2.6 출력 계약
 축 객체에 기존 필드(leftKey…bestQuote)를 유지하고 `evidenceLeft`, `evidenceRight`, `share`, `ci80:[lo,hi]`, `directionProb`, `strength`를 더한다. 결과 객체에 `algorithmVersion: "mbti-score-v3"`.
