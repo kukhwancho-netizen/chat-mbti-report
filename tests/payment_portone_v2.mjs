@@ -410,3 +410,21 @@ try {
 
   console.log('PortOne client checkout modal & unlock flow: PASS');
 }
+
+// Worker CORS: 허용 목록과 정확히 일치하는 출처만 허용, 목록이 비면 모든 브라우저 출처 차단(fail-closed)
+{
+  const pre = (origin, env) => worker.fetch(new Request('https://example.test/payments/portone/unlock', { method: 'OPTIONS', headers: { Origin: origin } }), env);
+  const ok = await pre('https://app.example', { ALLOWED_ORIGIN: 'https://app.example, https://b.example' });
+  assert.equal(ok.status, 204);
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://app.example');
+  assert.equal(ok.headers.get('Vary'), 'Origin');
+  const evil = await pre('https://evil.example', { ALLOWED_ORIGIN: 'https://app.example' });
+  assert.equal(evil.status, 403);
+  assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
+  const unset = await pre('https://evil.example', {});
+  assert.equal(unset.status, 403);
+  assert.equal(unset.headers.get('Access-Control-Allow-Origin'), null);
+  const post = await worker.fetch(new Request('https://example.test/payments/portone/unlock', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' }), { ALLOWED_ORIGIN: 'https://app.example' });
+  assert.equal(post.status, 403);
+  console.log('Worker CORS allowlist (fail-closed): PASS');
+}
