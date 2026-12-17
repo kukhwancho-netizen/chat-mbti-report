@@ -11,11 +11,12 @@ export function loadApp() {
 }
 export function evaluate() {
   const app=loadApp();
-  return fs.readFileSync('tests/fixtures/quality_eval/targets.txt','utf8').trim().split(/\r?\n/).map(line=>{
-    const [file,speaker,intended]=line.trim().split(/\s+/); const parsed=app.parseChatText(fs.readFileSync(`tests/fixtures/quality_eval/${file}.txt`,'utf8'),speaker);
+  const spec=JSON.parse(fs.readFileSync('tests/fixtures/quality/expected.json','utf8'));
+  return spec.cases.map(({file,speaker,intended,baseline})=>{
+    const parsed=app.parseChatText(fs.readFileSync(`tests/fixtures/quality/${file}`,'utf8'),speaker);
     const result=app.scoreMBTI(parsed.messages.filter(m=>m.isTarget),app.calculateMetrics(parsed.messages));
     const axes=['axisEI','axisSN','axisTF','axisJP'].map(k=>result[k]);
-    return {file,intended,result,axes};
+    return {file,intended,baseline,result,axes};
   });
 }
 export function print(rows) {

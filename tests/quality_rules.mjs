@@ -13,4 +13,9 @@ for(const text of ['회식 즐거워','다 같이 가자','내일 모이자','�
 assert.equal(score('회의 자료를 보냈어').E,0.5);
 assert.equal(score('회의가 즐거워').E,1);
 assert.equal(score('집중해서 작업해').I,0); // 한 글자 집 부분 문자열 금지
+for(const text of ['엄마는 피곤하시고 저는 혼자 쉬어요','아빠는 차분하시고, 나는 혼자 쉬어요','언니는 피곤한데 제가 조용히 쉴게요','어머니가 오시고 저도 편하게 쉬어요']) assert(score(text).I > 0 || score(text).P > 0,text);
+for(const [text,pole] of [['아버지는 혼자 계세요','I'],['동생이 조용히 있어요','I'],['많이 피곤하셨어요','I'],['누나는 편하게 쉬어요','P']]) assert.equal(score(text)[pole],0,text);
+for(const text of ['3시 방향','2분의 1','18분자','이시','역시']) assert.equal(score(text).S,0,text);
+for(const text of ['3시 반','오후 2시','10시 30분','12월 25일','5분 뒤','3시로']) assert(score(text).S>0,text);
+assert(score('모형은 조용히 있어요').I > 0);
 console.log('quality rules passed');

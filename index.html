@@ -1887,6 +1887,24 @@
       re: kw.length === 1 ? new RegExp("(?<![가-힣a-zA-Z0-9])" + kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:에서|으로|로|에|을|를|이|가|은|는|도|와|과|만|랑|부터|까지|하고|에다)?(?![가-힣])", "g") : null
     })));
 
+    const QUALITY_TIME_RE = /(?<![가-힣A-Za-z0-9])(?:(?:오전|오후)\s*)?\d+시(?:\s*반|\s*\d+분(?![가-힣]))?(?!(?!(?:까지(?:로|는)?|부터|에는|에|로|쯤|경)(?![가-힣]))[가-힣A-Za-z0-9]|\s*방향)|(?<![가-힣A-Za-z0-9])\d+분(?![가-힣A-Za-z0-9]|\s*의)|(?<![가-힣A-Za-z0-9])\d+월\s*\d+일(?![가-힣A-Za-z0-9])/g;
+    const QUALITY_NEG_PLAN_RE = /계획(?:은|을|이|도)?\s*(?:안\s*세우|없이)|무계획/g;
+    const QUALITY_STATE_RE = /^(?:혼자|조용히|차분|피곤|편하게|따뜻)$/;
+    const QUALITY_OTHER_RE = /(?<![가-힣A-Za-z0-9])(?:[가-힣A-Za-z0-9]+(?:님|씨)|화자[A-Z]|엄마|아빠|어머니|아버지|형|누나|언니|오빠|동생|너|당신|네가|니가)(?:은|는|이|가|께서|도|의)?(?=\s|$)/g;
+    const QUALITY_SWITCH_RE = /(?<![가-힣A-Za-z0-9])(?:저는|전|제가|나는|난|내가|저도|나도)(?=\s|$)|(?:고\s|는데|,|그리고)/g;
+    const QUALITY_HONORIFIC_RE = /^\s*[^\s,]*(?:하|되|가|오|이|으)(?:시|실|셨)/;
+    const QUALITY_DIRECTIVE_RE = /^(?:[^\s,]*)(?:세요|십시오|해라|해줘|해(?:[.!?]|$))|^\s*(?:입고\s*나와|하고\s*나와)/;
+
+    function otherPersonState(before, after) {
+      QUALITY_OTHER_RE.lastIndex = 0;
+      let ref, last = -1;
+      while ((ref = QUALITY_OTHER_RE.exec(before))) last = ref.index;
+      QUALITY_SWITCH_RE.lastIndex = 0;
+      let boundary, switched = false;
+      while ((boundary = QUALITY_SWITCH_RE.exec(before))) if (boundary.index > last) switched = true;
+      return (last >= 0 && !switched) || QUALITY_HONORIFIC_RE.test(after) || QUALITY_DIRECTIVE_RE.test(after);
+    }
+
     function evidenceFromCounts(counts) {
       return Array.from(counts.values()).sort((a, b) => a - b).reduce((sum, n) => sum + (n < 1 ? n : 1 + Math.log(n)), 0);
     }
@@ -3413,19 +3431,18 @@
               }
             });
             // 가상의 사전 항목에 실제 시각·날짜 출현을 연결한다.
-            const times = /(?:오전|오후)?\s*\d+시(?:\s*반)?|\d+분|\d+월\s*\d+일/g;
+            QUALITY_TIME_RE.lastIndex = 0;
             let timeMatch;
-            while ((timeMatch = times.exec(clause))) found.push({pole: "S", kw: "시각표현", start: timeMatch.index, end: timeMatch.index + timeMatch[0].length});
-            const negPlan = /계획(?:은|을|이|도)?\s*(?:안\s*세우|없이)|무계획/g;
+            while ((timeMatch = QUALITY_TIME_RE.exec(clause))) found.push({pole: "S", kw: "시각표현", start: timeMatch.index, end: timeMatch.index + timeMatch[0].length});
+            QUALITY_NEG_PLAN_RE.lastIndex = 0;
             let planMatch;
-            while ((planMatch = negPlan.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true});
-            const stateWords = /^(?:혼자|조용히|차분|피곤|편하게|따뜻)$/;
+            while ((planMatch = QUALITY_NEG_PLAN_RE.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true});
             const affirmed = found.filter(occ => {
               if (occ.explicit) return true;
               if (isNegatedContext(clause, occ.start, occ.kw)) return false;
               const before = clause.slice(0, occ.start);
               const after = clause.slice(occ.end);
-              if (stateWords.test(occ.kw) && (/(?:[가-힣A-Za-z0-9]+(?:님|씨)|화자[A-Z]|엄마|아빠|어머니|아버지|형|누나|언니|오빠|동생|너|당신|네가|니가)(?:은|는|이|가|께서|도|의)?(?:\s|$)/.test(before) || /(?:하|되|가|오|이|으)(?:시|실|셨)/.test(after) || /(?:세요|십시오|해라|해줘|해(?:[.!?]|$)|입고\s*나와|하고\s*나와)/.test(after))) return false;
+              if (QUALITY_STATE_RE.test(occ.kw) && otherPersonState(before, after)) return false;
               if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
               return true;

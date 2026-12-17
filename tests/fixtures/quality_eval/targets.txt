@@ -1,6 +1,0 @@
-c1_estj 서준 ESTJ
-c2_infp 지우 INFP
-c3_entp 태오 ENTP
-c4_isfj 은서 ISFJ
-c5_istp 민호 ISTP
-c6_enfj 하린 ENFJ
