@@ -12,12 +12,15 @@ function createHarness() {
   const listeners = new Map();
   const drawnTexts = [];
   const drawnRects = [];
+  const downloads = [];
+  const clearedRects = [];
   const domElements = new Map();
 
   const canvasCtx = new Proxy({}, {
     get(t, k) {
       if (k === 'createLinearGradient') return () => ({ addColorStop: () => {} });
       if (k === 'fillText') return (text) => { drawnTexts.push(String(text)); };
+      if (k === 'clearRect') return (...args) => { clearedRects.push(args); };
       if (k === 'roundRect') return (...args) => { drawnRects.push(args); };
       if (k === 'measureText') return () => ({ width: 10 });
       if (typeof t[k] !== 'undefined') return t[k];
@@ -42,6 +45,8 @@ function createHarness() {
       insertAdjacentHTML(_pos, markup) { this.innerHTML += markup; },
       scrollIntoView() {},
       focus() {},
+      click() { if (id === "a") downloads.push({ name: this.download, href: this.href }); },
+      toDataURL: () => "data:image/png;base64,cG5n",
       getContext: () => canvasCtx
     };
   }
@@ -85,7 +90,7 @@ function createHarness() {
   vm.createContext(sandbox);
   vm.runInContext(script, sandbox);
   const call = (src) => vm.runInContext(src, sandbox);
-  return { storage, radios, listeners, drawnTexts, drawnRects, domElements, sandbox, call };
+  return { storage, radios, listeners, drawnTexts, drawnRects, downloads, clearedRects, domElements, sandbox, call };
 }
 
 const { storage, radios, listeners, drawnTexts, domElements, sandbox, call } = createHarness();
@@ -483,6 +488,8 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
   // 공유 카드(canvas로 그려진 문자열)
   assert.ok(drawnTexts.some(t => t === '판단 보류'), '카드 중앙 유형 표시');
+  assert.ok(drawnTexts.includes(`전체 ${copy.tie.short_tag}`), '카드의 전체 근거 표시는 동점 사유를 유지');
+  assert.ok(!drawnTexts.some(t => /신뢰도.*\d+%/.test(t)), '카드에 신뢰도 백분율 없음');
   assert.ok(drawnTexts.some(t => t.includes(copy.tie.card_persona)), '카드 페르소나');
   const cardRest = drawnTexts.map(t => t
     .replace(`개시율: ${metrics.initiateRateDisplay}`, '')
@@ -515,7 +522,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 // === 10. 보류 이유·확정 문구·화면/카드/분석서 전환 ===
 {
   const h = createHarness();
-  const { sandbox: app, listeners: events, domElements: el, drawnTexts: texts, drawnRects: rects, call: evalApp } = h;
+  const { sandbox: app, listeners: events, domElements: el, drawnTexts: texts, drawnRects: rects, downloads, clearedRects, call: evalApp } = h;
   const msg = text => ({ maskedContent: text, isTarget: true });
   const scored = messages => app.scoreMBTI(messages, app.calculateMetrics(messages));
   const one = scored([msg('혼자')]);
@@ -592,6 +599,37 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     assert.ok(texts.includes('분석 대상 나(화자A), 이 기기 안에서만 처리'));
   }
 
+  // 대화만으로 보류 카드 저장이 가능하며, 본인 변경·입력 교체 뒤에는 다시 분석해야 한다.
+  runChat(['qzxqzx', 'vvvzzz']);
+  const heldReport = app.buildJegalReport({
+    pillars: app.calcPillars(1995, 3, 15, 0, true),
+    elCount: { 木: 2, 火: 1, 土: 1, 金: 0, 水: 1 },
+    groupCount: {}
+  }, evalApp('v2State.mbti'), null)[3];
+  assert.equal(heldReport.html.split('판단 보류 (근거 문장 없음)').length - 1, 4);
+  assert.doesNotMatch(heldReport.html, /쪽 관찰됨/);
+  const downloadCard = events.get('btnDownloadCard:click');
+  downloadCard();
+  assert.deepEqual(downloads, [{ name: 'chat-tendency-card.png', href: 'data:image/png;base64,cG5n' }]);
+  events.get('speakerSelect:change')({ target: { value: '' } });
+  assert.equal(events.get('btnAnalyze:click')(), false);
+  downloadCard();
+  assert.equal(downloads.length, 1);
+  runChat(['qzxqzx', 'vvvzzz']);
+  el.get('shareCanvas').width = 800;
+  el.get('shareCanvas').height = 960;
+  clearedRects.length = 0;
+  el.get('rawChatInput').value = '';
+  events.get('rawChatInput:input')();
+  assert.equal(el.get('reportSection').style.display, 'none');
+  assert.equal(el.get('mbtiTypeDisplay').textContent, '');
+  assert.equal(el.get('quoteCardsGrid').innerHTML, '');
+  assert.equal(el.get('evidenceChipsE').innerHTML, '');
+  assert.equal(el.get('jegalReportBox').innerHTML, '');
+  assert.deepEqual(clearedRects, [[0, 0, 800, 960]]);
+  downloadCard();
+  assert.equal(downloads.length, 1);
+
   // 일부 축만 보류된 입력은 해당 축만 숨기고 나머지 축의 비율은 유지한다.
   runChat(['혼자', '혼자 조용히']);
   assert.match(el.get('valE').textContent, /%$/);
@@ -622,8 +660,8 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
 
   // 제1절 안내는 6영역이 있을 때만 한 번 나온다. 동일 꼬리 문장은 한 번만 나온다.
   const summary = { pillars: app.calcPillars(1990, 5, 15, 14, false), elCount: { 木: 2, 火: 1, 土: 2, 金: 1, 水: 2 }, groupCount: { 비겁: 1, 관성: 1, 인성: 1, 재성: 1 } };
-  const limit = '한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아니다. 대운은 근사 절기를 바탕으로 추정한 값이라 바뀌는 시점을 예언하지 않으며, 지장간·신강약·용신·정밀 역법은 계산하지 않는다.';
-  const extra = '. 대화 분석이나 24문항 성향 설문을 더하면 대조 절이 추가된다';
+  const limit = '한계 안내: 이 리포트는 전통 명리 관행과 규칙 기반 관찰을 함께 담은 자기이해 콘텐츠입니다. 표준화·공인 심리검사나 의학적 진단, 운세 확정이 아니며 과학적으로 검증된 검사도 아닙니다. 출생 시각·절기·자시 기준에 따라 명식이 달라질 수 있습니다. 대운은 근사 절기로 추정합니다. 명식 화면의 가중 오행에는 지장간을 반영합니다. 신강·신약과 용신은 판정하지 않습니다.';
+  const extra = '. 대화 분석을 하면 대화 관찰과의 대조를, 성향 설문에 답하면 자기보고와 함께 볼 성찰 질문을 확인할 수 있습니다';
   const withoutSources = app.buildJegalReport(summary, null, null).map(x => x.html).join('');
   const withSources = app.buildJegalReport(summary, valid, {}).map(x => x.html).join('');
   assert.ok(withoutSources.includes(limit.slice(0, -1) + extra + '.'));
@@ -660,7 +698,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
     '입력한 대화·생년월일은 외부 서버로 전송되지 않고 기기 브라우저에서만 처리됩니다.',
     '대화 속 상대방의 말도 함께 처리되므로, 동의받지 않은 대화는 넣지 마시고 결과는 다른 사람에게 공유하지 마세요.',
     '이 결과는 규칙에 따른 참고용 관찰이며 신뢰도와 타당도를 재지 않았습니다. 표준화·공인 심리검사나 의학적·심리학적 진단, 운명 예측이 아닙니다.',
-    'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.',
+    'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.',
     '각 축에서 기준 낱말이 걸린 실제 문장입니다. 개인정보는 가린 상태로 보여 드립니다.',
     '아래 이미지는 이 기기 안에서 만들어지며 파일로 저장할 수 있습니다.',
     '저장된 성향 설문 기록 삭제', '저장된 대화 분석 기록 삭제', '성향 설문 삭제', '대화 분석 삭제', '성향 설문 완료',
@@ -674,7 +712,7 @@ const tieMbti = sandbox.scoreMBTI(tieMsgs, sandbox.calculateMetrics(tieMsgs));
   ];
   for (const text of literals) assert.ok(html.includes(text), `확정 문구: ${text}`);
   assert.equal((html.match(/공식/g) || []).length, 0, 'index.html에는 "공식" 표현이 남아 있지 않아야 합니다.');
-  const disclaimer = 'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 비영리/참고용 대화 성향 관찰 도구입니다.';
+  const disclaimer = 'MBTI®는 The Myers-Briggs Company의 등록상표이며 본 서비스는 제휴·승인되지 않은 참고용 대화 성향 관찰 도구입니다.';
   assert.ok(html.indexOf(disclaimer) < html.indexOf('<!-- 대화 텍스트 입력 및 PII 설정 카드 -->'), '상표 비제휴 고지는 상단 안내에 있어야 합니다.');
   assert.ok(!html.includes('자리표시자다'));
 }

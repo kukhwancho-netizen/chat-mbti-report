@@ -401,6 +401,11 @@ assert.ok(basisHtml.includes('출생지 경도 126.98도 기준 -32분 보정을
 call(`document.getElementById("sajuResult").innerHTML = ""; renderSaju(calcPillars(2000,3,15,12,false))`);
 assert.ok(domElements.get('sajuResult').innerHTML.includes(sajuCopy.noteBasisMidnight), '기본 기준 문장은 지금 문장 그대로입니다');
 assert.ok(!domElements.get('sajuResult').innerHTML.includes('보정을 적용'), '선택 없음 계산에는 경도 보정 문장이 없습니다');
+call('renderSaju(calcPillars(2000,3,15,null,true))');
+const unknownHourHtml = domElements.get('sajuResult').innerHTML;
+assert.ok(unknownHourHtml.includes("명식과 오행 분포를 먼저 확인하세요. 출생 시간을 입력하지 않으면 시주 칸에 '시간 미상'이라고 표시합니다."));
+assert.ok(unknownHourHtml.indexOf('saju-pillars') < unknownHourHtml.indexOf('saju-ilgan">일간'));
+assert.ok(unknownHourHtml.indexOf('가중 오행 분포') < unknownHourHtml.indexOf('saju-ilgan">일간'));
 // 자시 안내: 보정 뒤 계산용 시각이 23시·0시일 때만, zi23이면 ziNoticeZi23.
 call(`calcSajuFromInputs()`);
 let ziHtml = domElements.get('sajuResult').innerHTML;
