@@ -20,26 +20,34 @@ const AXES = ['EI', 'SN', 'TF', 'JP'];
 
 const appTraps = new WeakMap();
 
-function loadApp() {
+async function loadApp() {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const trap = networkContext();
   trap.run(`
     const element = () => ({ value: '', textContent: '', innerHTML: '', style: {},
       classList: { add() {}, remove() {} }, addEventListener() {},
-      appendChild() {}, removeChild() {}, getContext() { return null; } });
+      appendChild() {}, removeChild() {}, setAttribute() {}, removeAttribute() {}, getContext() { return null; } });
     const els = new Map();
     globalThis.console = { log() {}, warn() {}, error() {} };
     globalThis.document = {
       getElementById(id) { if (!els.has(id)) els.set(id, element()); return els.get(id); },
-      createElement: element, body: element()
+      createElement: element, body: element(), documentElement: element(), addEventListener() {}, readyState: 'complete'
     };
     globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
     globalThis.alert = () => {};
     globalThis.setTimeout = () => {};
+    globalThis.location = { href: 'https://example.test/' };
+    globalThis.URL = class { constructor() { this.searchParams = { has() { return false; }, delete() {} }; this.hash = ''; } };
   `);
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
-    .replace('algorithmVersion: "mbti-score-', 'qualityQuotes: quotesByPole, algorithmVersion: "mbti-score-');
-  trap.run(script);
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  assert.equal(scripts.length, 4, '페이지 실행 스크립트 수 변경: 실행 범위를 확인하세요');
+  for (const [, attributes, source] of scripts) {
+    assert.ok(!/\bsrc\s*=/.test(attributes), '외부 스크립트 금지');
+    trap.run(source.replace('algorithmVersion: "mbti-score-', 'qualityQuotes: quotesByPole, algorithmVersion: "mbti-score-'));
+    trap.assertClean();
+  }
+  await trap.sandbox.PortOneCheckout.ready;
+  trap.assertClean();
   appTraps.set(trap.sandbox, trap);
   return trap.sandbox;
 }
@@ -191,7 +199,7 @@ function classifyRootCause(item) {
   return '사전 범위·부정문/상대어 필터 경계로 근거 손실';
 }
 
-export function runSynthBaseline({ quiet = false } = {}) {
+export async function runSynthBaseline({ quiet = false } = {}) {
   // Run the actual generator source in an isolated context with observable network traps.
   const source = fs.readFileSync(new URL('./fixtures/synth_generator.mjs', import.meta.url), 'utf8');
   assert.ok(!/\bimport\s*(?:\(|[\w*{'"])/.test(source), '생성기는 외부 모듈을 불러올 수 없습니다');
@@ -223,7 +231,7 @@ export function runSynthBaseline({ quiet = false } = {}) {
   assert.ok(ds1.cases.some(c => c.style === 'banmal') && ds1.cases.some(c => c.style === 'jondaetmal'), '반말/존댓말 포함 필요');
   assert.ok(ds1.cases.some(c => c.emoticon === 'none') && ds1.cases.some(c => c.emoticon === 'high'), '이모티콘 없음/많음 포함 필요');
 
-  const app = loadApp();
+  const app = await loadApp();
 
   // 2) 320건 기본 세트 평가
   const axisBuckets = initAxisBuckets();
@@ -549,7 +557,18 @@ export function runSynthBaseline({ quiet = false } = {}) {
 }
 
 if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv[1]?.endsWith('quality_baseline_synth.mjs')) {
-  const report = runSynthBaseline();
+  const report = await runSynthBaseline();
+  // Absolute floors are independent of the mutable regression snapshot.
+  const totals = report.corpusTotals;
+  assert.ok(totals.cases >= 320, '최소 320건');
+  assert.ok(totals.typeMatches / totals.cases >= 0.85, '전체 유형 일치율 최소 85%');
+  assert.ok(totals.correctAxes / totals.totalAxes >= 0.95, '전체 축 일치율 최소 95%');
+  assert.ok(totals.wrongAxes / totals.totalAxes <= 0.01, '전체 축 오판율 최대 1%');
+  assert.ok(totals.holdAxes / totals.totalAxes <= 0.04, '전체 축 보류율 최대 4%');
+  for (const axis of AXES) {
+    const a = report.axisMetrics[axis];
+    assert.ok(a.correct / a.total >= 0.95, `${axis} 축 일치율 최소 95%`);
+  }
   const baselinePath = new URL('./fixtures/quality/synth_baseline.json', import.meta.url);
   if (process.argv.includes('--write-baseline')) {
     fs.writeFileSync(baselinePath, JSON.stringify(report, null, 2) + '\n', 'utf8');

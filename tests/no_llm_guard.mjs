@@ -229,6 +229,7 @@ export function auditRepo(rootDir = ROOT) {
 // even when the tested code catches the exception itself.
 for (const source of [
   'Reflect.get(globalThis, "fetch")',
+  'Object.getOwnPropertyDescriptor(globalThis, "fetch").get()',
   'const alias = window; alias["fe" + "tch"]',
   'new XMLHttpRequest()', 'new WebSocket("wss://example.test")',
   'new EventSource("https://example.test")',
