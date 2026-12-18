@@ -524,6 +524,19 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     ,['EI', 'I', '다온님은 신나 보이고 피곤하대요', '저는 피곤해요']
     ,['JP', 'J', '민수님은 꼼꼼하셔서 계획을 세워요', '저는 계획을 세워요']
   ];
+  // 각 관계 명사를 모든 극점과 교차해 특정 축의 누락을 방지한다.
+  for (const subject of ['팀장', '친구', '동료', '동기', '남친', '여친']) {
+    for (const [axis, pole, predicate] of [
+      ['EI', 'E', '신나요'], ['EI', 'I', '피곤해요'],
+      ['SN', 'S', '현실을 봐요'], ['SN', 'N', '미래를 생각해요'],
+      ['TF', 'T', '원인을 분석해요'], ['TF', 'F', '마음이 따뜻해요'],
+      ['JP', 'J', '계획을 세워요'], ['JP', 'P', '즉흥적이에요']
+    ]) {
+      for (const particle of ['이', '가', '은', '는', '도', '께서']) {
+        otherPersonGuardPairs.push([axis, pole, `${subject}${particle} ${predicate}`, `저는 ${predicate}`]);
+      }
+    }
+  }
   for (const [axis, pole, otherText, selfText] of otherPersonGuardPairs) {
     const otherRes = app.scoreMBTI([{ maskedContent: otherText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
     const selfRes = app.scoreMBTI([{ maskedContent: selfText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
