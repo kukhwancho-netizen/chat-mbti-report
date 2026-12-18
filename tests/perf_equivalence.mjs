@@ -7,6 +7,7 @@ const expected = 'd220a66cc72e59d3431c27843b4d7bda3cf7663c480833c6e0b0a177b0cdc5
 const { times, ...output } = pipeline(loadApp(), syntheticChat(5000));
 const actual = createHash('sha256').update(JSON.stringify(output)).digest('hex');
 assert.equal(actual, expected, 'Synthetic pipeline output changed');
+assert.equal(output.mbti.axisTF.isTie, true, '근거 확인과 공감이 함께 있으면 TF 동점');
 
 // 빈 입력은 화자 목록 없이도 빈 문자열을 돌려준다(최적화 전 동작 유지).
 {

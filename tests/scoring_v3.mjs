@@ -25,6 +25,12 @@ const fixtures=[['tests/fixtures/synthetic_kakao.txt','민준'],['sample_convers
 const snapshots=fixtures.map(([path,speaker])=>{const parsed=app.parseChatText(fs.readFileSync(path,'utf8'),speaker); const msgs=parsed.messages.filter(m=>m.isTarget); const first=app.scoreMBTI(msgs,{}); assert.equal(JSON.stringify(first),JSON.stringify(app.scoreMBTI(msgs,{}))); return snap(first)});
 // 두 번째 예제의 EI·JP는 메시지별 상한으로 변화한다. TF도 상한으로 변화하며,
 // 상한을 끈 비교에서는 병합 전 부정문 판정 차이로 이미 80:20에서 79:21로 바뀐다.
+// 타인의 영감을 화자의 N 근거로 삼지 않는 개선을 반영한다.
+const otherInspiration = app.scoreMBTI([{maskedContent:'학도님의 영감도 좋지만, 논리적인 문제 해결이 먼저입니다.',isTarget:true},{maskedContent:'qzx',isTarget:true}],{});
+assert.equal(otherInspiration.scores.N, 0);
+assert.ok(otherInspiration.scores.T > 0);
+assert.ok(app.scoreMBTI([{maskedContent:'저는 영감을 얻었어요',isTarget:true},{maskedContent:'qzx',isTarget:true}],{}).scores.N > 0);
+assert.ok(app.scoreMBTI([{maskedContent:'민수는 힘들어서 마음이 쓰여요',isTarget:true},{maskedContent:'qzx',isTarget:true}],{}).scores.F > 0);
 // v3.2: 짧은 대화 축소 추정과 일관성 반영. 두 번째 예제의 '학도님의 영감'은 타인 신호라 N에서 제외한다.
 // v3.3: 20발화 미만 과신 방지(20발화 기준 축소 추정·짧은 대화 상한)와 관용 표현('마음이 편할') F 제외 반영.
 assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.252,0.748]],[50,50,25,[0.252,0.748]],[50,50,25,[0.252,0.748]],[63,37,60,[0.421,0.844]]]},{type:'ESTJ',axes:[[59,41,60,[0.384,0.798]],[63,37,60,[0.405,0.857]],[72,28,79,[0.524,0.908]],[75,25,84,[0.604,0.905]]]}]);
