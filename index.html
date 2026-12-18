@@ -3443,8 +3443,11 @@
               if (!occ.explicit && isNegatedContext(clause, occ.start, occ.kw)) return false;
               const before = clause.slice(0, occ.start);
               const after = clause.slice(occ.end);
-              if ((QUALITY_STATE_RE.test(occ.kw) || occ.pole === "F") &&
-                  otherPersonState(before, after, !QUALITY_STATE_RE.test(occ.kw))) return false;
+              const stateWord = QUALITY_STATE_RE.test(occ.kw);
+              if ((stateWord || occ.pole === "F") &&
+                  (otherPersonState(before, after, !stateWord) ||
+                   (occ.pole === "F" && !stateWord &&
+                    (QUALITY_HONORIFIC_RE.test(after) || /^\s*[^\s,]*(?:세요|십시오|해라|해줘)/.test(after))))) return false;
               if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
               return true;

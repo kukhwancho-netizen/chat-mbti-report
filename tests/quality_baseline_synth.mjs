@@ -20,8 +20,7 @@ const AXES = ['EI', 'SN', 'TF', 'JP'];
 
 const appTraps = new WeakMap();
 
-async function loadApp() {
-  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+async function loadApp(html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8')) {
   const trap = networkContext();
   trap.run(`
     const element = () => ({ value: '', textContent: '', innerHTML: '', style: {},
@@ -232,6 +231,26 @@ export async function runSynthBaseline({ quiet = false } = {}) {
   assert.ok(ds1.cases.some(c => c.emoticon === 'none') && ds1.cases.some(c => c.emoticon === 'high'), '이모티콘 없음/많음 포함 필요');
 
   const app = await loadApp();
+
+  // Mutate the real scoring entry point in memory: even swallowed exceptions from
+  // reflective or aliased access must be reported by the same trap as the corpus.
+  const originalHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const entry = 'function scoreMBTI(targetMsgs, metrics) {';
+  assert.equal(originalHtml.split(entry).length, 2, '점수 엔진 진입점 확인');
+  for (const [label, attack] of [
+    ['Reflect.get', 'Reflect.get(globalThis, "fetch")'],
+    ['descriptor', 'Object.getOwnPropertyDescriptor(globalThis, "fetch").get()'],
+    ['alias', 'const w = window; w["fe" + "tch"]'],
+    ['beacon', 'Reflect.get(navigator, "send" + "Beacon")'],
+    ['require', 'require("node:net")'],
+    ['import', 'import("node:net").catch(() => {})']
+  ]) {
+    const mutated = await loadApp(originalHtml.replace(entry, `${entry} try { ${attack}; } catch {}`));
+    analyzeText(mutated, ds1.cases[0].text, ds1.cases[0].speaker);
+    await Promise.resolve();
+    assert.throws(() => appTraps.get(mutated).assertClean(), /금지된 네트워크 접근/, `${label}: 실제 엔진 실행 트랩 누락`);
+    assert.equal(appTraps.get(mutated).attempts.length, 1, `${label}: 시도 기록`);
+  }
 
   // 2) 320건 기본 세트 평가
   const axisBuckets = initAxisBuckets();
