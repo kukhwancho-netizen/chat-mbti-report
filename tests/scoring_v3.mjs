@@ -25,8 +25,8 @@ const fixtures=[['tests/fixtures/synthetic_kakao.txt','민준'],['sample_convers
 const snapshots=fixtures.map(([path,speaker])=>{const parsed=app.parseChatText(fs.readFileSync(path,'utf8'),speaker); const msgs=parsed.messages.filter(m=>m.isTarget); const first=app.scoreMBTI(msgs,{}); assert.equal(JSON.stringify(first),JSON.stringify(app.scoreMBTI(msgs,{}))); return snap(first)});
 // 두 번째 예제의 EI·JP는 메시지별 상한으로 변화한다. TF도 상한으로 변화하며,
 // 상한을 끈 비교에서는 병합 전 부정문 판정 차이로 이미 80:20에서 79:21로 바뀐다.
-// v3.2: 짧은 대화(2·6문장) 표본 수 기반 축소 추정(samplePrior)과 일관성 반영 신뢰도가 반영된다.
-assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.249,0.751]],[50,50,25,[0.249,0.751]],[50,50,25,[0.249,0.751]],[64,36,60,[0.423,0.852]]]},{type:'ESTJ',axes:[[60,40,60,[0.385,0.815]],[55,45,51,[0.32,0.787]],[65,35,75,[0.451,0.852]],[77,23,94,[0.616,0.919]]]}]);
+// v3.2: 짧은 대화 축소 추정과 일관성 반영. 두 번째 예제의 '학도님의 영감'은 타인 신호라 N에서 제외한다.
+assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.249,0.751]],[50,50,25,[0.249,0.751]],[50,50,25,[0.249,0.751]],[64,36,60,[0.423,0.852]]]},{type:'ESTJ',axes:[[60,40,60,[0.385,0.815]],[65,35,60,[0.412,0.885]],[65,35,75,[0.451,0.852]],[77,23,94,[0.616,0.919]]]}]);
 const mk=s=>({maskedContent:s,isTarget:true});
 const capped=app.scoreMBTI([mk('계획 일정 미리 체계 정리'),mk('qzx')],{});
 assert.equal(capped.scores.J,2.5);

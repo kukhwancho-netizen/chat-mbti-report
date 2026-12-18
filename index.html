@@ -1963,14 +1963,18 @@
     const QUALITY_HONORIFIC_RE = /^\s*[^\s,]*(?:하|되|가|오|이|으)(?:시|실|셨)/;
     const QUALITY_DIRECTIVE_RE = /^(?:[^\s,]*)(?:세요|십시오|해라|해줘|해(?:[.!?]|$))|^\s*(?:입고\s*나와|하고\s*나와)/;
 
-    function otherPersonState(before, after) {
+    function hasOtherPersonSubject(before) {
       QUALITY_OTHER_RE.lastIndex = 0;
       let ref, last = -1, refEnd = -1;
       while ((ref = QUALITY_OTHER_RE.exec(before))) { last = ref.index; refEnd = QUALITY_OTHER_RE.lastIndex; }
       QUALITY_SWITCH_RE.lastIndex = 0;
       let boundary, switched = false;
       while ((boundary = QUALITY_SWITCH_RE.exec(before))) if (boundary.index > last && !(boundary[0] === "," && /^\s*$/.test(before.slice(refEnd, boundary.index)))) switched = true;
-      return (last >= 0 && !switched) || QUALITY_HONORIFIC_RE.test(after) || QUALITY_DIRECTIVE_RE.test(after);
+      return last >= 0 && !switched;
+    }
+
+    function otherPersonState(before, after) {
+      return hasOtherPersonSubject(before) || QUALITY_HONORIFIC_RE.test(after) || QUALITY_DIRECTIVE_RE.test(after);
     }
 
     function evidenceFromCounts(counts) {
@@ -3821,10 +3825,11 @@
             endingExtracted.signals.forEach(sig => found.push(sig));
 
             const affirmed = found.filter(occ => {
-              if (occ.explicit) return true;
-              if (isNegatedContext(clause, occ.start, clause.slice(occ.start, occ.end))) return false;
               const before = clause.slice(0, occ.start);
               const after = clause.slice(occ.end);
+              if (hasOtherPersonSubject(before)) return false;
+              if (occ.explicit) return true;
+              if (isNegatedContext(clause, occ.start, clause.slice(occ.start, occ.end))) return false;
               if (QUALITY_STATE_RE.test(occ.kw) && otherPersonState(before, after)) return false;
               if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;

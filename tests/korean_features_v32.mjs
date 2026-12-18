@@ -312,11 +312,44 @@ const mk = (maskedContent, isTarget = true, extra = {}) => ({
       assert.equal(other.scores.I, 0, `${honorific} ${state}: 타인 상태 제외`);
       assert(self.scores.I > 0, `나는 ${state}: 본인 상태 유지`);
     }
+    for (const state of ['속상해', '고마워', '서운해', '불안해']) {
+      const other = app.scoreMBTI([mk(`${honorific} ${state}`)], {});
+      const self = app.scoreMBTI([mk(`나는 ${state}`)], {});
+      assert.equal(other.scores.F, 0, `${honorific} ${state}: 어휘와 공감 어미 모두 제외`);
+      assert(self.scores.F > 0, `나는 ${state}: 본인 감정 유지`);
+    }
   }
+  for (const [pole, expression] of Object.entries({E:'신나', I:'피곤하다', S:'꼼꼼해', N:'창의적이야', T:'합리적이야', F:'속상해', J:'계획을 세워', P:'즉흥적이야'})) {
+    assert.equal(app.scoreMBTI([mk(`오빠가 ${expression}`)], {}).scores[pole], 0, `${pole}: 타인 상태 제외`);
+    assert(app.scoreMBTI([mk(`나는 ${expression}`)], {}).scores[pole] > 0, `${pole}: 본인 신호 유지`);
+  }
+  assert(app.scoreMBTI([mk('오빠가 속상해. 나는 고마워')], {}).scores.F > 0, '문장 전환 뒤 본인 감정 유지');
+  for (const [text, pole] of [['오빠의 속상한 마음','F'], ['민수님의 고마운 마음','F'], ['민수님의 합리적 판단','T'], ['민수님의 꼼꼼한 준비','S'], ['민수님의 꼼꼼한 준비','J']]) {
+    assert.equal(app.scoreMBTI([mk(text)], {}).scores[pole], 0, `${text}: 타인 소유 상태 제외`);
+  }
+  assert(app.scoreMBTI([mk('민수님의 영감도 좋지만 나는 논리적인 해결을 원해')], {}).scores.T > 0, '대비절의 본인 신호 유지');
   const rFem = app.scoreMBTI(femaleContext, {});
   const rMale = app.scoreMBTI(maleContext, {});
   assert.deepEqual(rFem.scores, rMale.scores, '성별 호칭 맥락만으로 축 점수가 달라지면 안 됨');
   assert.equal(rFem.mbtiType, rMale.mbtiType);
+
+  // 호칭만 바뀌는 16개 대비 쌍에서 축 상태 전이 허용치 0건.
+  let pairs = 0, transitions = 0, activePairs = 0;
+  for (const [a, b] of [['오빠가', '형이'], ['언니가', '누나가']]) {
+    for (const [pole, own] of Object.entries({E:'신나', I:'혼자', S:'꼼꼼해', N:'창의적이야', T:'합리적이야', F:'고마워', J:'계획을 세워', P:'즉흥적이야'})) {
+      const one = app.scoreMBTI([mk(`${a} 속상해. 나는 ${own}`)], {});
+      const two = app.scoreMBTI([mk(`${b} 속상해. 나는 ${own}`)], {});
+      pairs++;
+      if (one.scores[pole] > 0 && two.scores[pole] > 0) activePairs++;
+      for (const axis of ['axisEI','axisSN','axisTF','axisJP']) {
+        if (one[axis].dominant !== two[axis].dominant || one[axis].isLack !== two[axis].isLack) transitions++;
+      }
+      assert.deepEqual(one.scores, two.scores, `${a}/${b} ${pole}: 점수 동일`);
+    }
+  }
+  assert.equal(pairs, 16, '대비 쌍 최소 16건');
+  assert.equal(activePairs, 16, '본인 신호가 활성화된 쌍 16건');
+  assert.equal(transitions, 0, '호칭에 따른 축 상태 전이 허용치 0건');
 }
 
 // 9. 100% 결정론 & 입력 순서 불변성 검증
