@@ -37,4 +37,7 @@ for (const [text, pole] of [
   ['민수님은 즉흥적이에요', 'P']
 ]) assert.equal(score(text)[pole], 0, text);
 for (const [text, pole] of [['나는 신나', 'E'], ['나는 꿈이 있어', 'N'], ['나는 감정이 슬퍼', 'F'], ['나는 계획이 있어', 'J']]) assert(score(text)[pole] > 0, text);
+for (const text of ['사람 많은 카페보다 조용한 곳이 좋아', '여럿이 모이는 것보다 소수끼리 차분하게']) assert.equal(score(text).E, 0, text);
+for (const text of ['장단점을 비교하지 말자', '논리를 분석하지 마세요']) assert.equal(score(text).T, 0, text);
+assert(score('장단점을 비교해 보자').T > 0);
 console.log('quality rules passed');
