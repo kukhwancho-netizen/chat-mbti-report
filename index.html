@@ -1870,17 +1870,83 @@
 [오전 11:08] 이몽룡 : 네, 현실적인 적용 가능성과 현장 조건 세부 사실들을 대조하면서 검증해보겠습니다.
 [오전 11:12] 성춘향 : 다들 오늘 파이팅이에요! 팀원들과 함께하는 이 에너지가 너무 좋아요 ㅋㅋㅋ`;
 
-    // 4축 성향 어휘 사전
+    // 4축 성향 어휘 사전 (한국어 카톡·GPT 대화 행동·어휘 지표 보강)
     const DICTIONARY = {
       E: ["모임", "회의", "회식", "모여", "모이는", "모이자", "모이면", "다 같이", "다같이", "파티", "여럿이", "에너지", "사람들", "신나", "수다", "함께", "친구들", "외출", "대화", "놀자", "파이팅", "시끌벅적"],
       I: ["혼자", "조용히", "집", "내면", "소수", "쉼", "쉬자", "혼밥", "생각", "차분", "침대", "피곤", "혼행", "방콕", "개인", "스스로"],
-      S: ["시각표현", "현실", "사실", "팩트", "구체적", "데이터", "세부", "실용", "영수증", "처방전", "예약", "비용", "숫자", "정산", "실제", "꼼꼼", "정확", "현장", "체크"],
-      N: ["상상", "아이디어", "미래", "가능성", "영감", "직관", "비전", "의미", "꿈", "새로운", "콘셉트", "잠재력", "예감", "브레인스토밍", "창의"],
-      T: ["논리", "객관", "분석", "원인", "해결", "기준", "효율", "원칙", "합리", "이유", "비판", "결론", "오류", "시스템", "과제", "공정"],
-      F: ["마음", "감정", "공감", "기분", "상처", "따뜻", "배려", "힐링", "슬퍼", "위로", "고마워", "미안", "좋아", "정서", "느낌", "응원"],
-      J: ["계획", "일정", "미리", "체계", "정리", "마감", "약속", "체크리스트", "규칙", "시간표", "순서", "준비", "칼같이", "기한", "확정", "타임테이블"],
-      P: ["즉흥", "기분대로", "그날그날", "그때그때", "내키는 대로", "즉석", "계획 안 세우", "계획 없이", "무계획", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게"]
+      S: ["시각표현", "현실", "사실", "팩트", "구체적", "데이터", "세부", "실용", "영수증", "처방전", "예약", "비용", "숫자", "정산", "실제", "꼼꼼", "정확", "현장", "체크", "실측", "증빙", "견적", "수치", "통계", "실물", "사례", "절차", "매뉴얼", "기록"],
+      N: ["상상", "아이디어", "미래", "가능성", "영감", "직관", "비전", "의미", "꿈", "새로운", "콘셉트", "잠재력", "예감", "브레인스토밍", "창의", "가설", "관점", "패턴", "맥락", "본질", "통찰", "추상", "시나리오", "혁신", "확장", "전망"],
+      T: ["논리", "객관", "분석", "원인", "해결", "기준", "효율", "원칙", "합리", "이유", "비판", "결론", "오류", "시스템", "과제", "공정", "타당", "인과", "전제", "모순", "대안", "최적", "논점", "구조화", "검증"],
+      F: ["마음", "감정", "공감", "기분", "상처", "따뜻", "배려", "힐링", "슬퍼", "위로", "고마워", "미안", "좋아", "정서", "느낌", "응원", "서운", "속상", "안타깝", "아쉽", "고맙", "감사해", "죄송", "불안", "감동", "설레", "진심", "따스"],
+      J: ["계획", "일정", "미리", "체계", "정리", "마감", "약속", "체크리스트", "규칙", "시간표", "순서", "준비", "칼같이", "기한", "확정", "타임테이블", "우선순위", "체크표", "루틴", "투두", "예정", "단계별", "마감일"],
+      P: ["즉흥", "기분대로", "그날그날", "그때그때", "내키는 대로", "즉석", "계획 안 세우", "계획 없이", "무계획", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게", "미루", "대충", "닥쳐서", "보류하자", "보류할게", "나중에 정하"]
     };
+
+    // 신호 유형별 가중치 및 축별 보정 설정 (좌우 대칭으로 동점 불변·말투/성별 비편향 유지)
+    const FEATURE_WEIGHTS = {
+      lexicon: 1.0,
+      ending: 0.7,
+      topicNoun: 0.5
+    };
+    const AXIS_WEIGHTS = {
+      EI: { left: 1.0, right: 1.0, basePrior: 1.0 },
+      SN: { left: 1.0, right: 1.0, basePrior: 1.0 },
+      TF: { left: 1.0, right: 1.0, basePrior: 1.0 },
+      JP: { left: 1.0, right: 1.0, basePrior: 1.0 }
+    };
+
+    // 5대 어휘·행동 지표 분류 (계획·일정, 감정, 논리, 사실, 가능성)
+    const BEHAVIOR_CATEGORIES = {
+      planningSchedule: new Set([...DICTIONARY.J, ...DICTIONARY.P, "시각표현", "일정조율"]),
+      emotion: new Set([...DICTIONARY.F, "공감표현"]),
+      logic: new Set([...DICTIONARY.T, "단정표현"]),
+      fact: new Set([...DICTIONARY.S]),
+      possibility: new Set([...DICTIONARY.N, "추측표현"])
+    };
+
+    // 한국어 어미·종결 표현 정규식 (반말/존댓말 대칭, 성별·이모티콘 비의존)
+    const ENDING_RULES = {
+      // 단정: 개조식 명사형 종결·의무/확실 표현 (반말/존댓말 대칭, J 어휘 확정/정리와 비충돌)
+      assertiveDesc: /(?<![가-힣])(?:먼지임|아님|맞음|필요함|가능함|불가함|확인함|연락함|완료임)(?=[.!?\s,~]|$)|(?:해야\s*(?:해|해요|합니다|한다|함|됨)|하면\s*(?:돼|돼요|됩니다|된다|됨)|확실(?:해|해요|합니다|함)|분명(?:해|해요|합니다|함)|틀림없(?:어|어요|습니다|음))(?=[.!?\s,~]|$)/g,
+      // 추측: 일상 회화 완곡어미('~것 같')는 서술 집계만 하고, 가설·가능성 추측만 N 신호 반영
+      speculativeDesc: /(?:일\s*수도|할\s*수도|을\s*수도|일지도|할지도|을지도|인가\s*봐|인가\s*봐요|[가-힣]+\s*것\s*같|어떨까|아닐까|려나|겠지|어쩌면)(?=[.!?\s,~?]|$|[가-힣])/g,
+      speculativeScore: /(?:일\s*수도|할\s*수도|을\s*수도|일지도|할지도|을지도|어떨까|아닐까|어쩌면|만약(?:에)?)(?=[.!?\s,~?]|$)/g,
+      // 공감·배려·정서 호응 (반말/존댓말 대칭)
+      empathyDesc: /(?:고생\s*(?:많았|했)|수고\s*(?:많았|했)|힘들었겠|속상했겠|서운했겠|답답했겠|마음이\s*쓰|걱정(?:돼|되네|된다|마)|다행(?:이다|이야|이에요|이네요)|고마(?:워|워요|웠|운|맙)|감사(?:해|해요|합니다)|미안(?:해|해요)|죄송(?:해|해요)|응원(?:해|해요|할게)|위로(?:가\s*돼|해)|괜찮(?:아|아요)\s*(?:바쁜|힘든|많이|천천히|무리))/g,
+      // 제안·권유·조율 (반말/존댓말 대칭)
+      suggestionDesc: /(?:해\s*봐요|해\s*보자|해보자|해봐요|어때요|어때\?|할까요|합시다|하죠|정해요|정하죠|정하자|조율할|모이자|놀자|쉬자|같이\s*[가-힣]+(?:자|요)|함께\s*[가-힣]+(?:자|요))(?=[.!?\s,~?]|$)/g,
+      suggestionScoreE: /(?:같이\s*(?:얘기|수다|놀|모여|보)|여럿이\s*[가-힣]+(?:자|요)|다\s*같이\s*[가-힣]+(?:자|요))/g,
+      suggestionScoreJ: /(?:일정\s*잡|날짜\s*정하|시간\s*정하|미리\s*정하|규칙\s*정하)/g
+    };
+
+    function extractEndingSignals(clause) {
+      const text = String(clause || "");
+      const counts = { assertive: 0, speculative: 0, empathy: 0, suggestion: 0 };
+      const signals = [];
+      const countMatches = (re, key) => {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) counts[key]++;
+      };
+      countMatches(ENDING_RULES.assertiveDesc, "assertive");
+      countMatches(ENDING_RULES.speculativeDesc, "speculative");
+      countMatches(ENDING_RULES.empathyDesc, "empathy");
+      countMatches(ENDING_RULES.suggestionDesc, "suggestion");
+
+      const pushSignals = (re, pole, kw, label) => {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          signals.push({ pole, kw, label, start: m.index, end: m.index + m[0].length, sourceType: "ending" });
+        }
+      };
+      pushSignals(ENDING_RULES.assertiveDesc, "T", "단정표현", "단정 어미");
+      pushSignals(ENDING_RULES.speculativeScore, "N", "추측표현", "추측 어미");
+      pushSignals(ENDING_RULES.empathyDesc, "F", "공감표현", "공감 표현");
+      pushSignals(ENDING_RULES.suggestionScoreE, "E", "함께제안", "제안 어미");
+      pushSignals(ENDING_RULES.suggestionScoreJ, "J", "일정조율", "제안 어미");
+      return { counts, signals };
+    }
 
     // 사전 순서와 정규식은 문장마다 재생성하지 않는다.
     const DICTIONARY_MATCHERS = Object.keys(DICTIONARY).flatMap(pole => DICTIONARY[pole].map(kw => ({
@@ -1920,12 +1986,19 @@
       return (1 + sign * erf) / 2;
     }
 
-    function axisUncertainty(a, b) {
-      const share = (a + 1) / (a + b + 2);
-      const sd = Math.sqrt(share * (1 - share) / (a + b + 3));
+    function samplePrior(substantiveMsgCount, validQuotes, basePrior = 1) {
+      const msgDeficit = Math.max(0, 1 - Math.max(0, substantiveMsgCount) / 12);
+      const quoteDeficit = Math.max(0, 1 - Math.max(0, validQuotes) / 4);
+      return Math.round((basePrior + 1.5 * msgDeficit + 0.5 * quoteDeficit) * 1000) / 1000;
+    }
+
+    function axisUncertainty(a, b, priorAlpha = 1) {
+      const prior = (typeof priorAlpha === "number" && Number.isFinite(priorAlpha) && priorAlpha > 0) ? priorAlpha : 1;
+      const share = (a + prior) / (a + b + 2 * prior);
+      const sd = Math.sqrt(share * (1 - share) / (a + b + 2 * prior + 1));
       const low = Math.max(0, share - 1.2816 * sd);
       const high = Math.min(1, share + 1.2816 * sd);
-      return { share, ci80: [Math.round(low * 1000) / 1000, Math.round(high * 1000) / 1000],
+      return { share, prior, ci80: [Math.round(low * 1000) / 1000, Math.round(high * 1000) / 1000],
         directionProb: normalCDF(Math.abs(share - 0.5) / sd),
         strength: low <= 0.5 && high >= 0.5 ? "경계" : Math.abs(share - 0.5) < 0.15 ? "약함" : "뚜렷" };
     }
@@ -3230,10 +3303,304 @@
       };
     }
 
+    // 한국어 질문 발화 판별 (URL 쿼리 '?' 제외, 종결어미·물음표 기반)
+    const QUESTION_ENDING_RE = /(?:나요|을까요|까요|인가요|건가요|는지요|던가요|었나요|았나요|했나요|어때요|어때|괜찮을까|맞나요|있나요|없나요|뭐야|뭐예요|뭔가요|왜요|어떻게\s*생각)(?=[.!?\s~]*$)/;
+    function isQuestionUtterance(text) {
+      const cleaned = String(text || "").replace(/https?:\/\/\S+/gi, "").trim();
+      if (!cleaned) return false;
+      return cleaned.includes("?") || QUESTION_ENDING_RE.test(cleaned);
+    }
+
+    // 발화 패턴 추출 (메시지 길이 분포 · 연속 발화 · 질문 비율 · 응답 지연 대용 지표)
+    function extractUtterancePatterns(messages) {
+      const allMsgs = Array.isArray(messages) ? messages : [];
+      const targetMsgs = allMsgs.filter(m => m && m.isTarget);
+      const totalCount = targetMsgs.length;
+      if (totalCount === 0) {
+        return {
+          msgCount: 0,
+          substantiveCount: 0,
+          avgLen: 0,
+          medianLen: 0,
+          shortMsgRate: 0,
+          longMsgRate: 0,
+          questionCount: 0,
+          questionRate: 0,
+          hasBurstStats: false,
+          turnCount: 0,
+          multiBurstCount: 0,
+          burstRate: null,
+          avgBurstLen: null,
+          maxBurstLen: 0,
+          latencyProxy: {
+            source: "none",
+            medianLatency: null,
+            fastReplyRate: null,
+            exchangeCount: 0,
+            quickAckReplyRate: null,
+            display: "근거 부족"
+          }
+        };
+      }
+
+      const lengths = [];
+      let totalChars = 0;
+      let shortCount = 0;
+      let longCount = 0;
+      let questionCount = 0;
+      let substantiveCount = 0;
+
+      for (let i = 0; i < targetMsgs.length; i++) {
+        const txt = String(targetMsgs[i].maskedContent || "");
+        const len = txt.length;
+        const compactLen = txt.replace(/\s+/g, "").length;
+        lengths.push(len);
+        totalChars += len;
+        if (compactLen <= 15) shortCount++;
+        if (compactLen >= 60) longCount++;
+        if (isQuestionUtterance(txt)) questionCount++;
+        if (isSubstantiveMBTIMsg(txt)) substantiveCount++;
+      }
+
+      const sortedLens = lengths.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sortedLens.length / 2);
+      const medianLen = sortedLens.length % 2 === 1
+        ? sortedLens[mid]
+        : Math.round(((sortedLens[mid - 1] + sortedLens[mid]) / 2) * 10) / 10;
+
+      const hasPartner = allMsgs.some(m => m && !m.isTarget);
+      const hasTiming = allMsgs.every(m => typeof m.hour === "number" && typeof m.minute === "number");
+
+      // 연속 발화(버스트) · 화자 교대 집계
+      let turnCount = 0;
+      let multiBurstCount = 0;
+      let maxBurstLen = 0;
+      let currentBurst = 0;
+      let prevMsg = null;
+
+      let exchangeCount = 0;
+      let quickAckReplies = 0;
+      let replyTurnCount = 0;
+      const timedDelays = [];
+      let partnerFollowCount = 0;
+
+      for (let i = 0; i < allMsgs.length; i++) {
+        const curr = allMsgs[i];
+        const sameDate = prevMsg && prevMsg.date === curr.date;
+        const gapMin = (hasTiming && sameDate)
+          ? ((curr.hour * 60 + curr.minute) - (prevMsg.hour * 60 + prevMsg.minute))
+          : null;
+        const sessionBreak = !prevMsg || !sameDate || (gapMin !== null && (gapMin < 0 || gapMin >= 60));
+
+        if (curr.isTarget) {
+          if (!prevMsg || !prevMsg.isTarget || sessionBreak) {
+            if (currentBurst > 0) {
+              turnCount++;
+              if (currentBurst >= 2) multiBurstCount++;
+              if (currentBurst > maxBurstLen) maxBurstLen = currentBurst;
+            }
+            currentBurst = 1;
+            if (prevMsg && !prevMsg.isTarget) {
+              replyTurnCount++;
+              const compactReplyLen = String(curr.maskedContent || "").replace(/\s+/g, "").length;
+              if (compactReplyLen <= 20) quickAckReplies++;
+            }
+          } else {
+            currentBurst++;
+          }
+        } else {
+          if (currentBurst > 0) {
+            turnCount++;
+            if (currentBurst >= 2) multiBurstCount++;
+            if (currentBurst > maxBurstLen) maxBurstLen = currentBurst;
+            currentBurst = 0;
+          }
+        }
+
+        if (prevMsg && prevMsg.isTarget !== curr.isTarget) {
+          exchangeCount++;
+          if (hasTiming && sameDate && gapMin !== null && gapMin >= 0 && gapMin < 120) {
+            if (curr.isTarget && !prevMsg.isTarget) timedDelays.push(gapMin);
+            else if (!curr.isTarget && prevMsg.isTarget) partnerFollowCount++;
+          }
+        }
+        prevMsg = curr;
+      }
+      if (currentBurst > 0) {
+        turnCount++;
+        if (currentBurst >= 2) multiBurstCount++;
+        if (currentBurst > maxBurstLen) maxBurstLen = currentBurst;
+      }
+
+      const hasValidTimed = hasPartner && partnerFollowCount > 0 && timedDelays.length > 0;
+      let latencyProxy;
+      if (hasValidTimed) {
+        const sortedDelays = timedDelays.slice().sort((a, b) => a - b);
+        const dMid = Math.floor(sortedDelays.length / 2);
+        const medianLatency = sortedDelays.length % 2 === 1
+          ? sortedDelays[dMid]
+          : Math.round(((sortedDelays[dMid - 1] + sortedDelays[dMid]) / 2) * 10) / 10;
+        const fastReplies = sortedDelays.filter(d => d <= 3).length;
+        const fastReplyRate = Math.round((fastReplies / sortedDelays.length) * 1000) / 1000;
+        const meanLatency = Math.round(sortedDelays.reduce((a, b) => a + b, 0) / sortedDelays.length);
+        latencyProxy = {
+          source: "timestamp",
+          medianLatency,
+          fastReplyRate,
+          exchangeCount,
+          quickAckReplyRate: replyTurnCount > 0 ? Math.round((quickAckReplies / replyTurnCount) * 1000) / 1000 : null,
+          display: `평균 ${meanLatency}분 · 중앙 ${medianLatency}분`
+        };
+      } else if (!hasTiming && hasPartner && exchangeCount > 0 && replyTurnCount > 0) {
+        const quickAckReplyRate = Math.round((quickAckReplies / replyTurnCount) * 1000) / 1000;
+        latencyProxy = {
+          source: "turn-proxy",
+          medianLatency: null,
+          fastReplyRate: null,
+          exchangeCount,
+          quickAckReplyRate,
+          display: `교대 ${exchangeCount}회 · 짧은 즉답 ${Math.round(quickAckReplyRate * 100)}%`
+        };
+      } else {
+        latencyProxy = {
+          source: "none",
+          medianLatency: null,
+          fastReplyRate: null,
+          exchangeCount,
+          quickAckReplyRate: null,
+          display: "근거 부족"
+        };
+      }
+
+      return {
+        msgCount: totalCount,
+        substantiveCount,
+        avgLen: Math.round(totalChars / totalCount),
+        medianLen,
+        shortMsgRate: Math.round((shortCount / totalCount) * 1000) / 1000,
+        longMsgRate: Math.round((longCount / totalCount) * 1000) / 1000,
+        questionCount,
+        questionRate: Math.round((questionCount / totalCount) * 1000) / 1000,
+        hasBurstStats: hasPartner,
+        turnCount: hasPartner ? turnCount : 0,
+        multiBurstCount: hasPartner ? multiBurstCount : 0,
+        burstRate: hasPartner && turnCount > 0 ? Math.round((multiBurstCount / turnCount) * 1000) / 1000 : null,
+        avgBurstLen: hasPartner && turnCount > 0 ? Math.round((totalCount / turnCount) * 100) / 100 : null,
+        maxBurstLen: hasPartner ? maxBurstLen : 0,
+        latencyProxy
+      };
+    }
+
+    // 턴 구조 분석 (주도 · 호응)
+    const ACK_SUPPORT_RE = /(?:맞아|그렇구나|이해해|이해했|알겠|좋아|고마|감사|다행|괜찮|고생|수고|응원|위로|^(?:네|넵|응|웅|ㅇㅇ)(?:[.!?\s~]|$))/;
+    function extractTurnStructure(messages, utterancePatterns) {
+      const allMsgs = Array.isArray(messages) ? messages : [];
+      const targetMsgs = allMsgs.filter(m => m && m.isTarget);
+      const hasPartner = allMsgs.some(m => m && !m.isTarget);
+      const hasTiming = allMsgs.every(m => typeof m.hour === "number" && typeof m.minute === "number");
+      if (targetMsgs.length === 0) {
+        return {
+          hasPartner: false,
+          messageShare: 0,
+          initiative: { sessionInitiationRate: null, proposalTurnRate: 0, score: null },
+          responsiveness: { replyTurnCount: 0, reactiveSupportRate: null, questionResponseRate: null, score: null }
+        };
+      }
+
+      let sessionStarts = 0;
+      let targetInitiations = 0;
+      let proposalOrQuestionMsgs = 0;
+      let replyTurnCount = 0;
+      let reactiveSupportCount = 0;
+      let partnerQuestionOpportunities = 0;
+      let partnerQuestionAnswered = 0;
+      let prevMsg = null;
+
+      for (let i = 0; i < allMsgs.length; i++) {
+        const m = allMsgs[i];
+        let isNewSession = false;
+        if (!prevMsg || prevMsg.date !== m.date) {
+          isNewSession = true;
+        } else if (hasTiming) {
+          const diff = (m.hour * 60 + m.minute) - (prevMsg.hour * 60 + prevMsg.minute);
+          if (diff < 0 || diff >= 60) isNewSession = true;
+        }
+        if (isNewSession) {
+          sessionStarts++;
+          if (m.isTarget) targetInitiations++;
+        }
+
+        if (m.isTarget) {
+          const txt = String(m.maskedContent || "");
+          const endings = extractEndingSignals(txt);
+          const hasProposalOrQ = endings.counts.suggestion > 0 || isQuestionUtterance(txt);
+          if (hasProposalOrQ) proposalOrQuestionMsgs++;
+
+          if (prevMsg && !prevMsg.isTarget) {
+            replyTurnCount++;
+            if (endings.counts.empathy > 0 || ACK_SUPPORT_RE.test(txt.trim()) || isQuestionUtterance(txt)) {
+              reactiveSupportCount++;
+            }
+            if (isQuestionUtterance(prevMsg.maskedContent)) {
+              partnerQuestionOpportunities++;
+              if (isSubstantiveMBTIMsg(txt) || txt.trim().length > 0) {
+                partnerQuestionAnswered++;
+              }
+            }
+          }
+        }
+        prevMsg = m;
+      }
+
+      const patterns = utterancePatterns || extractUtterancePatterns(allMsgs);
+      const messageShare = allMsgs.length > 0 ? Math.round((targetMsgs.length / allMsgs.length) * 1000) / 1000 : 0;
+      const proposalTurnRate = Math.round((proposalOrQuestionMsgs / targetMsgs.length) * 1000) / 1000;
+      const sessionInitiationRate = (hasPartner && sessionStarts > 0) ? Math.round((targetInitiations / sessionStarts) * 1000) / 1000 : null;
+
+      let initiativeScore = null;
+      if (hasPartner) {
+        const parts = [proposalTurnRate, messageShare];
+        if (sessionInitiationRate !== null) parts.push(sessionInitiationRate);
+        if (patterns.burstRate !== null) parts.push(patterns.burstRate);
+        initiativeScore = Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 1000) / 1000;
+      }
+
+      const reactiveSupportRate = (hasPartner && replyTurnCount > 0)
+        ? Math.round((reactiveSupportCount / replyTurnCount) * 1000) / 1000
+        : null;
+      const questionResponseRate = (hasPartner && partnerQuestionOpportunities > 0)
+        ? Math.round((partnerQuestionAnswered / partnerQuestionOpportunities) * 1000) / 1000
+        : null;
+      let responsivenessScore = null;
+      if (hasPartner && replyTurnCount > 0) {
+        const rParts = [reactiveSupportRate];
+        if (questionResponseRate !== null) rParts.push(questionResponseRate);
+        responsivenessScore = Math.round((rParts.reduce((a, b) => a + b, 0) / rParts.length) * 1000) / 1000;
+      }
+
+      return {
+        hasPartner,
+        messageShare,
+        initiative: {
+          sessionInitiationRate,
+          proposalTurnRate,
+          score: initiativeScore
+        },
+        responsiveness: {
+          replyTurnCount,
+          reactiveSupportRate,
+          questionResponseRate,
+          score: responsivenessScore
+        }
+      };
+    }
+
     // 정량 지표 계산기 (P2 수정: 유효 교대(회신 쌍) 0건 시 근거 부족 처리)
     function calculateMetrics(messages) {
       const targetMsgs = messages.filter(m => m.isTarget);
       const totalCount = targetMsgs.length;
+      const utterancePatterns = extractUtterancePatterns(messages);
+      const turnStructure = extractTurnStructure(messages, utterancePatterns);
       if (totalCount === 0) {
         return {
           count: 0,
@@ -3247,7 +3614,9 @@
           laughDensity: 0,
           emojiDensity: 0,
           partnerFollowCount: 0,
-          delayCount: 0
+          delayCount: 0,
+          utterancePatterns,
+          turnStructure
         };
       }
 
@@ -3342,7 +3711,9 @@
         laughDensity,
         emojiDensity,
         partnerFollowCount,
-        delayCount
+        delayCount,
+        utterancePatterns,
+        turnStructure
       };
     }
 
@@ -3355,8 +3726,8 @@
       // 두 번 부정된 표현은 단일 부정으로 취급하지 않는다.
       if (/안\s+[^.!?]{0,10}(?:싫지|아니지|않지)\s*않/.test(context)) return true;
       if (/(?:싫지|아니지|않지)\s*않|안\s+[^.!?]{0,10}(?:않|아니)/.test(context)) return false;
-      return /안\s|못\s|별로|아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context) ||
-        /^(?:은|는|이|가|을|를)?\s*[^.!?,;]{0,10}(?:싫|안|못|없|아니|별로|극혐)/.test(after);
+      return /(?<![가-힣])안\s|(?<![가-힣])못\s|별로|(?<![가-힣])아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context) ||
+        /^(?:은|는|이|가|을|를)?\s*[^.!?,;]{0,10}(?:싫|(?<![가-힣])안(?:\s|되|돼|하|해|할|했|함|됨|세|가|오|보|먹|쓰|좋|맞|같|$|[.!?,;])|(?<![가-힣])못(?:\s|하|해|할|했|함|됨|가|오|보|먹|쓰|$|[.!?,;])|없|(?<![가-힣])아니|별로|극혐)/.test(after);
     }
 
     function isSubstantiveMBTIMsg(text) {
@@ -3399,6 +3770,8 @@
       const scoredSentences = new Set();
       let evidenceSentenceCount = 0;
       const substantiveMsgCount = targetMsgs.filter(m => isSubstantiveMBTIMsg(m.maskedContent)).length;
+      const endingProfile = { assertive: 0, speculative: 0, empathy: 0, suggestion: 0 };
+      const behaviorProfile = { planningSchedule: 0, emotion: 0, logic: 0, fact: 0, possibility: 0 };
       targetMsgs.forEach((m, messageIndex) => {
         const messageIncidences = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, []]));
         const sentences = m.maskedContent.split(/(?<=[.?!~])\s+|\n+/);
@@ -3414,20 +3787,19 @@
           const clauses = s.split(CLAUSE_SPLIT_RE).map(c => c.trim()).filter(c => c.length >= 2);
           let sentenceHasHit = false;
 
-          // 구절마다 모든 극의 모든 낱말 출현 위치(start,end)를 모은다.
-          // 길이가 긴 것부터(같으면 시작이 앞선 것부터) 채택하고, 이미 채택한 위치와
-          // 글자가 하나라도 겹치는 출현은 버린다('체크리스트'의 '체크', '자유롭게'의 '자유' 이중 계산 방지).
+          // 구절마다 모든 극의 어휘·어미 출현 위치(start,end)를 모은다.
+          // 어휘 일치를 우선하고, 길이가 긴 것부터 채택해 겹치는 출현은 버린다.
           const pickedByClause = clauses.map(clause => {
             const found = [];
             DICTIONARY_MATCHERS.forEach(({ pole, kw, re }) => {
               if (re) {
                 re.lastIndex = 0;
                 let mm;
-                while ((mm = re.exec(clause)) !== null) found.push({ pole, kw, start: mm.index, end: mm.index + kw.length });
+                while ((mm = re.exec(clause)) !== null) found.push({ pole, kw, start: mm.index, end: mm.index + kw.length, sourceType: "lexicon", label: "어휘" });
               } else {
                 let idx = clause.indexOf(kw);
                 while (idx !== -1) {
-                  if (idx === 0 || !/[가-힣a-zA-Z0-9]/.test(clause[idx - 1])) found.push({ pole, kw, start: idx, end: idx + kw.length });
+                  if (idx === 0 || !/[가-힣a-zA-Z0-9]/.test(clause[idx - 1])) found.push({ pole, kw, start: idx, end: idx + kw.length, sourceType: "lexicon", label: "어휘" });
                   idx = clause.indexOf(kw, idx + 1);
                 }
               }
@@ -3435,10 +3807,19 @@
             // 가상의 사전 항목에 실제 시각·날짜 출현을 연결한다.
             QUALITY_TIME_RE.lastIndex = 0;
             let timeMatch;
-            while ((timeMatch = QUALITY_TIME_RE.exec(clause))) found.push({pole: "S", kw: "시각표현", start: timeMatch.index, end: timeMatch.index + timeMatch[0].length});
+            while ((timeMatch = QUALITY_TIME_RE.exec(clause))) found.push({pole: "S", kw: "시각표현", start: timeMatch.index, end: timeMatch.index + timeMatch[0].length, sourceType: "lexicon", label: "어휘"});
             QUALITY_NEG_PLAN_RE.lastIndex = 0;
             let planMatch;
-            while ((planMatch = QUALITY_NEG_PLAN_RE.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true});
+            while ((planMatch = QUALITY_NEG_PLAN_RE.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true, sourceType: "lexicon", label: "어휘"});
+
+            // 한국어 어미·종결 표현 추출 및 집계
+            const endingExtracted = extractEndingSignals(clause);
+            endingProfile.assertive += endingExtracted.counts.assertive;
+            endingProfile.speculative += endingExtracted.counts.speculative;
+            endingProfile.empathy += endingExtracted.counts.empathy;
+            endingProfile.suggestion += endingExtracted.counts.suggestion;
+            endingExtracted.signals.forEach(sig => found.push(sig));
+
             const affirmed = found.filter(occ => {
               if (occ.explicit) return true;
               if (isNegatedContext(clause, occ.start, occ.kw)) return false;
@@ -3449,30 +3830,64 @@
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
               return true;
             });
-            affirmed.sort((a, b) => ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
+            affirmed.sort((a, b) =>
+              ((a.sourceType === "ending" ? 1 : 0) - (b.sourceType === "ending" ? 1 : 0))
+              || ((b.end - b.start) - (a.end - a.start))
+              || (a.start - b.start)
+            );
             const picked = [];
             const occupied = new Uint8Array(clause.length);
             affirmed.forEach(occ => {
               for (let i = occ.start; i < occ.end; i++) if (occupied[i]) return;
               for (let i = occ.start; i < occ.end; i++) occupied[i] = 1;
-              occ.credit = occ.pole === "E" && /^(?:모임|회의|파티|회식)$/.test(occ.kw) && !/좋아|신나|재밌|즐거|기대|편해|가자|놀자|하자|보자/.test(clause) ? 0.5 : 1;
+              if (occ.sourceType === "ending") {
+                occ.credit = FEATURE_WEIGHTS.ending;
+              } else {
+                occ.credit = occ.pole === "E" && /^(?:모임|회의|파티|회식)$/.test(occ.kw) && !/좋아|신나|재밌|즐거|기대|편해|가자|놀자|하자|보자/.test(clause)
+                  ? FEATURE_WEIGHTS.topicNoun
+                  : FEATURE_WEIGHTS.lexicon;
+              }
+              occ.matchedText = clause.slice(occ.start, occ.end);
               picked.push(occ);
             });
             return picked;
           });
 
           const sentenceHits = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Map()]));
+          const sentenceMeta = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, { hasLexical: false, labels: new Set(), displayHits: [] }]));
           const clauseHits = pickedByClause.map(picked => {
             const byPole = Object.fromEntries(Object.keys(DICTIONARY).map(pole => [pole, new Set()]));
-            picked.forEach(({pole, kw, credit}) => { byPole[pole].add(kw); sentenceHits[pole].set(kw, Math.max(sentenceHits[pole].get(kw) || 0, credit)); });
+            picked.forEach(({ pole, kw, credit, sourceType, label, matchedText }) => {
+              byPole[pole].add(kw);
+              sentenceHits[pole].set(kw, Math.max(sentenceHits[pole].get(kw) || 0, credit));
+              if (sourceType !== "ending") sentenceMeta[pole].hasLexical = true;
+              if (label) sentenceMeta[pole].labels.add(label);
+              const disp = sourceType === "ending" ? matchedText : kw;
+              if (disp && !sentenceMeta[pole].displayHits.includes(disp)) sentenceMeta[pole].displayHits.push(disp);
+              if (BEHAVIOR_CATEGORIES.planningSchedule.has(kw)) behaviorProfile.planningSchedule++;
+              if (BEHAVIOR_CATEGORIES.emotion.has(kw)) behaviorProfile.emotion++;
+              if (BEHAVIOR_CATEGORIES.logic.has(kw)) behaviorProfile.logic++;
+              if (BEHAVIOR_CATEGORIES.fact.has(kw)) behaviorProfile.fact++;
+              if (BEHAVIOR_CATEGORIES.possibility.has(kw)) behaviorProfile.possibility++;
+            });
             return byPole;
           });
           Object.keys(DICTIONARY).forEach(pole => {
             if (!sentenceHits[pole].size) return;
             const hits = [];
-            clauseHits.forEach(byPole => DICTIONARY[pole].forEach(kw => { if (byPole[pole].has(kw)) hits.push(kw); }));
+            clauseHits.forEach(byPole => {
+              DICTIONARY[pole].forEach(kw => { if (byPole[pole].has(kw)) hits.push(kw); });
+              byPole[pole].forEach(kw => { if (!DICTIONARY[pole].includes(kw)) hits.push(kw); });
+            });
             sentenceHasHit = true;
-            messageIncidences[pole].push({ sentence: s, hits, keywords: [...sentenceHits[pole]] });
+            messageIncidences[pole].push({
+              sentence: s,
+              hits,
+              displayHits: sentenceMeta[pole].displayHits,
+              hasLexical: sentenceMeta[pole].hasLexical,
+              signalTypes: [...sentenceMeta[pole].labels],
+              keywords: [...sentenceHits[pole]]
+            });
           });
 
           if (sentenceHasHit) evidenceSentenceCount++;
@@ -3481,12 +3896,20 @@
           const entries = messageIncidences[pole];
           const h = entries.reduce((sum, entry) => sum + entry.keywords.reduce((n, [, weight]) => n + weight, 0), 0);
           const credit = h > 2.5 ? 2.5 / h : 1;
-          entries.forEach(({ sentence, hits, keywords }) => {
+          entries.forEach(({ sentence, hits, displayHits, hasLexical, signalTypes, keywords }) => {
             keywords.forEach(([kw, weight]) => {
               if (!keywordCounts[pole].has(kw)) keywordCounts[pole].set(kw, []);
               keywordCounts[pole].get(kw).push(credit * weight);
             });
-            quotesByPole[pole].push({ sentence, hits, weight: keywords.reduce((n, [, weight]) => n + weight, 0) * credit, messageIndex });
+            quotesByPole[pole].push({
+              sentence,
+              hits,
+              displayHits,
+              hasLexical,
+              signalTypes,
+              weight: keywords.reduce((n, [, weight]) => n + weight, 0) * credit,
+              messageIndex
+            });
           });
         });
       });
@@ -3500,16 +3923,47 @@
       });
 
       // 대화 습관(개시율·웃음·이모지·응답지연) 값은 점수에 더하지 않는다.
-      // 4축 점수는 위의 낱말 사전 일치로만 정하고, 습관 값은 calculateMetrics가 계산해 화면에 관찰값으로만 보여 준다.
+      // 4축 점수는 위의 어휘·어미 신호로만 정하고, 습관·발화 패턴은 calculateMetrics가 계산해 관찰값으로만 제공한다.
 
-      // 신뢰도 산식 개선 (축 내 격차 margin과 유효 근거 문장 수 반영)
+      // 축별 가중치, 짧은 대화 축소 추정(표본 수 보정), 일관성·근거 수 기반 신뢰도 산출
       function calcAxis(leftKey, rightKey) {
-        const leftScore = rawScores[leftKey];
-        const rightScore = rawScores[rightKey];
+        const axisConf = AXIS_WEIGHTS[`${leftKey}${rightKey}`] || { left: 1.0, right: 1.0, basePrior: 1.0 };
+        const leftScore = rawScores[leftKey] * axisConf.left;
+        const rightScore = rawScores[rightKey] * axisConf.right;
         const total = leftScore + rightScore;
         const validQuotes = new Set([...quotesByPole[leftKey], ...quotesByPole[rightKey]].map(q => q.sentence.replace(/\s+/g, " "))).size;
 
-        const uncertainty = axisUncertainty(leftScore, rightScore);
+        // 짧은 대화일수록 사전 확률(50%) 쪽으로 축소 추정한다.
+        const shrinkagePrior = samplePrior(substantiveMsgCount, validQuotes, axisConf.basePrior);
+        const uncertainty = axisUncertainty(leftScore, rightScore, shrinkagePrior);
+
+        // 문장·극 단위 방향 일관성 계산 (입력 순서 불변)
+        const sentenceBalance = new Map();
+        quotesByPole[leftKey].forEach(q => {
+          const k = q.sentence.replace(/\s+/g, " ");
+          const cur = sentenceBalance.get(k) || { l: 0, r: 0 };
+          cur.l += q.weight;
+          sentenceBalance.set(k, cur);
+        });
+        quotesByPole[rightKey].forEach(q => {
+          const k = q.sentence.replace(/\s+/g, " ");
+          const cur = sentenceBalance.get(k) || { l: 0, r: 0 };
+          cur.r += q.weight;
+          sentenceBalance.set(k, cur);
+        });
+        let domSents = 0;
+        let oppSents = 0;
+        const prelimDominant = leftScore >= rightScore ? leftKey : rightKey;
+        sentenceBalance.forEach(({ l, r }) => {
+          const d = prelimDominant === leftKey ? l : r;
+          const o = prelimDominant === leftKey ? r : l;
+          if (d > o + 1e-9) domSents++;
+          else if (o > d + 1e-9) oppSents++;
+        });
+        const poleConsistency = total > 0 ? Math.abs(leftScore - rightScore) / total : 0;
+        const sentenceConsistency = validQuotes > 0 ? Math.max(0, (domSents - oppSents) / validQuotes) : 0;
+        const consistency = total > 0 ? Math.round((0.6 * poleConsistency + 0.4 * sentenceConsistency) * 1000) / 1000 : 0;
+
         let leftRatio = 50;
         let rightRatio = 50;
         let dominant = leftKey;
@@ -3533,14 +3987,23 @@
           dominant = leftKey;
           leftRatio = 50;
           rightRatio = 50;
+        } else if (validQuotes >= 2 && consistency < 0.15 && uncertainty.directionProb < 0.58) {
+          // 다수 문장에서 양극 근거가 거의 대등하게 충돌해 일관성·확신도가 낮으면 보류한다.
+          isLack = true;
+          holdReason = "lowConfidence";
+          dominant = prelimDominant;
+          leftRatio = 50;
+          rightRatio = 50;
         } else {
           leftRatio = Math.round(uncertainty.share * 100);
           rightRatio = 100 - leftRatio;
-          dominant = leftScore >= rightScore ? leftKey : rightKey;
+          dominant = prelimDominant;
         }
 
-        let confidenceScore = isLack ? 25 : Math.max(50, Math.min(95, Math.round(100 * uncertainty.directionProb)));
+        const consistencyFactor = 0.75 + 0.25 * consistency;
+        let confidenceScore = isLack ? 25 : Math.max(50, Math.min(95, Math.round(100 * uncertainty.directionProb * consistencyFactor)));
         if (!isLack && validQuotes <= 2) confidenceScore = Math.min(confidenceScore, 60);
+        if (!isLack && consistency < 0.3) confidenceScore = Math.min(confidenceScore, 55);
         const confidenceGrade = isLack ? "보류" : (confidenceScore >= 75 ? "높음" : (confidenceScore >= 45 ? "보통" : "낮음"));
 
         const domQuotes = isTie ? [] : quotesByPole[dominant].sort((a, b) => b.weight - a.weight);
@@ -3556,6 +4019,8 @@
           share: uncertainty.share,
           ci80: uncertainty.ci80,
           directionProb: uncertainty.directionProb,
+          shrinkagePrior,
+          consistency,
           strength: isLack ? "보류" : uncertainty.strength,
           leftRatio,
           rightRatio,
@@ -3578,13 +4043,30 @@
       const axisJP = calcAxis("J", "P");
       const axes = [axisEI, axisSN, axisTF, axisJP];
 
-      // 축별 실제 발화 인용은 가능하면 서로 다른 메시지를 우선한다.
+      // 축별 대표 문장 추출: 서로 다른 메시지를 우선하고 순도(반대극 혼입 없음)와 가중치를 반영한다.
       const usedEvidenceMessages = new Set();
       axes.forEach(axis => {
+        const sentenceOppWeight = new Map();
+        quotesByPole[axis.leftKey].forEach(q => {
+          const k = q.sentence.replace(/\s+/g, " ");
+          const cur = sentenceOppWeight.get(k) || { l: 0, r: 0 };
+          cur.l += q.weight;
+          sentenceOppWeight.set(k, cur);
+        });
+        quotesByPole[axis.rightKey].forEach(q => {
+          const k = q.sentence.replace(/\s+/g, " ");
+          const cur = sentenceOppWeight.get(k) || { l: 0, r: 0 };
+          cur.r += q.weight;
+          sentenceOppWeight.set(k, cur);
+        });
+        const marginOf = (q, side) => {
+          const bal = sentenceOppWeight.get(q.sentence.replace(/\s+/g, " ")) || { l: 0, r: 0 };
+          return side === "left" ? (bal.l - bal.r) : (bal.r - bal.l);
+        };
         const candidates = [
-          ...quotesByPole[axis.leftKey].map(q => ({ ...q, pole: "left" })),
-          ...quotesByPole[axis.rightKey].map(q => ({ ...q, pole: "right" }))
-        ].sort((a, b) => b.weight - a.weight);
+          ...quotesByPole[axis.leftKey].map(q => ({ ...q, pole: "left", domMargin: marginOf(q, "left") })),
+          ...quotesByPole[axis.rightKey].map(q => ({ ...q, pole: "right", domMargin: marginOf(q, "right") }))
+        ].sort((a, b) => (b.weight - a.weight) || (b.domMargin - a.domMargin));
         const alternativesExist = candidates.some(q => !usedEvidenceMessages.has(q.messageIndex));
         const selected = [];
         candidates.forEach(q => {
@@ -3596,7 +4078,8 @@
         });
         axis.evidenceQuotes = selected.map(q => ({
           text: q.sentence.length > 90 ? `${q.sentence.slice(0, 87)}...` : q.sentence,
-          reasonTag: "낱말 근거",
+          reasonTag: q.hasLexical === false ? "어미·표현 근거" : "낱말 근거",
+          signalTypes: q.signalTypes && q.signalTypes.length ? q.signalTypes : ["어휘"],
           pole: q.pole
         }));
       });
@@ -3611,7 +4094,7 @@
       const overallConfidenceGrade = isAnyLack ? "보류" : (overallConfidenceScore >= 75 ? "높음" : (overallConfidenceScore >= 45 ? "보통" : "낮음"));
 
       return {
-        algorithmVersion: "mbti-score-v3.1",
+        algorithmVersion: "mbti-score-v3.2",
         mbtiType: isAnyLack ? (tieOnly ? "판단 보류" : "근거 부족") : mbtiType,
         rawType: mbtiType,
         isLack: isAnyLack,
@@ -3620,6 +4103,8 @@
         substantiveMsgCount,
         overallConfidenceScore,
         overallConfidenceGrade,
+        endingProfile,
+        behaviorProfile,
         axisEI,
         axisSN,
         axisTF,
@@ -4478,12 +4963,15 @@ const JPJG_ENGINE_LABELS = { saju: "사주", tci: "성향 설문", mbti: "대화
 const AXIS_HOLD_COPY = {
   tooFewMessages: "판단 보류. 분석할 메시지가 2개 미만이라 방향을 정하지 않았습니다. 대화를 더 넣으시면 확인할 수 있습니다.",
   noEvidence: "판단 보류. 이 축의 사전 낱말이 걸린 문장이 없어 방향을 정하지 않았습니다. 대화를 더 넣으시면 확인할 수 있습니다.",
+  lowConfidence: "판단 보류. 양쪽 근거가 엇갈리거나 일관성이 낮아 방향을 정하지 않았습니다. 대화를 더 넣으시면 확인할 수 있습니다.",
   tooFewTag: "메시지 부족",
-  noEvidenceTag: "근거 문장 없음"
+  noEvidenceTag: "근거 문장 없음",
+  lowConfidenceTag: "신뢰도 낮음"
 };
 function axisHoldTag(axis) {
   if (axis.holdReason === "tooFewMessages") return AXIS_HOLD_COPY.tooFewTag;
   if (axis.holdReason === "noEvidence") return AXIS_HOLD_COPY.noEvidenceTag;
+  if (axis.holdReason === "lowConfidence") return AXIS_HOLD_COPY.lowConfidenceTag;
   if (axis.holdReason === "tie" || (axis.holdReason == null && axis.isTie)) return REPORT_COPY.tie.short_tag;
   return "";
 }
@@ -4503,6 +4991,7 @@ function axisHoldLabel(axis) {
 function axisHoldDetail(axis) {
   if (axis.holdReason === "tooFewMessages") return AXIS_HOLD_COPY.tooFewMessages;
   if (axis.holdReason === "noEvidence") return AXIS_HOLD_COPY.noEvidence;
+  if (axis.holdReason === "lowConfidence") return AXIS_HOLD_COPY.lowConfidence;
   if (axis.holdReason === "tie" || (axis.holdReason == null && axis.isTie)) return REPORT_COPY.tie.sec2_line;
   return "판단 보류";
 }
@@ -4555,7 +5044,7 @@ function jpjgPickAxis(ax) {
     confidence: (typeof ax.confidence === "number" || typeof ax.confidence === "string") ? ax.confidence : "",
     isLack: Boolean(ax.isLack),
     isTie: Boolean(ax.isTie),
-    holdReason: ["tooFewMessages", "noEvidence", "tie"].includes(ax.holdReason) ? ax.holdReason : null
+    holdReason: ["tooFewMessages", "noEvidence", "tie", "lowConfidence"].includes(ax.holdReason) ? ax.holdReason : null
   };
 }
 
@@ -5589,9 +6078,14 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       let candidates = [""];
       pairs.forEach((p, i) => { candidates = candidates.flatMap(c => axes[i].isLack ? [c + p[0], c + p[1]] : [c + axes[i].dominant]); });
       const tiePairs = heldPairs.filter(p => mbti[`axis${p}`].isTie);
-      const lackPairs = heldPairs.filter(p => !mbti[`axis${p}`].isTie);
+      const lowConfPairs = heldPairs.filter(p => !mbti[`axis${p}`].isTie && mbti[`axis${p}`].holdReason === "lowConfidence");
+      const lackPairs = heldPairs.filter(p => !mbti[`axis${p}`].isTie && mbti[`axis${p}`].holdReason !== "lowConfidence");
       const join = ps => ps.map(p => AXIS_PAIR_LABEL[p]).join(", ");
-      const heldText = [lackPairs.length ? `${join(lackPairs)} 축은 대화 근거가 모자라` : "", tiePairs.length ? `${join(tiePairs)} 축은 양쪽 점수가 같아` : ""].filter(Boolean).join(", ");
+      const heldText = [
+        lackPairs.length ? `${join(lackPairs)} 축은 대화 근거가 모자라` : "",
+        lowConfPairs.length ? `${join(lowConfPairs)} 축은 근거 일관성이 낮아` : "",
+        tiePairs.length ? `${join(tiePairs)} 축은 양쪽 점수가 같아` : ""
+      ].filter(Boolean).join(", ");
       return { code, letters, heldPairs, candidates, heldText };
     }
 
@@ -5778,7 +6272,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       const sec1AxisLines = ["EI", "SN", "TF", "JP"].map(k => {
         const ax = mbti["axis" + k];
         let sentence;
-        if (ax.isLack && (ax.holdReason === "tooFewMessages" || ax.holdReason === "noEvidence")) {
+        if (ax.isLack && (ax.holdReason === "tooFewMessages" || ax.holdReason === "noEvidence" || ax.holdReason === "lowConfidence")) {
           // 이유가 확인된 보류는 이유별 문장 하나만 보인다. '어느 한쪽 신호로 기울지 않아'는 동점에만 맞는 말이므로 꼬리표도 붙이지 않는다.
           sentence = axisHoldDetail(ax);
         } else if (ax.isLack && (ax.holdReason === "tie" || (ax.holdReason == null && ax.isTie))) {
@@ -6341,8 +6835,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         if (ax.data.isTie) {
           quoteBox.innerHTML = `“${escapeHtml(REPORT_COPY.tie.sec2_line)}”`;
         } else if (ax.data.bestQuote) {
+          const shownHits = (ax.data.bestQuote.displayHits && ax.data.bestQuote.displayHits.length) ? ax.data.bestQuote.displayHits : ax.data.bestQuote.hits;
           let highlighted = escapeHtml(ax.data.bestQuote.sentence);
-          ax.data.bestQuote.hits.forEach(hit => {
+          shownHits.forEach(hit => {
             const hitRegex = new RegExp(escapeRegex(hit), "g");
             highlighted = highlighted.replace(hitRegex, `<span class="highlight">${hit}</span>`);
           });
@@ -6357,7 +6852,9 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         if (ax.data.isLack) {
           reason.textContent = axisHoldLabel(ax.data);
         } else if (ax.data.bestQuote) {
-          reason.innerHTML = `<strong>매칭 단어:</strong> ${ax.data.bestQuote.hits.map(escapeHtml).join(", ")}<br>${escapeHtml(ax.data.dominant)} 쪽 사전 낱말이 걸렸습니다.`;
+          const shownHits = (ax.data.bestQuote.displayHits && ax.data.bestQuote.displayHits.length) ? ax.data.bestQuote.displayHits : ax.data.bestQuote.hits;
+          const basisDesc = ax.data.bestQuote.hasLexical === false ? "쪽 어미·종결 표현이 걸렸습니다." : "쪽 사전 낱말이 걸렸습니다.";
+          reason.innerHTML = `<strong>매칭 단어:</strong> ${shownHits.map(escapeHtml).join(", ")}<br>${escapeHtml(ax.data.dominant)} ${basisDesc}`;
         }
         card.appendChild(reason);
 
@@ -6575,13 +7072,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
       globalThis.splitHeaderAndContent = splitHeaderAndContent;
       globalThis.parseChatText = parseChatText;
       globalThis.calculateMetrics = calculateMetrics;
+      globalThis.isQuestionUtterance = isQuestionUtterance;
+      globalThis.extractUtterancePatterns = extractUtterancePatterns;
+      globalThis.extractTurnStructure = extractTurnStructure;
+      globalThis.extractEndingSignals = extractEndingSignals;
       globalThis.isNegatedContext = isNegatedContext;
       globalThis.isSubstantiveMBTIMsg = isSubstantiveMBTIMsg;
       globalThis.scoreMBTI = scoreMBTI;
       globalThis.evidenceFromCounts = evidenceFromCounts;
+      globalThis.samplePrior = samplePrior;
       globalThis.normalCDF = normalCDF;
       globalThis.axisUncertainty = axisUncertainty;
       globalThis.DICTIONARY = DICTIONARY;
+      globalThis.FEATURE_WEIGHTS = FEATURE_WEIGHTS;
+      globalThis.AXIS_WEIGHTS = AXIS_WEIGHTS;
+      globalThis.BEHAVIOR_CATEGORIES = BEHAVIOR_CATEGORIES;
       globalThis.TYPE_PROFILES = TYPE_PROFILES;
       globalThis.partialTypeInfo = partialTypeInfo;
       globalThis.TYPE_PROFILE_LEAD = TYPE_PROFILE_LEAD;
@@ -6636,13 +7141,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
         splitHeaderAndContent,
         parseChatText,
         calculateMetrics,
+        isQuestionUtterance,
+        extractUtterancePatterns,
+        extractTurnStructure,
+        extractEndingSignals,
         isNegatedContext,
         isSubstantiveMBTIMsg,
         scoreMBTI,
         evidenceFromCounts,
+        samplePrior,
         normalCDF,
         axisUncertainty,
         DICTIONARY,
+        FEATURE_WEIGHTS,
+        AXIS_WEIGHTS,
+        BEHAVIOR_CATEGORIES,
         PERSONA_MAP,
         PERSONA_ONE_LINER,
         TOSS_PAYMENTS_CLIENT_KEY,
