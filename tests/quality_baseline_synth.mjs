@@ -514,6 +514,15 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     ['TF', 'F', '민수님은 감정이 상했어요', '저는 감정이 상했어요'],
     ['JP', 'J', '민수님은 계획이 있어요', '저는 계획이 있어요'],
     ['JP', 'P', '민수님은 즉흥적이에요', '저는 즉흥적이에요']
+    ,['JP', 'J', '민수님이 체크리스트를 준비해요', '저는 체크리스트를 준비해요']
+    ,['TF', 'T', '지영씨가 원인을 분석해요', '저는 원인을 분석해요']
+    ,['EI', 'E', '형은 사람들과 모임을 좋아해요', '저는 사람들과 모임에 가요']
+    ,['SN', 'N', '언니가 미래 가능성을 이야기해요', '저는 미래 가능성을 이야기해요']
+    ,['TF', 'F', '여보가 마음이 따뜻해요', '저는 마음이 따뜻해요']
+    ,['EI', 'I', '아내가 피곤하대요', '저는 피곤해요']
+    ,['EI', 'I', '남편이 혼자 쉬고 싶대요', '저는 혼자 쉬고 싶어요']
+    ,['EI', 'I', '다온님은 신나 보이고 피곤하대요', '저는 피곤해요']
+    ,['JP', 'J', '민수님은 꼼꼼하셔서 계획을 세워요', '저는 계획을 세워요']
   ];
   for (const [axis, pole, otherText, selfText] of otherPersonGuardPairs) {
     const otherRes = app.scoreMBTI([{ maskedContent: otherText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
@@ -523,6 +532,9 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     }
     assert.ok(selfRes.scores[pole] > 0, `본인 상태 누락(${axis}/${pole}): "${selfText}"`);
   }
+  const switched = app.scoreMBTI([{ maskedContent: '민수님은 체크리스트를 준비하고 저는 미래를 생각해요', isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
+  assert.equal(switched.scores.J, 0, '타인 절의 점수가 유입됨');
+  assert.ok(switched.scores.N > 0, '명시적으로 바뀐 본인 절의 점수가 누락됨');
   const guardParsedChat = [
     '--------------- 2026년 11월 14일 토요일 ---------------',
     '[오전 10:00] 가온 : 다온님은 요즘 신나 보여요',
