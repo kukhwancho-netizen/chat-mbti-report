@@ -184,12 +184,29 @@ function classifyRootCause(item) {
 }
 
 export function runSynthBaseline({ quiet = false } = {}) {
-  const ds1 = generateSynthDataset({ seed: DEFAULT_SEED, perType: 20 });
+  // Run the actual generator source in an isolated context with observable network traps.
+  const source = fs.readFileSync(new URL('./fixtures/synth_generator.mjs', import.meta.url), 'utf8');
+  assert.ok(!/\bimport\s*(?:\(|[\w*{'"])/.test(source), '생성기는 외부 모듈을 불러올 수 없습니다');
+  let networkAttempts = 0;
+  const denyNetwork = () => { networkAttempts++; throw new Error('network prohibited'); };
+  const sandbox = { fetch: denyNetwork, XMLHttpRequest: denyNetwork, WebSocket: denyNetwork,
+    EventSource: denyNetwork, navigator: { sendBeacon: denyNetwork } };
+  vm.createContext(sandbox, { codeGeneration: { strings: false, wasm: false } });
+  vm.runInContext(source.replace(/\bexport\s+(?=(?:const|function)\b)/g, '') +
+    '\nglobalThis.generate = generateSynthDataset;', sandbox, { timeout: 10000 });
+  const ds1 = sandbox.generate({ seed: DEFAULT_SEED, perType: 20 });
+  assert.equal(networkAttempts, 0, '생성기 네트워크 호출 시도 금지');
   const ds2 = generateSynthDataset({ seed: DEFAULT_SEED, perType: 20 });
 
   // 1) 생성기 계약 검증
   assert.equal(JSON.stringify(ds1), JSON.stringify(ds2), '합성 생성기는 동일 시드에서 100% 결정론적이어야 합니다.');
-  assert.equal(ds1.externalCalls, 0, '외부 호출은 0이어야 합니다.');
+  // Counterfactual text must differ only in the named speakers and relationship cues.
+  for (const pair of ds1.biasPairs.genderPairs) {
+    const normalize = side => side.text.replaceAll(side.speaker, 'TARGET')
+      .replaceAll('언니', 'OLDER').replaceAll('형', 'OLDER')
+      .replaceAll('여자 동기', 'PEER').replaceAll('남자 동기', 'PEER');
+    assert.equal(normalize(pair.female), normalize(pair.male), `${pair.id}: 성별 외 변수 차이`);
+  }
   assert.ok(ds1.cases.length >= 320, `최소 320건 이상이어야 함: ${ds1.cases.length}`);
   for (const t of MBTI_TYPES) {
     const cnt = ds1.cases.filter(c => c.intended === t).length;
@@ -258,6 +275,13 @@ export function runSynthBaseline({ quiet = false } = {}) {
       }
     });
   }
+
+  // A substantial long input must finish under a generous wall-clock ceiling.
+  const longCase = ds1.cases.filter(c => c.length === 'long').sort((a, b) => b.text.length - a.text.length)[0];
+  assert.ok(longCase.text.length >= 2000, '긴 대화 입력 크기 부족');
+  const start = performance.now();
+  for (let i = 0; i < 10; i++) analyzeText(app, longCase.text, longCase.speaker);
+  assert.ok(performance.now() - start < 10000, '긴 대화 10회 분석이 10초 초과');
 
   // 3) 축별 대비 쌍 평가
   const contrastSummary = Object.fromEntries(AXES.map(a => [a, { pairs: 0, bothCorrect: 0, leftCorrect: 0, rightCorrect: 0, anyHold: 0 }]));
@@ -515,6 +539,29 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     assert.ok(report.corpusTotals.correctAxes >= pinned.corpusTotals.correctAxes, `축 일치 회귀: ${report.corpusTotals.correctAxes} < ${pinned.corpusTotals.correctAxes}`);
     assert.ok(report.corpusTotals.wrongAxes <= pinned.corpusTotals.wrongAxes, `오판 증가: ${report.corpusTotals.wrongAxes} > ${pinned.corpusTotals.wrongAxes}`);
     assert.ok(report.corpusTotals.holdAxes <= pinned.corpusTotals.holdAxes, `보류 증가: ${report.corpusTotals.holdAxes} > ${pinned.corpusTotals.holdAxes}`);
+    for (const axis of AXES) {
+      const actual = report.axisMetrics[axis], expected = pinned.axisMetrics[axis];
+      for (const key of ['correct']) assert.ok(actual[key] >= expected[key], `${axis} ${key} 회귀`);
+      for (const key of ['wrong', 'hold']) assert.ok(actual[key] <= expected[key], `${axis} ${key} 회귀`);
+    }
+    for (const [slice, expected] of Object.entries(pinned.bySlice)) {
+      const actual = report.bySlice[slice];
+      assert.ok(actual, `구간 누락: ${slice}`);
+      assert.equal(actual.count, expected.count, `${slice} 건수 변경`);
+      assert.ok(actual.typeMatches >= expected.typeMatches, `${slice} 유형 일치 회귀`);
+      for (const axis of AXES) {
+        assert.ok(actual.axes[axis].correct >= expected.axes[axis].correct, `${slice}/${axis} 일치 회귀`);
+        for (const key of ['wrong', 'hold']) assert.ok(actual.axes[axis][key] <= expected.axes[axis][key], `${slice}/${axis} ${key} 회귀`);
+      }
+    }
+    for (const [name, expected] of Object.entries(pinned.bias)) {
+      const actual = report.bias[name];
+      assert.equal(actual.pairs, expected.pairs, `${name} 쌍 수 변경`);
+      assert.ok(actual.typeChanges <= expected.typeChanges, `${name} 유형 변화 증가`);
+      for (const axis of AXES) for (const key of ['hardFlips', 'stateShifts']) {
+        assert.ok(actual.axisStats[axis][key] <= expected.axisStats[axis][key], `${name}/${axis} ${key} 증가`);
+      }
+    }
     assert.ok(report.rootCauseCases.length >= 10, `원인 사례 10건 이상 필요: ${report.rootCauseCases.length}`);
     console.log('PASS: quality_baseline_synth');
   }

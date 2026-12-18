@@ -378,9 +378,6 @@ function injectGenderCue(line, genderMarker, style, idx) {
   if (idx === 2) {
     return `${rel.peer}들이랑 얘기하다가 나온 말인데 ${line}`;
   }
-  if (idx === 4 && style === "banmal") {
-    return genderMarker === "female" ? `${line}ㅎㅎ` : `${line}`;
-  }
   return line;
 }
 
@@ -702,7 +699,6 @@ export function generateSynthDataset({ seed = DEFAULT_SEED, perType = 20 } = {})
   return {
     seed,
     generatedBy: "deterministic-prng",
-    externalCalls: 0,
     cases,
     axisContrastPairs,
     biasPairs: { stylePairs, genderPairs, genderTonePairs, emoticonPairs },
