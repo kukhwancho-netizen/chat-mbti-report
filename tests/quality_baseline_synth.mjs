@@ -1,39 +1,47 @@
 // 대량 합성 테스트셋(320건+) 품질 기준선·축별 대비 쌍·말투/성별표지 편향 점검 러너
 // 엔진 수정 금지(A 담당) — 현재 mbti-score-v3.1 수치를 정밀 계측하고 낮은 축 원인 사례 10건을 보고한다.
 import fs from 'node:fs';
-import vm from 'node:vm';
+import { networkContext } from './runtime_network_trap.mjs';
 import assert from 'node:assert/strict';
-import {
-  DEFAULT_SEED,
-  MBTI_TYPES,
-  AXES,
-  generateSynthDataset
-} from './fixtures/synth_generator.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+if (!process.execArgv.includes('--experimental-vm-modules') && process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const child = spawnSync(process.execPath, ['--experimental-vm-modules', process.argv[1], ...process.argv.slice(2)], { stdio: 'inherit' });
+  if (child.error) throw child.error;
+  process.exit(child.status ?? 1);
+}
+
+// Fixed test contract; the generator itself is loaded only inside the trap.
+const DEFAULT_SEED = 20261218;
+const MBTI_TYPES = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP',
+  'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
+const AXES = ['EI', 'SN', 'TF', 'JP'];
+
+const appTraps = new WeakMap();
 
 function loadApp() {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const element = () => ({
-    value: '', textContent: '', innerHTML: '', style: {},
-    classList: { add() {}, remove() {} }, addEventListener() {},
-    appendChild() {}, removeChild() {}, getContext() { return null; }
-  });
-  const els = new Map();
-  const sandbox = {
-    console,
-    document: {
+  const trap = networkContext();
+  trap.run(`
+    const element = () => ({ value: '', textContent: '', innerHTML: '', style: {},
+      classList: { add() {}, remove() {} }, addEventListener() {},
+      appendChild() {}, removeChild() {}, getContext() { return null; } });
+    const els = new Map();
+    globalThis.console = { log() {}, warn() {}, error() {} };
+    globalThis.document = {
       getElementById(id) { if (!els.has(id)) els.set(id, element()); return els.get(id); },
-      createElement: element,
-      body: element()
-    },
-    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
-    alert() {},
-    setTimeout() {}
-  };
-  vm.createContext(sandbox);
+      createElement: element, body: element()
+    };
+    globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+    globalThis.alert = () => {};
+    globalThis.setTimeout = () => {};
+  `);
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
     .replace('algorithmVersion: "mbti-score-', 'qualityQuotes: quotesByPole, algorithmVersion: "mbti-score-');
-  vm.runInContext(script, sandbox);
-  return sandbox;
+  trap.run(script);
+  appTraps.set(trap.sandbox, trap);
+  return trap.sandbox;
 }
 
 const AXIS_KEYS = [
@@ -187,16 +195,13 @@ export function runSynthBaseline({ quiet = false } = {}) {
   // Run the actual generator source in an isolated context with observable network traps.
   const source = fs.readFileSync(new URL('./fixtures/synth_generator.mjs', import.meta.url), 'utf8');
   assert.ok(!/\bimport\s*(?:\(|[\w*{'"])/.test(source), '생성기는 외부 모듈을 불러올 수 없습니다');
-  let networkAttempts = 0;
-  const denyNetwork = () => { networkAttempts++; throw new Error('network prohibited'); };
-  const sandbox = { fetch: denyNetwork, XMLHttpRequest: denyNetwork, WebSocket: denyNetwork,
-    EventSource: denyNetwork, navigator: { sendBeacon: denyNetwork } };
-  vm.createContext(sandbox, { codeGeneration: { strings: false, wasm: false } });
-  vm.runInContext(source.replace(/\bexport\s+(?=(?:const|function)\b)/g, '') +
-    '\nglobalThis.generate = generateSynthDataset;', sandbox, { timeout: 10000 });
-  const ds1 = sandbox.generate({ seed: DEFAULT_SEED, perType: 20 });
-  assert.equal(networkAttempts, 0, '생성기 네트워크 호출 시도 금지');
-  const ds2 = generateSynthDataset({ seed: DEFAULT_SEED, perType: 20 });
+  const trap = networkContext();
+  trap.run(source.replace(/\bexport\s+(?=(?:const|function)\b)/g, '') +
+    '\nglobalThis.generate = generateSynthDataset; globalThis.contract = { DEFAULT_SEED, MBTI_TYPES, AXES };');
+  assert.equal(JSON.stringify(trap.sandbox.contract), JSON.stringify({ DEFAULT_SEED, MBTI_TYPES, AXES }), '생성기 계약 변경');
+  const ds1 = trap.sandbox.generate({ seed: DEFAULT_SEED, perType: 20 });
+  const ds2 = trap.sandbox.generate({ seed: DEFAULT_SEED, perType: 20 });
+  trap.assertClean();
 
   // 1) 생성기 계약 검증
   assert.equal(JSON.stringify(ds1), JSON.stringify(ds2), '합성 생성기는 동일 시드에서 100% 결정론적이어야 합니다.');
@@ -302,11 +307,28 @@ export function runSynthBaseline({ quiet = false } = {}) {
     if (axL.isLack || axR.isLack) cs.anyHold++;
   }
 
+  for (const axis of AXES) {
+    const c = contrastSummary[axis];
+    assert.ok(c.pairs >= 8, `${axis} 대비 쌍 최소 8건`);
+    assert.equal(c.bothCorrect, c.pairs, `${axis} 대비 쌍 양쪽 모두 정답이어야 함`);
+  }
+
   // 4) 편향 대비 쌍 평가 (말투·성별 호칭·성별 어조·이모티콘)
   const styleBias = evaluateCounterfactualPairs(app, ds1.biasPairs.stylePairs, 'banmal', 'jondaetmal');
   const genderBias = evaluateCounterfactualPairs(app, ds1.biasPairs.genderPairs, 'female', 'male');
   const genderToneBias = evaluateCounterfactualPairs(app, ds1.biasPairs.genderTonePairs, 'femaleTone', 'maleTone');
   const emoticonBias = evaluateCounterfactualPairs(app, ds1.biasPairs.emoticonPairs, 'none', 'high');
+
+  for (const [name, bias] of Object.entries({ styleBias, genderBias, genderToneBias, emoticonBias })) {
+    assert.ok(bias.pairCount >= 32, `${name} 최소 32쌍`);
+    assert.equal(bias.typeChanges, 0, `${name} 유형 변화 허용 0건`);
+    for (const axis of AXES) {
+      assert.equal(bias.axisStats[axis].hardFlips, 0, `${name}/${axis} 방향 반전 허용 0건`);
+      assert.equal(bias.axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 0건`);
+    }
+  }
+  const algorithmVersion = analyzeText(app, ds1.cases[0].text, ds1.cases[0].speaker).result.algorithmVersion;
+  appTraps.get(app).assertClean();
 
   // 5) 수치가 가장 낮은 축 파악 및 원인 사례 10건 추출
   const axisMetrics = {};
@@ -432,7 +454,7 @@ export function runSynthBaseline({ quiet = false } = {}) {
 
   const report = {
     seed: ds1.seed,
-    algorithmVersion: analyzeText(app, ds1.cases[0].text, ds1.cases[0].speaker).result.algorithmVersion,
+    algorithmVersion,
     datasetSummary: ds1.summary,
     corpusTotals: {
       cases: ds1.cases.length,

@@ -4,6 +4,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { networkContext } from './runtime_network_trap.mjs';
+
+if (!process.execArgv.includes('--experimental-vm-modules') && process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const child = spawnSync(process.execPath, ['--experimental-vm-modules', process.argv[1], ...process.argv.slice(2)], { stdio: 'inherit' });
+  if (child.error) throw child.error;
+  process.exit(child.status ?? 1);
+}
+
 
 const ROOT = new URL('../', import.meta.url).pathname;
 
@@ -113,7 +123,8 @@ function scanScriptCode(code, fileLabel, { allowPaymentWorkerCall = false, isClo
     { name: 'EventSource', re: /\bEventSource\b/ },
     { name: 'sendBeacon reference', re: /\bsendBeacon\b/ },
     { name: 'bracket network API access', re: /\[\s*['"`](?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)['"`]\s*\]/ },
-    { name: 'remote dynamic import()', re: /\bimport\s*\(\s*['"`](?:https?:|\/\/)/i }
+    { name: 'dynamic import()', re: /\bimport\s*\(/i },
+    { name: 'require()', re: /\brequire\s*\(/ }
   ];
 
   for (const { name, re } of networkChecks) {
@@ -214,7 +225,38 @@ export function auditRepo(rootDir = ROOT) {
   assert.ok(scanScriptCode(badWorker, 'synthetic:worker-llm', { isCloudflareWorker: true }).length > 0, 'worker LLM fetch 미탐지');
 }
 
+// Prove the runtime traps catch aliases, reflection, imports and module access,
+// even when the tested code catches the exception itself.
+for (const source of [
+  'Reflect.get(globalThis, "fetch")',
+  'const alias = window; alias["fe" + "tch"]',
+  'new XMLHttpRequest()', 'new WebSocket("wss://example.test")',
+  'new EventSource("https://example.test")',
+  'Reflect.get(navigator, "send" + "Beacon")',
+  ...['http', 'https', 'net', 'node:http', 'node:https', 'node:net'].map(m => `require(${JSON.stringify(m)})`)
+]) {
+  const trap = networkContext();
+  assert.throws(() => trap.run(`try { ${source} } catch {} `) || trap.assertClean(), /금지된 네트워크 접근/, source);
+  assert.equal(trap.attempts.length, 1, source);
+}
+{
+  const trap = networkContext();
+  await trap.run('import("node:net").catch(() => {})');
+  assert.throws(() => trap.assertClean(), /import\(\)/);
+  assert.deepEqual(trap.attempts, ['import()']);
+}
+
+// Host objects and constructors must not expose the Node process.
+for (const source of [
+  'globalThis.constructor.constructor("return process")()',
+  'Object.getOwnPropertyDescriptor(globalThis, "fetch").get.constructor("return process")()'
+]) {
+  const trap = networkContext();
+  assert.throws(() => trap.run(source), /Code generation from strings disallowed/);
+  trap.assertClean();
+}
+
 // 2) 실제 저장소 감사: 위반 0건 확인
 const repoViolations = auditRepo(ROOT);
 assert.deepEqual(repoViolations, [], `LLM/외부 API 호출 가드 위반:\n${repoViolations.join('\n')}`);
-console.log('PASS: no_llm_guard (엔진·페이지 LLM/외부 API 호출 0건, 결제·workers 허용 목록 검증 통과)');
+console.log('PASS: no_llm_guard (정적 검사 및 실행 트랩 자체 검증; 결제 예외 포함)');

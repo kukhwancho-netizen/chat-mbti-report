@@ -1877,7 +1877,7 @@
       S: ["시각표현", "현실", "사실", "팩트", "구체적", "데이터", "세부", "실용", "영수증", "처방전", "예약", "비용", "숫자", "정산", "실제", "꼼꼼", "정확", "현장", "체크"],
       N: ["상상", "아이디어", "미래", "가능성", "영감", "직관", "비전", "의미", "꿈", "새로운", "콘셉트", "잠재력", "예감", "브레인스토밍", "창의"],
       T: ["논리", "객관", "분석", "원인", "해결", "기준", "효율", "원칙", "합리", "이유", "비판", "결론", "오류", "시스템", "과제", "공정"],
-      F: ["마음", "감정", "공감", "기분", "상처", "따뜻", "배려", "힐링", "슬퍼", "위로", "고마워", "미안", "좋아", "정서", "느낌", "응원"],
+      F: ["마음", "감정", "공감", "기분", "상처", "따뜻", "배려", "힐링", "슬퍼", "위로", "고마워", "감사", "미안", "죄송", "좋아", "정서", "느낌", "응원"],
       J: ["계획", "일정", "미리", "체계", "정리", "마감", "약속", "체크리스트", "규칙", "시간표", "순서", "준비", "칼같이", "기한", "확정", "타임테이블"],
       P: ["즉흥", "기분대로", "그날그날", "그때그때", "내키는 대로", "즉석", "계획 안 세우", "계획 없이", "무계획", "유연", "그때", "자유", "편하게", "흐름", "일단", "알아서", "변경", "상황 봐", "융통성", "발길 닿는 대로", "당일", "자유롭게"]
     };
@@ -1891,20 +1891,20 @@
     // 시각·날짜와 가까운 미래 시점만 인정하고, 지속시간과 -짜리 수식은 제외한다.
     const QUALITY_TIME_RE = /(?<![가-힣A-Za-z0-9])(?:(?:(?:오전|오후)\s*)?\d+시(?:\s*반|\s*\d+분)?(?!\s*(?:반|\d+분|방향|짜리))|\d+월\s*\d+일|\d+분\s*(?:뒤|후))(?=(?:(?:에서|까지|부터|으로|이라|이야|에|은|는|이|가|쯤|경|도|만|로|요)+(?![가-힣A-Za-z0-9])|[\s\p{P}]|$))(?!\s*짜리)/gu;
     const QUALITY_NEG_PLAN_RE = /계획(?:은|을|이|도)?\s*(?:안\s*세우|없이)|무계획/g;
-    const QUALITY_STATE_RE = /^(?:혼자|조용히|차분|피곤|편하게|따뜻)$/;
+    const QUALITY_STATE_RE = /^(?:혼자|조용히|차분|피곤|편하게|따뜻|마음|감정|기분|상처|슬퍼|정서|느낌|신나|에너지|현실|가능성|꿈|논리|계획|즉흥)$/;
     const QUALITY_OTHER_RE = /(?<![가-힣A-Za-z0-9])(?:[가-힣A-Za-z0-9]+(?:님|씨)|화자[A-Z]|엄마|아빠|어머니|아버지|형|누나|언니|오빠|동생|너|당신|네가|니가)(?:은|는|이|가|께서|도|의)?(?=[,\s]|$)/g;
     const QUALITY_SWITCH_RE = /(?<![가-힣A-Za-z0-9])(?:저는|전|제가|나는|난|내가|저도|나도)(?=[,\s]|$)|(?:고\s|는데|,|그리고)/g;
     const QUALITY_HONORIFIC_RE = /^\s*[^\s,]*(?:하|되|가|오|이|으)(?:시|실|셨)/;
     const QUALITY_DIRECTIVE_RE = /^(?:[^\s,]*)(?:세요|십시오|해라|해줘|해(?:[.!?]|$))|^\s*(?:입고\s*나와|하고\s*나와)/;
 
-    function otherPersonState(before, after) {
+    function otherPersonState(before, after, subjectOnly) {
       QUALITY_OTHER_RE.lastIndex = 0;
       let ref, last = -1, refEnd = -1;
       while ((ref = QUALITY_OTHER_RE.exec(before))) { last = ref.index; refEnd = QUALITY_OTHER_RE.lastIndex; }
       QUALITY_SWITCH_RE.lastIndex = 0;
       let boundary, switched = false;
       while ((boundary = QUALITY_SWITCH_RE.exec(before))) if (boundary.index > last && !(boundary[0] === "," && /^\s*$/.test(before.slice(refEnd, boundary.index)))) switched = true;
-      return (last >= 0 && !switched) || QUALITY_HONORIFIC_RE.test(after) || QUALITY_DIRECTIVE_RE.test(after);
+      return (last >= 0 && !switched) || (!subjectOnly && (QUALITY_HONORIFIC_RE.test(after) || QUALITY_DIRECTIVE_RE.test(after)));
     }
 
     function evidenceFromCounts(counts) {
@@ -3440,11 +3440,11 @@
             let planMatch;
             while ((planMatch = QUALITY_NEG_PLAN_RE.exec(clause))) found.push({pole: "P", kw: "계획 안 세우", start: planMatch.index, end: planMatch.index + planMatch[0].length, explicit: true});
             const affirmed = found.filter(occ => {
-              if (occ.explicit) return true;
-              if (isNegatedContext(clause, occ.start, occ.kw)) return false;
+              if (!occ.explicit && isNegatedContext(clause, occ.start, occ.kw)) return false;
               const before = clause.slice(0, occ.start);
               const after = clause.slice(occ.end);
               if (QUALITY_STATE_RE.test(occ.kw) && otherPersonState(before, after)) return false;
+              if (occ.pole === "F" && otherPersonState(before, after, true)) return false;
               if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
               return true;
