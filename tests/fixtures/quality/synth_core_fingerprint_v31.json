@@ -1,0 +1,7 @@
+{
+  "algorithmVersion": "mbti-score-v3.1",
+  "seed": 20261218,
+  "totalCases": 320,
+  "coreCasesSha256": "748cb1f17fc82cdc6a0d4e5afa58bd13fd4623585b3c9e8af10b540f5afeb823",
+  "hashInput": "sha256 over JSON.stringify([id, intended, speaker, text]) + newline for each core case in order"
+}

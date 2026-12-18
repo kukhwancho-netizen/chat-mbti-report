@@ -1,6 +1,7 @@
 // 대량 합성 테스트셋(320건+) 품질 기준선·축별 대비 쌍·말투/성별표지 편향 점검 러너
 // 현재 엔진의 결정론적 품질과 회귀 한계를 검증한다.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { networkContext } from './runtime_network_trap.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -847,6 +848,9 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     },
     defectProbes,
     rootCauseCases,
+    coreFingerprint: (() => { const h = createHash('sha256'); for (const c of ds1.cases) h.update(JSON.stringify([c.id, c.intended, c.speaker, c.text]) + '\n'); return h.digest('hex'); })(),
+    biasFlipKeys: [styleBias, genderBias, genderToneBias, emoticonBias, generationBias, relationshipBias]
+      .flatMap(b => b.flipExamples.map(ex => `${ex.pairId}:${ex.axis}:${ex.intended}(${ex.want}):${ex.leftState} → ${ex.rightState}`)),
     coreFailureKeys: issueCandidates.filter(c => c.source === 'corpus').map(c => ({ id: c.id, axis: c.axis, got: c.got, gotType: c.gotType }))
   };
 
@@ -933,6 +937,13 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     // 고정 이력 기준선(v3.1): 기준선 재작성·삭제 여부와 무관하게 항상 실행되며, 과거 대비 악화는 계속 검출한다.
     const frozen = JSON.parse(fs.readFileSync(new URL('./fixtures/quality/synth_baseline_v31.json', import.meta.url), 'utf8'));
     assert.equal(frozen.algorithmVersion, 'mbti-score-v3.1', '이력 기준선 버전 변조');
+    // 집계값만이 아니라 같은 입력에서 비교한다: 시드·구성 수·기본 320건 내용 지문이 v3.1과 같아야 한다.
+    const coreFp = JSON.parse(fs.readFileSync(new URL('./fixtures/quality/synth_core_fingerprint_v31.json', import.meta.url), 'utf8'));
+    assert.equal(report.seed, frozen.seed, 'v3.1 대비 시드 변경');
+    for (const [k, v] of Object.entries(frozen.datasetSummary)) {
+      if (k !== 'totalConversations') assert.equal(report.datasetSummary[k], v, `v3.1 대비 데이터 구성 변경: ${k}`);
+    }
+    assert.equal(report.coreFingerprint, coreFp.coreCasesSha256, 'v3.1 대비 기본 320건 내용 변경');
     assert.ok(report.corpusTotals.typeMatches >= frozen.corpusTotals.typeMatches, `v3.1 대비 유형 일치 후퇴: ${report.corpusTotals.typeMatches} < ${frozen.corpusTotals.typeMatches}`);
     assert.ok(report.corpusTotals.correctAxes >= frozen.corpusTotals.correctAxes, 'v3.1 대비 축 일치 후퇴');
     assert.ok(report.corpusTotals.wrongAxes <= frozen.corpusTotals.wrongAxes, 'v3.1 대비 오판 증가');
@@ -954,6 +965,11 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
       boundCases++;
     }
     assert.ok(boundCases >= Math.min(10, coreFailures.size), `원인 사례에 실제 오판·보류가 누락됨: ${boundCases} < ${Math.min(10, coreFailures.size)}`);
+    // 편향 원인 사례는 실제 쌍 결과(쌍 ID·축·의도·좌우 판정)와 결속한다.
+    const flipKeys = new Set(report.biasFlipKeys);
+    for (const c of report.rootCauseCases.filter(x => /편향/.test(x.kind))) {
+      assert.ok(flipKeys.has(`${c.id}:${c.axis}:${c.intended}:${c.got}`), `편향 원인 사례가 실제 쌍 결과와 불일치: ${c.id}/${c.axis}`);
+    }
     for (const c of report.rootCauseCases.filter(x => x.kind === '정상 판정 대조')) {
       assert.ok(!coreFailures.has(`${c.id}:${c.axis}`), `실패 사례를 정상 대조로 표기: ${c.id}/${c.axis}`);
     }
