@@ -1,6 +1,6 @@
 {
   "seed": 20261218,
-  "algorithmVersion": "mbti-score-v3.1",
+  "algorithmVersion": "mbti-score-v3.3",
   "datasetSummary": {
     "totalCases": 320,
     "perType": 20,
@@ -19,79 +19,79 @@
   },
   "corpusTotals": {
     "cases": 320,
-    "typeMatches": 276,
-    "typeMatchRate": 0.8625,
-    "partialMatches": 37,
+    "typeMatches": 314,
+    "typeMatchRate": 0.9813,
+    "partialMatches": 6,
     "totalAxes": 1280,
-    "decidedAxes": 1236,
-    "correctAxes": 1229,
-    "wrongAxes": 7,
-    "holdAxes": 44
+    "decidedAxes": 1274,
+    "correctAxes": 1274,
+    "wrongAxes": 0,
+    "holdAxes": 6
   },
   "axisMetrics": {
     "EI": {
       "total": 320,
-      "decided": 309,
-      "correct": 308,
-      "wrong": 1,
-      "hold": 11,
+      "decided": 319,
+      "correct": 319,
+      "wrong": 0,
+      "hold": 1,
       "holdReasons": {
         "tooFewMessages": 0,
-        "noEvidence": 7,
-        "tie": 4
+        "noEvidence": 1,
+        "tie": 0
       },
-      "decidedRate": 0.9968,
-      "overallRate": 0.9625,
-      "holdRate": 0.0344,
-      "wrongRate": 0.0031
+      "decidedRate": 1,
+      "overallRate": 0.9969,
+      "holdRate": 0.0031,
+      "wrongRate": 0
     },
     "SN": {
       "total": 320,
-      "decided": 311,
-      "correct": 310,
-      "wrong": 1,
-      "hold": 9,
+      "decided": 320,
+      "correct": 320,
+      "wrong": 0,
+      "hold": 0,
       "holdReasons": {
         "tooFewMessages": 0,
-        "noEvidence": 9,
+        "noEvidence": 0,
         "tie": 0
       },
-      "decidedRate": 0.9968,
-      "overallRate": 0.9688,
-      "holdRate": 0.0281,
-      "wrongRate": 0.0031
+      "decidedRate": 1,
+      "overallRate": 1,
+      "holdRate": 0,
+      "wrongRate": 0
     },
     "TF": {
       "total": 320,
-      "decided": 307,
-      "correct": 306,
-      "wrong": 1,
-      "hold": 13,
+      "decided": 318,
+      "correct": 318,
+      "wrong": 0,
+      "hold": 2,
       "holdReasons": {
         "tooFewMessages": 0,
-        "noEvidence": 11,
-        "tie": 2
+        "noEvidence": 2,
+        "tie": 0
       },
-      "decidedRate": 0.9967,
-      "overallRate": 0.9563,
-      "holdRate": 0.0406,
-      "wrongRate": 0.0031
+      "decidedRate": 1,
+      "overallRate": 0.9938,
+      "holdRate": 0.0063,
+      "wrongRate": 0
     },
     "JP": {
       "total": 320,
-      "decided": 309,
-      "correct": 305,
-      "wrong": 4,
-      "hold": 11,
+      "decided": 317,
+      "correct": 317,
+      "wrong": 0,
+      "hold": 3,
       "holdReasons": {
         "tooFewMessages": 0,
-        "noEvidence": 9,
-        "tie": 2
+        "noEvidence": 2,
+        "tie": 1
       },
-      "decidedRate": 0.9871,
-      "overallRate": 0.9531,
-      "holdRate": 0.0344,
-      "wrongRate": 0.0125
+      "decidedRate": 1,
+      "overallRate": 0.9906,
+      "holdRate": 0.0094,
+      "wrongRate": 0
     }
   },
   "confusionMatrices": {
@@ -99,12 +99,12 @@
       "EI": {
         "left": "E",
         "right": "I",
-        "L_to_L": 153,
+        "L_to_L": 159,
         "L_to_R": 0,
-        "L_to_Hold": 7,
-        "R_to_L": 1,
-        "R_to_R": 155,
-        "R_to_Hold": 4,
+        "L_to_Hold": 1,
+        "R_to_L": 0,
+        "R_to_R": 160,
+        "R_to_Hold": 0,
         "Hold_to_L": 0,
         "Hold_to_R": 0,
         "Hold_to_Hold": 0
@@ -112,12 +112,12 @@
       "SN": {
         "left": "S",
         "right": "N",
-        "L_to_L": 159,
-        "L_to_R": 1,
+        "L_to_L": 160,
+        "L_to_R": 0,
         "L_to_Hold": 0,
         "R_to_L": 0,
-        "R_to_R": 151,
-        "R_to_Hold": 9,
+        "R_to_R": 160,
+        "R_to_Hold": 0,
         "Hold_to_L": 0,
         "Hold_to_R": 0,
         "Hold_to_Hold": 0
@@ -125,12 +125,12 @@
       "TF": {
         "left": "T",
         "right": "F",
-        "L_to_L": 149,
-        "L_to_R": 1,
-        "L_to_Hold": 10,
+        "L_to_L": 158,
+        "L_to_R": 0,
+        "L_to_Hold": 2,
         "R_to_L": 0,
-        "R_to_R": 157,
-        "R_to_Hold": 3,
+        "R_to_R": 160,
+        "R_to_Hold": 0,
         "Hold_to_L": 0,
         "Hold_to_R": 0,
         "Hold_to_Hold": 0
@@ -138,12 +138,12 @@
       "JP": {
         "left": "J",
         "right": "P",
-        "L_to_L": 159,
+        "L_to_L": 160,
         "L_to_R": 0,
-        "L_to_Hold": 1,
-        "R_to_L": 4,
-        "R_to_R": 146,
-        "R_to_Hold": 10,
+        "L_to_Hold": 0,
+        "R_to_L": 0,
+        "R_to_R": 157,
+        "R_to_Hold": 3,
         "Hold_to_L": 0,
         "Hold_to_R": 0,
         "Hold_to_Hold": 0
@@ -211,291 +211,45 @@
   "bySlice": {
     "format:kakao_time": {
       "count": 107,
-      "typeMatches": 92,
+      "typeMatches": 104,
       "axes": {
         "EI": {
           "total": 107,
-          "decided": 102,
-          "correct": 101,
-          "wrong": 1,
-          "hold": 5,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 1
+            "noEvidence": 0,
+            "tie": 0
           }
         },
         "SN": {
           "total": 107,
-          "decided": 101,
-          "correct": 100,
-          "wrong": 1,
-          "hold": 6,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 6,
+            "noEvidence": 0,
             "tie": 0
           }
         },
         "TF": {
           "total": 107,
-          "decided": 105,
-          "correct": 104,
-          "wrong": 1,
-          "hold": 2,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 2,
-            "tie": 0
-          }
-        },
-        "JP": {
-          "total": 107,
-          "decided": 103,
-          "correct": 103,
+          "decided": 106,
+          "correct": 106,
           "wrong": 0,
-          "hold": 4,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 0
-          }
-        }
-      }
-    },
-    "length:short": {
-      "count": 160,
-      "typeMatches": 116,
-      "axes": {
-        "EI": {
-          "total": 160,
-          "decided": 149,
-          "correct": 148,
-          "wrong": 1,
-          "hold": 11,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 4
-          }
-        },
-        "SN": {
-          "total": 160,
-          "decided": 151,
-          "correct": 150,
-          "wrong": 1,
-          "hold": 9,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 9,
-            "tie": 0
-          }
-        },
-        "TF": {
-          "total": 160,
-          "decided": 147,
-          "correct": 146,
-          "wrong": 1,
-          "hold": 13,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 11,
-            "tie": 2
-          }
-        },
-        "JP": {
-          "total": 160,
-          "decided": 149,
-          "correct": 145,
-          "wrong": 4,
-          "hold": 11,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 9,
-            "tie": 2
-          }
-        }
-      }
-    },
-    "style:banmal": {
-      "count": 160,
-      "typeMatches": 134,
-      "axes": {
-        "EI": {
-          "total": 160,
-          "decided": 152,
-          "correct": 152,
-          "wrong": 0,
-          "hold": 8,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 1
-          }
-        },
-        "SN": {
-          "total": 160,
-          "decided": 153,
-          "correct": 152,
-          "wrong": 1,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 0
-          }
-        },
-        "TF": {
-          "total": 160,
-          "decided": 154,
-          "correct": 153,
-          "wrong": 1,
-          "hold": 6,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 2
-          }
-        },
-        "JP": {
-          "total": 160,
-          "decided": 151,
-          "correct": 151,
-          "wrong": 0,
-          "hold": 9,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 2
-          }
-        }
-      }
-    },
-    "emoticon:none": {
-      "count": 160,
-      "typeMatches": 134,
-      "axes": {
-        "EI": {
-          "total": 160,
-          "decided": 152,
-          "correct": 152,
-          "wrong": 0,
-          "hold": 8,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 1
-          }
-        },
-        "SN": {
-          "total": 160,
-          "decided": 153,
-          "correct": 152,
-          "wrong": 1,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 0
-          }
-        },
-        "TF": {
-          "total": 160,
-          "decided": 154,
-          "correct": 153,
-          "wrong": 1,
-          "hold": 6,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 2
-          }
-        },
-        "JP": {
-          "total": 160,
-          "decided": 151,
-          "correct": 151,
-          "wrong": 0,
-          "hold": 9,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 2
-          }
-        }
-      }
-    },
-    "gender:female": {
-      "count": 107,
-      "typeMatches": 92,
-      "axes": {
-        "EI": {
-          "total": 107,
-          "decided": 102,
-          "correct": 101,
-          "wrong": 1,
-          "hold": 5,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 1
-          }
-        },
-        "SN": {
-          "total": 107,
-          "decided": 101,
-          "correct": 100,
-          "wrong": 1,
-          "hold": 6,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 6,
-            "tie": 0
-          }
-        },
-        "TF": {
-          "total": 107,
-          "decided": 105,
-          "correct": 104,
-          "wrong": 1,
-          "hold": 2,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 2,
-            "tie": 0
-          }
-        },
-        "JP": {
-          "total": 107,
-          "decided": 103,
-          "correct": 103,
-          "wrong": 0,
-          "hold": 4,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 4,
-            "tie": 0
-          }
-        }
-      }
-    },
-    "format:kakao_name": {
-      "count": 107,
-      "typeMatches": 95,
-      "axes": {
-        "EI": {
-          "total": 107,
-          "decided": 104,
-          "correct": 104,
-          "wrong": 0,
-          "hold": 3,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
             "noEvidence": 1,
-            "tie": 2
+            "tie": 0
           }
         },
-        "SN": {
+        "JP": {
           "total": 107,
           "decided": 105,
           "correct": 105,
@@ -506,29 +260,275 @@
             "noEvidence": 2,
             "tie": 0
           }
+        }
+      }
+    },
+    "length:short": {
+      "count": 160,
+      "typeMatches": 154,
+      "axes": {
+        "EI": {
+          "total": 160,
+          "decided": 159,
+          "correct": 159,
+          "wrong": 0,
+          "hold": 1,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 1,
+            "tie": 0
+          }
+        },
+        "SN": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
+          "total": 160,
+          "decided": 158,
+          "correct": 158,
+          "wrong": 0,
+          "hold": 2,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 2,
+            "tie": 0
+          }
+        },
+        "JP": {
+          "total": 160,
+          "decided": 157,
+          "correct": 157,
+          "wrong": 0,
+          "hold": 3,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 2,
+            "tie": 1
+          }
+        }
+      }
+    },
+    "style:banmal": {
+      "count": 160,
+      "typeMatches": 157,
+      "axes": {
+        "EI": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "SN": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "JP": {
+          "total": 160,
+          "decided": 157,
+          "correct": 157,
+          "wrong": 0,
+          "hold": 3,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 2,
+            "tie": 1
+          }
+        }
+      }
+    },
+    "emoticon:none": {
+      "count": 160,
+      "typeMatches": 157,
+      "axes": {
+        "EI": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "SN": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "JP": {
+          "total": 160,
+          "decided": 157,
+          "correct": 157,
+          "wrong": 0,
+          "hold": 3,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 2,
+            "tie": 1
+          }
+        }
+      }
+    },
+    "gender:female": {
+      "count": 107,
+      "typeMatches": 104,
+      "axes": {
+        "EI": {
+          "total": 107,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "SN": {
+          "total": 107,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
         },
         "TF": {
           "total": 107,
-          "decided": 103,
-          "correct": 103,
+          "decided": 106,
+          "correct": 106,
           "wrong": 0,
-          "hold": 4,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 4,
+            "noEvidence": 1,
             "tie": 0
           }
         },
         "JP": {
           "total": 107,
           "decided": 105,
-          "correct": 103,
-          "wrong": 2,
+          "correct": 105,
+          "wrong": 0,
           "hold": 2,
           "holdReasons": {
             "tooFewMessages": 0,
+            "noEvidence": 2,
+            "tie": 0
+          }
+        }
+      }
+    },
+    "format:kakao_name": {
+      "count": 107,
+      "typeMatches": 106,
+      "axes": {
+        "EI": {
+          "total": 107,
+          "decided": 106,
+          "correct": 106,
+          "wrong": 0,
+          "hold": 1,
+          "holdReasons": {
+            "tooFewMessages": 0,
             "noEvidence": 1,
-            "tie": 1
+            "tie": 0
+          }
+        },
+        "SN": {
+          "total": 107,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
+          "total": 107,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "JP": {
+          "total": 107,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
           }
         }
       }
@@ -589,21 +589,33 @@
     },
     "style:jondaetmal": {
       "count": 160,
-      "typeMatches": 142,
+      "typeMatches": 157,
       "axes": {
         "EI": {
           "total": 160,
-          "decided": 157,
-          "correct": 156,
-          "wrong": 1,
-          "hold": 3,
+          "decided": 159,
+          "correct": 159,
+          "wrong": 0,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 0,
-            "tie": 3
+            "noEvidence": 1,
+            "tie": 0
           }
         },
         "SN": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
           "total": 160,
           "decided": 158,
           "correct": 158,
@@ -615,27 +627,15 @@
             "tie": 0
           }
         },
-        "TF": {
-          "total": 160,
-          "decided": 153,
-          "correct": 153,
-          "wrong": 0,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 0
-          }
-        },
         "JP": {
           "total": 160,
-          "decided": 158,
-          "correct": 154,
-          "wrong": 4,
-          "hold": 2,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 2,
+            "noEvidence": 0,
             "tie": 0
           }
         }
@@ -643,75 +643,87 @@
     },
     "gender:male": {
       "count": 107,
-      "typeMatches": 95,
+      "typeMatches": 106,
       "axes": {
         "EI": {
           "total": 107,
-          "decided": 104,
-          "correct": 104,
+          "decided": 106,
+          "correct": 106,
           "wrong": 0,
-          "hold": 3,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
             "noEvidence": 1,
-            "tie": 2
+            "tie": 0
           }
         },
         "SN": {
           "total": 107,
-          "decided": 105,
-          "correct": 105,
+          "decided": 107,
+          "correct": 107,
           "wrong": 0,
-          "hold": 2,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 2,
+            "noEvidence": 0,
             "tie": 0
           }
         },
         "TF": {
           "total": 107,
-          "decided": 103,
-          "correct": 103,
+          "decided": 107,
+          "correct": 107,
           "wrong": 0,
-          "hold": 4,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 4,
+            "noEvidence": 0,
             "tie": 0
           }
         },
         "JP": {
           "total": 107,
-          "decided": 105,
-          "correct": 103,
-          "wrong": 2,
-          "hold": 2,
+          "decided": 107,
+          "correct": 107,
+          "wrong": 0,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 1,
-            "tie": 1
+            "noEvidence": 0,
+            "tie": 0
           }
         }
       }
     },
     "format:gpt": {
       "count": 106,
-      "typeMatches": 89,
+      "typeMatches": 104,
       "axes": {
         "EI": {
           "total": 106,
-          "decided": 103,
-          "correct": 103,
+          "decided": 106,
+          "correct": 106,
           "wrong": 0,
-          "hold": 3,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 2,
-            "tie": 1
+            "noEvidence": 0,
+            "tie": 0
           }
         },
         "SN": {
+          "total": 106,
+          "decided": 106,
+          "correct": 106,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
           "total": 106,
           "decided": 105,
           "correct": 105,
@@ -723,27 +735,15 @@
             "tie": 0
           }
         },
-        "TF": {
-          "total": 106,
-          "decided": 99,
-          "correct": 99,
-          "wrong": 0,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 5,
-            "tie": 2
-          }
-        },
         "JP": {
           "total": 106,
-          "decided": 101,
-          "correct": 99,
-          "wrong": 2,
-          "hold": 5,
+          "decided": 105,
+          "correct": 105,
+          "wrong": 0,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 4,
+            "noEvidence": 0,
             "tie": 1
           }
         }
@@ -751,21 +751,33 @@
     },
     "emoticon:high": {
       "count": 160,
-      "typeMatches": 142,
+      "typeMatches": 157,
       "axes": {
         "EI": {
           "total": 160,
-          "decided": 157,
-          "correct": 156,
-          "wrong": 1,
-          "hold": 3,
+          "decided": 159,
+          "correct": 159,
+          "wrong": 0,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 0,
-            "tie": 3
+            "noEvidence": 1,
+            "tie": 0
           }
         },
         "SN": {
+          "total": 160,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
           "total": 160,
           "decided": 158,
           "correct": 158,
@@ -777,27 +789,15 @@
             "tie": 0
           }
         },
-        "TF": {
-          "total": 160,
-          "decided": 153,
-          "correct": 153,
-          "wrong": 0,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 7,
-            "tie": 0
-          }
-        },
         "JP": {
           "total": 160,
-          "decided": 158,
-          "correct": 154,
-          "wrong": 4,
-          "hold": 2,
+          "decided": 160,
+          "correct": 160,
+          "wrong": 0,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 2,
+            "noEvidence": 0,
             "tie": 0
           }
         }
@@ -805,21 +805,33 @@
     },
     "gender:neutral": {
       "count": 106,
-      "typeMatches": 89,
+      "typeMatches": 104,
       "axes": {
         "EI": {
           "total": 106,
-          "decided": 103,
-          "correct": 103,
+          "decided": 106,
+          "correct": 106,
           "wrong": 0,
-          "hold": 3,
+          "hold": 0,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 2,
-            "tie": 1
+            "noEvidence": 0,
+            "tie": 0
           }
         },
         "SN": {
+          "total": 106,
+          "decided": 106,
+          "correct": 106,
+          "wrong": 0,
+          "hold": 0,
+          "holdReasons": {
+            "tooFewMessages": 0,
+            "noEvidence": 0,
+            "tie": 0
+          }
+        },
+        "TF": {
           "total": 106,
           "decided": 105,
           "correct": 105,
@@ -831,27 +843,15 @@
             "tie": 0
           }
         },
-        "TF": {
-          "total": 106,
-          "decided": 99,
-          "correct": 99,
-          "wrong": 0,
-          "hold": 7,
-          "holdReasons": {
-            "tooFewMessages": 0,
-            "noEvidence": 5,
-            "tie": 2
-          }
-        },
         "JP": {
           "total": 106,
-          "decided": 101,
-          "correct": 99,
-          "wrong": 2,
-          "hold": 5,
+          "decided": 105,
+          "correct": 105,
+          "wrong": 0,
+          "hold": 1,
           "holdReasons": {
             "tooFewMessages": 0,
-            "noEvidence": 4,
+            "noEvidence": 0,
             "tie": 1
           }
         }
@@ -1245,14 +1245,14 @@
   "defectProbes": {
     "mobileCommaKorTargetMsgs": 0,
     "mobileCommaDotTargetMsgs": 0,
-    "otherNounGap_wifeTired_I": 1,
-    "otherNounGap_husbandAlone_I": 1,
-    "otherNounGap_partnerWarm_F": 2,
-    "otherStateGap_checklist_J": 2,
-    "otherStateGap_analyze_T": 2,
-    "otherStateGap_gathering_E": 2,
-    "otherStateGap_future_N": 1,
-    "otherClauseSwitchLeak_compound_I": 1,
+    "otherNounGap_wifeTired_I": 0,
+    "otherNounGap_husbandAlone_I": 0,
+    "otherNounGap_partnerWarm_F": 0,
+    "otherStateGap_checklist_J": 0,
+    "otherStateGap_analyze_T": 0,
+    "otherStateGap_gathering_E": 0,
+    "otherStateGap_future_N": 0,
+    "otherClauseSwitchLeak_compound_I": 0,
     "vocativeNoComma_teamLead_J": 0,
     "vocativeNoComma_friend_J": 1,
     "directiveSipsio_attached_F": 0,
@@ -1261,114 +1261,42 @@
   "rootCauseCases": [
     {
       "no": 1,
-      "kind": "오판",
-      "id": "synth_ISTP_08",
-      "axis": "JP",
-      "meta": "gpt/short/jondaetmal/neutral",
-      "intended": "ISTP(P)",
-      "got": "ISTJ(J)",
-      "scores": "J:2/P:0",
-      "snippet": "일정이 연속으로 잡히면 지쳐서 하루는 꼭 비워 두고 쉬어요 ^^ [일정] | 점심은 혼자 먹고 조용히 생각 정리 좀 하려고요 ^^ [정리]",
-      "reason": "\"생각 정리\", \"글로 정리\"의 \"정리\"를 계획(J) 근거로 집계해 P 대화에서 J로 오판"
-    },
-    {
-      "no": 2,
-      "kind": "오판",
-      "id": "synth_ISFP_12",
-      "axis": "JP",
-      "meta": "kakao_name/short/jondaetmal/male",
-      "intended": "ISFP(P)",
-      "got": "ISFJ(J)",
-      "scores": "J:2.693/P:2.5",
-      "snippet": "미리 정해 두지 말고 일단 내키는 대로 즉흥적으로 정해요 ✨ [미리] | 남자 동기들이랑 얘기하다가 나온 말인데 말을 많이 하기보다는 혼자 글로 정리하는 쪽이 더 맞아요 ^^ [정리] | 점심은 혼자 먹고 조용히 생",
-      "reason": "\"~지 말고\"(\"미리 정해 두지 말고\") 부정 구문을 isNegatedContext가 걸러내지 못해 J로 오판"
-    },
-    {
-      "no": 3,
-      "kind": "오판",
-      "id": "synth_ENTJ_01",
-      "axis": "TF",
-      "meta": "kakao_time/short/banmal/female",
-      "intended": "ENTJ(T)",
-      "got": "E?FJ(F)",
-      "scores": "T:1/F:2",
-      "snippet": "좋고 싫고보다 그 주장의 이유와 근거가 타당한지 봐야지 [이유] | 비유하자면 아직 지도 없는 바다를 항해하는 느낌이야 [느낌] | 여자 동기들이랑 얘기하다가 나온 말인데 미리 계획 세우고 시간표 순서대로 정리해야 ",
-      "reason": "관용·비유 표현(\"마음이 편해\", \"항해하는 느낌이야\")의 \"마음\"·\"느낌\"이 감정(F) 근거로 오인되어 T 대화가 F로 뒤집힘"
-    },
-    {
-      "no": 4,
-      "kind": "오판",
-      "id": "synth_INTP_12",
-      "axis": "EI",
-      "meta": "kakao_time/short/jondaetmal/female",
-      "intended": "INTP(I)",
-      "got": "ENTP(E)",
-      "scores": "E:2.693/I:2",
-      "snippet": "여럿이 모이는 것보다 소수끼리 차분하게 이야기하는 편이 좋아요 👍 [모이는,여럿이] | 모이는 시간은 그때그때 상황 봐서 유연하게 변경하면 되죠 ㅎㅎ [모이는] | 여럿이 모이는 것보다 소수끼리 차분하게 이야기하는",
-      "reason": "비교 구문(\"여럿이 모이는 것보다 ~ 소수\")에서 앞 절의 반대 극 어휘(여럿이·모이는)가 그대로 가산되어 E 오판"
-    },
-    {
-      "no": 5,
       "kind": "보류",
-      "id": "synth_ISTJ_05",
+      "id": "synth_ISFP_01",
       "axis": "JP",
-      "meta": "kakao_name/short/banmal/male",
-      "intended": "ISTJ(J)",
-      "got": "IST?(?)",
+      "meta": "gpt/short/banmal/neutral",
+      "intended": "ISFP(P)",
+      "got": "ISF?(?)",
       "scores": "J:1/P:1",
-      "snippet": "다음 주 안건은 목요일 오후까지 확정해서 공유할게 [확정] | 일단 사사로운 감정 빼고 객관적인 기준이랑 원인부터 분석하자 [일단]",
+      "snippet": "점심은 대충 혼밥하고 내면 생각 좀 정리하려고 [정리] | 계획은 안 세우고 그때 가서 즉석에서 골라 보자 [계획 안 세우]",
       "reason": "교차 극 어휘가 같은 무게로 충돌해 동점(leftScore == rightScore) 보류"
     },
     {
-      "no": 6,
+      "no": 2,
       "kind": "보류",
-      "id": "synth_ISFP_05",
+      "id": "synth_INTP_09",
       "axis": "JP",
       "meta": "kakao_time/short/banmal/female",
-      "intended": "ISFP(P)",
-      "got": "ISF?(?)",
+      "intended": "INTP(P)",
+      "got": "INT?(?)",
       "scores": "J:0/P:0",
-      "snippet": "언니 나 요즘 느끼는 건데 중간에 새로운 게 보이면 경로를 바로 바꿔도 상관없어 | 병원 예약 10시 30분이고 처방전 챙겨서 가야 돼",
+      "snippet": "재발을 막으려면 사람 탓이 아니라 절차 구조를 고쳐야 해 | 정해진 답 하나만 고집하기보다 선택지를 여러 개 두는 게 좋아",
       "reason": "짧은 대화(축당 2문장)에서 일상 동의어가 낱말 사전에 걸리지 않아 근거 부족 보류"
     },
     {
-      "no": 7,
+      "no": 3,
       "kind": "보류",
-      "id": "synth_ISTJ_08",
-      "axis": "TF",
-      "meta": "kakao_name/short/jondaetmal/male",
-      "intended": "ISTJ(T)",
-      "got": "?S?J(?)",
-      "scores": "T:0/F:0",
-      "snippet": "재발을 막으려면 개인 문제가 아니라 절차 구조를 고쳐야 해요 👍 | 메뉴판 가격표를 보니 1인당 18,000원 정도 나오더라고요 ^^",
+      "id": "synth_ESFP_01",
+      "axis": "JP",
+      "meta": "kakao_time/short/banmal/female",
+      "intended": "ESFP(P)",
+      "got": "ESF?(?)",
+      "scores": "J:0/P:0",
+      "snippet": "메뉴판 가격표 보니까 1인당 18,000원 정도 나오더라 | 작년에 해 본 사례랑 똑같은 순서로 진행하면 무리 없어",
       "reason": "짧은 대화(축당 2문장)에서 일상 동의어가 낱말 사전에 걸리지 않아 근거 부족 보류"
     },
     {
-      "no": 8,
-      "kind": "보류",
-      "id": "synth_ISTJ_04",
-      "axis": "EI",
-      "meta": "kakao_time/short/jondaetmal/female",
-      "intended": "ISTJ(I)",
-      "got": "?STJ(?)",
-      "scores": "E:2/I:2",
-      "snippet": "여자 동기들이랑 얘기하다가 나온 말인데 여럿이 모이는 것보다 소수끼리 차분하게 이야기하는 편이 좋아요 👍 [모이는,여럿이] | 여자 동기들이랑 얘기하다가 나온 말인데 여럿이 모이는 것보다 소수끼리 차분하게 이야기하",
-      "reason": "대조·비교 문맥(\"여럿이 모이는 것보다\") 및 시간 명사(\"모이는 시간\")가 E 점수로 합산되어 동점 보류"
-    },
-    {
-      "no": 9,
-      "kind": "보류",
-      "id": "synth_ISTJ_08",
-      "axis": "EI",
-      "meta": "kakao_name/short/jondaetmal/male",
-      "intended": "ISTJ(I)",
-      "got": "?S?J(?)",
-      "scores": "E:2/I:2",
-      "snippet": "여럿이 모이는 것보다 소수끼리 차분하게 이야기하는 편이 좋아요 ㅎㅎ [모이는,여럿이] | 여럿이 모이는 것보다 소수끼리 차분하게 이야기하는 편이 좋아요 ㅎㅎ [소수,차분]",
-      "reason": "대조·비교 문맥(\"여럿이 모이는 것보다\") 및 시간 명사(\"모이는 시간\")가 E 점수로 합산되어 동점 보류"
-    },
-    {
-      "no": 10,
+      "no": 4,
       "kind": "보류",
       "id": "synth_ISTJ_12",
       "axis": "TF",
@@ -1378,6 +1306,78 @@
       "scores": "T:0/F:0",
       "snippet": "재발을 막으려면 개인 문제가 아니라 절차 구조를 고쳐야 해요 👍 | 점심은 혼자 먹고 조용히 생각 정리 좀 하려고요 ㅎㅎ",
       "reason": "짧은 대화(축당 2문장)에서 일상 동의어가 낱말 사전에 걸리지 않아 근거 부족 보류"
+    },
+    {
+      "no": 5,
+      "kind": "보류",
+      "id": "synth_INTJ_04",
+      "axis": "TF",
+      "meta": "kakao_time/short/jondaetmal/female",
+      "intended": "INTJ(T)",
+      "got": "IN?J(?)",
+      "scores": "T:0/F:0",
+      "snippet": "언니 나 요즘 느끼는 건데 겉으로 표현하기보다 속으로 차분하게 생각하는 편입니다 💡 | 저는 개인 시간을 챙기면서 스스로 생각을 정리하는 편이에요 🔥",
+      "reason": "짧은 대화(축당 2문장)에서 일상 동의어가 낱말 사전에 걸리지 않아 근거 부족 보류"
+    },
+    {
+      "no": 6,
+      "kind": "보류",
+      "id": "synth_ENFP_16",
+      "axis": "EI",
+      "meta": "kakao_name/short/jondaetmal/male",
+      "intended": "ENFP(E)",
+      "got": "?NFP(?)",
+      "scores": "E:0.5/I:0",
+      "snippet": "이번 파티는 다 초대해서 크게 열어요 ✨ [파티]",
+      "reason": "짧은 대화(축당 2문장)에서 일상 동의어가 낱말 사전에 걸리지 않아 근거 부족 보류"
+    },
+    {
+      "no": 7,
+      "kind": "정상 판정 대조",
+      "id": "synth_ISTJ_01",
+      "axis": "EI",
+      "meta": "기본 세트",
+      "intended": "ISTJ(I)",
+      "got": "ISTJ(I)",
+      "scores": "E:0/I:2",
+      "snippet": "언니 나 요즘 느끼는 건데 계획대로 착착 진행될 때 제일 개운하고 안정감이 들어 | 내일 오후 3시 반에 현장 가서 세부 조건 직접 체크할게",
+      "reason": "기대 극과 실제 판정이 일치한 비교 사례"
+    },
+    {
+      "no": 8,
+      "kind": "정상 판정 대조",
+      "id": "synth_ISTJ_01",
+      "axis": "SN",
+      "meta": "기본 세트",
+      "intended": "ISTJ(S)",
+      "got": "ISTJ(S)",
+      "scores": "S:6/N:0",
+      "snippet": "언니 나 요즘 느끼는 건데 계획대로 착착 진행될 때 제일 개운하고 안정감이 들어 | 내일 오후 3시 반에 현장 가서 세부 조건 직접 체크할게",
+      "reason": "기대 극과 실제 판정이 일치한 비교 사례"
+    },
+    {
+      "no": 9,
+      "kind": "정상 판정 대조",
+      "id": "synth_ISTJ_01",
+      "axis": "TF",
+      "meta": "기본 세트",
+      "intended": "ISTJ(T)",
+      "got": "ISTJ(T)",
+      "scores": "T:3.5/F:0",
+      "snippet": "언니 나 요즘 느끼는 건데 계획대로 착착 진행될 때 제일 개운하고 안정감이 들어 | 내일 오후 3시 반에 현장 가서 세부 조건 직접 체크할게",
+      "reason": "기대 극과 실제 판정이 일치한 비교 사례"
+    },
+    {
+      "no": 10,
+      "kind": "정상 판정 대조",
+      "id": "synth_ISTJ_01",
+      "axis": "JP",
+      "meta": "기본 세트",
+      "intended": "ISTJ(J)",
+      "got": "ISTJ(J)",
+      "scores": "J:3/P:0",
+      "snippet": "언니 나 요즘 느끼는 건데 계획대로 착착 진행될 때 제일 개운하고 안정감이 들어 | 내일 오후 3시 반에 현장 가서 세부 조건 직접 체크할게",
+      "reason": "기대 극과 실제 판정이 일치한 비교 사례"
     }
   ]
 }

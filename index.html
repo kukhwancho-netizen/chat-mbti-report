@@ -1988,7 +1988,7 @@
     const QUALITY_STATE_RE = /^(?:혼자|조용히|차분|피곤|편하게|따뜻|마음|감정|기분|상처|슬퍼|정서|느낌|신나|에너지|현실|가능성|꿈|논리|계획|즉흥)$/;
     const QUALITY_SELF_RE = /(?<![가-힣A-Za-z0-9])(?:저는|전|제가|나는|난|내가|저도|나도)(?=[,\s]|$)/;
     const QUALITY_OTHER_RE = /(?<![가-힣A-Za-z0-9])(?:[가-힣A-Za-z0-9]+(?:님|씨)|화자[A-Z]|엄마|아빠|어머니|아버지|형|누나|언니|오빠|동생|여보|친구|너|당신|네가|니가|걔|얘|쟤|그녀|그애|그분|그\s*사람|이\s*사람|저\s*사람|상대방|동료|동기|선배|후배|팀장|부장|과장|대리|대표|교수|선생|남편|아내|와이프|남친|여친|애인|누가|남이|(?:상대|친구들?|남들)(?=[은는이가께서도의]))(?:은|는|이|가|께서|도|의)?(?=[,\s]|$)/g;
-    const QUALITY_SWITCH_RE = /(?<![가-힣A-Za-z0-9])(?:저는|전|제가|나는|난|내가|저도|나도)(?=[,\s]|$)|(?:고\s|는데|,|그리고)/g;
+    const QUALITY_SWITCH_RE = /(?<![가-힣A-Za-z0-9])(?:저는|전|제가|나는|난|내가|저도|나도)(?=[,\s]|$)|(?:는데|,|그리고)/g;
     const QUALITY_HONORIFIC_RE = /^(?:(?:시(?:[고네니며면어었겠지죠요야]|$)|실(?=[가-힣\s,.!?]|$)|셨|세요)|[^,.!?]{0,14}(?:(?:하|되|가|오|이|으|프|쁘|계)(?:시|실|셨)))/;
     const QUALITY_HONORIFIC_REQUEST_RE = /^[^,.!?]{0,10}주(?:시|셨|세)/;
     const QUALITY_DIRECTIVE_RE = /^(?:[^\s,]*)(?:세요|십시오|해라|해줘|해(?:[.!?]|$))|^\s*(?:입고\s*나와|하고\s*나와)/;
@@ -4180,11 +4180,11 @@
               if (occ.kw === "정리" && /(?:생각|글|마음|머릿속|머리)\s*(?:을|를|로)?\s*$/.test(before)) return false;
               if (occ.kw === "당일" && /^[^,.;!?]{0,25}싫/.test(after)) return false;
               if (occ.kw === "새로운" && /^\s*(?:게|것이|것을)\s*보이면/.test(after) && /(?:경로|방향)(?:을|를)?\s*(?:바로\s*)?바꿔/.test(after)) return false;
+              if (!ownConcern && otherPersonState(before, after, occ)) return false;
               if (occ.explicit) return true;
               if (isNegatedContext(clause, occ.start, clause.slice(occ.start, occ.end))) return false;
               if (isIronicLaughContext(clause, occ)) return false;
               if (isIdiomaticExclusion(clause, occ)) return false;
-              if (!ownConcern && otherPersonState(before, after, occ)) return false;
               if (occ.kw === "따뜻" && /입고|옷|날씨|외투|코트|패딩|날|기온|물/.test(clause)) return false;
               if (occ.kw === "좋아" && (/^(?:하(?:시)?는|하(?:셨|였)던)/.test(after) || /[을를]\s*좋아(?:하|해)/.test(clause) || /^(?:요|[!?.\s]|$)/.test(after))) return false;
               return true;

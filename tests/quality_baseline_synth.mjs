@@ -1,5 +1,5 @@
 // 대량 합성 테스트셋(320건+) 품질 기준선·축별 대비 쌍·말투/성별표지 편향 점검 러너
-// 엔진 수정 금지(A 담당) — 현재 mbti-score-v3.1 수치를 정밀 계측하고 낮은 축 원인 사례 10건을 보고한다.
+// 현재 엔진의 결정론적 품질과 회귀 한계를 검증한다.
 import fs from 'node:fs';
 import { networkContext } from './runtime_network_trap.mjs';
 import assert from 'node:assert/strict';
@@ -543,6 +543,12 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       }
     }
   }
+  for (const [axis, pole, predicate] of [
+    ['EI', 'E', '신나요'], ['EI', 'I', '피곤해요'],
+    ['SN', 'S', '현실을 봐요'], ['SN', 'N', '미래를 생각해요'],
+    ['TF', 'T', '원인을 분석해요'], ['TF', 'F', '마음이 따뜻해요'],
+    ['JP', 'J', '계획을 세워요'], ['JP', 'P', '즉흥적이에요']
+  ]) otherPersonGuardPairs.push([axis, pole, `민수님은 차분해 보이고 ${predicate}`, `저는 ${predicate}`]);
   for (const [axis, pole, otherText, selfText] of otherPersonGuardPairs) {
     const otherRes = app.scoreMBTI([{ maskedContent: otherText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
     const selfRes = app.scoreMBTI([{ maskedContent: selfText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
@@ -572,7 +578,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     assert.equal(val, 0, `파싱 포함 타인 상태 가드 누출(${p}=${val})`);
   }
 
-  // 4-4) 엔진 수정 불가 원칙에 따른 결함 재현 탐침 (문서 기록용 관측, 엔진 미수정 확인)
+  // 4-4) 알려진 경계 사례 관측
   const defectProbes = (() => {
     const commaKor = app.parseChatText('2026년 11월 14일 오전 10:15, 홍길동 : 계획 세우자\n2026년 11월 14일 오전 10:16, 홍길동 : 체크리스트 확인', '홍길동');
     const commaDot = app.parseChatText('2026. 11. 14. 오전 10:15, 홍길동 : 계획 세우자\n2026. 11. 14. 오전 10:16, 홍길동 : 체크리스트 확인', '홍길동');
@@ -868,7 +874,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     console.log(`  무의미 발화 삽입: 유형변동 ${noiseRobustness.typeChanges}/${noiseRobustness.pairs}`);
     console.log(`  일상 오타·띄어쓰기 주입: 유형변동 ${typoRobustness.typeChanges}/${typoRobustness.pairs}`);
     console.log(`  카톡 시간표기 형식 차이(${Object.keys(timeFmtStats.byFormat).join(', ')}): 유형변동 ${timeFmtStats.typeChanges}/${timeFmtStats.comparisons}`);
-    console.log('\n[엔진 결함 재현 탐침 (index.html 미수정·문서 기록용)]');
+    console.log('\n[경계 사례 관측]');
     console.log(`  모바일 쉼표형식 대상화자 파싱 건수: 한(${defectProbes.mobileCommaKorTargetMsgs}), 점(${defectProbes.mobileCommaDotTargetMsgs}) | 타인호칭 누락(아내/남편/여보): I=${defectProbes.otherNounGap_wifeTired_I}/${defectProbes.otherNounGap_husbandAlone_I}, F=${defectProbes.otherNounGap_partnerWarm_F} | 비상태어 타인서술(체크리스트/분석/모임/미래): J=${defectProbes.otherStateGap_checklist_J}, T=${defectProbes.otherStateGap_analyze_T}, E=${defectProbes.otherStateGap_gathering_E}, N=${defectProbes.otherStateGap_future_N}`);
 
     console.log(`\n[수치 낮은 축(${weakAxes.join(', ')}) 및 편향 원인 사례 ${rootCauseCases.length}건]`);
@@ -901,6 +907,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     console.log(`Written baseline snapshot to ${baselinePath.pathname}`);
   } else if (fs.existsSync(baselinePath)) {
     const pinned = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+    assert.equal(report.algorithmVersion, pinned.algorithmVersion, '기준선 알고리즘 버전 불일치');
     assert.ok(report.corpusTotals.cases >= 320, '최소 320건 유지');
     assert.ok(report.corpusTotals.typeMatches >= pinned.corpusTotals.typeMatches, `유형 일치 회귀: ${report.corpusTotals.typeMatches} < ${pinned.corpusTotals.typeMatches}`);
     assert.ok(report.corpusTotals.correctAxes >= pinned.corpusTotals.correctAxes, `축 일치 회귀: ${report.corpusTotals.correctAxes} < ${pinned.corpusTotals.correctAxes}`);
