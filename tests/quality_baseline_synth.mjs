@@ -302,6 +302,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
   let typeMatches = 0;
   let partialMatches = 0;
   const issueCandidates = [];
+  const controlCandidates = [];
 
   for (const c of ds1.cases) {
     const { targetMsgs, result, got } = analyzeText(app, c.text, c.speaker);
@@ -321,6 +322,11 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       const want = c.intended[idx];
       const gotPole = ax.isLack ? '?' : ax.dominant;
       recordConfusion(coreConfusion, axis, want, gotPole);
+      if (gotPole === want && !controlCandidates.some(item => item.axis === axis)) {
+        controlCandidates.push({ id: c.id, axis, intended: c.intended, gotType: got,
+          want, scores: `${ax.leftKey}:${ax.leftScore}/${ax.rightKey}:${ax.rightScore}`,
+          sample: targetMsgs.map(m => m.maskedContent) });
+      }
       if (gotPole !== want) {
         const lQuotes = (result.qualityQuotes?.[ax.leftKey] || []).map(q => `${q.sentence} [${q.hits.join(',')}]`);
         const rQuotes = (result.qualityQuotes?.[ax.rightKey] || []).map(q => `${q.sentence} [${q.hits.join(',')}]`);
@@ -711,6 +717,18 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       scores: item.scores,
       snippet: pickSnippet(item),
       reason: classifyRootCause(item)
+    });
+  }
+
+  // 오류가 10건 미만이면 허구의 오류를 만들지 않고 축별 정상 판정 대조 사례를 표시한다.
+  for (const item of controlCandidates) {
+    if (rootCauseCases.length >= 10) break;
+    rootCauseCases.push({
+      no: rootCauseCases.length + 1,
+      kind: '정상 판정 대조', id: item.id, axis: item.axis,
+      meta: '기본 세트', intended: `${item.intended}(${item.want})`,
+      got: `${item.gotType}(${item.want})`, scores: item.scores,
+      snippet: pickSnippet(item), reason: '기대 극과 실제 판정이 일치한 비교 사례'
     });
   }
 

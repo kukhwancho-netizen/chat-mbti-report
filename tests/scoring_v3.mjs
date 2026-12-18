@@ -31,7 +31,9 @@ assert.equal(otherInspiration.scores.N, 0);
 assert.ok(otherInspiration.scores.T > 0);
 assert.ok(app.scoreMBTI([{maskedContent:'저는 영감을 얻었어요',isTarget:true},{maskedContent:'qzx',isTarget:true}],{}).scores.N > 0);
 assert.ok(app.scoreMBTI([{maskedContent:'민수는 힘들어서 마음이 쓰여요',isTarget:true},{maskedContent:'qzx',isTarget:true}],{}).scores.F > 0);
-assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[50,50,25,[0.13,0.87]],[75,25,60,[0.502,0.998]]]},{type:'ESTJ',axes:[[64,36,60,[0.395,0.878]],[73,27,60,[0.466,0.992]],[69,31,87,[0.476,0.908]],[81,19,95,[0.656,0.957]]]}]);
+// v3.2: 짧은 대화 축소 추정과 일관성 반영. 두 번째 예제의 '학도님의 영감'은 타인 신호라 N에서 제외한다.
+// v3.3: 20발화 미만 과신 방지(20발화 기준 축소 추정·짧은 대화 상한)와 관용 표현('마음이 편할') F 제외 반영.
+assert.deepEqual(snapshots, [{type:'근거 부족',axes:[[50,50,25,[0.252,0.748]],[50,50,25,[0.252,0.748]],[50,50,25,[0.252,0.748]],[63,37,60,[0.421,0.844]]]},{type:'ESTJ',axes:[[59,41,60,[0.384,0.798]],[63,37,60,[0.405,0.857]],[72,28,79,[0.524,0.908]],[75,25,84,[0.604,0.905]]]}]);
 const mk=s=>({maskedContent:s,isTarget:true});
 const capped=app.scoreMBTI([mk('계획 일정 미리 체계 정리'),mk('qzx')],{});
 assert.equal(capped.scores.J,2.5);

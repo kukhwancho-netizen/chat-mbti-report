@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { loadApp, pipeline, syntheticChat } from '../scripts/bench_long_chat.mjs';
 
-// '사실과 근거를 확인하고 공감'의 근거 확인도 T 신호로 반영해 TF 과신이 보류로 개선됐다.
-const expected = 'aa07db4e1102c8b0c83adc54551ffb8d6d9bc32e9d69cc3a70b43e983d243f0c';
+// v3.3: 2차 피처 확장(높임말 동의어·지 말고 부정·관용표현·전달화법·반어표지·대화구조 지표·20발화 미만 과신방지) 반영에 따른 전체 출력 기준값.
+const expected = 'd220a66cc72e59d3431c27843b4d7bda3cf7663c480833c6e0b0a177b0cdc543';
 const { times, ...output } = pipeline(loadApp(), syntheticChat(5000));
 const actual = createHash('sha256').update(JSON.stringify(output)).digest('hex');
 assert.equal(actual, expected, 'Synthetic pipeline output changed');
