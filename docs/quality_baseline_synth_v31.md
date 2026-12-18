@@ -2,7 +2,7 @@
 
 - 생성기: [`tests/fixtures/synth_generator.mjs`](../tests/fixtures/synth_generator.mjs) (`seed = 20261218`, 결정론적 PRNG, 외부 호출 0건, 가상 화자만 사용)
 - 러너: [`tests/quality_baseline_synth.mjs`](../tests/quality_baseline_synth.mjs)
-- 고정 기준선 스냅숏: [`tests/fixtures/quality/synth_baseline.json`](../tests/fixtures/quality/synth_baseline.json)
+- 고정 기준선 스냅숏: [`tests/fixtures/quality/synth_baseline_v31.json`](../tests/fixtures/quality/synth_baseline_v31.json)
 - 주의: 아래 일치율은 합성 대화 작성 시 의도한 성향 레이블 대비 **규칙 일관성·경계 동작 측정치**이며, 실제 인간 성격에 대한 심리측정학적 정확도를 뜻하지 않습니다([RUBRIC.md](../RUBRIC.md) 규칙 3·13).
 
 ## 1. 전체 요약 (총 768건 합성 대화)

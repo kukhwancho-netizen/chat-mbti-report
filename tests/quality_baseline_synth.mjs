@@ -846,7 +846,8 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       timeFormatVariants: timeFmtStats
     },
     defectProbes,
-    rootCauseCases
+    rootCauseCases,
+    coreFailureKeys: issueCandidates.filter(c => c.source === 'corpus').map(c => ({ id: c.id, axis: c.axis, got: c.got }))
   };
 
   if (!quiet) {
@@ -929,12 +930,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     const a = report.axisMetrics[axis];
     assert.ok(a.correct / a.total >= 0.95, `${axis} 축 일치율 최소 95%`);
   }
-  const baselinePath = new URL('./fixtures/quality/synth_baseline.json', import.meta.url);
-  if (process.argv.includes('--write-baseline')) {
-    fs.writeFileSync(baselinePath, JSON.stringify(report, null, 2) + '\n', 'utf8');
-    console.log(`Written baseline snapshot to ${baselinePath.pathname}`);
-  } else if (fs.existsSync(baselinePath)) {
-    // 고정 이력 기준선(v3.1): 현재 기준선을 다시 써도 과거 대비 악화는 계속 검출한다.
+    // 고정 이력 기준선(v3.1): 기준선 재작성·삭제 여부와 무관하게 항상 실행되며, 과거 대비 악화는 계속 검출한다.
     const frozen = JSON.parse(fs.readFileSync(new URL('./fixtures/quality/synth_baseline_v31.json', import.meta.url), 'utf8'));
     assert.equal(frozen.algorithmVersion, 'mbti-score-v3.1', '이력 기준선 버전 변조');
     assert.ok(report.corpusTotals.typeMatches >= frozen.corpusTotals.typeMatches, `v3.1 대비 유형 일치 후퇴: ${report.corpusTotals.typeMatches} < ${frozen.corpusTotals.typeMatches}`);
@@ -946,6 +942,25 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
       assert.ok(report.axisMetrics[axis].wrong <= frozen.axisMetrics[axis].wrong, `v3.1 대비 ${axis} 오판 증가`);
       assert.ok(report.axisMetrics[axis].hold <= frozen.axisMetrics[axis].hold, `v3.1 대비 ${axis} 보류 증가`);
     }
+    // 원인 사례는 기본 320건의 실제 오판·보류(id·축·판정)와 직접 결속한다. 개수만 맞추는 채움으로는 통과하지 못한다.
+    const coreFailures = new Map(report.coreFailureKeys.map(f => [`${f.id}:${f.axis}`, f]));
+    assert.equal(coreFailures.size, report.corpusTotals.wrongAxes + report.corpusTotals.holdAxes, '실제 오판·보류 목록과 집계 불일치');
+    let boundCases = 0;
+    for (const c of report.rootCauseCases) {
+      const f = coreFailures.get(`${c.id}:${c.axis}`);
+      if (!f) continue;
+      assert.equal(c.kind, f.got === '?' ? '보류' : '오판', `원인 사례 종류 불일치: ${c.id}/${c.axis}`);
+      boundCases++;
+    }
+    assert.ok(boundCases >= Math.min(10, coreFailures.size), `원인 사례에 실제 오판·보류가 누락됨: ${boundCases} < ${Math.min(10, coreFailures.size)}`);
+    for (const c of report.rootCauseCases.filter(x => x.kind === '정상 판정 대조')) {
+      assert.ok(!coreFailures.has(`${c.id}:${c.axis}`), `실패 사례를 정상 대조로 표기: ${c.id}/${c.axis}`);
+    }
+  const baselinePath = new URL('./fixtures/quality/synth_baseline.json', import.meta.url);
+  if (process.argv.includes('--write-baseline')) {
+    fs.writeFileSync(baselinePath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+    console.log(`Written baseline snapshot to ${baselinePath.pathname}`);
+  } else if (fs.existsSync(baselinePath)) {
     const pinned = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
     assert.equal(report.algorithmVersion, pinned.algorithmVersion, '기준선 알고리즘 버전 불일치');
     assert.ok(report.corpusTotals.cases >= 320, '최소 320건 유지');
@@ -1002,10 +1017,6 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
       assert.ok(report.perturbations.timeFormatVariants.axisShifts <= pinned.perturbations.timeFormatVariants.axisShifts, '시간표기 형식 차이 축 변동 증가');
     }
     assert.ok(report.rootCauseCases.length >= 10, `원인 사례 10건 이상 필요: ${report.rootCauseCases.length}`);
-    // 정상 판정 대조 사례는 실제 오판·보류가 부족할 때만 채움으로 허용한다. 실제 실패 사례를 빠뜨리면 실패.
-    const realFailures = report.corpusTotals.wrongAxes + report.corpusTotals.holdAxes;
-    const realCases = report.rootCauseCases.filter(c => c.kind !== '정상 판정 대조').length;
-    assert.ok(realCases >= Math.min(10, realFailures), `원인 사례에 실제 오판·보류가 누락됨: ${realCases} < ${Math.min(10, realFailures)}`);
     console.log('PASS: quality_baseline_synth');
   }
 }
