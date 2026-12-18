@@ -847,7 +847,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     },
     defectProbes,
     rootCauseCases,
-    coreFailureKeys: issueCandidates.filter(c => c.source === 'corpus').map(c => ({ id: c.id, axis: c.axis, got: c.got }))
+    coreFailureKeys: issueCandidates.filter(c => c.source === 'corpus').map(c => ({ id: c.id, axis: c.axis, got: c.got, gotType: c.gotType }))
   };
 
   if (!quiet) {
@@ -950,6 +950,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
       const f = coreFailures.get(`${c.id}:${c.axis}`);
       if (!f) continue;
       assert.equal(c.kind, f.got === '?' ? '보류' : '오판', `원인 사례 종류 불일치: ${c.id}/${c.axis}`);
+      assert.equal(c.got, `${f.gotType}(${f.got})`, `원인 사례 판정 결과 불일치: ${c.id}/${c.axis}`);
       boundCases++;
     }
     assert.ok(boundCases >= Math.min(10, coreFailures.size), `원인 사례에 실제 오판·보류가 누락됨: ${boundCases} < ${Math.min(10, coreFailures.size)}`);
