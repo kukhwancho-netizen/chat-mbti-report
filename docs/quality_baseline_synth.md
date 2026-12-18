@@ -22,3 +22,8 @@
 - 320건의 보류 6축은 근거 부족 5건과 동점 1건이다. 개별 사례는 기준선의 `rootCauseCases`에 기록한다.
 
 5만 발화 성능과 메모리 상한은 [성능 시험](../tests/perf_50k_synth.mjs)에서 실행할 때마다 측정한다. 위 수치는 해당 합성 데이터와 현재 알고리즘에 한정된다.
+
+
+## 이력 기준선(v3.1)
+
+mbti-score-v3.1 시점의 기준선(오판 7건·보류 45건)은 삭제하지 않고 `docs/quality_baseline_synth_v31.md`·`tests/fixtures/quality/synth_baseline_v31.json`에 고정 보존한다. 현재 기준선을 다시 써도 시험은 v3.1 대비 유형 일치·축 일치 후퇴, 오판·보류 증가를 계속 검출한다.

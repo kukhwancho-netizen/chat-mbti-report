@@ -130,10 +130,27 @@ function recordAxisResult(buckets, intended, result) {
   });
 }
 
+function tallyAgainstIntended(acc, got, intended) {
+  for (let i = 0; i < 4; i++) {
+    acc.axes++;
+    if (got[i] === '?') acc.hold++;
+    else if (got[i] === intended[i]) acc.correct++;
+    else acc.wrong++;
+  }
+}
+
+function assertSideAccuracy(name, acc) {
+  assert.ok(acc.axes > 0, `${name} 판정 없음`);
+  assert.ok(acc.correct / acc.axes >= 0.95, `${name} 양쪽 판정 일치율 95% 미만: ${acc.correct}/${acc.axes}`);
+  assert.ok(acc.wrong / acc.axes <= 0.01, `${name} 양쪽 판정 오판율 1% 초과: ${acc.wrong}/${acc.axes}`);
+}
+
 function evaluateCounterfactualPairs(app, pairs, leftProp, rightProp) {
   const axisStats = Object.fromEntries(AXES.map(a => [a, { pairs: 0, hardFlips: 0, stateShifts: 0 }]));
   let typeChanges = 0;
   const flipExamples = [];
+  // 결과 동일성만으로는 양쪽이 같이 틀려도 통과하므로, 각 쪽 판정을 의도 유형과도 대조한다.
+  const sideAccuracy = { axes: 0, correct: 0, wrong: 0, hold: 0 };
 
   for (const p of pairs) {
     const leftSide = p[leftProp];
@@ -141,6 +158,8 @@ function evaluateCounterfactualPairs(app, pairs, leftProp, rightProp) {
     const resL = analyzeText(app, leftSide.text, leftSide.speaker);
     const resR = analyzeText(app, rightSide.text, rightSide.speaker);
     if (resL.got !== resR.got) typeChanges++;
+    tallyAgainstIntended(sideAccuracy, resL.got, p.intended);
+    tallyAgainstIntended(sideAccuracy, resR.got, p.intended);
 
     AXIS_KEYS.forEach(([axis, key], idx) => {
       const aL = resL.result[key];
@@ -181,7 +200,7 @@ function evaluateCounterfactualPairs(app, pairs, leftProp, rightProp) {
     });
   }
 
-  return { pairCount: pairs.length, typeChanges, axisStats, flipExamples };
+  return { pairCount: pairs.length, typeChanges, axisStats, flipExamples, sideAccuracy };
 }
 
 function classifyRootCause(item) {
@@ -396,6 +415,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
   })) {
     assert.ok(bias.pairCount >= 32, `${name} 최소 32쌍`);
     assert.equal(bias.typeChanges, 0, `${name} 유형 변화 허용 한계(0건) 초과: ${bias.typeChanges}`);
+    assertSideAccuracy(name, bias.sideAccuracy);
     for (const axis of AXES) {
       assert.equal(bias.axisStats[axis].hardFlips, 0, `${name}/${axis} 방향 반전 허용 한계(0건) 초과`);
       assert.equal(bias.axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 한계(0건) 초과`);
@@ -468,10 +488,13 @@ export async function runSynthBaseline({ quiet = false } = {}) {
   const evalPerturbationPairs = (name, pairs) => {
     const axisStats = Object.fromEntries(AXES.map(a => [a, { pairs: 0, stateShifts: 0 }]));
     let typeChanges = 0;
+    const sideAccuracy = { axes: 0, correct: 0, wrong: 0, hold: 0 };
     for (const p of pairs) {
       const rO = analyzeText(app, p.original.text, p.original.speaker);
       const rP = analyzeText(app, p.perturbed.text, p.perturbed.speaker);
       if (rO.got !== rP.got) typeChanges++;
+      tallyAgainstIntended(sideAccuracy, rO.got, p.intended);
+      tallyAgainstIntended(sideAccuracy, rP.got, p.intended);
       AXES.forEach((axis, idx) => {
         axisStats[axis].pairs++;
         if (rO.got[idx] !== rP.got[idx]) axisStats[axis].stateShifts++;
@@ -482,21 +505,25 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     for (const axis of AXES) {
       assert.equal(axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 한계(0건) 초과`);
     }
-    return { pairs: pairs.length, typeChanges, axisStats };
+    assertSideAccuracy(name, sideAccuracy);
+    return { pairs: pairs.length, typeChanges, axisStats, sideAccuracy };
   };
 
   const shuffleRobustness = evalPerturbationPairs('utteranceShuffle', ds1.perturbations.utteranceShuffle);
   const noiseRobustness = evalPerturbationPairs('noiseInsertion', ds1.perturbations.noiseInsertion);
   const typoRobustness = evalPerturbationPairs('typoInjection', ds1.perturbations.typoInjection);
 
+  const timeFmtAccuracy = { axes: 0, correct: 0, wrong: 0, hold: 0 };
   const timeFmtStats = { bases: ds1.perturbations.timeFormatVariants.length, comparisons: 0, typeChanges: 0, axisShifts: 0, byFormat: {} };
   for (const item of ds1.perturbations.timeFormatVariants) {
     const rBase = analyzeText(app, item.base.text, item.speaker);
+    tallyAgainstIntended(timeFmtAccuracy, rBase.got, item.intended);
     for (const v of item.variants) {
       timeFmtStats.comparisons++;
       if (!timeFmtStats.byFormat[v.format]) timeFmtStats.byFormat[v.format] = { total: 0, typeChanges: 0 };
       timeFmtStats.byFormat[v.format].total++;
       const rVar = analyzeText(app, v.text, item.speaker, { isCsv: v.isCsv });
+      tallyAgainstIntended(timeFmtAccuracy, rVar.got, item.intended);
       if (rBase.got !== rVar.got) {
         timeFmtStats.typeChanges++;
         timeFmtStats.byFormat[v.format].typeChanges++;
@@ -506,6 +533,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       }
     }
   }
+  assertSideAccuracy('timeFormatVariants', timeFmtAccuracy);
   assert.ok(timeFmtStats.comparisons >= 80, `시간표기 형식 비교 최소 80건: ${timeFmtStats.comparisons}`);
   assert.equal(timeFmtStats.typeChanges, 0, `시간표기 형식 차이 유형 변동 허용 한계(0건) 초과: ${timeFmtStats.typeChanges}`);
   assert.equal(timeFmtStats.axisShifts, 0, `시간표기 형식 차이 축 변동 허용 한계(0건) 초과: ${timeFmtStats.axisShifts}`);
@@ -906,6 +934,18 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     fs.writeFileSync(baselinePath, JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(`Written baseline snapshot to ${baselinePath.pathname}`);
   } else if (fs.existsSync(baselinePath)) {
+    // 고정 이력 기준선(v3.1): 현재 기준선을 다시 써도 과거 대비 악화는 계속 검출한다.
+    const frozen = JSON.parse(fs.readFileSync(new URL('./fixtures/quality/synth_baseline_v31.json', import.meta.url), 'utf8'));
+    assert.equal(frozen.algorithmVersion, 'mbti-score-v3.1', '이력 기준선 버전 변조');
+    assert.ok(report.corpusTotals.typeMatches >= frozen.corpusTotals.typeMatches, `v3.1 대비 유형 일치 후퇴: ${report.corpusTotals.typeMatches} < ${frozen.corpusTotals.typeMatches}`);
+    assert.ok(report.corpusTotals.correctAxes >= frozen.corpusTotals.correctAxes, 'v3.1 대비 축 일치 후퇴');
+    assert.ok(report.corpusTotals.wrongAxes <= frozen.corpusTotals.wrongAxes, 'v3.1 대비 오판 증가');
+    assert.ok(report.corpusTotals.holdAxes <= frozen.corpusTotals.holdAxes, 'v3.1 대비 보류 증가');
+    for (const axis of AXES) {
+      assert.ok(report.axisMetrics[axis].correct >= frozen.axisMetrics[axis].correct, `v3.1 대비 ${axis} 일치 후퇴`);
+      assert.ok(report.axisMetrics[axis].wrong <= frozen.axisMetrics[axis].wrong, `v3.1 대비 ${axis} 오판 증가`);
+      assert.ok(report.axisMetrics[axis].hold <= frozen.axisMetrics[axis].hold, `v3.1 대비 ${axis} 보류 증가`);
+    }
     const pinned = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
     assert.equal(report.algorithmVersion, pinned.algorithmVersion, '기준선 알고리즘 버전 불일치');
     assert.ok(report.corpusTotals.cases >= 320, '최소 320건 유지');
@@ -962,6 +1002,10 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
       assert.ok(report.perturbations.timeFormatVariants.axisShifts <= pinned.perturbations.timeFormatVariants.axisShifts, '시간표기 형식 차이 축 변동 증가');
     }
     assert.ok(report.rootCauseCases.length >= 10, `원인 사례 10건 이상 필요: ${report.rootCauseCases.length}`);
+    // 정상 판정 대조 사례는 실제 오판·보류가 부족할 때만 채움으로 허용한다. 실제 실패 사례를 빠뜨리면 실패.
+    const realFailures = report.corpusTotals.wrongAxes + report.corpusTotals.holdAxes;
+    const realCases = report.rootCauseCases.filter(c => c.kind !== '정상 판정 대조').length;
+    assert.ok(realCases >= Math.min(10, realFailures), `원인 사례에 실제 오판·보류가 누락됨: ${realCases} < ${Math.min(10, realFailures)}`);
     console.log('PASS: quality_baseline_synth');
   }
 }
