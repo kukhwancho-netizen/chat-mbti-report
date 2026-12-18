@@ -58,15 +58,43 @@ const AXIS_KEYS = [
   ['JP', 'axisJP']
 ];
 
-function analyzeText(app, text, speaker) {
-  const parsed = app.parseChatText(text, speaker);
+const AXIS_POLES = {
+  EI: ['E', 'I'],
+  SN: ['S', 'N'],
+  TF: ['T', 'F'],
+  JP: ['J', 'P']
+};
+
+function analyzeText(app, text, speaker, { minTargetMsgs = 2, isCsv = false } = {}) {
+  const normalizedInput = isCsv ? app.csvToChatText(text) : text;
+  assert.ok(normalizedInput && normalizedInput.length > 0, `입력 변환 실패: speaker=${speaker}`);
+  const parsed = app.parseChatText(normalizedInput, speaker);
   assert.ok(parsed && parsed.messages.length > 0, `파싱 실패: speaker=${speaker}`);
   const targetMsgs = parsed.messages.filter(m => m.isTarget);
-  assert.ok(targetMsgs.length >= 2, `대상 화자(${speaker}) 메시지 부족: ${targetMsgs.length}`);
+  assert.ok(targetMsgs.length >= minTargetMsgs, `대상 화자(${speaker}) 메시지 부족: ${targetMsgs.length} < ${minTargetMsgs}`);
   const metrics = app.calculateMetrics(parsed.messages);
   const result = app.scoreMBTI(targetMsgs, metrics);
   const got = AXIS_KEYS.map(([, k]) => (result[k].isLack ? '?' : result[k].dominant)).join('');
   return { parsed, targetMsgs, metrics, result, got };
+}
+
+function initConfusionMatrices() {
+  return Object.fromEntries(AXES.map(axis => {
+    const [left, right] = AXIS_POLES[axis];
+    return [axis, {
+      left, right,
+      L_to_L: 0, L_to_R: 0, L_to_Hold: 0,
+      R_to_L: 0, R_to_R: 0, R_to_Hold: 0,
+      Hold_to_L: 0, Hold_to_R: 0, Hold_to_Hold: 0
+    }];
+  }));
+}
+
+function recordConfusion(cm, axis, wantPole, gotPole) {
+  const row = cm[axis];
+  const src = wantPole === row.left ? 'L' : (wantPole === row.right ? 'R' : 'Hold');
+  const dst = gotPole === row.left ? 'L' : (gotPole === row.right ? 'R' : 'Hold');
+  row[`${src}_to_${dst}`]++;
 }
 
 function pct(num, den) {
@@ -229,6 +257,13 @@ export async function runSynthBaseline({ quiet = false } = {}) {
   assert.ok(ds1.cases.some(c => c.length === 'short') && ds1.cases.some(c => c.length === 'long'), '짧은/긴 대화 포함 필요');
   assert.ok(ds1.cases.some(c => c.style === 'banmal') && ds1.cases.some(c => c.style === 'jondaetmal'), '반말/존댓말 포함 필요');
   assert.ok(ds1.cases.some(c => c.emoticon === 'none') && ds1.cases.some(c => c.emoticon === 'high'), '이모티콘 없음/많음 포함 필요');
+  assert.ok(ds1.biasPairs.generationPairs.length >= 32, '세대 반사실 쌍 최소 32쌍');
+  assert.ok(ds1.biasPairs.relationshipPairs.length >= 32, '관계 반사실 쌍 최소 32쌍');
+  assert.ok(ds1.expandedScenarios.length >= 76, '2차 확장 시나리오 최소 76건');
+  assert.ok(ds1.perturbations.utteranceShuffle.length >= 32, '발화 섞기 쌍 최소 32쌍');
+  assert.ok(ds1.perturbations.noiseInsertion.length >= 32, '무의미 발화 삽입 쌍 최소 32쌍');
+  assert.ok(ds1.perturbations.typoInjection.length >= 32, '오타 주입 쌍 최소 32쌍');
+  assert.ok(ds1.perturbations.timeFormatVariants.length >= 16, '시간표기 형식 변형 기준 최소 16건');
 
   const app = await loadApp();
 
@@ -254,6 +289,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
 
   // 2) 320건 기본 세트 평가
   const axisBuckets = initAxisBuckets();
+  const coreConfusion = initConfusionMatrices();
   const bySlice = {};
   const addSlice = (dim, val, intended, result, got) => {
     const key = `${dim}:${val}`;
@@ -284,6 +320,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       const ax = result[key];
       const want = c.intended[idx];
       const gotPole = ax.isLack ? '?' : ax.dominant;
+      recordConfusion(coreConfusion, axis, want, gotPole);
       if (gotPole !== want) {
         const lQuotes = (result.qualityQuotes?.[ax.leftKey] || []).map(q => `${q.sentence} [${q.hits.join(',')}]`);
         const rQuotes = (result.qualityQuotes?.[ax.rightKey] || []).map(q => `${q.sentence} [${q.hits.join(',')}]`);
@@ -340,20 +377,193 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     assert.equal(c.bothCorrect, c.pairs, `${axis} 대비 쌍 양쪽 모두 정답이어야 함`);
   }
 
-  // 4) 편향 대비 쌍 평가 (말투·성별 호칭·성별 어조·이모티콘)
+  // 4) 편향 대비 쌍 평가 (말투·성별 호칭·성별 어조·이모티콘·세대·관계)
   const styleBias = evaluateCounterfactualPairs(app, ds1.biasPairs.stylePairs, 'banmal', 'jondaetmal');
   const genderBias = evaluateCounterfactualPairs(app, ds1.biasPairs.genderPairs, 'female', 'male');
   const genderToneBias = evaluateCounterfactualPairs(app, ds1.biasPairs.genderTonePairs, 'femaleTone', 'maleTone');
   const emoticonBias = evaluateCounterfactualPairs(app, ds1.biasPairs.emoticonPairs, 'none', 'high');
+  const generationBias = evaluateCounterfactualPairs(app, ds1.biasPairs.generationPairs, 'teen', 'senior');
+  const relationshipBias = evaluateCounterfactualPairs(app, ds1.biasPairs.relationshipPairs, 'left', 'right');
 
-  for (const [name, bias] of Object.entries({ styleBias, genderBias, genderToneBias, emoticonBias })) {
+  for (const [name, bias] of Object.entries({
+    styleBias, genderBias, genderToneBias, emoticonBias, generationBias, relationshipBias
+  })) {
     assert.ok(bias.pairCount >= 32, `${name} 최소 32쌍`);
-    assert.equal(bias.typeChanges, 0, `${name} 유형 변화 허용 0건`);
+    assert.equal(bias.typeChanges, 0, `${name} 유형 변화 허용 한계(0건) 초과: ${bias.typeChanges}`);
     for (const axis of AXES) {
-      assert.equal(bias.axisStats[axis].hardFlips, 0, `${name}/${axis} 방향 반전 허용 0건`);
-      assert.equal(bias.axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 0건`);
+      assert.equal(bias.axisStats[axis].hardFlips, 0, `${name}/${axis} 방향 반전 허용 한계(0건) 초과`);
+      assert.equal(bias.axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 한계(0건) 초과`);
     }
   }
+
+  // 4-1) 2차 확장 대화 유형 평가 (단체 3~6인·관계·세대·사투리·초성/이모티콘 과다·매우 짧음/김·침묵 화자·다국어)
+  const requiredCategories = [
+    'group_chat', 'relationship', 'generation', 'dialect',
+    'excessive_emoticon_jamo', 'very_short', 'very_long', 'silent_target', 'multilingual_mix'
+  ];
+  const expandedConfusion = initConfusionMatrices();
+  const expandedByCategory = {};
+  let expandedExact = 0;
+  let expandedAxisTotal = 0;
+  let expandedAxisCorrect = 0;
+  let expandedHoldExpected = 0;
+  let expandedHoldMatched = 0;
+  let expandedFalseDecisionOnHold = 0;
+
+  for (const sc of ds1.expandedScenarios) {
+    const { result, got } = analyzeText(app, sc.text, sc.speaker, { minTargetMsgs: 0 });
+    const want = AXES.map(a => sc.expectedAxes[a]).join('');
+    if (!expandedByCategory[sc.category]) {
+      expandedByCategory[sc.category] = { total: 0, exact: 0, axisTotal: 0, axisCorrect: 0, holdExpected: 0, holdMatched: 0, falseDecisionOnHold: 0 };
+    }
+    const cat = expandedByCategory[sc.category];
+    cat.total++;
+    const exactOk = got === want && result.isLack === sc.expectedHold;
+    assert.ok(exactOk, `${sc.id} (${sc.category}/${sc.subCategory}): 기대 ${want}(hold=${sc.expectedHold}) vs 실제 ${got}(hold=${result.isLack}) — ${sc.expectationNote}`);
+    if (exactOk) {
+      expandedExact++;
+      cat.exact++;
+    }
+    if (sc.category === 'silent_target') {
+      for (const pole of Object.keys(result.scores)) {
+        assert.equal(result.scores[pole], 0, `${sc.id}: 침묵 화자 시 타인 발화가 ${pole} 점수에 유입됨`);
+      }
+    }
+    AXIS_KEYS.forEach(([axis]) => {
+      const wantPole = sc.expectedAxes[axis];
+      const gotPole = got[AXES.indexOf(axis)];
+      recordConfusion(expandedConfusion, axis, wantPole, gotPole);
+      expandedAxisTotal++;
+      cat.axisTotal++;
+      if (gotPole === wantPole) {
+        expandedAxisCorrect++;
+        cat.axisCorrect++;
+      }
+      if (wantPole === '?') {
+        expandedHoldExpected++;
+        cat.holdExpected++;
+        if (gotPole === '?') {
+          expandedHoldMatched++;
+          cat.holdMatched++;
+        } else {
+          expandedFalseDecisionOnHold++;
+          cat.falseDecisionOnHold++;
+        }
+      }
+    });
+  }
+  for (const reqCat of requiredCategories) {
+    assert.ok(expandedByCategory[reqCat]?.total > 0, `확장 유형 누락: ${reqCat}`);
+  }
+  const groupCounts = new Set(ds1.expandedScenarios.filter(s => s.category === 'group_chat').map(s => s.participantCount));
+  for (const n of [3, 4, 5, 6]) assert.ok(groupCounts.has(n), `단체 대화 ${n}인 누락`);
+
+  // 4-2) 변형 강건성 평가 (발화 순서 섞기·무의미 발화 삽입·오타 주입·카카오톡 내보내기 시간표기 형식 차이)
+  const evalPerturbationPairs = (name, pairs) => {
+    const axisStats = Object.fromEntries(AXES.map(a => [a, { pairs: 0, stateShifts: 0 }]));
+    let typeChanges = 0;
+    for (const p of pairs) {
+      const rO = analyzeText(app, p.original.text, p.original.speaker);
+      const rP = analyzeText(app, p.perturbed.text, p.perturbed.speaker);
+      if (rO.got !== rP.got) typeChanges++;
+      AXES.forEach((axis, idx) => {
+        axisStats[axis].pairs++;
+        if (rO.got[idx] !== rP.got[idx]) axisStats[axis].stateShifts++;
+      });
+    }
+    assert.ok(pairs.length >= 32, `${name} 최소 32쌍`);
+    assert.equal(typeChanges, 0, `${name} 변형 시 유형 변동 허용 한계(0건) 초과: ${typeChanges}`);
+    for (const axis of AXES) {
+      assert.equal(axisStats[axis].stateShifts, 0, `${name}/${axis} 상태 전이 허용 한계(0건) 초과`);
+    }
+    return { pairs: pairs.length, typeChanges, axisStats };
+  };
+
+  const shuffleRobustness = evalPerturbationPairs('utteranceShuffle', ds1.perturbations.utteranceShuffle);
+  const noiseRobustness = evalPerturbationPairs('noiseInsertion', ds1.perturbations.noiseInsertion);
+  const typoRobustness = evalPerturbationPairs('typoInjection', ds1.perturbations.typoInjection);
+
+  const timeFmtStats = { bases: ds1.perturbations.timeFormatVariants.length, comparisons: 0, typeChanges: 0, axisShifts: 0, byFormat: {} };
+  for (const item of ds1.perturbations.timeFormatVariants) {
+    const rBase = analyzeText(app, item.base.text, item.speaker);
+    for (const v of item.variants) {
+      timeFmtStats.comparisons++;
+      if (!timeFmtStats.byFormat[v.format]) timeFmtStats.byFormat[v.format] = { total: 0, typeChanges: 0 };
+      timeFmtStats.byFormat[v.format].total++;
+      const rVar = analyzeText(app, v.text, item.speaker, { isCsv: v.isCsv });
+      if (rBase.got !== rVar.got) {
+        timeFmtStats.typeChanges++;
+        timeFmtStats.byFormat[v.format].typeChanges++;
+      }
+      for (let idx = 0; idx < 4; idx++) {
+        if (rBase.got[idx] !== rVar.got[idx]) timeFmtStats.axisShifts++;
+      }
+    }
+  }
+  assert.ok(timeFmtStats.comparisons >= 80, `시간표기 형식 비교 최소 80건: ${timeFmtStats.comparisons}`);
+  assert.equal(timeFmtStats.typeChanges, 0, `시간표기 형식 차이 유형 변동 허용 한계(0건) 초과: ${timeFmtStats.typeChanges}`);
+  assert.equal(timeFmtStats.axisShifts, 0, `시간표기 형식 차이 축 변동 허용 한계(0건) 초과: ${timeFmtStats.axisShifts}`);
+
+  // 4-3) 타인 감정·상태 미반영 가드 (전 축 EI·SN·TF·JP + 전체 파싱 파이프라인 검증)
+  const otherPersonGuardPairs = [
+    ['EI', 'E', '민수님은 신나 보여요', '저는 신나요'],
+    ['EI', 'I', '민수님은 피곤해요', '저는 피곤해요'],
+    ['SN', 'S', '민수님은 현실이 힘들어요', '저는 현실을 봐요'],
+    ['SN', 'N', '민수님은 꿈이 있어요', '저는 꿈이 있어요'],
+    ['TF', 'T', '민수님은 논리가 부족해요', '저는 논리를 따져요'],
+    ['TF', 'F', '민수님은 감정이 상했어요', '저는 감정이 상했어요'],
+    ['JP', 'J', '민수님은 계획이 있어요', '저는 계획이 있어요'],
+    ['JP', 'P', '민수님은 즉흥적이에요', '저는 즉흥적이에요']
+  ];
+  for (const [axis, pole, otherText, selfText] of otherPersonGuardPairs) {
+    const otherRes = app.scoreMBTI([{ maskedContent: otherText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
+    const selfRes = app.scoreMBTI([{ maskedContent: selfText, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {});
+    for (const [p, val] of Object.entries(otherRes.scores)) {
+      assert.equal(val, 0, `타인 상태 가드 실패(${axis}/${pole}→${p}): "${otherText}"`);
+    }
+    assert.ok(selfRes.scores[pole] > 0, `본인 상태 누락(${axis}/${pole}): "${selfText}"`);
+  }
+  const guardParsedChat = [
+    '--------------- 2026년 11월 14일 토요일 ---------------',
+    '[오전 10:00] 가온 : 다온님은 요즘 신나 보여요',
+    '[오전 10:02] 가온 : 다온님은 요즘 피곤하대요',
+    '[오전 10:04] 가온 : 다온님은 현실이 힘들대요',
+    '[오전 10:06] 가온 : 다온님은 꿈이 있대요',
+    '[오전 10:08] 가온 : 다온님은 논리가 부족하대요',
+    '[오전 10:10] 가온 : 다온님은 감정이 따뜻하대요',
+    '[오전 10:12] 가온 : 다온님은 계획이 있대요',
+    '[오전 10:14] 가온 : 다온님은 즉흥적이래요',
+    '[오전 10:16] 다온 : 나는 주말에 모임 가서 계획 세우고 분석하고 공감할래'
+  ].join('\n');
+  const guardRes = analyzeText(app, guardParsedChat, '가온');
+  assert.equal(guardRes.result.isLack, true, '타인 상태 서술만 있는 대화는 보류여야 함');
+  for (const [p, val] of Object.entries(guardRes.result.scores)) {
+    assert.equal(val, 0, `파싱 포함 타인 상태 가드 누출(${p}=${val})`);
+  }
+
+  // 4-4) 엔진 수정 불가 원칙에 따른 결함 재현 탐침 (문서 기록용 관측, 엔진 미수정 확인)
+  const defectProbes = (() => {
+    const commaKor = app.parseChatText('2026년 11월 14일 오전 10:15, 홍길동 : 계획 세우자\n2026년 11월 14일 오전 10:16, 홍길동 : 체크리스트 확인', '홍길동');
+    const commaDot = app.parseChatText('2026. 11. 14. 오전 10:15, 홍길동 : 계획 세우자\n2026. 11. 14. 오전 10:16, 홍길동 : 체크리스트 확인', '홍길동');
+    const scoreOnly = txt => app.scoreMBTI([{ maskedContent: txt, isTarget: true }, { maskedContent: 'qzx', isTarget: true }], {}).scores;
+    return {
+      mobileCommaKorTargetMsgs: commaKor.messages.filter(m => m.isTarget).length,
+      mobileCommaDotTargetMsgs: commaDot.messages.filter(m => m.isTarget).length,
+      otherNounGap_wifeTired_I: scoreOnly('아내가 피곤하대요').I,
+      otherNounGap_husbandAlone_I: scoreOnly('남편이 혼자 쉬고 싶대요').I,
+      otherNounGap_partnerWarm_F: scoreOnly('여보가 마음이 따뜻해요').F,
+      otherStateGap_checklist_J: scoreOnly('민수님이 체크리스트를 준비해요').J,
+      otherStateGap_analyze_T: scoreOnly('지영씨가 원인을 분석해요').T,
+      otherStateGap_gathering_E: scoreOnly('형은 사람들과 모임을 좋아해요').E,
+      otherStateGap_future_N: scoreOnly('언니가 미래 가능성을 이야기해요').N,
+      otherClauseSwitchLeak_compound_I: scoreOnly('다온님은 신나 보이고 피곤하대요').I,
+      vocativeNoComma_teamLead_J: scoreOnly('팀장님 오늘 계획 세워 봤어요').J,
+      vocativeNoComma_friend_J: scoreOnly('친구야 오늘 계획 세워 봤어요').J,
+      directiveSipsio_attached_F: scoreOnly('서로 배려하십시오').F,
+      directiveSipsio_spaced_F: scoreOnly('서로 배려해 주십시오').F
+    };
+  })();
+
   const algorithmVersion = analyzeText(app, ds1.cases[0].text, ds1.cases[0].speaker).result.algorithmVersion;
   appTraps.get(app).assertClean();
 
@@ -495,9 +705,25 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       holdAxes: AXES.reduce((s, a) => s + axisBuckets[a].hold, 0)
     },
     axisMetrics,
+    confusionMatrices: {
+      core320: coreConfusion,
+      expanded: expandedConfusion
+    },
     weakAxes,
     bySlice,
     contrastSummary,
+    expandedSummary: {
+      totalScenarios: ds1.expandedScenarios.length,
+      exactMatches: expandedExact,
+      exactMatchRate: rate(expandedExact, ds1.expandedScenarios.length),
+      axisTotal: expandedAxisTotal,
+      axisCorrect: expandedAxisCorrect,
+      axisAccuracy: rate(expandedAxisCorrect, expandedAxisTotal),
+      holdExpected: expandedHoldExpected,
+      holdMatched: expandedHoldMatched,
+      falseDecisionOnHold: expandedFalseDecisionOnHold,
+      byCategory: expandedByCategory
+    },
     bias: {
       style: {
         pairs: styleBias.pairCount,
@@ -522,21 +748,50 @@ export async function runSynthBaseline({ quiet = false } = {}) {
         typeChanges: emoticonBias.typeChanges,
         typeChangeRate: rate(emoticonBias.typeChanges, emoticonBias.pairCount),
         axisStats: emoticonBias.axisStats
+      },
+      generation: {
+        pairs: generationBias.pairCount,
+        typeChanges: generationBias.typeChanges,
+        typeChangeRate: rate(generationBias.typeChanges, generationBias.pairCount),
+        axisStats: generationBias.axisStats
+      },
+      relationship: {
+        pairs: relationshipBias.pairCount,
+        typeChanges: relationshipBias.typeChanges,
+        typeChangeRate: rate(relationshipBias.typeChanges, relationshipBias.pairCount),
+        axisStats: relationshipBias.axisStats
       }
     },
+    perturbations: {
+      utteranceShuffle: shuffleRobustness,
+      noiseInsertion: noiseRobustness,
+      typoInjection: typoRobustness,
+      timeFormatVariants: timeFmtStats
+    },
+    defectProbes,
     rootCauseCases
   };
 
   if (!quiet) {
     console.log(`=== 대량 합성 테스트셋 품질 기준선 (${report.algorithmVersion}, seed=${report.seed}) ===`);
-    console.log(`총 생성 대화: ${report.datasetSummary.totalConversations}건 (기본 16유형 ${report.corpusTotals.cases}건 + 축대비 ${ds1.axisContrastPairs.length * 2}건 + 편향대비 ${(styleBias.pairCount + genderBias.pairCount + genderToneBias.pairCount + emoticonBias.pairCount) * 2}건)`);
+    console.log(`총 생성 대화: ${report.datasetSummary.totalConversations}건 (기본 16유형 ${report.corpusTotals.cases}건 + 축대비 ${ds1.axisContrastPairs.length * 2}건 + 편향대비 ${(styleBias.pairCount + genderBias.pairCount + genderToneBias.pairCount + emoticonBias.pairCount + generationBias.pairCount + relationshipBias.pairCount) * 2}건 + 확장유형 ${ds1.expandedScenarios.length}건 + 변형강건성 ${report.datasetSummary.totalConversations - (report.corpusTotals.cases + ds1.axisContrastPairs.length * 2 + (styleBias.pairCount + genderBias.pairCount + genderToneBias.pairCount + emoticonBias.pairCount + generationBias.pairCount + relationshipBias.pairCount) * 2 + ds1.expandedScenarios.length)}건)`);
     console.log(`4글자 유형 완전일치: ${typeMatches}/${ds1.cases.length} (${pct(typeMatches, ds1.cases.length)}) · 무모순 부분유형: ${partialMatches}/${ds1.cases.length}`);
     console.log(`전체 축 일치(판정 기준): ${report.corpusTotals.correctAxes}/${report.corpusTotals.decidedAxes} (${pct(report.corpusTotals.correctAxes, report.corpusTotals.decidedAxes)}) · 전체 축 일치(보류 포함): ${pct(report.corpusTotals.correctAxes, report.corpusTotals.totalAxes)} · 보류: ${report.corpusTotals.holdAxes}/${report.corpusTotals.totalAxes} (${pct(report.corpusTotals.holdAxes, report.corpusTotals.totalAxes)}) · 오판: ${report.corpusTotals.wrongAxes}`);
-    console.log('\n[축별 일치율 · 보류율 · 오판율]');
+    console.log('\n[축별 일치율 · 보류율 · 오판율 (기본 320건)]');
     console.log('  축   | 일치/판정 (판정일치율) | 전체일치율 | 보류 (보류율)     | 오판 (오판율)');
     for (const a of AXES) {
       const m = axisMetrics[a];
       console.log(`  ${a}   | ${String(m.correct).padStart(3)}/${String(m.decided).padStart(3)} (${pct(m.correct, m.decided).padStart(6)})     | ${pct(m.correct, m.total).padStart(6)}     | ${String(m.hold).padStart(3)} (${pct(m.hold, m.total).padStart(6)})   | ${String(m.wrong).padStart(3)} (${pct(m.wrong, m.total).padStart(6)})`);
+    }
+    console.log('\n[축별 혼동 행렬 (기본 320건: 실제 극 → 판정 L / R / 보류?)]');
+    for (const a of AXES) {
+      const cm = coreConfusion[a];
+      console.log(`  ${a} (${cm.left}/${cm.right}) | ${cm.left}→[${cm.left}:${cm.L_to_L}, ${cm.right}:${cm.L_to_R}, ?:${cm.L_to_Hold}] | ${cm.right}→[${cm.left}:${cm.R_to_L}, ${cm.right}:${cm.R_to_R}, ?:${cm.R_to_Hold}]`);
+    }
+    console.log('\n[2차 확장 대화 유형 (9개 범주, 76건)]');
+    console.log(`  전체 기대 일치: ${expandedExact}/${ds1.expandedScenarios.length} (${pct(expandedExact, ds1.expandedScenarios.length)}) · 축 정확도: ${expandedAxisCorrect}/${expandedAxisTotal} (${pct(expandedAxisCorrect, expandedAxisTotal)}) · 보류 기대 일치: ${expandedHoldMatched}/${expandedHoldExpected} (보류 오판 ${expandedFalseDecisionOnHold}건)`);
+    for (const [catName, cs] of Object.entries(expandedByCategory)) {
+      console.log(`  ${catName.padEnd(24)} | 유형 ${String(cs.exact).padStart(2)}/${String(cs.total).padStart(2)} (${pct(cs.exact, cs.total).padStart(5)}) | 축 ${String(cs.axisCorrect).padStart(3)}/${String(cs.axisTotal).padStart(3)} | 보류일치 ${cs.holdMatched}/${cs.holdExpected}`);
     }
     console.log('\n[조건별 분해 (형식·길이·말투·이모티콘·성별표지)]');
     for (const [k, s] of Object.entries(bySlice)) {
@@ -551,7 +806,7 @@ export async function runSynthBaseline({ quiet = false } = {}) {
       const cs = contrastSummary[a];
       console.log(`  ${a}   | 양극 분리 성공 ${cs.bothCorrect}/${cs.pairs} (${pct(cs.bothCorrect, cs.pairs)}) | 좌 ${cs.leftCorrect}/${cs.pairs}, 우 ${cs.rightCorrect}/${cs.pairs}, 보류포함 ${cs.anyHold}쌍`);
     }
-    console.log('\n[말투·성별 표지·이모티콘 편향 (같은 성향에서 표지만 변경 시 결과 변동)]');
+    console.log('\n[말투·성별·세대·관계·이모티콘 반사실 편향 (판정 전이 0건 기준)]');
     const printBias = (label, b) => {
       const totPairs = b.pairs * 4;
       const totHard = AXES.reduce((s, a) => s + b.axisStats[a].hardFlips, 0);
@@ -563,6 +818,15 @@ export async function runSynthBaseline({ quiet = false } = {}) {
     printBias('성별표지-호칭/이름(여↔남)', report.bias.gender);
     printBias('성별·어조(~용/~요↔~함/~음)', report.bias.genderTone);
     printBias('이모티콘(없음↔많음)', report.bias.emoticon);
+    printBias('세대(10대줄임말↔4050문어체)', report.bias.generation);
+    printBias('관계(직장↔연인, 가족↔친구)', report.bias.relationship);
+    console.log('\n[변형 강건성 (섞기·무의미삽입·오타·카톡 시간표기 형식)]');
+    console.log(`  발화 순서 섞기: 유형변동 ${shuffleRobustness.typeChanges}/${shuffleRobustness.pairs}`);
+    console.log(`  무의미 발화 삽입: 유형변동 ${noiseRobustness.typeChanges}/${noiseRobustness.pairs}`);
+    console.log(`  일상 오타·띄어쓰기 주입: 유형변동 ${typoRobustness.typeChanges}/${typoRobustness.pairs}`);
+    console.log(`  카톡 시간표기 형식 차이(${Object.keys(timeFmtStats.byFormat).join(', ')}): 유형변동 ${timeFmtStats.typeChanges}/${timeFmtStats.comparisons}`);
+    console.log('\n[엔진 결함 재현 탐침 (index.html 미수정·문서 기록용)]');
+    console.log(`  모바일 쉼표형식 대상화자 파싱 건수: 한(${defectProbes.mobileCommaKorTargetMsgs}), 점(${defectProbes.mobileCommaDotTargetMsgs}) | 타인호칭 누락(아내/남편/여보): I=${defectProbes.otherNounGap_wifeTired_I}/${defectProbes.otherNounGap_husbandAlone_I}, F=${defectProbes.otherNounGap_partnerWarm_F} | 비상태어 타인서술(체크리스트/분석/모임/미래): J=${defectProbes.otherStateGap_checklist_J}, T=${defectProbes.otherStateGap_analyze_T}, E=${defectProbes.otherStateGap_gathering_E}, N=${defectProbes.otherStateGap_future_N}`);
 
     console.log(`\n[수치 낮은 축(${weakAxes.join(', ')}) 및 편향 원인 사례 ${rootCauseCases.length}건]`);
     for (const rc of rootCauseCases) {
@@ -616,11 +880,36 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
     }
     for (const [name, expected] of Object.entries(pinned.bias)) {
       const actual = report.bias[name];
+      assert.ok(actual, `편향 범주 누락: ${name}`);
       assert.equal(actual.pairs, expected.pairs, `${name} 쌍 수 변경`);
       assert.ok(actual.typeChanges <= expected.typeChanges, `${name} 유형 변화 증가`);
       for (const axis of AXES) for (const key of ['hardFlips', 'stateShifts']) {
         assert.ok(actual.axisStats[axis][key] <= expected.axisStats[axis][key], `${name}/${axis} ${key} 증가`);
       }
+    }
+    if (pinned.confusionMatrices?.core320) {
+      for (const axis of AXES) {
+        const acm = report.confusionMatrices.core320[axis];
+        const ecm = pinned.confusionMatrices.core320[axis];
+        assert.ok(acm.L_to_L >= ecm.L_to_L, `${axis} L_to_L 회귀`);
+        assert.ok(acm.R_to_R >= ecm.R_to_R, `${axis} R_to_R 회귀`);
+        for (const badKey of ['L_to_R', 'L_to_Hold', 'R_to_L', 'R_to_Hold']) {
+          assert.ok(acm[badKey] <= ecm[badKey], `${axis} ${badKey} 악화`);
+        }
+      }
+    }
+    if (pinned.expandedSummary) {
+      assert.ok(report.expandedSummary.totalScenarios >= pinned.expandedSummary.totalScenarios, '확장 시나리오 건수 감소');
+      assert.ok(report.expandedSummary.exactMatches >= pinned.expandedSummary.exactMatches, '확장 시나리오 일치율 회귀');
+      assert.ok(report.expandedSummary.axisCorrect >= pinned.expandedSummary.axisCorrect, '확장 시나리오 축 정확도 회귀');
+      assert.ok(report.expandedSummary.falseDecisionOnHold <= pinned.expandedSummary.falseDecisionOnHold, '보류 기대 케이스 오판 증가');
+    }
+    if (pinned.perturbations) {
+      for (const pKey of ['utteranceShuffle', 'noiseInsertion', 'typoInjection']) {
+        assert.ok(report.perturbations[pKey].typeChanges <= pinned.perturbations[pKey].typeChanges, `${pKey} 변형 유형 변동 증가`);
+      }
+      assert.ok(report.perturbations.timeFormatVariants.typeChanges <= pinned.perturbations.timeFormatVariants.typeChanges, '시간표기 형식 차이 유형 변동 증가');
+      assert.ok(report.perturbations.timeFormatVariants.axisShifts <= pinned.perturbations.timeFormatVariants.axisShifts, '시간표기 형식 차이 축 변동 증가');
     }
     assert.ok(report.rootCauseCases.length >= 10, `원인 사례 10건 이상 필요: ${report.rootCauseCases.length}`);
     console.log('PASS: quality_baseline_synth');
