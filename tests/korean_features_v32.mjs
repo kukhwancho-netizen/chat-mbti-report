@@ -119,6 +119,12 @@ const mk = (maskedContent, isTarget = true, extra = {}) => ({
   const negEmp = app.scoreMBTI([mk('걱정 안 돼요'), mk('고맙지 않아요')], {});
   assert.equal(negEmp.scores.F, 0);
 
+  for (const text of ['고맙지는 않다', '고맙진 않아', '좋아하진 않아', '좋아하지는 않아요']) {
+    assert.equal(app.scoreMBTI([mk(text)], {}).scores.F, 0, `${text}: 부정된 감정은 점수 제외`);
+  }
+  assert(app.scoreMBTI([mk('고맙다')], {}).scores.F > 0, '긍정 감정은 유지');
+  assert(app.scoreMBTI([mk('고맙지는 않다. 하지만 정말 고맙다')], {}).scores.F > 0, '독립된 긍정은 유지');
+
   // J 어휘('확정', '정리')가 단정 어미('T')에 가려지지 않고 J로 유지된다
   const jKeep = app.scoreMBTI([mk('오늘 안에 일정 확정하겠습니다'), mk('자료를 정리함')], {});
   assert(jKeep.scores.J > 0);
@@ -264,6 +270,19 @@ const mk = (maskedContent, isTarget = true, extra = {}) => ({
     assert.equal(rPolite[k].isLack, rCasual[k].isLack);
   }
 
+  // 점수에 실제 반영되는 표현을 높임말과 반말로 각각 자극한다.
+  for (const [casual, polite, pole] of [
+    ['확실해', '확실해요', 'T'],
+    ['고생 많았어', '고생 많았어요', 'F'],
+    ['다 같이 얘기하자', '다 같이 얘기해요', 'E'],
+    ['어쩌면', '어쩌면', 'N']
+  ]) {
+    const a = app.scoreMBTI([mk(casual)], {});
+    const b = app.scoreMBTI([mk(polite)], {});
+    assert(a.scores[pole] > 0, `${casual}: ${pole} 신호 활성화`);
+    assert.equal(a.scores[pole], b.scores[pole], `${casual} / ${polite}: 말투에 따른 점수 차이 없음`);
+  }
+
   // 이모티콘·말투·감탄사만 가득한 대화는 어떤 축도 기울이지 않고 근거 부족으로 보류
   const styleOnly = [
     mk('네넵! 정말 그렇네요 ㅎㅎㅎ 😊❤️'),
@@ -286,6 +305,14 @@ const mk = (maskedContent, isTarget = true, extra = {}) => ({
     mk('형이 요즘 피곤하대. 나는 오늘 저녁에 친구들과 함께 모임에 가려고 해.'),
     mk('누나가 차분하게 준비했대. 나는 사실과 근거를 바탕으로 계획을 세웠어.')
   ];
+  for (const honorific of ['오빠가', '언니가', '형이', '누나가']) {
+    for (const state of ['혼자', '조용히', '피곤하다', '차분하다']) {
+      const other = app.scoreMBTI([mk(`${honorific} ${state}`)], {});
+      const self = app.scoreMBTI([mk(`나는 ${state}`)], {});
+      assert.equal(other.scores.I, 0, `${honorific} ${state}: 타인 상태 제외`);
+      assert(self.scores.I > 0, `나는 ${state}: 본인 상태 유지`);
+    }
+  }
   const rFem = app.scoreMBTI(femaleContext, {});
   const rMale = app.scoreMBTI(maleContext, {});
   assert.deepEqual(rFem.scores, rMale.scores, '성별 호칭 맥락만으로 축 점수가 달라지면 안 됨');

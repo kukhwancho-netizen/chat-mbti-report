@@ -3726,7 +3726,7 @@
       // 두 번 부정된 표현은 단일 부정으로 취급하지 않는다.
       if (/안\s+[^.!?]{0,10}(?:싫지|아니지|않지)\s*않/.test(context)) return true;
       if (/(?:싫지|아니지|않지)\s*않|안\s+[^.!?]{0,10}(?:않|아니)/.test(context)) return false;
-      return /(?<![가-힣])안\s|(?<![가-힣])못\s|별로|(?<![가-힣])아니|싫어|지\s*않|하기\s*싫|거의\s*안|전혀/.test(context) ||
+      return /(?<![가-힣])안\s|(?<![가-힣])못\s|별로|(?<![가-힣])아니|싫어|지(?:는|도)?\s*않|진\s*않|하기\s*싫|거의\s*안|전혀/.test(context) ||
         /^(?:은|는|이|가|을|를)?\s*[^.!?,;]{0,10}(?:싫|(?<![가-힣])안(?:\s|되|돼|하|해|할|했|함|됨|세|가|오|보|먹|쓰|좋|맞|같|$|[.!?,;])|(?<![가-힣])못(?:\s|하|해|할|했|함|됨|가|오|보|먹|쓰|$|[.!?,;])|없|(?<![가-힣])아니|별로|극혐)/.test(after);
     }
 
@@ -3822,7 +3822,7 @@
 
             const affirmed = found.filter(occ => {
               if (occ.explicit) return true;
-              if (isNegatedContext(clause, occ.start, occ.kw)) return false;
+              if (isNegatedContext(clause, occ.start, clause.slice(occ.start, occ.end))) return false;
               const before = clause.slice(0, occ.start);
               const after = clause.slice(occ.end);
               if (QUALITY_STATE_RE.test(occ.kw) && otherPersonState(before, after)) return false;
