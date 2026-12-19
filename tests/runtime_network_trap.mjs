@@ -8,7 +8,8 @@ export function networkContext() {
   const controls = vm.runInContext(`
     (() => {
     const networkAttempts = [];
-    function denyNetwork(name) { networkAttempts.push(name); throw new Error('network prohibited: ' + name); }
+    // Node.js v22 vm globalProxy invokes a throwing getter 3× per single property access; deduplicate API names while still throwing on every access.
+    function denyNetwork(name) { if (!networkAttempts.includes(name)) networkAttempts.push(name); throw new Error('network prohibited: ' + name); }
     for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'require']) {
       Object.defineProperty(globalThis, name, { configurable: false, get() { return denyNetwork(name); } });
     }
