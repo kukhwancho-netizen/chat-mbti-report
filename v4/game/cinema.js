@@ -182,7 +182,7 @@ const BUILD = {
 const MEMO_SHOTS = [{ ...SHOTS.face, frac: .5 }, { az: .7, el: .3, of: 'body', size: 2.0, frac: .9, fov: 40 }, { ...SHOTS.low, frac: .46 }, { az: .2, el: .7, of: 'body', size: 2.0, frac: .85, fov: 40 }, { az: 1.1, el: .12, of: 'body', size: 1.6, frac: .75, fov: 36 }];
 
 export class MemoryCine extends Cine {
-  constructor(journey, wellMood) { super(journey); this.well = wellMood; this.veilKind = 'dive'; this.stages = new Map(); this.kid = null; this.cur = null; this.on = false; }
+  constructor(journey, wellMood) { super(journey); this.well = wellMood; this.veilKind = 'dive'; this.rig0 = { pos: this.st.cam.pos.clone(), look: this.st.cam.look.clone(), fov: this.st.cam.fov }; this.stages = new Map(); this.kid = null; this.cur = null; this.on = false; }
   ensure(key) { let s = this.stages.get(key); if (s) return s; const st = this.st, g = new THREE.Group(); g.position.copy(OFF); const info = BUILD[key](g); st.world.add(g); st.registerTicks(g); s = { g, info, key }; this.stages.set(key, s); return s; }
   pick(item, wkey) { let cut = this.memo.get(item.id); if (cut) return cut; const h = hash(item.id), key = STAGE_OF[wkey] || 'alley', prev = this.prev; let shot = h % MEMO_SHOTS.length; if (prev && prev.shot === shot) shot = (shot + 1 + (h >>> 4) % (MEMO_SHOTS.length - 1)) % MEMO_SHOTS.length;
     const [who, , how, feel] = castOf(item); cut = { key, shot, spot: key, sign: h & 2 ? 1 : -1, phase: MEMO_MOOD[wkey] || 'afternoon', side: h & 4 ? 1 : -1, mood: feel, act: how, role: who && who !== 'empty' ? (who.includes('friend') || who === 'traveler' ? 'child' : who.replace('far:', '')) : null }; this.memo.set(item.id, cut); return cut; }
@@ -204,6 +204,6 @@ export class MemoryCine extends Cine {
     this.last = [item, box, wkey]; this.actor = kid; this.on = true; this.cur = s; this.prev = { key: cut.key, shot: cut.shot }; this.note(item, { ...cut, shot: 'memo' + cut.shot }, rig, F, sh.of === 'head' ? head : subj, clear); this.uncover();
   }
   // 우물가로 돌아온다(돌을 놓는 물음과 끝날 때)
-  leave() { if (!this.on) return; const st = this.st; this.on = false; this.last = null; for (const x of this.stages.values()) x.g.visible = false; if (this.mates) for (const a of this.mates.values()) a.root.visible = false; if (this.kid) this.kid.root.visible = false; if (st.player) st.player.root.visible = true; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.applyMood(this.well); st.shadowDirty(); this.uncover(); }
+  leave() { if (!this.on) return; const st = this.st; this.on = false; this.last = null; for (const x of this.stages.values()) x.g.visible = false; if (this.mates) for (const a of this.mates.values()) a.root.visible = false; if (this.kid) this.kid.root.visible = false; if (st.player) st.player.root.visible = true; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.setCam(this.rig0); st.baseRig = this.rig0; st.applyMood(this.well); st.shadowDirty(); this.uncover(); }
   end() { this.leave(); super.end(); }
 }
