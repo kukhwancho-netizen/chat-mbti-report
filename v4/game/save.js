@@ -3,11 +3,9 @@
 const KEY = 'bottari.v4.rest';
 export const Save = {
   read() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && j.v === 1 && j.session && j.answers ? j : null; } catch (_) { return null; } },
-  // 실패하면 Save.why에 까닭을 남긴다: blocked(브라우저가 저장을 막음), full(자리가 모자람), unknown
+  // 실패하면 Save.why에 까닭을 남긴다: blocked(브라우저가 저장을 막음), full(자리가 없음. 옛 사생활 보호 창도 이렇게 알린다), unknown
   why: '',
   write(app, next) { Save.why = ''; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), plan: app.planName || 'full', next, answers: app.answers, session: app.session })); if (Save.read()) return true; Save.why = 'unknown'; return false; }
-    catch (e) { Save.why = e && (e.name === 'QuotaExceededError' || e.code === 22) && Save.usable() ? 'full' : (e && (e.name === 'SecurityError' || e.name === 'QuotaExceededError' || e.name === 'TypeError' || e.name === 'ReferenceError')) ? 'blocked' : 'unknown'; return false; } },
-  // 한 글자도 못 쓰면 막힌 것이고, 쓸 수 있는데 실패했으면 자리가 모자란 것이다
-  usable() { try { localStorage.setItem(KEY + '.t', '1'); localStorage.removeItem(KEY + '.t'); return true; } catch (_) { return false; } },
+    catch (e) { Save.why = e && e.name === 'SecurityError' ? 'blocked' : e && (e.name === 'QuotaExceededError' || e.code === 22) ? 'full' : 'unknown'; return false; } },
   clear() { try { localStorage.removeItem(KEY); } catch (_) {} },
 };
