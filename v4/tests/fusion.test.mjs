@@ -5,7 +5,7 @@ import { computeSaju } from '../engine/saju.js';
 import { packBundle } from '../engine/saju-bundle.js';
 import * as P from '../engine/persona.js';
 import { PLANS, AXES, TRAITS } from '../engine/scenes.js';
-import { fuse, THEMES, CARRY, GAIT } from '../engine/fusion.js';
+import { fuse, nameParts, THEMES, CARRY, GAIT } from '../engine/fusion.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function walk(seed, plan = PLANS.full, untilAge = 45, pickAt = null) {
@@ -53,10 +53,10 @@ test('견준 말에는 사주 근거와 실제 고른 근거가 따로 붙고, �
   assert.ok(same > 10 && apart > 10, `같음 ${same} 다름 ${apart}`);
 });
 
-test('할아버지의 말은 3~5줄, 한 줄 40자 안팎이고 이름을 부르며 끝난다', () => {
+test('할아버지의 말은 3~5줄, 한 줄 60자 안이고 이름을 부르며 끝난다', () => {
   for (const { f } of runs) {
     assert.ok(f.elderLines.length >= 3 && f.elderLines.length <= 5);
-    for (const l of f.elderLines) assert.ok(l.length <= 44, `${l.length}자 ${l}`);
+    for (const l of f.elderLines) assert.ok(l.length <= 60, `${l.length}자 ${l}`); // 앞쪽·뒤쪽 절반을 있던 줄에 합쳐 40자 안팎에서 늘었다(말풍선 수는 그대로)
     assert.ok(f.elderLines.at(-1).includes(f.title)); assert.ok(f.title.length <= 24, f.title);
   }
   assert.ok(new Set(runs.map((r) => r.f.title)).size >= 30, '이름이 너무 겹친다');
@@ -72,13 +72,13 @@ test('한쪽이 비어도 멈추지 않는다', () => {
   const persona = walk(8);
   for (const s of [null, undefined, { ok: false, code: 'invalid_date' }]) {
     const f = fuse(s, persona);
-    assert.match(f.title, /^보따리 메고 .*(나그네|길동무)$/); assert.match(f.sameness[0].text, /견주지 못했습니다/); assert.ok(f.elderLines.length >= 3);
+    assert.match(f.title, /^보따리 메고 .*(여행자|길동무)$/); assert.match(f.sameness[0].text, /견주지 못했습니다/); assert.ok(f.elderLines.length >= 3);
     assert.ok(![...f.sameness, ...f.difference, ...f.advice, ...f.cards].some((x) => x.saju.length));
   }
   for (const p of [null, P.result(P.createSession())]) assert.ok(fuse(born(1), p).elderLines.length >= 3);
   const first = fuse(born(5), walk(5, PLANS.first, 36));
   assert.ok([...first.sameness, ...first.difference].every((x) => x.theme === null), '맛보기에서는 견주지 않는다');
-  assert.match(first.title, /나그네$|길동무$/);
+  assert.match(first.title, /여행자$|길동무$/);
   const noHour = fuse(computeSaju({ year: 1990, month: 5, day: 15, gender: 'F' }), persona);
   assert.match(noHour.cards.find((c) => c.id === 'bundle').text, /여섯 글자/);
 });
@@ -94,7 +94,7 @@ test('이름 220가지: 사람을 부르는 말이고, 공유 카드에서 두 �
   const all = Object.values(CARRY).flatMap((c) => Object.values(GAIT).flat().map((g) => `${c} ${g}`));
   assert.equal(new Set(all).size, 220);
   for (const t of all) {
-    assert.match(t, /(나그네|길동무)$/); assert.ok(lines(t) <= 2, t);
+    assert.match(t, /(여행자|길동무)$/); assert.ok(lines(t) <= 2, t);
     const verbs = t.match(/(들|지|메|품|차|쥐|짚|달)고 /g); assert.equal(verbs.length, 1, t);
   }
   for (const d of [...Object.keys(AXES), ...Object.keys(TRAITS)]) assert.equal(GAIT[d].length, 2);
@@ -133,5 +133,30 @@ test('다른 읽기는 실제로 바뀌는 글자만, 한 번만 말한다', () 
     const s = { ...computeSaju({ year: 1988, month: 7, day: 9, hour, minute: hour && 0, gender: 'F' }), alternatives: [a] };
     const text = fuse(s, null).cards.find((c) => c.id === 'bundle').text;
     assert.doesNotMatch(text, /undefined|  | 태어났다면 의|null/); assert.equal(/글자가 달라/.test(text), Boolean(a.changed?.length), text);
+  }
+});
+
+test('이름의 앞쪽과 뒤쪽: 둘을 이으면 이름이고, 할아버지가 한 번씩 말한다', () => {
+  for (const { saju, persona, f } of runs) {
+    const { front, back, sure } = nameParts(saju, persona);
+    assert.equal(`${front} ${back}`, f.title);
+    assert.equal(front, saju.ok ? CARRY[saju.dayMaster.stem] : '보따리 메고'); // 앞쪽은 태어난 날의 글자만으로 정해져 길을 떠나기 전에도 안다
+    assert.equal(nameParts(saju, null).front, front);
+    const said = f.elderLines.join(' ');
+    if (saju.ok) assert.ok(said.includes(`앞쪽은 처음부터 「${front}」`), said);
+    // 뒤쪽이 뚜렷하면 따로 한 번 말하고, 흐리면 다독이지 않고 사실만 말한다
+    assert.equal(said.includes(`뒤쪽은 걸으면서 생겼지. 「${back}」`), sure, said);
+    assert.equal(said.includes('뒤쪽은 아직 흐려서 보이는 데까지만 읽을게.'), !sure, said);
+  }
+  assert.ok(runs.some((r) => nameParts(r.saju, r.persona).sure) && runs.some((r) => !nameParts(r.saju, r.persona).sure), '뚜렷한 판과 흐린 판을 둘 다 본다');
+  assert.deepEqual(nameParts(null, null), { front: '보따리 메고', back: '제 걸음으로 여기까지 온 여행자', sure: false });
+});
+
+test('멈춘 길: 첫 말에 한마디가 붙을 뿐 값과 줄 수는 그대로다', () => {
+  for (const { saju, persona, f } of runs.slice(0, 12)) {
+    const s = fuse(saju, persona, { stopped: true });
+    assert.equal(s.elderLines.length, f.elderLines.length);
+    assert.equal(s.elderLines[0], `${f.elderLines[0]} 여기까지 걸은 만큼만 읽을게.`);
+    assert.deepEqual({ ...s, elderLines: s.elderLines.slice(1) }, { ...f, elderLines: f.elderLines.slice(1) });
   }
 });

@@ -2,7 +2,7 @@
 // 사주 숫자를 성향 점수에 더하지 않는다. 성향은 persona.js의 결과를 그대로 읽기만 한다.
 // 아래 대조표는 이 앱이 정한 것이다. 사주로 성격을 맞힐 수 있다는 검증은 없다. (docs/persona.md)
 import { packBundle } from './saju-bundle.js';
-import { AXES, TRAITS } from './scenes.js';
+import { AXES, TRAITS, TRAVELER, NAME_TITLE } from './scenes.js';
 
 export const FUSION_CONFIG = Object.freeze({
   sajuLean: 0.2, // 보따리가 이만큼은 한쪽으로 기울어야 견준다
@@ -65,27 +65,29 @@ export const THEMES = Object.freeze([
   },
 ]);
 
-// 고개에서 부르는 이름 = 보따리에서 꺼낸 물건을 지닌 모습 + 걸어온 모습. 사람을 부르는 말이다.
+// 고개에서 부르는 이름 = 보따리에서 꺼낸 물건을 지닌 모습(앞쪽) + 걸어온 모습(뒤쪽). 사람을 부르는 말이다.
+// 뒤쪽의 꼬리는 「여행자」(scenes.js의 TRAVELER)와 「길동무」 둘이다.
 // 태어난 날의 천간마다 하나. 물건은 packBundle이 싸 준 것과 같다.
 export const CARRY = Object.freeze({
   甲: '지팡이 짚고', 乙: '칡 끈 쥐고', 丙: '손거울 품고', 丁: '등잔 들고', 戊: '항아리 지고',
   己: '씨앗 품고', 庚: '도끼 메고', 辛: '은방울 달고', 壬: '호리병 차고', 癸: '찻종지 품고',
 });
 export const GAIT = Object.freeze({
-  EI: ['먼저 말 건네는 길동무', '고요를 아끼는 나그네'],
-  SN: ['들꽃도 눈여겨보는 나그네', '안개 너머를 그리는 나그네'],
+  EI: ['먼저 말 건네는 길동무', `고요를 아끼는 ${TRAVELER}`],
+  SN: [`들꽃도 눈여겨보는 ${TRAVELER}`, `안개 너머를 그리는 ${TRAVELER}`],
   TF: ['엉킨 일을 풀어 주는 길동무', '마음부터 헤아리는 길동무'],
-  JP: ['새벽길을 미리 챙기는 나그네', '바람 따라 걷는 나그네'],
-  newness: ['낯선 불빛을 따라가는 나그네', '아는 길을 아끼는 나그네'],
-  risk: ['안개 속을 성큼 걷는 나그네', '돌다리도 두드려 보는 나그네'],
+  JP: [`새벽길을 미리 챙기는 ${TRAVELER}`, `바람 따라 걷는 ${TRAVELER}`],
+  newness: [`낯선 불빛을 따라가는 ${TRAVELER}`, `아는 길을 아끼는 ${TRAVELER}`],
+  risk: [`안개 속을 성큼 걷는 ${TRAVELER}`, `돌다리도 두드려 보는 ${TRAVELER}`],
   warmth: ['언 손 먼저 알아보는 길동무', '말없이 자리 내주는 길동무'],
-  endure: ['밤새 걸음을 잇는 나그네', '쉴 자리를 아는 나그네'],
-  steer: ['갈 길 스스로 고르는 나그네', '길을 물을 줄 아는 나그네'],
+  endure: [`밤새 걸음을 잇는 ${TRAVELER}`, `쉴 자리를 아는 ${TRAVELER}`],
+  steer: [`갈 길 스스로 고르는 ${TRAVELER}`, `길을 물을 줄 아는 ${TRAVELER}`],
   together: ['남의 짐에 손 보태는 길동무', '사람과 사람을 잇는 길동무'],
-  beyond: ['뒤에 올 이를 챙기는 나그네', '지나온 길을 간직한 나그네'],
+  beyond: [`뒤에 올 이를 챙기는 ${TRAVELER}`, `지나온 길을 간직한 ${TRAVELER}`],
 });
+// 고개에서 할아버지가 본 대로 말해 주는 걸음 한마디(「~더구나」). 할아버지 말끝의 기준이 되는 줄이라 거의 그대로 둔다.
 const ELDER = {
-  EI: ['밤새 네 목소리가 고개까지 들리더구나.', '말은 적어도 걸음은 다 보고 있었다.'],
+  EI: ['밤새 네 목소리가 고개까지 들리더구나.', '말은 적어도 걸음은 다 보이더구나.'],
   SN: ['남들이 밟고 지나간 것을 너는 집어 보더구나.', '안 보이는 데를 자꾸 쳐다보더구나.'],
   TF: ['엉킨 데를 만나면 까닭부터 묻더구나.', '엉킨 데를 만나면 얼굴부터 보더구나.'],
   JP: ['다음 디딜 데를 미리 봐 두더구나.', '길이 바뀌면 바뀐 대로 걷더구나.'],
@@ -138,18 +140,32 @@ function nameFrom(persona) {
   const dims = Object.keys(GAIT);
   const told = dims.map((dim) => ({ dim, r: readingOf(persona, dim) })).filter(({ r }) => r && r.tier !== 'open')
     .sort((a, b) => (b.r.tier === 'clear') - (a.r.tier === 'clear') || Math.abs(b.r.lean) - Math.abs(a.r.lean))[0];
-  if (told) return { dim: told.dim, plus: told.r.lean > 0 };
+  if (told) return { dim: told.dim, plus: told.r.lean > 0, sure: told.r.tier === 'clear' };
   const e = [...(persona?.evidence ?? [])].filter((x) => x.source === 'action').sort((a, b) => Math.abs(b.pull) - Math.abs(a.pull))[0];
   return e ? { dim: e.dim, plus: e.toward === metaOf(e.dim).plus, only: e.text } : null;
+}
+
+// 모자랄 때의 이름: 태어난 때를 모르면 앞쪽, 길에서 드러난 것이 없으면 뒤쪽
+const NO_CARRY = '보따리 메고';
+const PLAIN_GAIT = `제 걸음으로 여기까지 온 ${TRAVELER}`;
+const halves = (saju, named) => ({ front: saju?.ok ? CARRY[saju.dayMaster.stem] : NO_CARRY, back: named ? GAIT[named.dim][named.plus ? 0 : 1] : PLAIN_GAIT });
+/**
+ * 이름의 두 절반. front는 올 때부터 들고 있던 것(길을 떠나기 전에도 안다), back은 걸으면서 생긴 것. 둘을 띄어 이으면 fuse의 title이다.
+ * sure가 false면 뒤쪽이 아직 흐리다(뚜렷한 갈래 없이 기운 쪽이나 한 번의 선택으로 지은 이름).
+ */
+export function nameParts(saju, persona) {
+  const named = nameFrom(persona);
+  return { ...halves(saju, named), sure: Boolean(named?.sure) };
 }
 
 const strip = ({ theme, dim, sure, text, saju, choices }) => ({ theme, dim, sure, text, saju, choices });
 
 /**
- * fuse(sajuResult, personaResult) → { title, sameness[], difference[], advice[], cards[], elderLines[] }
+ * fuse(sajuResult, personaResult, { stopped }) → { title, sameness[], difference[], advice[], cards[], elderLines[] }
  * 항목마다 saju[]와 choices[]에 근거를 따로 단다. 어느 한쪽이 없어도 멈추지 않는다.
+ * stopped: 깊은 길을 쉬는 자리에서 그친 판이면 true. 할아버지의 첫 말에 한마디가 붙는다(글만 달라지고 값은 그대로다).
  */
-export function fuse(saju, persona) {
+export function fuse(saju, persona, { stopped = false } = {}) {
   const ok = Boolean(saju?.ok);
   const used = new Set();
   const rows = compare(saju, persona, used);
@@ -158,7 +174,8 @@ export function fuse(saju, persona) {
 
   const thing = ok ? packBundle(saju).find((b) => b.pillar === 'day' && b.part === 'stem').item.name : null;
   const named = nameFrom(persona);
-  const title = `${ok ? CARRY[saju.dayMaster.stem] : '보따리 메고'} ${named ? GAIT[named.dim][named.plus ? 0 : 1] : '제 걸음으로 밤길 건넌 나그네'}`;
+  const { front, back } = halves(saju, named);
+  const title = `${front} ${back}`;
   const nameChoices = named ? (named.only ? [named.only] : evidenceFor(persona, named.dim, named.plus, new Set()).slice(0, 1)) : [];
   const dayBasis = ok ? [`태어난 날의 글자 ${saju.dayMaster.stem}(${saju.dayMaster.stemKo})`] : [];
 
@@ -171,7 +188,7 @@ export function fuse(saju, persona) {
   const advice = [apart[0], same[0]].filter(Boolean).map((r) => ({ theme: r.theme, dim: r.dim, text: r.act, saju: r.saju, choices: r.choices.slice(0, 1) }));
   if (!advice.length) advice.push({ theme: null, dim: null, text: '오늘 밤 고른 것 가운데 가장 마음에 남은 하나를 내일 한 번 더 해 보세요.', saju: [], choices: nameChoices });
 
-  const cards = [{ id: 'name', title: '고개에서 받은 이름', text: `「${title}」. ${thing ? `태어난 날의 물건인 ${thing}` : '이야기 속 보따리'}에 길에서 고른 걸음을 엮어 지었습니다.`, saju: dayBasis, choices: nameChoices }];
+  const cards = [{ id: 'name', title: NAME_TITLE, text: `「${title}」. ${thing ? `태어난 날의 물건인 ${thing}` : '이야기 속 보따리'}에 길에서 고른 걸음을 엮어 지었습니다.`, saju: dayBasis, choices: nameChoices }];
   if (ok) {
     const lacks = doubtOf(saju);
     cards.push({ id: 'bundle', title: '타고난 바탕', text: `보따리에서 가장 많은 것은 ${topElement(saju)} 기운입니다.${lacks ? ` ${lacks}` : ''}`, saju: [...dayBasis, `다섯 기운: ${ELEMENTS.map(([k, ko]) => `${ko} ${num(saju.elements[k])}`).join(', ')}`], choices: [] });
@@ -187,12 +204,13 @@ export function fuse(saju, persona) {
   for (const g of persona?.gaps?.slice(0, 1) ?? []) cards.push({ id: 'gap', title: '떠올린 나와 길 위의 나', text: g.text, saju: [], choices: [g.recall.text, g.action.text].filter(Boolean) });
   for (const c of persona?.changes?.slice(0, 1) ?? []) cards.push({ id: 'change', title: '그때와 지금', text: c.text, saju: [], choices: [c.from.basis.moment, c.to.basis.moment] });
 
+  // 고개에서 하는 말 다섯 줄. 앞쪽과 뒤쪽을 한 번씩 말하고 이어 읽는다. 말풍선 수는 늘리지 않고 있던 줄에 합친다.
   const elderLines = [
-    '왔구나. 동트기 전에 용케 넘었다.',
-    thing ? `보따리에 ${josa(thing, '을', '를')} 넣어 둔 것, 알아보았느냐.` : null,
-    named ? ELDER[named.dim][named.plus ? 0 : 1] : '네 걸음은 네 걸음대로 좋더구나.',
-    apart.length ? '싸 준 것과 다르게 걸은 데도 있지. 그것도 네 걸음이다.' : same.length ? '싸 준 것과 걸어온 길이 제법 닮았구나.' : null,
-    `이제 이렇게 부르마. 「${title}」.`,
+    `왔구나. 해가 막 올라오려던 참이야.${stopped ? ' 여기까지 걸은 만큼만 읽을게.' : ''}`,
+    thing ? `보따리에 ${josa(thing, '을', '를')} 넣어 둔 것, 알아봤니? 그래서 앞쪽은 처음부터 「${front}」였어.` : null,
+    `${named ? ELDER[named.dim][named.plus ? 0 : 1] : '네 걸음은 네 걸음대로 좋더구나.'} ${named?.sure ? `뒤쪽은 걸으면서 생겼지. 「${back}」.` : '뒤쪽은 아직 흐려서 보이는 데까지만 읽을게.'}`,
+    apart.length ? '싸 준 것과 다르게 걸은 데도 있지. 그것도 네 걸음이야.' : same.length ? '싸 준 것과 걸어온 길이 제법 닮았구나.' : null,
+    `이제 이렇게 부를게. 「${title}」.`,
   ].filter(Boolean);
   return { title, sameness, difference, advice, cards, elderLines };
 }

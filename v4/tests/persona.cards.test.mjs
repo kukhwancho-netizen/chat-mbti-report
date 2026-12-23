@@ -40,7 +40,7 @@ test('카드 글의 양', () => {
   }
 });
 
-test('증언은 고를 수 있는 행동마다 하나', () => {
+test('길에서 만난 이의 말은 고를 수 있는 행동마다 하나', () => {
   let n = 0;
   for (const s of choice) {
     assert.deepEqual(Object.keys(WITNESSES[s.id].lines).sort(), s.choices.map((c) => c.id).sort(), s.id);
@@ -173,8 +173,8 @@ test('띠 동물과 색, 모를 때', () => {
   const who = (o) => resultCards(r, o)[0].who;
   assert.equal(who({ animal: 'horse', color: 'white' }), '하얀 말');
   assert.equal(who({ animal: '토끼', color: '검은' }), '검은 토끼');
-  assert.equal(who({ animal: 'human', color: 'white' }), '나그네');
-  assert.equal(who({}), '나그네');
+  assert.equal(who({ animal: 'human', color: 'white' }), '여행자');
+  assert.equal(who({}), '여행자');
   assert.equal(who({ animal: 'dragon' }), '용');
 });
 

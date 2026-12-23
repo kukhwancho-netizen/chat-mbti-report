@@ -24,7 +24,7 @@ export async function runFlat(app) {
         <div class="f-row" style="margin-top:14px"><div class="f"><label for="fy">년</label><input id="fy" inputmode="numeric" value="${a.year}"></div><div class="f"><label for="fm">월</label><input id="fm" inputmode="numeric" value="${a.month}"></div><div class="f"><label for="fd">일</label><input id="fd" inputmode="numeric" value="${a.day}"></div></div>
         <div class="f-row"><div class="f"><label for="fh">시 (0~23, 모르면 비움)</label><input id="fh" inputmode="numeric" value="${a.timeUnknown ? '' : a.hour}"></div><div class="f"><label for="fmi">분</label><input id="fmi" inputmode="numeric" value="${a.timeUnknown ? '' : a.minute}"></div></div>
         <div class="f-row"><div class="f"><label for="fg">성별 (큰 운의 방향 셈에만 씀)</label><select id="fg"><option value="F">여자</option><option value="M">남자</option></select></div><div class="f"><label for="fp">태어난 곳</label><select id="fp"><option value="">모름</option>${CITIES.map(c => `<option>${c[0]}</option>`).join('')}<optgroup label="나라 밖">${ABROAD.map(c => `<option>${c[0]}</option>`).join('')}<option value="나라 밖">나라 밖 · 목록에 없음</option></optgroup></select></div></div>
-        <p class="err" role="alert">${esc(app.flatError || '')}</p><div class="acts"><button type="button" class="btn" data-x="ok">보따리를 싸 주시오</button></div>`;
+        <p class="err" role="alert">${esc(app.flatError || '')}</p><div class="acts"><button type="button" class="btn" data-x="ok">${esc(STORY.answer.pack)}</button></div>`;
       let cal = a.calendar === 'lunar' ? (a.leap ? 'leap' : 'lunar') : 'solar'; const segs = sh.querySelectorAll('[data-cal]'), paint = () => segs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cal === cal))); segs.forEach(b => b.onclick = () => { cal = b.dataset.cal; paint(); }); paint();
       const q = (s) => sh.querySelector(s), err = q('.err'); if (a.gender) q('#fg').value = a.gender; if (a.place) q('#fp').value = a.place.name;
       q('[data-x=ok]').onclick = () => { const y = +q('#fy').value, m = +q('#fm').value, d = +q('#fd').value, hv = q('#fh').value.trim(), h = +hv, mi = +(q('#fmi').value || 0);
@@ -46,13 +46,13 @@ export async function runFlat(app) {
     if (!app.planFixed) { await ui.say(E.plans.deepLetters ? STORY.road.ask3 : STORY.road.ask, { hold: true }); let k = await ask([['full', 'short'].concat(E.plans.deepLetters ? ['deep'] : []).map(k => ({ text: `${STORY.road[k].name} · ${roadNote(E.plans[k === 'deep' ? 'deepLetters' : k])}`, v: k }))]); ui.setBar(null); if (k === 'deep') { await ui.say(STORY.road.deepAsk, { hold: true }); k = await ask([[{ kind: 'go', text: STORY.road.deepParts.deepLetters, v: 'deepLetters' }], [{ kind: 'ghost', text: STORY.road.deepParts.deepNature, v: 'deepNature' }]]); ui.setBar(null); } app.planName = k; app.plan = E.plans[k] || E.plan; await ui.say(STORY.road.picked[k]); } }
   ui.hush();
   // 여정: 자막과 단추
-  app.walking = true; const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null;
+  app.walking = true; const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null, stopped = false; /* stopped: 쉬는 자리에서 「여기까지로 결과 보기」를 골랐다 */
   const walk = async () => {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };
     if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prev = STORY.regions[doneRegion] || { name: '' }; doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems()); await ui.say([STORY.rest.passed(prev.name), STORY.rest.grown(R.stage)], { who: '모닥불', hold: true });
       const stop = /^deep/.test(app.planName || '') && P.canStop && P.stopHere && P.canStop(app.session); let pick; for (;;) { pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.trail, v: 'trail' }].concat(stop ? [{ kind: 'ghost', text: STORY.rest.stop, v: 'stop' }] : [])]); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); }
-      if (pick === 'stop') { app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기 */ }
+      if (pick === 'stop') { app.session = P.stopHere(app.session); stopped = true; break; } /* 여기까지로 결과 보기 */ }
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !(app.session.history || []).length, on: () => app._flatUndo && app._flatUndo() }, 'sp', { where: R.name }, 'sp']);
     if (sc.kind === 'recall') {
       scene('well', '기억의 우물'); let it, left = false;
@@ -80,7 +80,7 @@ export async function runFlat(app) {
   if ((await walk()) === 'home') return;
   // 동트는 고개
   scene('dawn', '동트는 고개'); ui.setHud(app.hudItems()); ui.hush();
-  const { finish } = await import('./main.js'); finish(app);
+  const { finish } = await import('./main.js'); finish(app, { stopped });
   await ui.say([STORY.dawn.openLine, app.compare.text, ...(app.fusion.elderLines || [])]);
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
