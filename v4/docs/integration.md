@@ -8,7 +8,7 @@
 
 | 기능 | 어디서 오나 | 비고 |
 |---|---|---|
-| 사주 계산·풀이·보따리·미리 짚기·견주기 | `engine/saju.js` | `computeSaju`는 `options: { dayBoundary: '23', trueSolarTime: 곳을 골랐을 때만 }`으로 부른다 |
+| 사주 계산·풀이·보따리·미리 짚기·견주기 | `engine/saju.js` | `computeSaju`는 `options: { dayBoundary: '23', trueSolarTime: false }`로 부른다. 태어난 곳을 고르면 경도 보정(135도와의 차이 1도에 4분)만 들어가고 계절별 해시계 차이는 넣지 않는다(`tests/game_time.test.mjs`) |
 | 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 첫 완성본은 `PLANS.first`(장터 1장면 + 회상 6문, 다리 1, 주막 1) |
 | 회상 이야기 `nextItem` / `answerItem` | `engine/persona.js`, `engine/scenes-recall.js` | 마지막 물음(있었던 일)은 돌로 놓는다. 「별일 없었다」는 돌을 하나도 놓지 않았을 때만 고를 수 있다(엔진 규칙) |
 | 사주 「자세히 보기」 | `engine/saju-details.js`의 `details(result, {year, month, day})` | 갈래 목록(한 줄 요약) → 갈래 하나 → 항목(이름·값·쉬운 뜻·근거). 엔진이 갈래 요약(`summary`)을 주지 않아 화면이 앞 세 항목 이름으로 요약을 만든다 |

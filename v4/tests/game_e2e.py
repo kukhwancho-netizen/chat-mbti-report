@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|save|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
 """
+import re
 import argparse, http.server, json, os, socketserver, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -103,7 +104,7 @@ class Run:
         self.pg.locator(sel, has_text=text).first.click(timeout=8000)
 
     def keypad(self, fields=None, select=None, press='넣기', seg=None):
-        self.click_text('숫자로 넣기')
+        self.pg.locator('button', has_text=re.compile('숫자로 넣기|목록에서 고르기')).first.click(timeout=8000)
         self.pg.wait_for_selector('.sheet.on')
         if seg:
             self.click_text(seg, '.sheet .seg button')
@@ -203,6 +204,25 @@ class Run:
         for t in seen:  # 찍히는 동안에도 늘 한 문장의 앞부분이어야 한다
             assert any(a.startswith(t) for a in asks.values()), f'찍히는 도중 말이 섞였다: {t!r}'
 
+    def scroll_checks(self):
+        """날짜 두루마리: 한 줄 높이만큼 밀면 1, 세 줄이면 3이 바뀌고, 위아래 숫자를 누르면 1이 바뀐다(해·달·날 모두)."""
+        pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        self.until(lambda p: any('이날이오' in g for g in p['go']), timeout=40); time.sleep(1.5)
+        pr = pg.evaluate("__app.intake.scrollProbe()"); px = pr['px']; assert 12 < px < 200, px
+        val = lambda: pg.evaluate("[__app.answers.year, __app.answers.month, __app.answers.day]")
+        def drag(pt, rows, parts):
+            pg.mouse.move(pt[0], pt[1]); pg.mouse.down()
+            for i in range(1, parts + 1): pg.mouse.move(pt[0], pt[1] + rows * px * i / parts); time.sleep(.03)
+            time.sleep(.25); pg.mouse.up(); time.sleep(.7)
+        for c, nm in enumerate(['해', '달', '날']):
+            col = pr['cols'][c]
+            v0 = val(); drag(col['mid'], 1, 6); v1 = val(); assert v1[c] == v0[c] - 1, f'{nm}: 한 줄 밀었는데 {v0[c]} → {v1[c]}'
+            drag(col['mid'], 3, 11); v2 = val(); assert v2[c] == v1[c] - 3, f'{nm}: 세 줄 밀었는데 {v1[c]} → {v2[c]}'
+            drag(col['mid'], -2, 7); v3 = val(); assert v3[c] == v2[c] + 2, f'{nm}: 위로 두 줄 밀었는데 {v2[c]} → {v3[c]}'
+            pg.mouse.click(*col['above']); time.sleep(.6); v4 = val(); assert v4[c] == v3[c] - 1, f'{nm}: 위 숫자를 눌렀는데 {v3[c]} → {v4[c]}'
+            pg.mouse.click(*col['below']); time.sleep(.6); v5 = val(); assert v5[c] == v4[c] + 1, f'{nm}: 아래 숫자를 눌렀는데 {v4[c]} → {v5[c]}'
+            others = [i for i in range(3) if i != c]; assert all(v5[i] == v0[i] for i in others), f'{nm}을 움직였는데 다른 칸이 바뀌었다 {v0} → {v5}'
+
     def intake_flat(self):
         pg = self.pg
         self.until(lambda p: p['sheet'])
@@ -212,13 +232,18 @@ class Run:
         pg.wait_for_selector('.sheet', state='detached')
 
     # ---------- 여정 → 고개 → 결과 ----------
-    def journey(self, flat=False):
-        pg = self.pg; seen_recall = 0; undone = False; k = 0
+    def journey(self, flat=False, stop_at_rest=False):
+        pg = self.pg; seen_recall = 0; undone = False; k = 0; rests = 0
         t0 = time.time()
         while time.time() - t0 < 420:
             p = self.probe()
             if p['res']:
                 break
+            if any('이어 걷는다' in g for g in p['go']) and not p['sheet']:  # 고장 사이 쉬어 가기
+                time.sleep(.8); rests += 1
+                if rests == 1: self.must_see(['.cap p'] if not flat else ['.bar .go']); self.shot('rest_between')
+                if stop_at_rest: return 'rest'
+                self.click_text('이어 걷는다', '.bar .go'); time.sleep(.8); continue
             if p['sheet']:  # (flat) 나이 묻는 종이
                 self.click_text('우물에 놓기', '.sheet .btn'); time.sleep(.4); continue
             if p['letter']:
@@ -312,6 +337,38 @@ class Run:
             from PIL import Image
             tmp = Path(self.shots) / '_share.png'; dl.value.save_as(str(tmp)); Image.open(tmp).convert('RGB').resize((540, 675)).save(Path(self.shots) / 'share_image.jpg', quality=80); tmp.unlink()
 
+    def save_and_resume(self):
+        """길을 장면 속에서 고르고, 첫 고장 뒤에 쉬었다 가기로 남긴 뒤 다시 열어 이어 간다. 지우기도 본다."""
+        pg = self.pg; KEY = "localStorage.getItem('bottari.v4.rest')"
+        self.intake(); t0 = time.time()
+        while not pg.locator('.tgt.road').count():
+            assert time.time() - t0 < 40, '길 고르기가 나오지 않았다'
+            p = self.probe()
+            if p['wait']: pg.evaluate("document.querySelector('.bubble').click()")
+            time.sleep(.3)
+        time.sleep(1.2); assert pg.locator('.tgt.road').count() == 2; self.must_see(['.tgt.road .hint']); self.shot('road_choice')
+        txt = pg.inner_text('.tgt.road[data-road=short]'); assert '분' in txt, '걸리는 시간 어림이 없다'
+        pg.locator('.tgt.road[data-road=short]').click()
+        assert self.journey(stop_at_rest=True) == 'rest', '첫 고장 뒤에 쉬는 자리가 나오지 않았다'
+        assert pg.evaluate("__app.planName") == 'short' and pg.evaluate("__app.session.state.total") == 14
+        assert pg.evaluate(KEY) is None, '고르기 전에 이미 남겼다'
+        self.click_text('여기서 쉬었다 가기', '.bar button'); pg.wait_for_selector('.sheet.on'); time.sleep(.3)
+        note = pg.inner_text('.sheet'); assert '이 기기에만' in note and '태어난 때' in note and '지울' in note; self.shot('rest_save_sheet')
+        assert pg.evaluate(KEY) is None; self.click_text('남기고 쉰다', '.sheet .btn')
+        t0 = time.time()
+        while pg.evaluate(KEY) is None: assert time.time() - t0 < 10, '남기지 못했다'; time.sleep(.2)
+        saved = json.loads(pg.evaluate(KEY)); assert saved['next'] == 'bridge' and saved['plan'] == 'short'
+        # 다시 열면 할아버지가 알아본다
+        pg.goto(self.url); self.until(lambda p: any('이어서 걷는다' in g for g in p['go']), timeout=40, advance=False)
+        assert '안개 낀 다리' in pg.inner_text('.bubble'); self.shot('resume_hello'); self.click_text('이어서 걷는다', '.bar .go')
+        self.until(lambda p: p['tgt'] and not p['fade'], timeout=60); assert self.probe()['where'] == '안개 낀 다리', self.probe()['where']
+        assert pg.evaluate("__app.session.history.length") == len(saved['session']['history'])
+        time.sleep(1); self.shot('resume_bridge')
+        # 지우기
+        pg.goto(self.url); self.until(lambda p: any('이어서 걷는다' in g for g in p['go']), timeout=40, advance=False)
+        self.click_text('남긴 것을 지우고 처음부터', '.bar button'); time.sleep(.5); assert pg.evaluate(KEY) is None, '지워지지 않았다'
+        assert pg.evaluate("localStorage.length") == 0
+
     def more_walk(self):
         """결과에 모르는 자리가 있으면 「조금 더 걷기」로 우물에 다녀와 결과로 돌아온다."""
         pg = self.pg; pg.locator('.tabs [role=tab]').first.click(); time.sleep(.3)
@@ -364,15 +421,17 @@ def main():
         br = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
         try:
             if want('phone'):
-                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.more_walk(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
+                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.more_walk(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
             if want('desktop'):
-                r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
+                r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
-                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+            if want('save'):
+                r = Run(br, base, 'save', (390, 844), 'q=high&nosw=1', a.shots); r.save_and_resume(); r.checks(); out['save'] = 'ok'; r.close(); r.ctx.close()
             if want('fast'):
-                r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
+                r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.scroll_checks(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주
-                r = Run(br, base, 'offline', (390, 844), 'rm=1', None); r.pg.goto(r.url); t0 = time.time()
+                r = Run(br, base, 'offline', (390, 844), 'rm=1&plan=first', None); r.pg.goto(r.url); t0 = time.time()
                 while r.pg.evaluate("document.documentElement.dataset.offline") != 'ready':
                     assert time.time() - t0 < 40, '화면 파일을 다 모으지 못했다'; time.sleep(.3)
                 r.ctx.set_offline(True); srv.shutdown(); srv.server_close()

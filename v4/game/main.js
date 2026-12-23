@@ -4,6 +4,7 @@ import { Audio } from './audio.js';
 import * as engines from './engines.js';
 import { STORY } from './story.js';
 import { changedSlots } from './labels.js';
+import { Save } from './save.js';
 import { showResult } from './result.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
@@ -16,6 +17,8 @@ export async function start({ gl, query, progress }) {
   app.ui = new UI(document.getElementById('ui'), { reduced });
   app.hudItems = ({ skip } = {}) => [{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', skip ? { icon: 'skip', text: '건너뛰기', label: '이 대목 건너뛰기', on: skip } : 'sp'];
   app.pauseMenu = () => pauseMenu(app);
+  const pq = query.get('plan'); if (engines.plans[pq]) { app.planName = pq; app.plan = engines.plans[pq]; app.planFixed = true; } // 시험용: 길을 주소로 정한다
+  else if (query.get('at')) { app.planName = 'first'; app.plan = engines.plans.first; app.planFixed = true; }
   window.__app = app; // 시험용 손잡이(값은 기기 밖으로 나가지 않는다)
   if (gl) {
     const { Stage } = await import('./stage.js');
@@ -33,12 +36,12 @@ export async function start({ gl, query, progress }) {
 
 function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계를 건너뛴다(주소에는 단계 이름만 들어간다)
   const E = app.engines, a = app.answers = { ...SAMPLE };
-  app.saju = E.saju.computeSaju({ calendar: a.calendar, leapMonth: false, year: a.year, month: a.month, day: a.day, hour: a.hour, minute: a.minute, gender: a.gender, longitude: a.place.lon, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: true } });
+  app.saju = E.saju.computeSaju({ calendar: a.calendar, leapMonth: false, year: a.year, month: a.month, day: a.day, hour: a.hour, minute: a.minute, gender: a.gender, longitude: a.place.lon, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: false } });
   app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju);
   app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || [];
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
-  const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: app.engines.plan || STORY.plan, untilAge: app.untilAge }), sc, n = 0;
+  const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: app.plan || app.engines.plan || STORY.plan, untilAge: app.untilAge }), sc, n = 0;
   while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }] : it.answers[n % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
   return s;
 }
@@ -51,26 +54,28 @@ async function loop3d(app) {
       prepare(app); app.seed = seedOf(app.answers);
       if (at === 'pack') { const it = new app.Intake(app); it.build(); it.done = { date: 1, time: 1, gender: 1, place: 1 }; app.stage.setCam(app.stage.rig('yard')); await app.ui.fade(false); await it.pack(app.saju); it.destroy(); out = await journey.run(); }
       else if (at === 'journey') out = await journey.run();
+      else if (at === 'rest') { app.session = autoplay(app, +(app.query.get('n') || 4)); const sc0 = app.engines.persona.nextScene(app.session), ids = app.plan.map(p => p.region), k = Math.max(1, ids.indexOf(sc0 ? sc0.region : ids[1])); const r0 = await journey.rest(ids[k - 1], ids[k]); out = r0 === 'home' ? 'home' : await journey.run(); }
       else if (/^scene/.test(at)) { app.session = autoplay(app, +at.slice(5) || 0); out = await journey.run(); }
       else if (at === 'dawn' || at === 'result') app.session = autoplay(app);
       if (out !== 'home' && at !== 'result') await journey.dawn();
       if (at === 'result') finish(app);
     } else {
-      const it = new app.Intake(app); it.build();
+      const it = new app.Intake(app); it.build(); app.intake = it; // 시험용 손잡이
       const base = app.stage.frame.bind(app.stage); app.stage.frame = (dt, raw) => { it.tick(dt); base(dt, raw); };
       await it.run(); app.stage.frame = base; it.destroy();
       app.seed = seedOf(app.answers);
       out = await journey.run();
       if (out !== 'home') await journey.dawn();
     }
-    if (out !== 'home') { await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
+    if (out !== 'home') { Save.clear(); // 고개를 넘었으니 남긴 것은 지운다
+      await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
       for (;;) { const r = await showResult(app); if (r !== 'more') break;
         // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
         const before = app.persona, keep = app.session; await app.ui.fade(true); app.session = app.engines.persona.extendSession(app.session, app.moreOpt || undefined);
         const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
         finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; await app.ui.fade(true, { paper: true }); }
       await app.ui.fade(false, { ms: 10 }); }
-    app.restarted = true; app.answers = fresh(); app.resumed = false; await app.ui.fade(true);
+    app.restarted = true; app.answers = fresh(); app.resumed = false; if (!app.planFixed || app.query.get('at')) { app.plan = null; app.planName = null; app.planFixed = !!engines.plans[app.query.get('plan')]; if (app.planFixed) { app.planName = app.query.get('plan'); app.plan = engines.plans[app.planName]; } } await app.ui.fade(true);
   }
 }
 export function finish(app) { const E = app.engines; app.memories = E.persona.memories(app.session); const asked = 12, fc = app.forecast || []; app.compare = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked), Array.isArray(app.memories) ? app.memories : [], { untilAge: Math.min(app.untilAge, asked) }); app.compare.later = fc.filter(f => f.ageFrom > asked); app.compare.answered = Array.isArray(app.memories) && app.memories.length > 0; app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona); }
@@ -80,11 +85,12 @@ function pauseMenu(app) {
   const st = app.stage; if (st) st.paused = true;
   return app.ui.sheet((sh, close) => {
     const off = { none: '아직 준비되지 않았습니다', loading: '파일을 내려받는 중입니다', ready: '준비됐습니다. 인터넷이 끊겨도 열립니다', unsupported: '이 브라우저에서는 쓸 수 없습니다' }[app.offline];
-    sh.innerHTML = `<h3>잠깐 멈춤</h3><p class="d">태어난 때와 고른 길은 이 기기 안에서만 쓰이고, 창을 닫으면 남지 않습니다.</p><div class="menu"><button type="button" data-a="go">이어 가기<span></span></button><button type="button" data-a="snd">소리<span>${app.audio.on ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="rm">움직임 줄이기<span>${app.reduced ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="home">처음으로 돌아가기<span></span></button></div><p class="d" style="margin-top:16px">인터넷 없이 쓰기: ${off}</p>`;
+    sh.innerHTML = `<h3>잠깐 멈춤</h3><p class="d">태어난 때와 고른 길은 이 기기 안에서만 쓰이고, 창을 닫으면 남지 않습니다.</p><div class="menu"><button type="button" data-a="go">이어 가기<span></span></button><button type="button" data-a="snd">소리<span>${app.audio.on ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="rm">움직임 줄이기<span>${app.reduced ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="home">처음으로 돌아가기<span></span></button>${Save.read() ? '<button type="button" data-a="wipe">이 기기에 남긴 것 지우기<span></span></button>' : ''}</div><p class="d" style="margin-top:16px">인터넷 없이 쓰기: ${off}</p>`;
     sh.querySelector('[data-a=go]').onclick = () => close('go');
     sh.querySelector('[data-a=snd]').onclick = (e) => { app.audio.enable(!app.audio.on); e.currentTarget.querySelector('span').textContent = app.audio.on ? '켜짐' : '꺼짐'; };
     sh.querySelector('[data-a=rm]').onclick = (e) => { app.reduced = !app.reduced; document.body.classList.toggle('rm', app.reduced); app.ui.reduced = app.reduced; if (st) { st.reduced = app.reduced; st.tweens.speed = app.reduced ? 100 : 1; } e.currentTarget.querySelector('span').textContent = app.reduced ? '켜짐' : '꺼짐'; };
     sh.querySelector('[data-a=home]').onclick = () => close('home');
+    const wb = sh.querySelector('[data-a=wipe]'); if (wb) wb.onclick = () => { Save.clear(); wb.disabled = true; wb.firstChild.textContent = '지웠습니다. 이 기기에 남은 것이 없습니다'; };
   }).then(v => { if (st) st.paused = false; if (v === 'home') location.replace(location.pathname + (app.query.get('nosw') ? '?nosw=1' : '')); return v; });
 }
 // 인터넷 없이도 열리게: 파일을 다 갖춘 것을 확인한 뒤에만 「준비됐다」고 한다

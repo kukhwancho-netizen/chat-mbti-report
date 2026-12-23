@@ -5,12 +5,14 @@ import { makePerson } from './people.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
 import { twoLines } from './labels.js';
+import { Save } from './save.js';
 import { $, esc } from './ui.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const AGE_KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무'];
 const ageText = (n) => (AGE_KO[n] ? `${AGE_KO[n]} 살 무렵` : `${n}살 무렵`);
 
+const MIN_GAP = 76; // 누르는 자리 사이의 가장 좁은 간격(px)
 export class Journey {
   constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; }
 
@@ -19,19 +21,58 @@ export class Journey {
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', { where: R.name }, 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
   async run() {
-    const { app, ui, P } = this; let lastRegion = null;
-    if (!app.session) app.session = P.createSession({ seed: app.seed, plan: app.engines.plan || STORY.plan, untilAge: app.untilAge });
+    const { app, ui, P } = this; let lastRegion = null, doneRegion = null;
+    if (!app.session) app.session = P.createSession({ seed: app.seed, plan: app.plan || app.engines.plan || STORY.plan, untilAge: app.untilAge });
     for (;;) {
       const scene = P.nextScene(app.session); if (!scene) break;
       const R = STORY.regions[scene.region] || { name: scene.region || '길', stage: '', age: 25 };
       await ui.fade(true); ui.clear();
+      // 고장을 마칠 때마다 쉬어 간다(더 걷기와 되돌리기 뒤에는 쉬지 않는다)
+      if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); }
       if (scene.region !== lastRegion && scene.kind !== 'recall') { lastRegion = scene.region; await ui.titleCard(R.name, R.stage); }
       const out = (scene.kind === 'recall' || scene.kind === 'memory') ? await this.recall(scene, R) : await this.choice(scene, R);
-      if (out === 'undo') { app.session = P.undo(app.session); lastRegion = null; }
+      if (out === 'undo') { app.session = P.undo(app.session); lastRegion = null; doneRegion = null; } else if (out !== 'home') doneRegion = scene.region;
       if (out === 'home') return 'home';
     }
     await ui.fade(true); ui.clear();
     return 'done';
+  }
+
+  // ---------- 고장 사이 쉬어 가기 ----------
+  // 모닥불 곁에서 쉰다. 지나온 고장만큼 하늘의 별자리에 불이 켜지고, 걷는 사이 나그네가 자란다(나중엔 등이 굽는다).
+  async rest(prevId, nextId) {
+    const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region);
+    const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
+    const b = st.buildScene({ place: 'campfire', time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
+    const S = b.S, fz = S.center_near.z - .6, pl = st.player, P0 = st.portrait;
+    st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
+    // 별자리: 고장 하나에 별 하나. 지나온 만큼 켜진다
+    const stars = [], sky = new THREE.Group(); st.world.add(sky);
+    for (let i = 0; i < total; i++) { const u = total > 1 ? i / (total - 1) : .5, x = lerp(-1, 1, u) * (P0 ? 2.5 : 4.6), y = (P0 ? 4.7 : 4.2) + Math.sin(u * Math.PI) * (P0 ? 1.25 : .9) + (i % 2 ? .28 : -.1), p = V(x, y, fz - 6);
+      const g = glow(0xfff0c0, .5, .16); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < done - 1 }); if (i < done - 1) { g.material.opacity = .95; g.scale.setScalar(1.15); }
+      if (i > 0) { const a0 = stars[i - 1].p, d = p.clone().sub(a0), ln = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), .028), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: i < done - 1 ? .5 : .1, fog: false, depthWrite: false })); ln.position.copy(a0).add(d.clone().multiplyScalar(.5)); ln.rotation.z = Math.atan2(d.y, d.x); sky.add(ln); stars[i].ln = ln; } }
+    st.setCam({ pos: V(0, P0 ? 2.5 : 2.0, fz + (P0 ? 7.6 : 7.2)), look: V(0, P0 ? 2.1 : 1.9, fz - 2), fov: P0 ? 58 : 40 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
+    pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: '쉬어 가는 자리' }, 'sp']);
+    ui.fade(false); ui.caption(RS.passed(A.name));
+    // 걸어오는 동안 자란다
+    const k0 = pl.body.scale.y, np = makePerson('player', { age: B.age }), k1 = np.body.scale.y, same = np.style.ageBand === pl.style.ageBand;
+    const grow = T.run(3.0, t => { pl.root.scale.setScalar(lerp(1, k1 / k0, ease.io(t))); });
+    await pl.walkTo(-1.25, fz + .55, { speed: 1.35 }); await grow;
+    // 새 별이 켜진다
+    const ns = stars[done - 1]; if (ns) { app.audio.chime(done); await T.run(1.0, t => { ns.g.material.opacity = lerp(.16, 1, t); ns.g.scale.setScalar(lerp(.5, 1.5, ease.out(t))); if (ns.ln) ns.ln.material.opacity = lerp(.1, .55, t); }); T.run(.5, t => ns.g.scale.setScalar(lerp(1.5, 1.15, t))); }
+    // 그 나이의 모습으로 바뀐다
+    if (!same) { const g = glow(0xfff0cc, 2.2, 0); g.position.copy(pl.root.position).setY(.9 * k1); st.world.add(g); await T.run(.45, t => { g.material.opacity = t * .9; });
+      np.root.position.copy(pl.root.position); np.root.rotation.y = pl.root.rotation.y; pl.root.visible = false; const ix = st.actors.indexOf(pl); if (ix >= 0) st.actors.splice(ix, 1); st.world.remove(pl.root); st.addActor(np); st.player = np; np.items = []; st.dressPlayer(app.session.state.items);
+      np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(RS.grown(B.stage)); }
+    const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(900);
+    const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.stay, on: () => res('stay') }]], {}));
+    ui.setBar(null);
+    let out = 'go';
+    if (pick === 'stay') {
+      const yes = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(RS.title)}</h3><p class="d">${esc(RS.note)}</p><div class="acts"><button type="button" class="btn sub" data-x="n">${esc(RS.nosave)}</button><button type="button" class="btn" data-x="y">${esc(RS.save)}</button></div>`; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); });
+      if (yes) { const ok = Save.write(app, nextId); if (ok) { if (me.setPose) me.setPose('sit'); await ui.captionWait(RS.saved, 2600); out = 'home'; } else await ui.captionWait(RS.failed, 2200); }
+    }
+    ui.caption(''); st.world.remove(sky); return out;
   }
 
   // ---------- 갈림길 ----------
@@ -91,7 +132,11 @@ export class Journey {
       wrap.append(el); els.push({ el, id: ch.id, t });
     }
     const frame = (dt) => {
-      for (const e of els) { tmp.copy(e.t.pos); tmp.y = e.t.h * .5; const p = st.project(tmp, pos); e.el.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`; }
+      for (const e of els) { tmp.copy(e.t.pos); tmp.y = e.t.h * .5; const p = st.project(tmp, pos); e.x = p.x; e.y = p.y; }
+      // 누르는 자리가 겹치지 않게 화면에서 서로 밀어낸다(같은 자리에 선 사람과 물건)
+      for (let n = 0; n < 10; n++) { for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], c = els[j]; let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= MIN_GAP) continue; if (d < 1) { dx = 0; dy = 1; d = 1; } const push = (MIN_GAP - d) / 2 + 1; a.x -= dx / d * push; a.y -= dy / d * push; c.x += dx / d * push; c.y += dy / d * push; }
+        for (const e of els) { e.x = clamp(e.x, 46, st.w - 46); e.y = clamp(e.y, 110, st.h - 150); } } // 가장자리에 막히면 위아래로 벌어진다
+      for (const e of els) e.el.style.transform = `translate(${Math.round(e.x)}px,${Math.round(e.y)}px)`;
       if (hold) { hold.t += dt; const t = b.targets.get(hold.id); t.marker.hold = clamp(hold.t / .6); if (hold.t >= .6) { const ch = hold.ch; hold = null; commit(ch); } }
     };
     st.onFrame = frame; frame(0);

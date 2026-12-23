@@ -261,3 +261,14 @@ i.new{font:700 11px/1 var(--sans);font-style:normal;color:#fff8ec;background:var
 .pg h1,.name-card h2{text-wrap:balance}
 .btn.wide{flex:0 0 auto}
 .dtl-body h2:focus,.dtl-body h2:focus-visible{outline:none;box-shadow:none}
+
+.tgt.road .hint{opacity:1;font-size:16px;padding:10px 14px;bottom:calc(100% - 6px)}.tgt.road .hint em{display:block;font-size:12px;margin-top:7px}
+.tgt.road{width:96px;height:120px;margin:-60px 0 0 -48px;border-radius:20px}
+@media (min-width:900px){.tgt.road .hint{font-size:19px}.tgt.road .hint em{font-size:14px}}
+.dots.num{color:#fff;font:700 15px/1 var(--serif);gap:5px;text-shadow:0 1px 8px rgba(0,0,0,.6)}.dots.num small{font:600 12px/1 var(--sans);opacity:.75}.where{white-space:nowrap}
+
+/* 켜고 끄는 단추: 켜진 쪽이 밝고 또렷하며 표시가 붙는다 */
+.chip[aria-pressed=false]{background:rgba(20,22,36,.5);color:#f6ecd8;border-color:rgba(246,236,216,.45);font-weight:500}
+.chip[aria-pressed=true]{background:#fff8ea;color:var(--ink);border-color:var(--seal);box-shadow:0 0 0 2px var(--seal),0 6px 16px rgba(0,0,0,.25);font-weight:700}
+.chip[aria-pressed=true]::before,.seg button[aria-pressed=true]::before{content:"";width:6px;height:11px;border:solid var(--seal);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px);margin-right:9px;display:inline-block}
+.seg button[aria-pressed=true]::before{border-color:var(--paper)}

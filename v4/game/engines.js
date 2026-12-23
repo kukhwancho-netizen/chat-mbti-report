@@ -11,6 +11,8 @@ export const persona = take(real, ['createSession', 'nextScene', 'applyChoice', 
 persona.personaDetails = personaDetails; // 성향 「자세히 보기」(사주 details와 같은 꼴)
 export const fusion = { fuse };
 export const usingStub = { saju: false, persona: false, recall: false, fusion: false };
-export const plan = (scenes.PLANS && scenes.PLANS.first) || null;
+export const plans = scenes.PLANS || {};
+export const plan = plans.full || null; // 기본은 긴 길. 맛보기(first)는 ?plan=first 로만 연다
+persona.restoreSession = real.restoreSession;
 export const regions = scenes.REGIONS || [];
 export const memoryKinds = scenes.MEMORY_KINDS || [];

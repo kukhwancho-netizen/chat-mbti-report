@@ -24,7 +24,7 @@ export class UI {
     this.hud.innerHTML = '';
     for (const it of items) {
       if (it === 'sp') { this.hud.append($('span', 'sp')); continue; }
-      if (it.dots) { const d = $('div', 'dots'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', it.label); for (let i = 0; i < it.dots; i++) d.append($('i', i < it.at ? 'on' : i === it.at ? 'now' : '')); this.hud.append(d); continue; }
+      if (it.dots) { const d = $('div', 'dots'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', it.label); if (it.dots > 7) { d.classList.add('num'); d.innerHTML = `<b>${it.at + 1}</b><small>/ ${it.dots}</small>`; } else for (let i = 0; i < it.dots; i++) d.append($('i', i < it.at ? 'on' : i === it.at ? 'now' : '')); this.hud.append(d); continue; }
       if (it.where) { this.hud.append($('span', 'where', esc(it.where))); continue; }
       const b = $('button', 'ib', (ICON[it.icon] || '') + (it.text ? `<span>${esc(it.text)}</span>` : '')); b.type = 'button'; b.setAttribute('aria-label', it.label); if (it.disabled) b.disabled = true; b.onclick = it.on; this.hud.append(b); if (it.ref) it.ref(b);
     }
@@ -44,7 +44,12 @@ export class UI {
       if (hold && isLast) { b.onclick = null; return; }
       if (this.fast) { await this.sleep(20); continue; }
       b.classList.add('wait');
-      await new Promise(res => { const fin = () => { if (done) return; done = true; removeEventListener('keydown', key); res(); }; const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || document.activeElement === b)) { e.preventDefault(); fin(); } }; b.onclick = fin; addEventListener('keydown', key); this._advance = fin; if (auto) setTimeout(fin, auto); });
+      await new Promise(res => { // 말풍선·말풍선 밖 어디든 누르거나 Enter·Space를 누르면 넘어간다(단추와 조작 줄은 뺀다)
+        let over = false, tm = 0;
+        const fin = () => { if (over) return; over = true; clearTimeout(tm); removeEventListener('keydown', key); removeEventListener('pointerup', out); res(); };
+        const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || document.activeElement === b)) { e.preventDefault(); fin(); } };
+        const out = (e) => { const t = e.target; if (t && t.closest && t.closest('button,a,input,select,textarea,label,summary,.bar,.hud,.sheet,.sheet-bg,.tgt,.res,.letter')) return; fin(); };
+        b.onclick = fin; addEventListener('keydown', key); tm = setTimeout(() => { if (!over) addEventListener('pointerup', out); }, 250); this._advance = fin; if (auto) setTimeout(fin, auto); });
       if (stale()) return;
     }
     b.onclick = null;
