@@ -17,7 +17,7 @@ const me = { kind: q.get('kind') || 'horse', color: q.get('color') || 'white', a
 let layer = null, frameFns = [], gen = 0;
 st.onFrame = (dt, t) => { for (const f of frameFns) f(dt, t); };
 // 밝고 화사한 늦은 오후: 맑은 하늘, 따뜻한 해, 그늘에도 빛이 돈다
-function bright() { const m = moodFor('day', 'clear'); Object.assign(m, { top: 0x62b4f2, mid: 0xa6dcfa, hor: 0xeaf8ff, fog: 0xe6f4ea, fogNear: 24, fogFar: 95, sun: 0xfff0d6, sunI: 1.45, sunDir: [-5, 7.5, 6], hemiSky: 0xd8e8ff, hemiGround: 0xc4d6a0, hemiI: 1.0, discSize: 0 }); st.applyMood(m); st.sunDir = m.sunDir; st.ridges.visible = false; st.sun.target.position.set(0, 0, -1); st.shadowDirty(); }
+function bright() { const m = moodFor('day', 'clear'); Object.assign(m, { top: 0x62b4f2, mid: 0xa6dcfa, hor: 0xeaf8ff, fog: 0xe6f4ea, fogNear: 40, fogFar: 140, sun: 0xfff0d6, sunI: 1.45, sunDir: [-5, 7.5, 6], hemiSky: 0xd8e8ff, hemiGround: 0xc4d6a0, hemiI: 1.0, discSize: 0 }); st.applyMood(m); st.sunDir = m.sunDir; st.ridges.visible = false; st.sun.target.position.set(0, 0, -1); st.shadowDirty(); }
 function reset() { gen++; if (layer) layer.remove(); layer = $('div'); layer.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.append(layer); frameFns = []; st.clear(); bright(); }
 const add = (e) => { e.style.pointerEvents = 'auto'; layer.append(e); return e; };
 function bubble(who, text, cls = '') { layer.querySelectorAll('.bubble').forEach(b => b.remove()); const b = $('div', 'bubble ' + cls, `<span class="who">${who}</span>${text}`); b.setAttribute('role', 'status'); return add(b); }
@@ -32,13 +32,13 @@ const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
 const BORN = [{ kind: 'horse', color: 'white', tag: '태어난 해' }, { kind: 'snake', color: 'white', tag: '절기로 본 달' }];
 async function pick() {
   reset(); st.setCam(lookRig(st.portrait, 'pick')); yard(ctx);
-  const elder = actor(makeHero('human', 'white', { outfit: 'elder', role: 'elder', scale: .9 }), 0, -1.5);
-  let row = [], tags = [], sel = 0, other = null; const xs = st.portrait ? [-.5, .5] : [-.9, .9], Z = .75;
+  const elder = actor(makeHero('human', 'white', { outfit: 'elder', role: 'elder', scale: .9 }), 0, -1.0);
+  let row = [], tags = [], sel = 0, other = null; const xs = st.portrait ? [-.56, .56] : [-.9, .9], Z = .75;
   const stand = (list) => { row.forEach(dropActor); row = []; tags.forEach(t => t.remove()); tags = [];
     list.forEach((o, i) => { const x = list.length === 1 ? 0 : xs[i], h = actor(makeHero(o.kind, o.color, { age: me.age }), x, Z); row.push(h);
-      const b = add($('button', 'tgt2 low', `<span class="nm"><em>${o.tag}</em>${heroName(o.kind, o.color)}</span>`)); b.setAttribute('aria-label', heroName(o.kind, o.color) + ' 고르기'); follow(b, () => V(x, .12, Z)); b.onclick = () => choose(i, list); tags.push(b); });
+      const b = add($('button', 'tgt2 low', `<span class="nm"><em>${o.tag}</em>${heroName(o.kind, o.color)}</span>`)); b.setAttribute('aria-label', heroName(o.kind, o.color) + ' 고르기'); follow(b, () => V(x, .12, Z)); b.onclick = () => choose(i, list); if (list.length === 1) b.classList.add('solo'); tags.push(b); });
     choose(Math.min(sel, list.length - 1), list, true); };
-  const choose = (i, list, quiet) => { sel = i; me.kind = list[i].kind; me.color = list[i].color; row.forEach((h, k) => { h.root.scale.setScalar(k === i ? 1.05 : .92); if (k === i) { h.hop(1); h.feel('smile', 1.2); } tags[k].classList.toggle('focus', k === i); }); if (!quiet) burst(st, V(row[i].root.position.x, 1.5, Z + .1), 'star'); say(); };
+  const choose = (i, list, quiet) => { sel = i; me.kind = list[i].kind; me.color = list[i].color; row.forEach((h, k) => { h.root.scale.setScalar(k === i ? 1.05 : .92); if (k === i) { h.hop(1); h.feel('smile', 1.2); h.flick = .6; } tags[k].classList.toggle('focus', k === i); }); if (!quiet) burst(st, V(row[i].root.position.x, 1.5, Z + .1), 'star'); say(); };
   const say = () => { bubble('할아버지', other ? `${heroName(me.kind, me.color)}${josa(SPECIES[me.kind].name, '라', '이라')}. 그것도 자네답구먼.` : '자네 난 해는 말, 난 달은 뱀일세. 어느 쪽으로 길을 나서겠나?'); elder.say(true); setTimeout(() => elder.say(false), 1500); };
   const bar = add($('div', 'bar')), kinds = $('div', 'row'), sw = $('div', 'row'), btns = $('div', 'row'); sw.style.marginBottom = '22px'; kinds.hidden = sw.hidden = true; bar.append(kinds, sw, btns);
   const showOther = () => { other = other || { kind: 'tiger', color: 'yellow', tag: '내가 고른' }; kinds.hidden = sw.hidden = false; sel = 0; mark(); stand([other]); more.textContent = '해와 달의 동물로'; };
@@ -48,6 +48,7 @@ async function pick() {
   const more = $('button', 'btn b2', '다른 동물'), go = $('button', 'btn', '이 모습으로 떠나기'); btns.append(more, go);
   more.onclick = () => { if (kinds.hidden) showOther(); else { other = null; kinds.hidden = sw.hidden = true; more.textContent = '다른 동물'; sel = 0; stand(BORN); } };
   stand(BORN); if (q.get('other')) showOther();
+  setTimeout(() => { const s = row.find(h => h.kind === 'snake'); if (s) s.flick = .5; }, 1300); // 뱀은 한 번은 꼭 혀를 날름
   await new Promise(r => go.onclick = r); row[sel].feel('smile', 1); burst(st, V(row[sel].root.position.x, 1.4, Z + .1), 'star', { n: 9 }); await sleep(650);
 }
 
@@ -60,23 +61,23 @@ const MARKET = {
 async function market() {
   reset(); const R = lookRig(st.portrait, 'stage'); st.setCam(R); const my = gen;
   const { spots } = market2(ctx, { portrait: st.portrait });
-  const h = actor(hero(), spots.home[0], spots.home[1]); st.player = h; h.face(spots.home[0] - 3, spots.home[1] - 1.4); h.glance = R.pos.clone();
+  const h = actor(hero(), spots.home[0], spots.home[1]); st.player = h; h.face(spots.home[0] - 3, spots.home[1] + .9); h.glance = R.pos.clone();
   const mus = actor(makeNpc('musician', { pose: 'sit' }), spots.musician[0], spots.musician[1]); const shop = actor(makeNpc('merchant'), spots.merchant[0], spots.merchant[1]); shop.face(spots.home[0], spots.home[1]); mus.face(spots.home[0], spots.home[1] + 3); mus.hold(haegeum()); mus.gesture = 1;
   const drum = ctx.live(drumSet()); drum.position.set(spots.drum[0], 0, spots.drum[1]); drum.rotation.y = .3;
   const seat = ctx.live(stumpSeat()); seat.position.set(spots.seat[0], 0, spots.seat[1]);
   const basket = ctx.live(coinBasket()); basket.position.set(spots.basket[0], 0, spots.basket[1]);
-  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [.25, 1.0], top: 1.25 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
+  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [.25, 1.0], top: .95 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
   const note = (from, n = 3) => burst(st, from, 'note', { n, colors: [0xff8a7a, 0x6fb4f0, 0xffd24a], size: .36, up: 1.5 });
   const playing = setInterval(() => { if (gen !== my) return clearInterval(playing); if (!document.hidden) note(V(spots.musician[0], 1.2, spots.musician[1]), 1); }, 1400);
   bubble('장터', '악사가 해금을 켠다. 옆에 북이 비어 있다. 눈이 마주쳤다. 망했다.', 'cap');
-  const hint = add($('div', 'hint mid', '가 볼 곳을 눌러 보세요. 한 번 누르면 살펴보고, 한 번 더 누르면 갑니다. 빠르게 두 번 누르면 바로 도착합니다.'));
+  const hint = add($('div', 'hint mid', '가 볼 곳을 누르세요. 한 번은 살펴보기, 또 한 번은 가기.<br>빠르게 두 번 누르면 바로 도착.'));
   let focus = null, lastTap = 0, walking = false, done = false;
   const whoosh = () => { if (st.reduced) return; const w = add($('div', 'whoosh')); w.style.pointerEvents = 'none'; setTimeout(() => w.remove(), 320); burst(st, h.root.position.clone().setY(.2), 'dust', { n: 5, size: .5, up: .3 }); };
   const tap = (t, fast) => { const now = performance.now(); if (done) return;
     if (walking) { h.hurry(); whoosh(); return; } // 걷는 도중에 누르면 바로 도착
     if (focus !== t) { focus = t; lastTap = now; preview(t); return; }
     const quick = fast || now - lastTap <= 350; lastTap = now; go(t, quick); };
-  const preview = (t) => { for (const k in T) T[k].tag.classList.toggle('focus', T[k] === t); h.lookAt(V(t.at[0], .6, t.at[1])); boing(st, t.pop, .16, .45); bubble(t.name, t.label, 'cap'); hint.textContent = '한 번 더 누르면 걸어갑니다. 걷는 동안 누르면 바로 도착합니다.'; };
+  const preview = (t) => { for (const k in T) T[k].tag.classList.toggle('focus', T[k] === t); h.lookAt(V(t.at[0], .6, t.at[1])); boing(st, t.pop, .16, .45); bubble(t.name, t.label, 'cap'); hint.innerHTML = '한 번 더 누르면 걸어갑니다.<br>걷는 중에 누르면 바로 도착.'; };
   const go = async (t, quick) => { walking = true; hint.remove(); const x = t.at[0] + t.stand[0], z = t.at[1] + t.stand[1]; h.lookAt(null); h.glance = null;
     if (quick) { whoosh(); await h.dashTo(x, z); } else await h.walkTo(x, z, { speed: 1.9 });
     if (gen !== my) return; walking = false; done = true; for (const k in T) T[k].tag.remove(); burst(st, V(x, .15, z), 'dust', { n: 6, size: .5, up: .35 }); await act(t); };
@@ -133,9 +134,9 @@ const GUK = [
   { k: '새로움 앞에서', v: '고춧가루 두 숟갈', say: '일단 결제부터 한다', c: 0xe8604a, n: 8 }, { k: '앞이 안 보일 때', v: '소금 한 꼬집', say: '설명서는 고장 나면 본다', c: 0xffffff, n: 3 },
   { k: '사람의 기색 앞에서', v: '정은 국자째', say: '거절은 다음 생에 한다', c: 0xf7c98a, n: 6 }, { k: '먼 길을 갈 때', v: '대파 반 줌', say: '작심삼일을 세 번째 하는 중', c: 0x8fd08a, n: 5 }];
 async function cardGukbap() {
-  reset(); const R = lookRig(st.portrait, 'card'); R.pos.set(0, 3.4, 5.4); R.look.set(0, st.portrait ? -1.1 : .2, 0); st.setCam(R); ground(ctx, { yard: [0, 0, 2.4, 1.8], seed: 6 }); skyline(ctx); const my = gen;
-  const pot = ctx.live(gukbapPot()), broth = pot.userData.broth, h = actor(hero(), st.portrait ? -1.25 : -1.7, .75, .6); h.lookAt(V(0, 1, 0));
-  const c = cardBase(`<span class="ribbon">나라는 국밥</span><h2>얼큰 급발진 국밥</h2><ul class="gukbap">${GUK.map(g => `<li><i class="dot" style="background:#${new THREE.Color(g.c).getHexString()}"></i><span><small>${g.k}</small>${g.v}<em>${g.say}</em></span></li>`).join('')}</ul>
+  reset(); const R = lookRig(st.portrait, 'card'); R.pos.set(0, 3.3, 8.2); R.look.set(0, st.portrait ? -1.0 : .3, 0); st.setCam(R); ground(ctx, { yard: [0, 0, 2.4, 1.8], seed: 6 }); skyline(ctx); const my = gen;
+  const pot = ctx.live(gukbapPot()), broth = pot.userData.broth, PX = st.portrait ? .45 : 0; pot.scale.setScalar(.72); pot.position.x = PX; const h = actor(hero(), st.portrait ? -.62 : -1.5, .45, .6); h.lookAt(V(PX, .8, 0));
+  const c = cardBase(`<span class="ribbon">나라는 국밥</span><h2>얼큰 급발진 국밥</h2><ul class="gukbap">${GUK.map(g => `<li><i class="dot" style="background:#${new THREE.Color(g.c).getHexString()}"></i><span><small>${g.k}</small> ${g.v}<em>${g.say}</em></span></li>`).join('')}</ul>
     <p>첫 숟갈이 제일 맵다. 식기 전에 옆 가게가 궁금해진다.</p>
     <div class="why">${picked()} 타고난 기질 넷을 양념과 고명의 분량으로 옮긴 카드입니다.<br><b>본보기라서 분량은 미리 정해 둔 값입니다.</b> 실제 판에서는 고른 장면에 맞춰 달라집니다.</div>
     <div class="row"><button class="btn b2 whybtn">왜?</button><button class="btn next">처음부터</button></div><div class="sample">본보기 · 글과 값은 미리 정해 둔 것입니다</div>`);
@@ -146,10 +147,10 @@ async function cardGukbap() {
     for (let i = 0; i < GUK.length; i++) { if (gen !== my) return; const g = GUK[i]; items[i].classList.remove('wait');
       for (let k = 0; k < g.n; k++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: g.c })); const a = Math.random() * 6.28, rr = Math.random() * .6, s = i === 3 ? .07 : .045 + Math.random() * .03; m.scale.set(s, i === 3 ? s * .5 : s, s); m.userData.live = true; pot.add(m); bits.push({ m, a, rr, ph: Math.random() * 6 });
         st.tweens.run(.5, t => { m.position.set(Math.cos(a) * rr * (.4 + t * .6), 3 - (3 - .93) * t * t, Math.sin(a) * rr * (.4 + t * .6)); }, x => x); }
-      await sleep(430); if (gen !== my) return; boing(st, pot, .08, .35); burst(st, V(0, 1.1, 0), 'dust', { n: 4, size: .5, up: .6 }); if (i === 0) st.tweens.run(1.2, t => { broth.material.color.copy(bc).lerp(new THREE.Color(0xffc9a0), t); }); await sleep(380); }
+      await sleep(430); if (gen !== my) return; boing(st, pot, .08, .35); burst(st, V(PX, .85, 0), 'dust', { n: 4, size: .5, up: .6 }); if (i === 0) st.tweens.run(1.2, t => { broth.material.color.copy(bc).lerp(new THREE.Color(0xffc9a0), t); }); await sleep(380); }
     if (gen !== my) return; h.feel('smile', 3); h.hop(1); boil = 1; })();
   let boil = 0; frameFns.push((dt, t) => { for (const b of bits) { b.m.position.y = .93 + Math.sin(t * 6 + b.ph) * .015 * boil; const a = b.a + t * .25 * boil; b.m.position.x = Math.cos(a) * b.rr; b.m.position.z = Math.sin(a) * b.rr; } pot.scale.y = 1 + Math.sin(t * 14) * .012 * boil; });
-  const fx = setInterval(() => { if (gen !== my) return clearInterval(fx); if (boil && !document.hidden) burst(st, V((Math.random() - .5) * 1, 1.05, (Math.random() - .5) * .6), 'dust', { n: 2, size: .55, up: 1.3, life: 1.1 }); }, 420);
+  const fx = setInterval(() => { if (gen !== my) return clearInterval(fx); if (boil && !document.hidden) burst(st, V(PX + (Math.random() - .5) * .7, .8, (Math.random() - .5) * .4), 'dust', { n: 2, size: .55, up: 1.3, life: 1.1 }); }, 420);
   await next;
 }
 
@@ -159,7 +160,7 @@ async function compare() { reset(); st.setCam({ pos: V(0, 2.2, 6.2), look: V(0, 
 async function lineup() { reset(); const cam = st.portrait ? { pos: V(0, 4.3, 7.8), look: V(0, .5, -.45), fov: 40 } : { pos: V(0, 2.6, 7.4), look: V(0, .55, 0), fov: 26 }; st.setCam(cam); ground(ctx, { yard: [0, -.3, 3, 3] }); skyline(ctx);
   const L = st.portrait ? [['horse', 'white', -.5, 1.0, 0], ['snake', 'white', .5, 1.0, 0], ['tiger', 'yellow', -.95, -1.2, 1], ['musician', '', 0, -1.2, 1], ['rabbit', 'red', .95, -1.2, 1]] : [['horse', 'white', -2, .3, 0], ['snake', 'white', -1, .3, 0], ['tiger', 'yellow', 0, .3, 0], ['rabbit', 'red', 1, .3, 0], ['musician', '', 2, .3, 0]];
   for (const [k, c, x, z, up] of L) { const m = k === 'musician' ? makeNpc(k) : makeHero(k, c, {}); actor(m, x, z); if (k === 'musician') { m.hold(haegeum()); m.gesture = 1; } m.lookAt(cam.pos); if (q.get('mood')) m.feel(q.get('mood'), 99);
-    const n = add($('div', 'nametag under', k === 'musician' ? '악사 너구리' : heroName(k, c))); follow(n, () => up ? V(x, 1.32, z) : V(x, -.04, z + .4)); if (up) n.classList.add('above'); }
+    const n = add($('div', 'nametag under', k === 'musician' ? '악사 너구리' : heroName(k, c))); follow(n, () => V(x, -.04, z + .4)); }
   await new Promise(() => {}); }
 window.__lookStage = st;
 const step = q.get("step"); st.start(); document.title = 'ready';

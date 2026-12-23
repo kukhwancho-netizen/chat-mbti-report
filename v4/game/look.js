@@ -47,19 +47,6 @@ export function plushMat({ lift = .34 } = {}) {
     m.customProgramCacheKey = () => 'plush' + lift; PLUSH.set(lift, m); }
   return m;
 }
-// 가장자리 털: 같은 도형을 조금 부풀린 껍질을 한두 겹 덧그리되, 윤곽 가까이의 잔 칸만 남겨 삐죽삐죽 보이게 한다.
-const FUR = new Map();
-export function furMat(i = 0) {
-  let m = FUR.get(i);
-  if (!m) { const w = .009 * (i + 1), cut = .4 + i * .2; m = new THREE.MeshLambertMaterial({ vertexColors: true });
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl;').replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(4)};\n vPl = position;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl;\nfloat plh(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.9, .95, 1.0) * .42;')
-        .replace('#include <opaque_fragment>', `float rim = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);\n if (rim < .55 || plh(floor(vPl * 150.0)) < ${cut.toFixed(2)}) discard;\n outgoingLight += .1;\n#include <opaque_fragment>`); };
-    m.customProgramCacheKey = () => 'fur' + i; FUR.set(i, m); }
-  return m;
-}
 // 테두리: 같은 도형을 법선 쪽으로 조금 부풀려 뒷면만 먹색으로 그린다(뒤집은 껍질).
 const LINES = new Map();
 export function lineMat(w = .02, color = INK) {
@@ -98,10 +85,9 @@ export class Part {
   get tris() { return this.pos.length / 9; }
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return g; }
   // line: 테두리 굵기(0이면 없음), plush: 봉제 인형 재질, lineColor: 테두리 색
-  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, lineColor = INK, fur = 0 } = {}) {
+  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, lineColor = INK } = {}) {
     const g = this.geometry(), m = new THREE.Mesh(g, plush ? plushMat({ lift }) : toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;
     if (line > 0) { const o = new THREE.Mesh(g, lineMat(line, lineColor)); o.userData.outline = true; o.userData.live = true; o.castShadow = false; m.add(o); }
-    for (let i = 0; i < fur; i++) { const f = new THREE.Mesh(g, furMat(i)); f.userData.live = true; f.castShadow = false; f.receiveShadow = false; m.add(f); }
     return m;
   }
 }
@@ -137,9 +123,9 @@ export function boing(stage, obj, amt = .22, dur = .5) {
 }
 // 위에서 비스듬히 내려다보는 카메라(작은 모형처럼 한눈에)
 export function lookRig(portrait, kind = 'stage') {
-  const R = { stage: portrait ? { pos: [2.7, 5.0, 8.4], look: [.1, .7, -1.5], fov: 44 } : { pos: [3.4, 5.2, 9.4], look: [0, .6, -1.2], fov: 30 },
+  const R = { stage: portrait ? { pos: [2.7, 4.6, 8.6], look: [.1, .75, -1.5], fov: 44 } : { pos: [3.4, 5.2, 9.4], look: [0, .6, -1.2], fov: 30 },
     pick: portrait ? { pos: [0, 2.5, 6.9], look: [0, .3, 0], fov: 40 } : { pos: [0, 2.2, 6.4], look: [0, .5, 0], fov: 26 },
-    well: portrait ? { pos: [0, 6.0, 4.6], look: [0, -.4, 1.0], fov: 44 } : { pos: [0, 5.8, 5.6], look: [0, .2, .3], fov: 30 },
-    card: portrait ? { pos: [0, 1.5, 4.6], look: [0, -.35, 0], fov: 36 } : { pos: [0, 1.4, 4.8], look: [0, .5, 0], fov: 26 } }[kind];
+    well: portrait ? { pos: [0, 4.9, 6.4], look: [0, .75, -.2], fov: 44 } : { pos: [0, 5.8, 5.6], look: [0, .2, .3], fov: 30 },
+    card: portrait ? { pos: [0, 1.5, 4.9], look: [0, -.2, 0], fov: 36 } : { pos: [0, 1.4, 4.8], look: [0, .5, 0], fov: 26 } }[kind];
   return { pos: new THREE.Vector3(...R.pos), look: new THREE.Vector3(...R.look), fov: R.fov };
 }

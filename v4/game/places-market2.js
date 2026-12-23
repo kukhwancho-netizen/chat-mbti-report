@@ -20,10 +20,10 @@ export function mat(p, x, z, w = 1.6, d = 1.2, ry = 0) { p.add(G.rbox(w, d, .05,
 // 둥근 나무. fruit: 열매 색(감나무는 주황)
 export function tree(p, x, z, s = 1, fruit = null, seed = 1) {
   const r = rng(seed * 7 + 3); p.add(G.cyl(.7, 1, 10), S.trunk, x, .6 * s, z, .16 * s, 1.2 * s, .16 * s);
-  for (const [dx, dy, dz, rr, c] of [[0, 1.7, 0, .78, S.leaf], [-.5, 1.35, .1, .52, S.leafD], [.5, 1.4, .05, .55, S.leaf], [0, 2.2, -.05, .5, S.leafL], [.1, 1.3, .4, .45, S.leafL]]) p.add(G.ball(14), c, x + dx * s, dy * s, z + dz * s, rr * s);
+  for (const [dx, dy, dz, rr, c] of [[0, 1.7, 0, .78, S.leaf], [-.5, 1.35, .1, .52, S.leafD], [.5, 1.4, .05, .55, S.leaf], [0, 2.2, -.05, .5, S.leafL], [.1, 1.3, .4, .45, S.leafL]]) p.add(G.ball(11), c, x + dx * s, dy * s, z + dz * s, rr * s);
   if (fruit != null) for (let i = 0; i < 9; i++) { const a = r() * 6.28, h = 1.2 + r() * .9, rad = .55 + r() * .2; p.add(G.ball(8), fruit, x + Math.cos(a) * rad * s, h * s, z + Math.abs(Math.sin(a)) * rad * s * .9 + .1, .09 * s); }
 }
-export function bush(p, x, z, s = 1, flower = null) { p.add(G.ball(12), S.leafD, x, .22 * s, z, .42 * s, .3 * s, .36 * s).add(G.ball(12), S.leaf, x + .28 * s, .2 * s, z + .1 * s, .3 * s, .24 * s, .28 * s); if (flower != null) for (const [dx, dy, dz] of [[-.2, .42, .2], [.1, .46, .25], [.35, .36, .28], [-.05, .3, .34]]) p.add(G.ball(6), flower, x + dx * s, dy * s, z + dz * s, .055 * s); }
+export function bush(p, x, z, s = 1, flower = null) { p.add(G.ball(9), S.leafD, x, .22 * s, z, .42 * s, .3 * s, .36 * s).add(G.ball(9), S.leaf, x + .28 * s, .2 * s, z + .1 * s, .3 * s, .24 * s, .28 * s); if (flower != null) for (const [dx, dy, dz] of [[-.2, .42, .2], [.1, .46, .25], [.35, .36, .28], [-.05, .3, .34]]) p.add(G.ball(6), flower, x + dx * s, dy * s, z + dz * s, .055 * s); }
 // 돌담: 둥근 돌을 두 줄로 쌓는다
 export function stoneWall(p, x1, z1, x2, z2, seed = 1) {
   const r = rng(seed), n = Math.max(2, Math.round(Math.hypot(x2 - x1, z2 - z1) / .34));
@@ -33,7 +33,7 @@ export function stoneWall(p, x1, z1, x2, z2, seed = 1) {
 export function cottage(p, x, z, ry = 0, wall = S.wall) {
   const q = new Part();
   q.add(G.rbox(2.6, 1.5, 2.0, .25), wall, 0, .75, 0).add(G.rbox(2.7, .28, 2.1, .1), S.wallD, 0, .14, 0);
-  q.add(G.half(20), 0xf1cf7c, 0, 1.38, 0, 1.95, 1.0, 1.65).add(G.cyl(1, 1.03, 20), 0xdcb45e, 0, 1.4, 0, 1.95, .16, 1.65).add(G.half(12), 0xf9e2a2, 0, 2.05, 0, .9, .42, .75);
+  q.add(G.half(14), 0xf1cf7c, 0, 1.38, 0, 1.95, 1.0, 1.65).add(G.cyl(1, 1.03, 20), 0xdcb45e, 0, 1.4, 0, 1.95, .16, 1.65).add(G.half(12), 0xf9e2a2, 0, 2.05, 0, .9, .42, .75);
   q.add(G.rbox(.62, 1.0, .08, .28), S.woodD, -.5, .5, 1.02).add(G.ball(6), P.yellow, -.32, .5, 1.08, .04).add(G.rbox(.6, .5, .08, .12), S.sky, .62, .85, 1.02).add(G.rbox(.66, .08, .1, .03), S.cream, .62, .85, 1.03).add(G.rbox(.08, .56, .1, .03), S.cream, .62, .85, 1.03);
   merge(p, q, x, z, ry);
 }
@@ -44,7 +44,7 @@ export function stall(p, x, z, ry = 0, color = S.coral, goods = 0) {
   for (let i = 0; i < 6; i++) q.add(G.rbox(.42, .1, 1.5, .05), i % 2 ? S.cream : color, -1.05 + i * .42, 1.82, 0, 1, 1, 1, .25).add(G.half(8), i % 2 ? S.cream : color, -1.05 + i * .42, 1.56, .73, .21, .16, .06, Math.PI); // 차양과 둥근 끝자락
   q.add(G.rbox(2.5, .8, 1.0, .12), S.wood, 0, .4, 0).add(G.rbox(2.6, .12, 1.1, .05), S.woodL, 0, .84, 0, 1, 1, 1, 0);
   if (goods === 0) { for (let i = 0; i < 8; i++) q.add(G.ball(10), [0xf7a04a, S.coral, S.butter][i % 3], -.9 + (i % 4) * .28 + (i > 3 ? .14 : 0), 1.0 + (i > 3 ? .16 : 0), .2 - (i > 3 ? .12 : 0), .13); q.add(G.rbox(.8, .16, .6, .08), S.woodD, .7, .98, .05); for (let i = 0; i < 3; i++) q.add(G.ball(10), 0x9fd68a, .45 + i * .25, 1.1, .05, .12, .11, .12); }
-  else { for (let i = 0; i < 4; i++) q.add(G.ball(12), 0xf2c488, -.85 + i * .42, 1.0, .1, .17, .11, .13).add(G.ball(8), 0xfbe2b4, -.85 + i * .42, 1.07, .1, .1, .05, .08); for (let i = 0; i < 3; i++) q.add(G.cyl(1, 1, 12), [S.lilac, S.mint, S.butter][i], .75, .96 + i * .1, 0, .22 - i * .03, .1, .22 - i * .03); }
+  else { for (let i = 0; i < 4; i++) q.add(G.ball(9), 0xf2c488, -.85 + i * .42, 1.0, .1, .17, .11, .13).add(G.ball(8), 0xfbe2b4, -.85 + i * .42, 1.07, .1, .1, .05, .08); for (let i = 0; i < 3; i++) q.add(G.cyl(1, 1, 12), [S.lilac, S.mint, S.butter][i], .75, .96 + i * .1, 0, .22 - i * .03, .1, .22 - i * .03); }
   merge(p, q, x, z, ry);
 }
 // 깃발 줄: 장대 둘 사이에 작은 세모 깃발
@@ -57,10 +57,10 @@ export function bunting(p, x1, z1, x2, z2, h = 2.7, n = 9) {
 // 구름과 낮은 산(먼 배경)
 export function skyline(c) {
   const p = new Part(), r = rng(11);
-  for (let i = 0; i < 7; i++) { const x = -42 + i * 14 + r() * 5, s = 8 + r() * 6; p.add(G.half(16), [0xa8dcae, 0xbfe6b4, 0x98d0b0][i % 3], x, -.5, -34 - r() * 8, s * 1.5, s * .55, s); }
+  for (let i = 0; i < 7; i++) { const x = -42 + i * 14 + r() * 5, s = 8 + r() * 6; p.add(G.half(12), [0xa8dcae, 0xbfe6b4, 0x98d0b0][i % 3], x, -.5, -34 - r() * 8, s * 1.5, s * .55, s); }
   c.live(p.mesh({ shadow: false, lift: .3, receive: false }));
   const q = new Part();
-  for (let i = 0; i < 6; i++) { const x = -30 + i * 12 + r() * 6, y = 9 + r() * 7, z = -36 - r() * 6, s = 1.6 + r() * 1.2; for (const [dx, dy, k] of [[0, 0, 1], [-1.1, -.25, .7], [1.1, -.2, .75], [.4, .45, .7], [-2, -.4, .45], [2, -.4, .5]]) q.add(G.ball(10), 0xffffff, x + dx * s, y + dy * s, z, k * s, k * s * .8, k * s * .6); }
+  for (let i = 0; i < 6; i++) { const x = -30 + i * 12 + r() * 6, y = 9 + r() * 7, z = -36 - r() * 6, s = 1.6 + r() * 1.2; for (const [dx, dy, k] of [[0, 0, 1], [-1.1, -.25, .7], [1.1, -.2, .75], [.4, .45, .7], [-2, -.4, .45], [2, -.4, .5]]) q.add(G.ball(8), 0xffffff, x + dx * s, y + dy * s, z, k * s, k * s * .8, k * s * .6); }
   const cm = q.mesh({ shadow: false, lift: .75, receive: false }); cm.userData.tick = (t) => { cm.position.x = Math.sin(t * .03) * 3; }; c.live(cm);
 }
 // 연: 단순한 마름모 연과 꼬리 리본
@@ -83,11 +83,11 @@ export function drumSet() {
   g.userData.body = body; g.userData.kind = 'drum'; return g;
 }
 // 그루터기 자리와 방석
-export function stumpSeat() { const p = new Part(); p.add(G.cyl(.95, 1, 16), S.wood, 0, .19, 0, .46, .38, .46).add(G.cyl(1, 1, 16), S.woodL, 0, .385, 0, .42, .02, .42).add(G.cyl(1, 1, 12), S.wood, 0, .392, 0, .22, .012, .22).add(G.ball(14), S.lilac, 0, .45, 0, .34, .09, .34); const g = new THREE.Group(); g.add(p.mesh({ line: .022 })); g.userData.kind = 'seat'; return g; }
+export function stumpSeat() { const p = new Part(); p.add(G.cyl(.95, 1, 16), S.wood, 0, .19, 0, .46, .38, .46).add(G.cyl(1, 1, 16), S.woodL, 0, .385, 0, .42, .02, .42).add(G.cyl(1, 1, 12), S.wood, 0, .392, 0, .22, .012, .22).add(G.ball(11), S.lilac, 0, .45, 0, .34, .09, .34); const g = new THREE.Group(); g.add(p.mesh({ line: .022 })); g.userData.kind = 'seat'; return g; }
 // 동전 바구니
 export function coinBasket() { const p = new Part(); p.add(G.lathe([[.0001, 0], [.2, 0], [.3, .14], [.31, .24], [.27, .24], [.24, .08], [.0001, .06]], 14), 0xdcb45e, 0, 0, 0).add(G.torus(.08, 14), 0xf1cf7c, 0, .24, 0, .29, .29, .5, Math.PI / 2); for (let i = 0; i < 6; i++) p.add(G.cyl(1, 1, 10), P.yellow, Math.cos(i * 1.1) * .11, .11 + i * .012, Math.sin(i * 1.7) * .11, .075, .02, .075, .2 * Math.sin(i), 0, .2 * Math.cos(i)); const g = new THREE.Group(); g.add(p.mesh({ line: .02 })); g.userData.kind = 'basket'; return g; }
 // 해금(악사가 켠다)
-export function haegeum() { const p = new Part(); p.add(G.cyl(1, 1, 10), S.woodL, 0, 0, 0, .07, .1, .07, Math.PI / 2).rod(S.woodD, 0, 0, 0, 0, .5, 0, .016, 6).rod(S.cream, .1, .12, .05, -.12, .3, .05, .01, 5); return p.mesh({ line: .012 }); }
+export function haegeum() { const p = new Part(); p.add(G.cyl(1, 1, 14), S.woodL, 0, -.05, .02, .15, .17, .15, Math.PI / 2).add(G.cyl(1, 1, 14), S.cream, 0, -.05, .11, .12, .02, .12, Math.PI / 2).rod(S.woodD, 0, .05, 0, 0, .78, 0, .028, 8).rod(S.woodD, -.09, .7, 0, .09, .7, 0, .022, 6).rod(S.cream, 0, .0, .12, 0, .68, .03, .008, 4).rod(S.coral, .34, .12, .16, -.3, .42, .16, .016, 6); return p.mesh({ line: .016 }); }
 
 // 바닥: 풀밭 위에 밝은 흙길과 마당. 풀·돌·꽃으로 면을 나눈다.
 export function ground(c, { w = 1, yard = [0, -1.5, 3.4, 5.4], seed = 3 } = {}) {
@@ -103,17 +103,17 @@ export function ground(c, { w = 1, yard = [0, -1.5, 3.4, 5.4], seed = 3 } = {}) 
 export function market2(c, { portrait = true } = {}) {
   const w = portrait ? 1 : 1.5, spots = { home: [1.0 * w, 2.5], drum: [-.9 * w, -1.3], musician: [1.0 * w, -2.6], basket: [1.4 * w, -.1], seat: [-.45 * w, .85], merchant: [-1.15 * w, -4.4] };
   ground(c, { w }); skyline(c);
-  const bg = new Part();
-  cottage(bg, -3.4 * w, -8.2, .35); cottage(bg, 3.9 * w, -8.6, -.4, 0xffe9e0);
+  const bg = new Part(), far = new Part(); // far: 멀거나 낮아서 그림자를 드리우지 않아도 되는 것
+  cottage(far, -3.4 * w, -8.2, .35); cottage(far, 3.9 * w, -8.6, -.4, 0xffe9e0);
   stall(bg, -2.2 * w, -5.4, .3, S.coral, 0); stall(bg, 1.6 * w, -6.0, -.22, S.sky, 1);
-  tree(bg, .1, -8.6, 1.5, 0xf7a04a, 1); tree(bg, -5.6 * w, -5.2, 1.2, null, 2); tree(bg, 5.2 * w, -4.6, 1.25, null, 3); tree(bg, 3.6 * w, 1.6, 1.0, null, 4);
+  tree(far, .1, -8.6, 1.5, 0xf7a04a, 1); tree(far, -5.6 * w, -5.2, 1.2, null, 2); tree(far, 5.2 * w, -4.6, 1.25, null, 3); tree(bg, 3.6 * w, 1.6, 1.0, null, 4);
   mat(bg, spots.musician[0], spots.musician[1] - .05, 1.5, 1.2, .2);
   for (const [x, z, s] of [[3.3, -3.6, 1.0], [3.8, -3.2, .75], [3.75, -4.1, .85]]) jar(bg, x * w, z, s, s > .9 ? 0xb9805e : 0xcf9a74); // 장독 셋
-  stoneWall(bg, -4.4 * w, -3.6, -3.0 * w, -1.2, 5); stoneWall(bg, 3.2 * w, -2.2, 4.3 * w, -.2, 6);
-  bush(bg, -3.2 * w, -.2, 1.1, S.coral); bush(bg, 3.0 * w, 2.6, .9, 0xffffff); bush(bg, -2.8 * w, 3.2, 1.0, S.butter); bush(bg, -.4, -6.9, .9, S.lilac);
+  stoneWall(far, -4.4 * w, -3.6, -3.0 * w, -1.2, 5); stoneWall(far, 3.2 * w, -2.2, 4.3 * w, -.2, 6);
+  bush(far, -3.2 * w, -.2, 1.1, S.coral); bush(far, 3.0 * w, 2.6, .9, 0xffffff); bush(far, -2.8 * w, 3.2, 1.0, S.butter); bush(far, -.4, -6.9, .9, S.lilac);
   bunting(bg, -3.0 * w, -3.9, .2, -4.9, 2.9, 8); bunting(bg, .2, -4.9, 3.3 * w, -4.2, 2.9, 8);
-  const r = rng(9); for (let i = 0; i < 14; i++) { const x = (r() - .5) * 9 * w, z = 2.5 - r() * 9; if (Math.abs(x) < 2.6 * w && z > -4 && z < 3.4) continue; bg.add(G.ball(6), [S.coral, 0xffffff, S.butter, S.lilac][i % 4], x, .1, z, .07).add(G.cyl(1, 1, 5), S.leafD, x, .05, z, .015, .1, .015); } // 들꽃
-  c.live(bg.mesh({ lift: .2 }));
+  const r = rng(9); for (let i = 0; i < 14; i++) { const x = (r() - .5) * 9 * w, z = 2.5 - r() * 9; if (Math.abs(x) < 2.6 * w && z > -4 && z < 3.4) continue; far.add(G.ball(6), [S.coral, 0xffffff, S.butter, S.lilac][i % 4], x, .1, z, .07).add(G.cyl(1, 1, 5), S.leafD, x, .05, z, .015, .1, .015); } // 들꽃
+  c.live(bg.mesh({ lift: .2 })); c.live(far.mesh({ lift: .2, shadow: false }));
   const k = kite(S.coral); k.position.set(-1.7 * w, 3.5, -5.5); k.rotation.set(-.35, .3, .2); k.userData.tick = (t) => { k.position.y = 3.5 + Math.sin(t * .9) * .2; k.position.x = -1.7 * w + Math.sin(t * .5) * .3; k.rotation.z = .2 + Math.sin(t * 1.3) * .14; }; c.live(k);
   return { spots };
 }
@@ -143,13 +143,13 @@ export function well(c) {
 // 장난감(우물 질문에 쓰는 작은 물건)
 export const TOYS = {
   top: (p, x, z) => p.add(G.cone(10), S.coral, x, .13, z, .13, .26, .13, Math.PI).add(G.cyl(1, 1, 8), S.butter, x, .27, z, .14, .04, .14).add(G.cyl(1, 1, 6), S.woodD, x, .33, z, .025, .1, .025),
-  ball: (p, x, z) => p.add(G.ball(12), S.sky, x, .15, z, .15).add(G.torus(.2, 12), S.cream, x, .15, z, .15, .15, .15, Math.PI / 2),
+  ball: (p, x, z) => p.add(G.ball(9), S.sky, x, .15, z, .15).add(G.torus(.2, 12), S.cream, x, .15, z, .15, .15, .15, Math.PI / 2),
   block: (p, x, z) => p.add(G.rbox(.24, .24, .24, .05), S.mint, x, .12, z),
   ring: (p, x, z) => p.add(G.torus(.34, 12), S.lilac, x, .06, z, .13, .13, .13, Math.PI / 2),
   duck: (p, x, z) => p.add(G.ball(10), S.butter, x, .12, z, .15, .12, .12).add(G.ball(8), S.butter, x + .1, .25, z, .08).add(G.cone(6), S.coral, x + .2, .24, z, .03, .08, .03, 0, 0, -Math.PI / 2),
 };
 // 이불 집(조각 이불을 둥글게 덮은 굴)
-export function blanketDen() { const p = new Part(), cols = [S.coral, S.butter, S.mint, S.sky, S.lilac]; p.add(G.half(18), S.cream, 0, 0, 0, .85, .8, .8); for (let i = 0; i < 12; i++) { const a = i * .9 + .3, h = .25 + (i % 3) * .2, rr = .84 * Math.sqrt(1 - (h / .8) ** 2); p.add(G.ball(6), cols[i % 5], Math.cos(a) * rr * .97, h, Math.sin(a) * rr * .92, .2, .16, .2); } p.add(G.ball(12), 0x6a5a66, 0, .22, .62, .34, .36, .22); const g = new THREE.Group(); g.add(p.mesh({ line: .018 })); return g; }
+export function blanketDen() { const p = new Part(), cols = [S.coral, S.butter, S.mint, S.sky, S.lilac]; p.add(G.half(18), S.cream, 0, 0, 0, .85, .8, .8); for (let i = 0; i < 12; i++) { const a = i * .9 + .3, h = .25 + (i % 3) * .2, rr = .84 * Math.sqrt(1 - (h / .8) ** 2); p.add(G.ball(6), cols[i % 5], Math.cos(a) * rr * .97, h, Math.sin(a) * rr * .92, .2, .16, .2); } p.add(G.ball(9), 0x6a5a66, 0, .22, .62, .34, .36, .22); const g = new THREE.Group(); g.add(p.mesh({ line: .018 })); return g; }
 // 가마솥(국밥 카드): 부뚜막 위 검은 솥. broth는 끓는 국물 면.
 export function gukbapPot() {
   const g = new THREE.Group(), p = new Part();

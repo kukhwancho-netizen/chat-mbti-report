@@ -8,43 +8,42 @@ const PINK = 0xf7a39c, NOSE = 0xe9857c, SKIN = 0xf7d2ae, SKIN_OLD = 0xf5cfaa, HA
 // 머리 반지름은 .3쯤. p는 머리 덩어리, C는 {fur, light, dark}. eye.s는 눈 크기.
 export const SPECIES = {
   // r: 머리 덩어리의 반지름(눈과 볼을 이 면에 붙인다). 모두 같은 둥근 머리에서 시작해 귀·갈기·꼬리 하나를 크게 한다.
-  horse: { name: '말', habit: 'flick', r: [.33, .29, .3], eye: { x: .118, y: .035 }, mouth: { y: -.155, z: .3, w: .6 }, hoof: true, scarf: 0xf08a7a,
+  horse: { name: '말', habit: 'flick', dots: [[-.04, -.1, .309], [.04, -.1, .309]], r: [.33, .29, .3], eye: { x: .118, y: .035 }, mouth: { y: -.155, z: .3, w: .6 }, hoof: true, scarf: 0xf08a7a,
     head(p, C) {
-      p.add(G.ball(20), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(16), C.light, 0, -.115, .215, .125, .085, .095); // 둥근 머리, 작은 주둥이
-      for (const sx of [-1, 1]) p.add(G.ball(8), C.dark, sx * .04, -.1, .308, .013, .018, .01);
+      p.add(G.ball(18), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(16), C.light, 0, -.115, .215, .125, .085, .095); // 둥근 머리, 작은 주둥이
       for (const [x, y, z, r] of [[0, .27, .17, .1], [-.09, .28, .1, .085], [.09, .28, .1, .085], [0, .32, .03, .11]]) p.add(G.ball(12), C.dark, x, y, z, r, r * .85, r);
       p.rod(C.dark, 0, .27, -.1, 0, -.04, -.27, .085, 12); // 복슬한 앞갈기와 목덜미 갈기
     },
-    ear(p, C) { p.add(G.ball(14), C.fur, 0, .09, 0, .08, .15, .06).add(G.ball(10), PINK, 0, .085, .035, .042, .095, .03); }, earAt: [.2, .21, -.02, .3],
+    ear(p, C) { p.add(G.ball(12), C.fur, 0, .09, 0, .08, .15, .06).add(G.ball(12), PINK, 0, .085, .042, .04, .095, .026); }, earAt: [.2, .21, -.02, .3],
     tail(p, C) { p.add(G.ball(12), C.dark, 0, .02, -.26, .08).add(G.ball(14), C.dark, 0, -.1, -.36, .12, .2, .12, .45).add(G.ball(12), C.dark, 0, -.2, -.38, .08, .12, .08, .3); } },
   tiger: { name: '호랑이', habit: 'yawn', r: [.34, .29, .3], eye: { x: .118, y: .03 }, mouth: { y: -.125, z: .315, w: .8 }, scarf: 0x7fb0e0,
     head(p, C) {
-      p.add(G.ball(20), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(16), C.light, 0, -.08, .235, .15, .1, .09); // 넓적한 얼굴, 흰 주둥이
+      p.add(G.ball(18), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(16), C.light, 0, -.08, .235, .15, .1, .09); // 넓적한 얼굴, 흰 주둥이
       for (const sx of [-1, 1]) p.add(G.ball(12), C.light, sx * .28, -.1, .08, .085, .075, .08); // 볼 털
       p.add(G.ball(8), NOSE, 0, -.035, .322, .038, .026, .02);
       for (const x of [-.085, 0, .085]) p.add(G.ball(8), C.dark, x, .215 - Math.abs(x) * .25, .2 - Math.abs(x) * .1, .02, .06, .03, -.75); // 이마 줄무늬
       for (const sx of [-1, 1]) for (const y of [.02, -.055]) p.add(G.ball(8), C.dark, sx * .315, y, .1, .03, .017, .055, 0, sx * .3);
     },
-    ear(p, C) { p.add(G.ball(14), C.fur, 0, .05, 0, .105, .105, .075).add(G.ball(10), C.dark, 0, .05, .045, .06, .06, .035); }, earAt: [.23, .2, 0, .35],
+    ear(p, C) { p.add(G.ball(12), C.fur, 0, .05, 0, .105, .105, .075).add(G.ball(12), C.dark, 0, .05, .054, .058, .058, .03); }, earAt: [.23, .2, 0, .35],
     tail(p, C) { const pts = [[0, .02, -.2], [0, .08, -.4], [.05, .26, -.5], [.1, .42, -.45]]; for (let i = 0; i < 3; i++) p.rod(C.fur, ...pts[i], ...pts[i + 1], .055); for (let i = 1; i < 3; i++) p.add(G.ball(8), C.dark, ...pts[i], .062, .04, .062, i === 1 ? .9 : .3); p.add(G.ball(10), C.dark, .1, .44, -.45, .065); } },
   // 뱀: 둥글고 살짝 납작한 머리 하나, 굵은 목 하나, 도넛처럼 쌓인 또아리. 팔다리가 없다.
   snake: { name: '뱀', habit: 'tongue', r: [.31, .26, .29], eye: { x: .12, y: .03, s: 1.0 }, mouth: { y: -.115, z: .262, w: .7 }, coil: true, scarf: 0xf6d36a,
     head(p, C) {
-      p.add(G.ball(20), C.fur, 0, 0, 0, .31, .26, .29);
-      for (const sx of [-1, 1]) p.add(G.ball(6), C.dark, sx * .03, -.06, .282, .011, .015, .008); // 콧구멍
+      p.add(G.ball(18), C.fur, 0, 0, 0, .31, .26, .29);
+      for (const [x, y, z, r, c] of [[-.1, .225, .06, .05, 0xbfe0f6], [.08, .235, -.04, .06, 0xfbd0d8], [-.03, .2, -.17, .05, 0xbfe0f6], [.17, .17, .08, .035, 0xfbd0d8]]) p.add(G.ball(12), c, x, y, z, r, .016, r, Math.atan2(z, y * 1.2), 0, -Math.atan2(x, y * 1.2)); // 머리 위 연한 점무늬
     } },
   rabbit: { name: '토끼', habit: 'nose', r: [.31, .285, .29], eye: { x: .108, y: .02 }, mouth: null, scarf: 0x7cc79a,
     head(p, C) {
-      p.add(G.ball(20), C.fur, 0, 0, 0, .31, .285, .29);
+      p.add(G.ball(18), C.fur, 0, 0, 0, .31, .285, .29);
       for (const sx of [-1, 1]) p.add(G.ball(12), C.light, sx * .065, -.085, .235, .085, .07, .07); // 통통한 볼
       p.add(G.ball(8), NOSE, 0, -.04, .3, .028, .02, .02).add(G.rbox(.07, .06, .02, .02), 0xffffff, 0, -.13, .285);
     },
-    ear(p, C) { p.add(G.cap(.5, 1, 14), C.fur, 0, .2, 0, .15, .2, .11).add(G.ball(10), PINK, 0, .2, .045, .048, .15, .025); }, earAt: [.125, .22, -.03, .16],
+    ear(p, C) { p.add(G.cap(.5, 1, 12), C.fur, 0, .2, 0, .15, .2, .11).add(G.ball(12), PINK, 0, .2, .042, .045, .15, .022); }, earAt: [.125, .22, -.03, .16],
     tail(p, C) { p.add(G.ball(12), C.light, 0, .02, -.26, .095); } },
   human: { name: '사람', r: [.3, .295, .29], eye: { x: .1, y: .0 }, mouth: { y: -.12, z: .285, w: .8 }, skin: true,
     head(p, C, st) {
       const sk = st.old ? SKIN_OLD : SKIN, hc = st.old ? 0xf1ece4 : HAIR;
-      p.add(G.ball(20), sk, 0, 0, 0, .3, .295, .29).add(G.ball(8), sk, 0, -.045, .295, .03, .026, .024);
+      p.add(G.ball(18), sk, 0, 0, 0, .3, .295, .29).add(G.ball(8), sk, 0, -.045, .295, .03, .026, .024);
       for (const sx of [-1, 1]) p.add(G.ball(8), sk, sx * .295, -.01, 0, .045, .06, .035);
       p.add(G.half(20), hc, 0, .03, -.02, .315, .3, .31, -.32);
       if (st.hair === 'daenggi') p.rod(hc, 0, -.05, -.27, 0, -.42, -.33, .055).add(G.rbox(.1, .16, .03, .03), PAL.red, 0, -.5, -.34, 1, 1, 1, .15);
@@ -90,44 +89,45 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   const S = opt.scale || (child ? .82 : 1), LW = opt.line ?? .007, skin = st.old ? SKIN_OLD : SKIN;
   const fur = sp.skin ? st.body : C.fur, foot = sp.skin ? 0x9a6a48 : sp.hoof ? C.dark : (sp.foot ?? C.light), paw = sp.skin ? skin : sp.hoof ? C.dark : (sp.paw ?? C.fur), scarf = st.scarf !== undefined ? st.scarf : (sp.skin ? null : sp.scarf);
   const LC = new THREE.Color(sp.skin ? 0x8a6a58 : C.dark).multiplyScalar(.82).getHex(), mixc = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t).getHex();
-  const mk = (p, fur = 0, lift = .3) => p.mesh({ line: sp.skin ? LW : 0, lift, plush: true, lineColor: LC, fur: sp.skin || opt.fur === 0 ? 0 : fur });
+  const mk = (p, lift = .3) => p.mesh({ line: sp.skin ? LW : 0, lift, plush: true, lineColor: LC });
   const root = new THREE.Group(); root.userData.person = true; root.userData.hero = kind;
   const body = new THREE.Group(); root.add(body); body.scale.setScalar(S);
   const HS = B.head * (child ? 1.05 : 1), R = sp.r, HIP = .1 + .17 * B.limb, HEAD_Y = .45 * B.bodyH - .12 + R[1] * HS * .93, hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
   // 다리: 콩알만 한 발. 뱀은 다리 대신 또아리.
   const legs = [];
   for (const sx of [-1, 1]) { const thigh = new THREE.Group(); thigh.position.set(sx * .13, .02, 0); const shin = new THREE.Group(); thigh.add(shin);
-    if (!sp.coil) { const k = .55 + B.limb * .45; thigh.add(mk(new Part().add(G.ball(14), foot, 0, -.215 * B.limb - .02, .04, .11 * k, .075 * k, .14 * k))); }
+    if (!sp.coil) { const k = .55 + B.limb * .45; thigh.add(mk(new Part().add(G.ball(10), foot, 0, -.215 * B.limb - .02, .04, .11 * k, .075 * k, .14 * k))); }
     hips.add(thigh); legs.push({ thigh, shin }); }
   let tail = null;
   if (sp.coil) { tail = new THREE.Group(); const p = new Part(), cy = -HIP + .09;
-    p.add(new THREE.TorusGeometry(1, .38, 10, 24).toNonIndexed(), C.fur, 0, cy, 0, .27, .27, .25, Math.PI / 2).add(new THREE.TorusGeometry(1, .46, 10, 22).toNonIndexed(), C.fur, 0, cy + .14, 0, .19, .19, .2, Math.PI / 2);
-    p.rod(C.fur, .2, cy - .02, .2, .4, cy - .02, .16, .06, 10).rod(C.fur, .4, cy - .02, .16, .5, cy + .12, .14, .045, 10).add(G.ball(10), C.dark, .51, cy + .18, .14, .042, .06, .042); // 살짝 든 꼬리 끝
+    p.add(new THREE.TorusGeometry(1, .38, 8, 20).toNonIndexed(), C.fur, 0, cy, 0, .27, .27, .25, Math.PI / 2).add(new THREE.TorusGeometry(1, .46, 8, 18).toNonIndexed(), C.fur, 0, cy + .14, 0, .19, .19, .2, Math.PI / 2);
+    p.rod(C.fur, .2, cy - .02, .2, .4, cy - .02, .16, .06, 10).rod(C.fur, .4, cy - .02, .16, .5, cy + .12, .14, .045, 10).add(G.ball(12), 0xf7a8b4, .515, cy + .2, .14, .055, .075, .055); for (const [x, z, c] of [[-.2, .19, 0xbfe0f6], [.02, -.27, 0xfbd0d8], [-.24, -.1, 0xfbd0d8]]) p.add(G.ball(10), c, x, cy + .095, z, .05, .016, .05); // 또렷한 꼬리 끝, 등의 점무늬
     tail.add(mk(p)); hips.add(tail); }
   // 몸통: 아래가 퍼진 물방울. 밝은 배.
   const spine = new THREE.Group(); hips.add(spine); const chest = new THREE.Group(); spine.add(chest);
   const tp = new Part(), prof = [[.0001, -.08], [.11, -.078], [.2, -.06], [.262, -.015], [.292, .06], [.295, .14], [.275, .22], [.235, .3], [.18, .37], [.1, .43], [.0001, .45]], bw = (sp.coil ? .68 : 1) * B.bodyW, bh = B.bodyH;
-  tp.add(G.lathe(prof, 24), fur, 0, 0, 0, bw, bh, .9 * bw);
+  tp.add(G.lathe(prof, 20), fur, 0, 0, 0, bw, bh, .9 * bw);
   if (!sp.skin) tp.add(G.ball(14), sp.belly ?? C.light, 0, .11 * bh, .125 * bw, .19 * bw, .18 * bh, .14 * (sp.coil ? .93 : 1));
   else { for (const y of [.08, .19]) tp.add(G.ball(8), st.trim, 0, y * bh, (.268 - (y - .08) * .1) * bw, .028); if (st.old) tp.add(G.lathe([[.315, -.2], [.305, -.06], [.29, .08]], 20), fur, 0, 0, 0, bw, bh, .9 * bw); }
   if (st.apron != null) tp.add(G.ball(14), st.apron, 0, .09 * bh, .15 * bw, .2 * bw, .2 * bh, .135).add(G.torus(.12, 16), st.apron, 0, .02, 0, .285 * bw, .26 * bw, .3, Math.PI / 2).add(G.rbox(.12, .08, .03, .03), st.apronTrim ?? 0xf08a7a, 0, .1 * bh, .29 * bw); // 앞치마와 작은 주머니
   const ny = HEAD_Y - R[1] * HS * .8, sc = scarf ?? (sp.skin ? st.trim : null); // 머리와 몸이 만나는 자리에 목도리(사람은 옷깃)
   if (sc != null) { const rr = .2 + (.45 * bh - ny) * .28; tp.add(G.torus(.2, 18), sc, 0, ny, .0, rr * bw, rr * .92 * bw, .2, Math.PI / 2); if (scarf != null) tp.rod(sc, .12, ny - .01, rr * .9 * bw, .17, ny - .15, rr * 1.02 * bw, .045).add(G.ball(8), sc, .11, ny, rr * .92 * bw, .058); }
-  chest.add(mk(tp, 1));
+  chest.add(mk(tp));
   let bundle = null; // 작은 배낭
   if (st.pack && !sp.coil) { bundle = new THREE.Group(); bundle.position.set(0, .16 * bh, -.27 * bw); bundle.scale.setScalar(.75 + B.limb * .25); bundle.add(mk(new Part().add(G.rbox(.3, .28, .16, .1), 0xd49a55, 0, -.02, 0).add(G.rbox(.3, .14, .18, .07), 0xb7773f, 0, .06, 0).add(G.ball(8), PAL.yellow, 0, .0, -.095, .03))); chest.add(bundle); }
   // 팔: 콩알만 하다
   const arms = [];
   for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .255 * bw, .25 * bh, .03); sh.scale.setScalar(.45 + B.limb * .55); const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.2;
-    if (!sp.coil) sh.add(mk(new Part().add(G.cap(.5, 1, 14), fur, 0, -.085, 0, .16, .09, .16).add(G.ball(12), paw, 0, -.18, 0, .082, .062, .082))); sh.add(el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
+    if (!sp.coil) sh.add(mk(new Part().add(G.cap(.5, 1, 10), fur, 0, -.085, 0, .16, .09, .16).add(G.ball(10), paw, 0, -.18, 0, .082, .062, .082))); sh.add(el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
   // 머리: 몸보다 크다. 이마가 넓고, 눈은 얼굴 아래쪽에 크고 반짝이게. 볼은 부드럽게 번진다.
   const head = new THREE.Group(); head.position.y = HEAD_Y; spine.add(head); head.scale.setScalar(HS);
   const hp = new Part(); sp.head(hp, C, st, B); const ey = { ...sp.eye }, es0 = (ey.s || .9) * B.eyeS; ey.y += B.eyeDy; ey.x *= B.eyeX;
   const onHead = (x, y) => R[2] * Math.sqrt(Math.max(.05, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2)); ey.z = onHead(ey.x, ey.y) - .004;
-  { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; for (const sx of [-1, 1]) hp.add(G.ball(12), mixc(base, PINK, .45), sx * bx, by, bz - .012, .082, .058, .016, 0, sx * ry).add(G.ball(12), mixc(base, PINK, .85), sx * bx, by, bz - .008, .052, .034, .016, 0, sx * ry); }
-  head.add(mk(hp, 1, sp.skin ? .36 : .3));
+  { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; for (const sx of [-1, 1]) hp.add(G.ball(8), mixc(base, PINK, .45), sx * bx, by, bz - .012, .082, .058, .016, 0, sx * ry).add(G.ball(8), mixc(base, PINK, .85), sx * bx, by, bz - .008, .052, .034, .016, 0, sx * ry); }
+  head.add(mk(hp, sp.skin ? .36 : .3));
   const face = new THREE.Group(); head.add(face);
-  const ep = new Part(); for (const sx of [-1, 1]) { ep.add(G.ball(12), INK, sx * ey.x, 0, ey.z, .044 * es0, .054 * es0, .024).add(G.ball(6), 0xffffff, sx * ey.x - .014 * es0, .02 * es0, ey.z + .02, .017 * es0).add(G.ball(6), 0xffffff, sx * ey.x + .014 * es0, -.02 * es0, ey.z + .021, .008 * es0); if (st.old) ep.add(G.ball(8), 0xffffff, sx * ey.x, .09, ey.z - .005, .06, .02, .02, 0, 0, -sx * .25); }
+  const ep = new Part(), ery = Math.atan2(ey.x / R[0] ** 2, ey.z / R[2] ** 2), erx = -Math.atan2(ey.y / R[1] ** 2, ey.z / R[2] ** 2) * .8; for (const sx of [-1, 1]) { ep.add(G.ball(12), INK, sx * ey.x, 0, ey.z, .044 * es0, .054 * es0, .014, erx, sx * ery).add(G.ball(10), 0xffffff, sx * ey.x - .013 * es0, .02 * es0, ey.z + .012, .016 * es0, .016 * es0, .006, erx, sx * ery).add(G.ball(8), 0xffffff, sx * ey.x + .014 * es0, -.02 * es0, ey.z + .012, .008 * es0, .008 * es0, .005, erx, sx * ery); if (st.old) ep.add(G.ball(8), 0xffffff, sx * ey.x, .09, ey.z - .005, .06, .02, .02, 0, 0, -sx * .25); }
+  for (const [x, y, z, c] of sp.dots || []) ep.add(G.ball(8), c ?? C.dark, x, y - ey.y, z, .012, .016, .004);
   const eyeM = ep.mesh({ lift: .5, shadow: false }); eyeM.position.y = ey.y; face.add(eyeM); const eyes = [eyeM];
   let mouth = null; if (sp.mouth) { mouth = new Part().add(G.torus(.26, 10, Math.PI), INK, 0, 0, 0, .03 * sp.mouth.w, .022, .03, 0, 0, Math.PI).mesh({ lift: .3, shadow: false }); mouth.position.set(0, sp.mouth.y, sp.mouth.z); face.add(mouth); }
   let tongue = null; if (sp.coil) { tongue = new Part().rod(0xf08a7a, 0, 0, 0, 0, -.01, .05, .011, 6).rod(0xf08a7a, 0, -.01, .05, .02, -.012, .075, .008, 6).rod(0xf08a7a, 0, -.01, .05, -.02, -.012, .075, .008, 6).mesh({ lift: .4, shadow: false }); tongue.position.set(0, sp.mouth.y, sp.mouth.z - .005); tongue.scale.setScalar(.001); face.add(tongue); }
@@ -226,13 +226,13 @@ export const heroName = (kind, color) => `${(STEM_COLORS[color] || STEM_COLORS.w
 export const NPC_SPECIES = {
   raccoon: { id: 'raccoon', name: '너구리', habit: 'nose', r: [.34, .29, .3], eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .31, w: .7 }, scarf: null,
     head(p, C) {
-      p.add(G.ball(20), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(14), C.light, 0, -.085, .225, .13, .09, .09).add(G.ball(8), INK, 0, -.04, .312, .034, .024, .018);
+      p.add(G.ball(18), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(14), C.light, 0, -.085, .225, .13, .09, .09).add(G.ball(8), INK, 0, -.04, .312, .034, .024, .018);
       for (const sx of [-1, 1]) p.add(G.ball(12), C.dark, sx * .135, -.035, .232, .1, .075, .05, 0, sx * .45, sx * .35).add(G.ball(10), C.light, sx * .11, .1, .262, .035, .028, .02, 0, sx * .4, 0); // 눈가 무늬와 동그란 흰 눈썹
     },
     ear(p, C) { p.add(G.ball(12), C.dark, 0, .04, 0, .085, .09, .06).add(G.ball(10), C.light, 0, .035, .035, .045, .05, .03); }, earAt: [.24, .2, 0, .4],
     tail(p, C) { for (let i = 0; i < 4; i++) p.add(G.ball(12), i % 2 ? C.dark : C.fur, 0, .0 + i * .05, -.27 - i * .1, .12 - i * .012, .11 - i * .01, .09); } },
   bear: { id: 'bear', name: '곰', habit: 'yawn', r: [.34, .3, .3], eye: { x: .11, y: .03 }, mouth: { y: -.13, z: .325, w: .7 }, scarf: null,
-    head(p, C) { p.add(G.ball(20), C.fur, 0, 0, 0, .34, .3, .3).add(G.ball(14), C.light, 0, -.085, .23, .14, .105, .1).add(G.ball(8), INK, 0, -.045, .325, .04, .028, .02); },
+    head(p, C) { p.add(G.ball(18), C.fur, 0, 0, 0, .34, .3, .3).add(G.ball(14), C.light, 0, -.085, .23, .14, .105, .1).add(G.ball(8), INK, 0, -.045, .325, .04, .028, .02); },
     ear(p, C) { p.add(G.ball(14), C.fur, 0, .03, 0, .095, .095, .07).add(G.ball(10), C.light, 0, .03, .04, .05, .05, .035); }, earAt: [.25, .22, 0, .4],
     tail(p, C) { p.add(G.ball(10), C.fur, 0, .0, -.27, .07); } },
 };

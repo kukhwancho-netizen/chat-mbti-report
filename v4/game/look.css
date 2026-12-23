@@ -66,6 +66,9 @@ canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dv
 .card p.big { font-size: 24px; line-height: 1.32; margin: 8px 0 14px; }
 .gukbap li { transition: opacity .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 .gukbap li.wait { opacity: 0; transform: translateY(-10px) scale(.9); }
-.gukbap li span { display: block; line-height: 1.2; } .gukbap small { display: block; font-size: 12px; color: var(--blue); } .gukbap em { font-style: normal; font-size: 14px; color: var(--red); margin-left: 8px; }
+.gukbap li span { display: block; line-height: 1.25; } .gukbap small { font-size: 13px; color: var(--blue); } .gukbap em { display: block; font-style: normal; font-size: 15px; color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .card.low, .whoosh { animation: none; } .whoosh { display: none; } }
 .nametag.under { font-size: 17px; }
+.tgt2.solo .nm { display: none; }
+.card.low { padding-top: 12px; } .card.low h2 { font-size: 28px; } .card.low p { font-size: 18px; margin: 4px 0 10px; }
+@media (min-aspect-ratio: 1/1) { .card.low { left: 74%; bottom: 50%; transform: translate(-50%, 50%); animation: none; max-height: 86vh; } }
