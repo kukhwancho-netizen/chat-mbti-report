@@ -85,9 +85,9 @@ for (let k = 0; k < N; k++) {
 assert.deepEqual(details({ ok: false }), []); assert.deepEqual(details(null), []);
 for (const n of [...Object.keys(T.STAR).map(x => '신살/' + x), ...['삼형', '합화', '자좌합', '암합', '천간합', '천간충', '육합', '육충', '형', '파', '해', '원진', '삼합', '반합', '방합'].map(x => '글자 사이의 관계/' + x), '격국과 용신/외격 후보', '격국과 용신/다르게 볼 수 있는 격', '운의 흐름/일진', '운의 흐름/월운', '운의 흐름/세운', '운의 흐름/소운']) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);
 times.sort((a, b) => a - b); assert.ok(times[N * .99 | 0] < 20);
-// 다른 일로 바쁜 컴퓨터에서는 기다린 시간까지 재어져 가끔 튄다. 한도를 넘긴 생일은 세 번 다시 재고, 셋 다 넘을 때만 느린 것으로 본다. 처음 잰 값은 그대로 적는다.
+// 다른 일로 바쁜 컴퓨터에서는 기다린 시간까지 재어져 가끔 튄다. 한도를 넘긴 생일은 다섯 번 다시 재고, 그 가운데 값도 넘으면 느린 것으로 본다. 처음 잰 값은 그대로 적는다.
 const run = i => { const t0 = performance.now(), q = computeSaju(i); readSaju(q, { year: 2026, month: 12 }); details(q, { year: 2026, month: 12, day: 23 }); return performance.now() - t0; };
-const whole = []; let again = 0; for (let k = 0; k < 300; k++) { const i = { year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), gender: 'F' }, ms = run(i); whole.push(ms); if (ms >= 50) { again++; assert.ok(Math.min(run(i), run(i), run(i)) < 50, `느림 ${JSON.stringify(i)}`); } }
+const whole = []; let again = 0; for (let k = 0; k < 300; k++) { const i = { year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), gender: 'F' }, ms = run(i); whole.push(ms); if (ms >= 50) { again++; assert.ok([1, 2, 3, 4, 5].map(() => run(i)).sort((a, b) => a - b)[2] < 50, `느림 ${JSON.stringify(i)}`); } }
 const pct = n => ((seen[n] ?? 0) / N * 100).toFixed(1) + '%';
 console.log(`무작위 ${N}명: 항목 평균 ${(items / N).toFixed(0)}개, 한 사람 ${(bytes / 200).toFixed(0)}자, details 중앙값 ${times[N >> 1].toFixed(2)}ms 최대 ${times.at(-1).toFixed(2)}ms, 계산+풀이+details 최대 ${Math.max(...whole).toFixed(2)}ms(50ms를 넘겨 다시 잰 것 ${again}건)`);
 console.log(`외격 후보가 나온 비율 ${pct('격국과 용신/외격 후보')}`);
