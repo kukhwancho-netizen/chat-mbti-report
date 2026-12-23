@@ -1,0 +1,186 @@
+// 계산 정확도 시험. 기대값은 모두 바깥 자료(saju_fixtures)나 전통 표에서 가져온다.
+// 실행: node v4/tests/saju_accuracy.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as cal from '../engine/saju-calendar.js';
+import * as ch from '../engine/saju-chart.js';
+import { computeSaju, monthLuck, TERM_ERROR, termErrorSec, INPUT_ERROR_SEC } from '../engine/saju.js';
+import { deltaT, computeMonths } from '../engine/data/build-tables.mjs';
+
+const load = f => JSON.parse(readFileSync(new URL(`./saju_fixtures/${f}.json`, import.meta.url), 'utf8')).rows;
+let passed = 0; const failed = [];
+const test = (name, fn) => { try { const note = fn(); passed++; console.log(`  통과 ${name}${note ? ` — ${note}` : ''}`); } catch (e) { failed.push(name); console.log(`  실패 ${name}\n    ${String(e.message).split('\n').slice(0, 6).join('\n    ')}`); } };
+const names = r => ch.PILLARS.map(p => r.pillars[p]?.name ?? null).join(' ');
+const S = o => { const r = computeSaju(o); assert.ok(r.ok, r.message); return r; };
+const kst = (y, mo, d, h, mi) => ({ year: y, month: mo, day: d, hour: h, minute: mi });
+const fromWall = sec => { const o = cal.unwall(sec); return kst(o.year, o.month, o.day, o.hour, o.minute); };
+
+console.log('절기');
+const terms = load('kasi_terms');
+test('천문연구원 절기 시각과 40초(반올림 30초 포함) 안', () => {
+  let max = 0, n = 0, same = 0, sum = 0;
+  for (const [y, rows] of terms) rows.forEach((r, i) => { const d = cal.termUtc(y, i) + 32400 - cal.wall(y, ...r); max = Math.max(max, Math.abs(d)); sum += d; n++; if (Math.round(d / 60) === 0) same++; });
+  assert.ok(max <= 40, `최대 ${max}초`); return `${n}건, 최대 ${max}초, 평균 ${(sum / n).toFixed(1)}초, 분 단위까지 같은 것 ${same}건`;
+});
+test('JPL Horizons 태양 황경과 1900~2100년 대조', () => {
+  let max = 0, n = 0;
+  for (const [y, i, jd, lon] of load('jpl_sun')) {
+    const err = ((lon - (285 + 15 * i) % 360 + 540) % 360 - 180) * 365.2422 / 360 * 86400; // 물어본 시각의 어긋남(초)
+    const year = 2000 + (jd - 2451544.5) / 365.2425, ours = cal.termUtc(y, i) + deltaT(year), exact = (jd - 2440587.5) * 86400 - err;
+    max = Math.max(max, Math.abs(ours - exact)); n++;
+  }
+  assert.ok(max < 5, `최대 ${max}초`); return `${n}건, 최대 ${max.toFixed(1)}초(역학시 기준, ΔT 제외)`;
+});
+
+console.log('음력');
+const starts = load('kasi_month_starts'), toJ = s => s.length === 8 ? cal.jdn(+s.slice(0, 4), +s.slice(4, 6), +s.slice(6)) : cal.jdn(...s.split('-').map(Number));
+test('천문연구원 1899~2050년 모든 달 초하루·그믐·윤달·일진', () => {
+  for (const [d, y, m, leap, days, iljin] of starts) {
+    const j = toJ(d);
+    assert.deepEqual(cal.lunarFromJdn(j), { year: y, month: m, day: 1, leap: !!leap }, d);
+    assert.deepEqual(cal.lunarFromJdn(j + days - 1), { year: y, month: m, day: days, leap: !!leap }, d);
+    assert.equal(cal.lunarToJdn(y, m, days, !!leap).jdn, j + days - 1); assert.ok(cal.lunarToJdn(y, m, days + 1, !!leap).error);
+    assert.equal(ch.gzKo(ch.mod(j + 49, 60)), iljin, d);
+  } return `${starts.length}달`;
+});
+test('천문 계산(독립 경로)과 천문연구원 자료가 같은가', () => {
+  const calc = new Map(computeMonths(cal.termUtc, 1899, 2050).map(m => [m[0], m]));
+  const off = starts.filter(([d, y, m, leap, n]) => { const c = calc.get(toJ(d)); return !c || c[1] !== y || c[2] !== m || c[3] !== !!leap || c[4] !== n; });
+  assert.deepEqual(off, []); return `${starts.length}달, 어긋남 0 (1911년까지 UTC+8, 이후 UTC+9 자정)`;
+});
+test('홍콩천문대 2051~2100년(UTC+8로 돌린 같은 계산)', () => {
+  const calc = new Map(computeMonths(cal.termUtc, 2050, 2100, () => 28800).map(m => [m[0], m])), rows = load('hko_months');
+  const off = rows.filter(([d, m, leap], n) => { const c = calc.get(toJ(d)); return !c || c[2] !== m || (n > 0 && c[3] !== !!leap); }).map(r => r[0]);
+  assert.deepEqual(off, ['2057-09-28', '2097-08-07']); return `${rows.length}달 가운데 2달만 하루 다름(${off.join(', ')} — 합삭이 자정 바로 곁)`;
+});
+test('천문연구원 날짜별 조회 90건: 음력·세차·일진', () => {
+  const rows = load('kasi_days');
+  for (const [d, y, m, day, leap, yg, , dg] of rows) { const j = toJ(d); assert.deepEqual(cal.lunarFromJdn(j), { year: y, month: m, day, leap }, d); assert.equal(ch.gzKo(ch.yearGz(y)), yg); assert.equal(ch.gzKo(ch.mod(j + 49, 60)), dg); }
+  return `${rows.length}건`;
+});
+test('음력으로 넣은 결과와 양력으로 넣은 결과가 같다(윤달 포함)', () => {
+  for (const [d, y, m, day, leap] of load('kasi_days')) {
+    const [sy, sm, sd] = d.split('-').map(Number), a = S({ year: sy, month: sm, day: sd, hour: 9, gender: 'F' }), b = S({ calendar: 'lunar', leapMonth: leap, year: y, month: m, day, hour: 9, gender: 'F' });
+    assert.equal(names(a), names(b)); assert.deepEqual(a.solarDate, b.solarDate);
+  }
+});
+test('양 끝: 양력 1900-01-01 ~ 2100-12-31이 모두 음력으로 바뀌고 되돌아온다', () => {
+  let n = 0;
+  for (let j = cal.jdn(1900, 1, 1); j <= cal.jdn(2100, 12, 31); j++, n++) { const l = cal.lunarFromJdn(j); assert.equal(cal.lunarToJdn(l.year, l.month, l.day, l.leap).jdn, j); }
+  assert.equal(S({ calendar: 'lunar', year: 1899, month: 12, day: 1 }).solarDate.iso, '1900-01-01');
+  assert.equal(computeSaju({ calendar: 'lunar', year: 1899, month: 11, day: 29 }).code, 'out_of_range');
+  assert.equal(S({ calendar: 'lunar', year: 2100, month: 12, day: 1 }).solarDate.iso, '2100-12-31');
+  assert.equal(computeSaju({ calendar: 'lunar', year: 2100, month: 12, day: 2 }).code, 'out_of_range');
+  return `${n}일`;
+});
+
+console.log('년주·월주와 절입');
+// 월건은 천문연구원이 음력 달마다 적은 간지다. 절기로 나눈 같은 번호의 달과 간지가 같다.
+test('절입 5분 전·5분 뒤의 년주와 월주(천문연구원 시각과 간지)', () => {
+  const wolgeon = {}, secha = {}; for (const [, y, m, , leap, yg, mg] of load('kasi_days')) { secha[y] = yg; if (!leap) wolgeon[`${y}-${m}`] = mg; }
+  const FIRST = { 갑: '병', 기: '병', 을: '무', 경: '무', 병: '경', 신: '경', 정: '임', 임: '임', 무: '갑', 계: '갑' }; // 오호둔: 그해 인월의 천간
+  const G = '갑을병정무기경신임계', Z = '인묘진사오미신유술해자축', B60 = '자축인묘진사오미신유술해';
+  const yname = y => G[(y + 6) % 10] + B60[(y + 8) % 12], mname = (y, m) => G[(G.indexOf(FIRST[yname(y)[0]]) + m - 1) % 10] + Z[m - 1];
+  for (const y in secha) assert.equal(yname(+y), secha[y]); for (const k in wolgeon) { const [y, m] = k.split('-').map(Number); assert.equal(mname(y, m), wolgeon[k], k); }
+  let n = 0;
+  for (const [y, rows] of terms) rows.forEach((r, i) => {
+    if (i % 2) return; const w = cal.wall(y, ...r), before = i === 0 ? [y - 1, 11] : i === 2 ? [y - 1, 12] : [y, i / 2 - 1], after = i === 0 ? [y - 1, 12] : [y, i / 2];
+    for (const [sec, [ey, em]] of [[w - 300, before], [w + 300, after]]) { const q = S({ ...fromWall(sec), gender: 'M' }); assert.equal(q.pillars.year.name, yname(ey), `${y} ${i}`); assert.equal(q.pillars.month.name, mname(ey, em), `${y} ${i}`); n++; }
+  }); return `${n}건`;
+});
+test('절입 시각과 (실측 오차+입력 1분) 안이면 두 후보, 밖이면 하나', () => {
+  assert.equal(INPUT_ERROR_SEC, 60); assert.deepEqual(TERM_ERROR, [{ to: 2035, sec: 40 }, { to: 2100, sec: 90 }]);
+  let two = 0, one = 0;
+  for (const [y, rows] of terms) rows.forEach((r, i) => {
+    if (i % 2) return; const w = cal.wall(y, ...r);
+    for (const d of [-60, 0, 60]) { const q = S(fromWall(w + d)), a = q.alternatives.find(x => x.kinds.includes('term')); assert.ok(a, `${y} ${i} ${d}`); assert.ok(a.changed.includes('month') && a.reason && a.pillars.month.name !== q.pillars.month.name); assert.equal(a.changed.includes('year'), i === 2); two++; }
+    for (const d of [-180, 180]) { const q = S(fromWall(w + d)); assert.ok(!q.alternatives.some(x => x.kinds.includes('term'))); assert.ok(q.uncertainty.some(u => u.code === 'near_term')); one++; }
+  }); return `두 후보 ${two}건, 하나 ${one}건`;
+});
+test('시각을 모르고 그날 절입이 있으면 두 후보', () => {
+  let n = 0; for (const [y, rows] of terms) rows.forEach((r, i) => { if (i % 2) return; const q = S({ year: y, month: r[0], day: r[1] }); if (r[2] === 0 && r[3] === 0) return; assert.ok(q.alternatives.some(a => a.kind === 'term_day' && a.changed.includes('month'))); assert.equal(q.pillars.hour, null); n++; const x = S({ year: y, month: r[0], day: r[1] + 3 }); assert.ok(!x.alternatives.length); }); return `${n}일`;
+});
+
+console.log('일주·시주와 시계');
+test('다섯 일간 무리의 열두 시주(오서둔 표)', () => {
+  const T = { 갑: '갑자 을축 병인 정묘 무진 기사 경오 신미 임신 계유 갑술 을해', 을: '병자 정축 무인 기묘 경진 신사 임오 계미 갑신 을유 병술 정해', 병: '무자 기축 경인 신묘 임진 계사 갑오 을미 병신 정유 무술 기해', 정: '경자 신축 임인 계묘 갑진 을사 병오 정미 무신 기유 경술 신해', 무: '임자 계축 갑인 을묘 병진 정사 무오 기미 경신 신유 임술 계해' };
+  const pair = { 기: '갑', 경: '을', 신: '병', 임: '정', 계: '무' };
+  for (let d = 1; d <= 10; d++) for (let b = 0; b < 12; b++) { const q = S({ year: 2024, month: 3, day: d + 10, hour: b * 2 }); const g = q.pillars.day.stemKo; assert.equal(q.pillars.hour.name, T[pair[g] ?? g].split(' ')[b]); }
+});
+test('밤 11시·자정 경계, 두 방식', () => {
+  // 2024-02-10은 갑진일(천문연구원 2024년 음력 정월 초하루 일진)
+  const q = (day, h, m, b) => { const r = S({ year: 2024, month: 2, day, hour: h, minute: m, options: { dayBoundary: b } }); return `${r.pillars.day.name} ${r.pillars.hour.name}`; };
+  assert.equal(q(10, 22, 59, '23'), '갑진 을해'); assert.equal(q(10, 23, 0, '23'), '을사 병자'); assert.equal(q(10, 23, 0, '00'), '갑진 병자');
+  assert.equal(q(11, 0, 0, '23'), '을사 병자'); assert.equal(q(11, 0, 0, '00'), '을사 병자'); assert.equal(q(11, 0, 59, '00'), '을사 병자'); assert.equal(q(11, 1, 0, '23'), '을사 정축');
+  const r = S({ year: 2024, month: 2, day: 10, hour: 23, minute: 30, longitude: 135 }); assert.deepEqual(r.alternatives.find(a => a.kinds.includes('day_boundary')).changed, ['day']);
+});
+test('IANA Asia/Seoul과 표준시·서머타임 대조', () => {
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  const off = utc => { const p = Object.fromEntries(fmt.formatToParts(new Date(utc * 1000)).map(x => [x.type, +x.value])); return cal.wall(p.year, p.month, p.day, p.hour, p.minute, p.second) - utc; };
+  let n = 0; for (const [u] of cal.SEOUL_ZONE.slice(1)) for (const d of [-1, 0, 1]) { assert.equal(cal.seoulOffset(u + d).total, off(u + d), cal.isoMinute(u)); n++; }
+  for (let u = cal.wall(1900, 1, 1); u < cal.wall(2100, 12, 31); u += 86400 * 3 + 4321) { assert.equal(cal.seoulOffset(u).total, off(u), cal.isoMinute(u)); n++; } return `${n}시점`;
+});
+test('서머타임·옛 표준시의 시계 환산', () => {
+  const at = (...a) => S({ ...kst(...a) }).usedClock;
+  assert.equal(at(1988, 7, 1, 12, 0).kst, '1988-07-01 11:00'); assert.equal(at(1955, 6, 15, 12, 0).kst, '1955-06-15 11:30'); assert.equal(at(1955, 6, 15, 12, 0).corrected, '1955-06-15 11:00');
+  assert.equal(at(1958, 1, 1, 12, 0).kst, '1958-01-01 12:30'); assert.equal(at(1910, 1, 1, 12, 0).kst, '1910-01-01 12:30'); assert.equal(at(1948, 6, 1, 1, 30).kst, '1948-06-01 00:30');
+  assert.ok(S(kst(1987, 5, 10, 2, 30)).uncertainty.some(u => u.code === 'clock_gap')); assert.ok(S(kst(1948, 9, 12, 23, 30)).usedClock.kst);
+});
+test('경도 보정: 동경 127.5도(표준시 기준선 135도에서 30분)', () => {
+  const base = { ...kst(2024, 3, 11, 13, 20), gender: 'M' }, a = S(base), b = S({ ...base, longitude: 127.5 });
+  assert.equal(b.usedClock.corrected, '2024-03-11 12:50'); assert.equal(a.pillars.hour.branchKo, '미'); assert.equal(b.pillars.hour.branchKo, '오');
+  assert.ok(b.alternatives.some(x => x.kinds.includes('no_correction') && x.changed.join() === 'hour')); assert.ok(a.alternatives.some(x => x.kinds.includes('correction')));
+  assert.equal(b.pillars.month.name, a.pillars.month.name);
+});
+test('균시차: 2월 중순 약 -14분, 11월 초 약 +16분, 4월 15일·9월 1일 무렵 0', () => {
+  // 널리 알려진 해시계 값(NOAA Solar Calculator의 균시차 정의와 같은 부호)
+  const e = (m, d) => cal.equationOfTime(cal.wall(2024, m, d, 3)) / 60;
+  assert.ok(Math.abs(e(2, 11) + 14.2) < 0.2 && Math.abs(e(11, 3) - 16.4) < 0.2 && Math.abs(e(4, 15)) < 0.3 && Math.abs(e(9, 1)) < 0.3, [e(2, 11), e(11, 3), e(4, 15), e(9, 1)].join());
+});
+
+console.log('글자 규칙');
+test('십성 표(갑·을 일간, 나머지는 같은 규칙의 자리 옮김)', () => {
+  assert.equal([...Array(10).keys()].map(s => ch.tenGod(0, s)).join(), '비견,겁재,식신,상관,편재,정재,편관,정관,편인,정인');
+  assert.equal([...Array(10).keys()].map(s => ch.tenGod(1, s)).join(), '겁재,비견,상관,식신,정재,편재,정관,편관,정인,편인');
+  assert.equal([...Array(10).keys()].map(s => ch.tenGod(6, s)).join(), '편재,정재,편관,정관,편인,정인,비견,겁재,식신,상관');
+  assert.equal([...Array(10).keys()].map(s => ch.tenGod(9, s)).join(), '상관,식신,정재,편재,정관,편관,정인,편인,겁재,비견');
+});
+test('12운성: 장생과 제왕 자리', () => {
+  const T = { 甲: '亥卯', 乙: '午寅', 丙: '寅午', 丁: '酉巳', 戊: '寅午', 己: '酉巳', 庚: '巳酉', 辛: '子申', 壬: '申子', 癸: '卯亥' };
+  for (const s in T) { const i = ch.STEMS.indexOf(s); assert.equal(ch.lifeStage(i, ch.BRANCHES.indexOf(T[s][0])), '장생'); assert.equal(ch.lifeStage(i, ch.BRANCHES.indexOf(T[s][1])), '제왕'); }
+});
+test('공망: 여섯 순', () => { for (const [d, v] of [[0, '戌亥'], [10, '申酉'], [20, '午未'], [30, '辰巳'], [40, '寅卯'], [50, '子丑'], [59, '子丑']]) assert.equal(ch.voidBranches(d).map(b => ch.BRANCHES[b]).join(''), v); });
+test('지장간 날수 합 30', () => { for (const h of ch.HIDDEN) assert.equal(h.reduce((s, x) => s + x[1], 0), 30); });
+test('대운: 순역과 시작 나이(절입까지 날수 ÷ 3)', () => {
+  // 2024-02-14 12:00. 입춘 2/4 17:27, 경칩 3/5 11:23(천문연구원). 갑진년은 양년이라 남자 순행.
+  const m = S({ ...kst(2024, 2, 14, 12, 0), gender: 'M' }).luck, f = S({ ...kst(2024, 2, 14, 12, 0), gender: 'F' }).luck;
+  assert.equal(m.direction, 'forward'); assert.equal(m.startAge, 7); assert.equal(m.cycles[0].name, '정묘'); assert.ok(Math.abs(m.startAgeExact - (cal.wall(2024, 3, 5, 11, 23) - cal.wall(2024, 2, 14, 12)) / 86400 / 3) < 0.01);
+  assert.equal(f.direction, 'backward'); assert.equal(f.startAge, 3); assert.equal(f.cycles[0].name, '을축');
+});
+test('세운·월운 간지', () => {
+  const r = S({ ...kst(1990, 5, 15, 14, 30), gender: 'M' }); assert.equal(r.years.find(y => y.year === 2026).name, '병오');
+  // 2026년 월력요항의 월건: 정월 경인 … 섣달 신축
+  assert.equal(monthLuck(r, 2026).map(m => m.name).join(' '), '경인 신묘 임진 계사 갑오 을미 병신 정유 무술 기해 경자 신축');
+});
+
+console.log('입력과 튼튼함');
+test('실패 구분 네 가지', () => {
+  const c = o => computeSaju(o).code;
+  for (const o of [undefined, null, 3, {}, { year: 2023, month: 2, day: 29 }, { year: 1900, month: 2, day: 29 }, { year: 2024, month: 13, day: 1 }, { year: '2024', month: 1, day: 1 }, { year: 2024, month: 1, day: 1, hour: 24 }, { year: 2024, month: 1, day: 1, hour: 1, minute: 60 }, { year: 2024, month: 1, day: 1, hour: NaN }, { year: 2024, month: 1, day: 1, hour: 3, longitude: 999 }, { year: 2024, month: 1, day: 1, gender: 'X' }, { calendar: 'lunar', year: 2023, month: 2, day: 1, leapMonth: 1 }, { calendar: 'lunar', year: 2023, month: 1, day: 30 }, { calendar: 'moon', year: 2023, month: 1, day: 3 }]) assert.equal(c(o), 'invalid_date', JSON.stringify(o));
+  assert.equal(c({ calendar: 'lunar', leapMonth: true, year: 2023, month: 3, day: 1 }), 'invalid_leap_month'); assert.equal(c({ calendar: 'lunar', leapMonth: true, year: 2023, month: 2, day: 30 }), 'invalid_date');
+  for (const o of [{ year: 1899, month: 12, day: 31 }, { year: 2101, month: 1, day: 1 }, { calendar: 'lunar', year: 1850, month: 1, day: 1 }, { calendar: 'lunar', year: 2101, month: 1, day: 1 }]) assert.equal(c(o), 'out_of_range');
+  assert.equal(c({ year: 2000, month: 1, day: 1, timeZone: 'No/Where' }), 'data_missing');
+});
+test('무작위 5만 건: 예외 없음, 같은 입력 같은 결과, 구조', () => {
+  let seed = 20261223; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
+  let ok = 0; const N = 50000, codes = {};
+  for (let i = 0; i < N; i++) {
+    const o = { calendar: rnd(3) ? 'solar' : 'lunar', leapMonth: rnd(9) === 0, year: 1899 + rnd(203), month: 1 + rnd(12), day: 1 + rnd(31), hour: rnd(6) ? rnd(24) : null, minute: rnd(60), gender: 'MF'[rnd(2)], longitude: rnd(3) ? 124 + rnd(80) / 10 : null, options: { dayBoundary: rnd(2) ? '23' : '00', trueSolarTime: !rnd(2) } };
+    const r = computeSaju(o); if (!r.ok) { codes[r.code] = (codes[r.code] ?? 0) + 1; assert.ok(r.message); continue; } ok++;
+    assert.ok(Math.abs(Object.values(r.elements).reduce((a, b) => a + b) - 100) < 1e-6); assert.equal(r.method.lines.length, 6); assert.ok(r.favorable.length); assert.equal(r.luck.cycles.length, 10); assert.ok(r.luck.startAge >= 1 && r.luck.startAge <= 11);
+    assert.equal(r.pillars.hour === null, o.hour === null); for (const a of r.alternatives) assert.ok(a.reason && a.changed.length && a.pillars);
+    if (i % 100 === 0) assert.equal(JSON.stringify(computeSaju(o)), JSON.stringify(r));
+  } return `계산 ${ok}건, 거절 ${JSON.stringify(codes)}`;
+});
+console.log(`\n정확도 시험: 통과 ${passed}, 실패 ${failed.length}${failed.length ? ' — ' + failed.join(' / ') : ''}`);
+process.exitCode = failed.length ? 1 : 0;
