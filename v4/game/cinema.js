@@ -55,7 +55,7 @@ export function freeRect(st, box, side = 1) {
 }
 
 class Cine {
-  again() { if (this.last) this.show(...this.last); }
+  again() { if (this.last && !this.dead) this.show(...this.last); } // 화면 크기가 바뀌면 같은 컷을 다시 놓는다(끝난 뒤에는 하지 않는다)
   constructor(journey) { this.j = journey; this.st = journey.stage; this.memo = new Map(); this.prev = null; this.n = 0; this.veil = null; this.log = null; this.t0 = 0; }
   // 넘어갈 때 잠깐 덮는 막. 움직임 줄이기에서는 쓰지 않는다.
   cover(kind = '') { if (this.st.reduced) return; if (!this.veil) { this.veil = document.createElement('div'); this.veil.className = 'cinecut'; this.j.ui.layer.prepend(this.veil); } this.veil.className = 'cinecut on ' + kind; }
@@ -73,7 +73,7 @@ class Cine {
   blocked(rig, subj, skip) { const st = this.st, dir = subj.clone().sub(rig.pos), len = dir.length(); st.ray.camera = st.camera; st.ray.set(rig.pos, dir.normalize()); st.ray.far = len - .35; st.ray.near = .05;
     const objs = st.world.children.filter(o => o.visible && !skip.has(o) && !o.isSprite && !o.isLight && !o.isPoints && !(o.userData && o.userData.noBlock)); const hit = st.ray.intersectObjects(objs, true).some(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !(h.object.userData && h.object.userData.noBlock) && !(h.object.material && h.object.material.transparent)); st.ray.far = Infinity; st.ray.near = 0; return hit; }
   set(rig) { const st = this.st; st.cam.sway = 0; st.setCam(rig); st.baseRig = { pos: rig.pos.clone(), look: rig.look.clone(), fov: rig.fov }; st.camera.setViewOffset(st.w, st.h, rig.off[0], rig.off[1], st.w, st.h); st.camera.updateProjectionMatrix(); st.camera.updateMatrixWorld(true); }
-  end() { const st = this.st; if (this.veil) { this.veil.remove(); this.veil = null; } st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; }
+  end() { const st = this.st; this.dead = true; this.last = null; if (this.veil) { this.veil.remove(); this.veil = null; } st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; }
   note(item, cut, rig, F, subj, clear) { const st = this.st, p = st.project(subj, {}), app = this.j.app; this.n++;
     this.log = { n: this.n, id: item.id, shot: cut.shot, spot: cut.spot, phase: cut.phase, pos: rig.pos.toArray().map(v => +v.toFixed(2)), look: rig.look.toArray().map(v => +v.toFixed(2)), free: F, subject: [Math.round(p.x), Math.round(p.y)], inFree: p.x >= F.x && p.x <= F.x + F.w && p.y >= F.y && p.y <= F.y + F.h, clear, ms: this.t0 ? Math.round(performance.now() - this.t0) : 0, calls: st.renderer.info.render.calls };
     app.cine = this.log; (app.cineLog = app.cineLog || []).push(this.log); if (app.cineLog.length > 400) app.cineLog.shift(); this.t0 = 0; }
@@ -82,7 +82,7 @@ class Cine {
 // ---------- 짧은 물음: 지금 지나는 고장 안에서 ----------
 export class QuickCine extends Cine {
   constructor(journey, b, R) { super(journey); this.b = b; this.base = this.st.mood; this.things = new Map(); this.held = null; const st = this.st; this.pl = st.player; this.k = this.pl.body.scale.y;
-    this.buddy = st.companions[0] || null; st.companions.forEach(c => { c.root.visible = false; }); this.skip = new Set([this.pl.root, ...st.companions.map(c => c.root)]); }
+    this.buddy = st.companions[0] || null; this.rig0 = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov }; st.companions.forEach(c => { c.root.visible = false; }); this.skip = new Set([this.pl.root, ...st.companions.map(c => c.root)]); }
   thing(kind) { let o = this.things.get(kind); if (!o) { o = makeProp(kind); this.st.world.add(o); this.st.registerTicks(o); this.things.set(kind, o); this.skip.add(o); } return o; }
   pick(item) {
     let cut = this.memo.get(item.id); if (cut) return cut;
@@ -118,6 +118,8 @@ export class QuickCine extends Cine {
     pl.update(0, st.t, st.reduced); this.last = [item, box]; this.actor = pl;
     this.prev = { spot: cut.spot, shot: name }; this.note(item, { ...cut, shot: name }, rig, F, subj, done.clear); this.uncover();
   }
+  // 돌을 놓는 물음처럼 컷을 쓰지 않는 자리에서는 고장을 보던 눈으로 돌아간다
+  leave() { const st = this.st, pl = this.pl; this.last = null; pl.hold(null); if (this.held) st.world.add(this.held); this.held = null; pl.tread = 0; pl.setAct(null); pl.setPose('stand'); pl.lookAt(null); for (const o of this.things.values()) o.visible = false; if (this.buddy) this.buddy.root.visible = false; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.setCam(this.rig0); st.baseRig = this.rig0; this.uncover(); }
   end() { const pl = this.pl; if (pl) { pl.hold(null); if (this.held) this.st.world.add(this.held); pl.tread = 0; pl.setAct(null); pl.lookAt(null); } super.end(); }
 }
 
@@ -179,6 +181,6 @@ export class MemoryCine extends Cine {
     this.last = [item, box, wkey]; this.actor = kid; this.on = true; this.cur = s; this.prev = { key: cut.key, shot: cut.shot }; this.note(item, { ...cut, shot: 'memo' + cut.shot }, rig, F, sh.of === 'head' ? head : subj, clear); this.uncover();
   }
   // 우물가로 돌아온다(돌을 놓는 물음과 끝날 때)
-  leave() { if (!this.on) return; const st = this.st; this.on = false; for (const x of this.stages.values()) x.g.visible = false; if (this.kid) this.kid.root.visible = false; if (st.player) st.player.root.visible = true; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.applyMood(this.well); st.shadowDirty(); this.uncover(); }
+  leave() { if (!this.on) return; const st = this.st; this.on = false; this.last = null; for (const x of this.stages.values()) x.g.visible = false; if (this.kid) this.kid.root.visible = false; if (st.player) st.player.root.visible = true; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.applyMood(this.well); st.shadowDirty(); this.uncover(); }
   end() { this.leave(); super.end(); }
 }

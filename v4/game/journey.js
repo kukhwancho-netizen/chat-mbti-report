@@ -304,7 +304,7 @@ export class Journey {
     const pl = st.player; if (here) pl.root.position.set(b.S.home.x, 0, b.S.home.z); else { pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); } st.companions.forEach(c => { c.root.visible = false; });
     const cine = here ? new QuickCine(this, b, R) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again); app.cineKind = here ? 'quick' : 'memory';
     // 수면 그림
-    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; if (app._recallTex) app._recallTex.dispose(); app._recallTex = tex; /* 앞 회상의 수면 그림은 그 장면이 치워진 뒤인 지금 버린다 */
     const water = b.hooks.water; if (water) { water.material.map = tex; water.material.needsUpdate = true; }
     const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0xdff0ff, transparent: true, opacity: 0, fog: false, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.copy(wp).setY(wp.y + .02); st.world.add(ring);
     const ripple = () => { app.audio.drop(); return T.run(1.1, k => { ring.scale.setScalar(.1 + k * 1.15); ring.material.opacity = (1 - k) * .7; }, ease.out); };
@@ -322,7 +322,7 @@ export class Journey {
       const item = P.nextItem ? P.nextItem(app.session, scene.id) : null; if (!item) break;
       const WK = ['play', 'alone', 'alley', 'homework'], WM = { rain_break: 'rain', new_seat: 'homework', new_game: 'play', broken_pencil: 'tear', borrow_again: 'tear', way_home: 'alley', alley: 'alley', late_play: 'play', shadow: 'alone', last_day: 'homework', shell: 'alone' }, wkey = item.memory ? 'stones' : (item.scene || WM[item.id] || WK[((item.index || 1) - 1) % WK.length]);
       paint(wkey);
-      if (item.memory && !here) cine.leave();
+      if (item.memory) cine.leave();
       if (item.memory && !here) st.camTo(item.memory ? { pos: wp.clone().add(P0 ? V(0, 5.9, 6.4) : V(0, 4.9, 7.0)), look: wp.clone().add(P0 ? V(0, -.3, 1.25) : V(0, -.1, 1.5)), fov: st.baseRig.fov } : st.baseRig, st.reduced ? 0.01 : .8, ease.io);
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
