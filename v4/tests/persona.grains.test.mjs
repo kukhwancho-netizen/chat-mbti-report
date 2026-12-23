@@ -280,3 +280,24 @@ test('한 도막의 결과를 본 뒤 나머지 도막을 짧은 물음만으로
   assert.equal(new Set(w.history.filter((h) => h.sceneId.startsWith('quick')).map((h) => h.itemId)).size, 112);
   assert.deepEqual(P.restoreSession(JSON.stringify(w)), w);
 });
+
+test('눈금의 가운데 답은 뒤집혀 나와도 이름표가 가리키는 끝과 점수 방향이 같다', () => {
+  const seen = { plusTop: 0, minusTop: 0 };
+  for (let seed = 1; seed <= 12; seed++) {
+    let s = P.createSession({ seed: `notch-${seed}`, plan: PLANS.deepLetters, untilAge: 40 }), sc;
+    while ((sc = P.nextScene(s))) {
+      if (sc.kind !== 'recall') { s = P.applyChoice(s, sc.id, sc.choices[0].id); continue; }
+      let it;
+      while ((it = P.nextItem(s, sc.id))) {
+        if (it.quick && it.form === 'scale') {
+          const w = it.answers.map((a) => a.weights[it.grain]);
+          assert.deepEqual(it.answers.slice(1, 4).map((a) => a.text), ['위쪽에 더 가깝다', '그때그때 다르다', '아래쪽에 더 가깝다']);
+          assert.equal(Math.sign(w[1]), Math.sign(w[0])); assert.equal(Math.sign(w[3]), Math.sign(w[4])); assert.equal(w[2], 0);
+          assert.ok(Math.abs(w[1]) < Math.abs(w[0]) && Math.sign(w[0]) === -Math.sign(w[4])); seen[w[0] > 0 ? 'plusTop' : 'minusTop']++;
+        }
+        s = P.answerItem(s, sc.id, it.id, it.memory ? [{ kind: 'none' }] : it.answers[0].id);
+      }
+    }
+  }
+  assert.ok(seen.plusTop > 5 && seen.minusTop > 5, JSON.stringify(seen));
+});

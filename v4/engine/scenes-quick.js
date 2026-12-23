@@ -4,7 +4,7 @@
 import { GRAINS } from './persona-grains.js';
 import { WELLS } from './scenes-recall.js';
 import { AXES, REGIONS } from './scenes.js';
-import { TEXT, NOTCHES } from './quick-text.js';
+import { TEXT, NOTCHES, nearTo } from './quick-text.js';
 
 export const BANK = 4; // 결마다 갖춰 둘 물음의 수
 export const QUICK_WEIGHT = 0.8;
@@ -30,9 +30,9 @@ const wellItems = (ref) => {
 function blankItem(grain, id, kind) {
   const own = TEXT[id];
   const name = { 1: grain.plus.name, '-1': grain.minus.name, 0: '그 사이' };
-  const written = own && (kind === 'scale' ? [own[1], NOTCHES.a1, NOTCHES.m, NOTCHES.b1, own[2]] : own.slice(1));
+  const written = own && (kind === 'scale' ? [own[1], nearTo(own[1]), NOTCHES[1], nearTo(own[2]), own[2]] : own.slice(1));
   return { id, kind, when: own ? '짧은 물음' : `자리 ${id}`, text: own?.[0] ?? `[물음 자리 ${id}]`, ready: Boolean(own),
-    answers: KINDS[kind].map(([key, at], i) => ({ id: key, text: written?.[i] ?? (kind === 'scale' ? NOTCHES[key] : null) ?? `[답 자리: ${name[at]}]`, at, ...(kind === 'picture' ? { picture: `${id}_${key}` } : {}) })) };
+    answers: KINDS[kind].map(([key, at], i) => ({ id: key, text: written?.[i] ?? (kind === 'scale' ? NOTCHES[i - 1] : null) ?? `[답 자리: ${name[at]}]`, at, ...(kind === 'picture' ? { picture: `${id}_${key}` } : {}) })) };
 }
 
 const bank = new Map(GRAINS.map((grain, g) => {

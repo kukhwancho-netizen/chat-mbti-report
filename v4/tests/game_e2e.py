@@ -364,7 +364,7 @@ class Run:
         pg = self.pg; time.sleep(.9); self.result_seen()
         tabs = pg.locator('.tabs [role=tab]'); assert tabs.count() == 3
         body = pg.inner_text('.res')
-        for must in ['고개에서 받은 이름', '정식 성격검사 결과가 아닙니다', '맛보기', '저장하지 않았습니다']:
+        for must in ['별호', '정식 성격검사 결과가 아닙니다', '맛보기', '저장하지 않았습니다']:
             assert must in body, f'결과에 「{must}」가 없다'
         self.must_see(['.panel:not([hidden]) .pg.hero h1', '.panel:not([hidden]) .pg.hero .one', '.tabs button'], need=['.pg.hero h1'])
         self.shot('result_me')
@@ -751,6 +751,37 @@ def main():
                     cq = pg.evaluate(CONTRAST, ['.cap p', '.cap .more', '.where', '.bubble .tx', '.bubble .who', '.go', '.chip']); low = [q for q in cq if q['ratio'] < 4.5]; assert not low, f'글씨가 바탕에 묻힌다 {low}'; rep[nm + '_coach'] = [q for q in cq if q['sel'] == '.cap p']
                     r.shot('pick_walk'); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('deeppick'):  # 첫 화면 쪽에서 등불 셋을 눈으로 보고 깊은 길 → 성향 스무 결을 골라 첫 쉬는 자리까지
+                r = Run(br, base, 'deeppick', (390, 844), 'q=high&nosw=1&rm=1&at=pack', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate('__app.planFixed = false')  # 주소로 들어오면 길이 정해져 있으므로 고르는 자리를 연다
+                t0 = time.time()
+                while not pg.locator('.tgt.road').count():
+                    assert time.time() - t0 < 80, f'길 고르기가 나오지 않았다: {r.probe()}'
+                    p = r.probe(); go = pg.locator('.bar .go')
+                    if go.count() and go.first.is_visible() and not p['sheet']: go.first.click()
+                    elif p['wait']: pg.evaluate("document.querySelector('.bubble').click()")
+                    time.sleep(.3)
+                time.sleep(1); r.shot('road_choice'); bs = pg.evaluate("[...document.querySelectorAll('.tgt.road .hint')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })"); assert len(bs) == 3, bs
+                assert all(b[0] >= 0 and b[2] <= 390 for b in bs), f'이름표가 화면 밖이다: {bs}'; assert not any(x[0] < y[2] and y[0] < x[2] and x[1] < y[3] and y[1] < x[3] for i, x in enumerate(bs) for y in bs[i + 1:]), f'이름표가 겹친다: {bs}'
+                bx = pg.locator('.tgt.road[data-road=deep]').bounding_box(); pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2); pg.wait_for_selector('.bar .go', timeout=20000); time.sleep(.6); r.shot('part_choice'); pg.locator('.bar .go').first.click()
+                assert r.journey(stop_at_rest=1, limit=90, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'; assert pg.evaluate('__app.planName') == 'deepLetters'; out['deeppick'] = {'boxes': bs}; r.checks(); r.close(); r.ctx.close()
+            if want('deepmore'):  # 첫 도막을 마친 결과에서 「나머지 이어 걷기」를 끝까지 하면 결과로 돌아오고 물은 수가 는다. 눈금의 가운데 답은 놓인 자리로 말한다
+                r = Run(br, base, 'deepmore', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=result', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen()
+                n0 = pg.evaluate("__app.persona.grains.asked"); bn = pg.locator('[data-quick]', has_text='나머지 이어 걷기'); assert bn.count(), '나머지 이어 걷기가 없다'
+                pg.evaluate("[...document.querySelectorAll('[data-quick]')].find(b => b.textContent.includes('나머지 이어 걷기')).click()"); t0 = time.time(); scales = 0; NOTCH = ['위쪽에 더 가깝다', '그때그때 다르다', '아래쪽에 더 가깝다']; k = 0
+                while time.time() - t0 < 150:
+                    st = pg.evaluate("(() => { if (document.querySelector('.res')) return 'res'; const s = [...document.querySelectorAll('.slips.on .slip:not(:disabled)')].map(b => b.textContent); if (s.length) return s; const g = [...document.querySelectorAll('.bar .go')].find(b => b.offsetParent && b.textContent.includes('이어 걷는다')); if (g) { g.click(); return 'go'; } const q = document.querySelector('.recall') || document.querySelector('.bubble'); if (q) q.click(); return 'wait'; })()")
+                    if st == 'res': break
+                    if isinstance(st, list):
+                        if len(st) == 5:
+                            assert st[1:4] == NOTCH, st; scales += 1
+                            if scales == 1: time.sleep(.5); r.shot('scale_question')
+                        k += 1; pg.evaluate("(i) => { const b = document.querySelectorAll('.slips.on .slip:not(:disabled)'); if (b.length) b[i % b.length].click(); }", k)
+                    time.sleep(.25)
+                else: raise AssertionError(f'나머지를 걷고 결과로 돌아오지 못했다(누른 답 {k})')
+                time.sleep(1); g = pg.evaluate("(() => { const x = __app.persona.grains; return { asked: x.asked, told: x.told }; })()"); out['deepmore'] = {'asked0': n0, **g, 'scales': scales}; assert g['asked'] >= n0 + 50 and scales, out['deepmore']; assert pg.locator('[data-walk]').count() == 0, '다 걸었는데 이어 걷기가 남아 있다'; r.result_seen(); r.shot('both_parts'); r.checks(); r.close(); r.ctx.close()
+            if want('deepwalk'):  # 깊은 길 한 도막을 처음부터 결과까지 화면으로 걷는다
+                r = Run(br, base, 'deepwalk', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); r.journey(limit=175, quick=True); r.mute = False
+                assert r.probe()['res'], f'결과까지 가지 못했다: {len(r.scenes)}장면'; out['deepwalk'] = pg.evaluate("({ acts: __app.persona.arc.length, asked: __app.persona.grains.asked, told: __app.persona.grains.told })"); r.result_seen(); r.checks(); r.close(); r.ctx.close()
             if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다
                 r = Run(br, base, 'deep', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                 assert r.journey(stop_at_rest=1, limit=150, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'

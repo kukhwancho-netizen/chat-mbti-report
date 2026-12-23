@@ -4,7 +4,7 @@ import { AXES, TRAITS, REGIONS, SCENES, MORE_SCENE, WEIGHTS, PLANS, SOURCE_WEIGH
 import { WELLS as WELL_DATA } from './scenes-recall.js';
 import { GRAINS, SHARED, BUNDLES, bundleOf, membersOf, roadSigns, readGrains, opposite } from './persona-grains.js';
 import { QUICK, QUICK_WEIGHT, BEATS, PARTS } from './scenes-quick.js';
-import { INTROS } from './quick-text.js';
+import { INTROS, NOTCHES } from './quick-text.js';
 import { SIDES, ALSO, PAIRS, WHOLE_NAMES } from './persona-grains-text.js';
 
 export const AXIS_KEYS = Object.freeze(Object.keys(AXES));
@@ -426,7 +426,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const list = kind === 'pair' ? [...answers].sort((x, y) => hash(session.seed, id, x.id) - hash(session.seed, id, y.id)) : hash(session.seed, id) < 0.5 ? answers : [...answers].reverse();
     return clone({
       id, text, index: own.length + 1, count: size, imagined: false, escapes: MEMORY_ESCAPES, quick: true, form: kind, grain, ready, part: step.part ?? null, beat: step.part ? beat : null,
-      kind: 'question', answers: list.map(({ id: key, text: words, at, picture }) => ({ id: key, text: words, ...(picture ? { picture } : {}), weights: { [grain]: at * QUICK_WEIGHT } })),
+      kind: 'question', answers: list.map(({ id: key, text: words, at, picture }, i) => ({ id: key, text: kind === 'scale' && i > 0 && i < 4 ? NOTCHES[i - 1] : words, ...(picture ? { picture } : {}), weights: { [grain]: at * QUICK_WEIGHT } })),
     });
   }
 

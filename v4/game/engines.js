@@ -16,6 +16,6 @@ export const usingStub = { saju: false, persona: false, recall: false, fusion: f
 export const plans = scenes.PLANS || {};
 export const plan = plans.full || null; // 기본은 긴 길. 맛보기(first)는 ?plan=first 로만 연다
 persona.restoreSession = real.restoreSession;
-for (const n of ['deepen', 'canStop', 'stopHere', 'wellsLeft']) if (typeof real[n] === 'function') persona[n] = real[n]; // 깊은 길: 짧은 물음 더 묻기, 고장을 마친 자리에서 멈추기
+for (const n of ['deepen', 'walkOn', 'canStop', 'stopHere', 'wellsLeft']) if (typeof real[n] === 'function') persona[n] = real[n]; // 깊은 길: 짧은 물음 더 묻기, 고장을 마친 자리에서 멈추기
 export const regions = scenes.REGIONS || [];
 export const memoryKinds = scenes.MEMORY_KINDS || [];

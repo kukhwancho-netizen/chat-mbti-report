@@ -1,5 +1,8 @@
 // 짧은 물음의 글. { 물음 id: [물음, 답, 답, …] }. 답의 차례는 scenes-quick.js의 KINDS와 같고, 눈금은 양 끝 둘만 적는다.
-export const NOTCHES = Object.freeze({ a1: '조금 이쪽', m: '그때그때', b1: '조금 저쪽' });
+// 눈금의 가운데 세 답. 화면에서는 놓인 자리로 말한다(양 끝이 뒤집혀 나와도 가까운 쪽을 가리킨다).
+export const NOTCHES = Object.freeze(['위쪽에 더 가깝다', '그때그때 다르다', '아래쪽에 더 가깝다']);
+/** 발자취와 까닭에 남는 말. 자리가 아니라 가까운 답을 적는다. */
+export const nearTo = (end) => `「${end.replace(/\.$/, '')}」 쪽에 더 가깝다`;
 /** 짧은 물음을 여는 한 줄. 고장마다 도막에 하나씩. more는 결과 뒤에 더 물을 때 */
 export const INTROS = Object.freeze({
   market: { letters: '장터를 한 바퀴 돕니다. 먼저 떠오르는 쪽을 고르면 됩니다.', nature: '장바구니를 들고 조금 더 걷습니다. 정답은 아무도 모릅니다.' },
