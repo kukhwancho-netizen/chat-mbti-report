@@ -411,7 +411,7 @@ def t_subpath(br, tmp, shots, out):
     rep = out['subpath'] = {}; site = tmp / 'sub'; pre = 'a/b/v4/'; copy_site(site / pre); proc, base = node_server(site)
     try:
         home = base + pre; ctx = touch_ctx(br, (390, 844)); outside = []
-        ctx.route('**/*', lambda route: (outside.append(route.request.url), route.abort()) if not route.request.url.startswith(home) else route.continue_())
+        ctx.route('**/*', lambda route: (outside.append(route.request.url), route.abort()) if not (route.request.url.startswith(home) or route.request.url == home.rstrip('/')) else route.continue_())
         pg = ctx.new_page(); errors = []; pg.on('console', lambda m: errors.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
         bad_status = []; pg.on('response', lambda rs: bad_status.append((rs.status, rs.url)) if rs.status >= 400 else None)
         pg.goto(base + pre.rstrip('/')); wait_ready(pg); rep['redirected_to'] = pg.url; assert pg.url == home, pg.url  # 끝 빗금 없이 들어와도 같은 곳으로 온다

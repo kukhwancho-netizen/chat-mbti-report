@@ -11,6 +11,8 @@ export const gameUrl = () => (location.origin + location.pathname).replace(/inde
  * 무엇을 싣게 되든 태어난 날·시각·곳, 여덟 글자, 낱낱의 답은 싣지 않는다.
  */
 export function shareUrl(app) { void app; return gameUrl(); }
+/** 링크 단추 이름과, 링크에 무엇이 담기는지 알리는 한 줄. 카드 끝 장·풀이의 공유 종이·주소 상자가 모두 이 둘을 쓴다. shareUrl()이 싣는 것이 바뀌면 이 글도 여기서 함께 바꾼다. */
+export const LINK_LABEL = '친구에게 링크 보내기', LINK_NOTE = '링크에는 게임 첫 화면 주소만 담깁니다. 내 결과와 태어난 때는 따라가지 않습니다.';
 const coarse = () => { try { if (matchMedia('(pointer: coarse)').matches) return true; } catch (_) { /* 물어볼 수 없으면 이름표로 본다 */ } return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''); }; // 손가락으로 쓰는 기기인가
 /** 메신저·포털 앱 안에서 뜬 창인지(여기서는 내려받기가 막혀 있는 일이 많다). */
 export const inApp = () => /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\//i.test(navigator.userAgent || '');
@@ -35,12 +37,11 @@ export async function shareLink(app) {
   if (navigator.share) { try { await navigator.share({ title: STORY.title, url }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; /* 공유 창을 못 열면 복사로 넘어간다 */ } }
   if (await copyText(url)) { toast('주소를 복사했습니다. 대화방에 붙여 넣어 보내세요.'); return 'copied'; }
   await app.ui.sheet((sh, close) => {
-    sh.innerHTML = `<h3>친구에게 링크 보내기</h3><p class="d">이 주소를 길게 눌러 복사해 보내세요.</p><input class="urlbox" readonly aria-label="게임 주소" value="${esc(url)}"><small>${esc(LINK_NOTE)}</small><div class="acts"><button type="button" class="btn" data-x="c">닫기</button></div>`;
+    sh.innerHTML = `<h3>${esc(LINK_LABEL)}</h3><p class="d">이 주소를 길게 눌러 복사해 보내세요.</p><input class="urlbox" readonly aria-label="게임 주소" value="${esc(url)}"><small>${esc(LINK_NOTE)}</small><div class="acts"><button type="button" class="btn" data-x="c">닫기</button></div>`;
     const i = sh.querySelector('.urlbox'); i.onfocus = () => i.select(); sh.querySelector('[data-x=c]').onclick = () => close(null);
   });
   return 'shown';
 }
-export const LINK_LABEL = '친구에게 링크 보내기', LINK_NOTE = '링크에는 게임 첫 화면 주소만 담깁니다. 내 결과와 태어난 때는 따라가지 않습니다.';
 
 function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
