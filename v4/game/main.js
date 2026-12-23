@@ -19,6 +19,7 @@ export async function start({ gl, query, progress }) {
   app.pauseMenu = () => pauseMenu(app);
   const pq = query.get('plan'); if (engines.plans[pq]) { app.planName = pq; app.plan = engines.plans[pq]; app.planFixed = true; } // 시험용: 길을 주소로 정한다
   else if (query.get('at')) { app.planName = 'first'; app.plan = engines.plans.first; app.planFixed = true; }
+  app.marks = []; app.mark = (name) => { app.marks.push([name, Math.round(performance.now())]); }; app.mark('start'); // 구간별 걸린 시간을 잰다(기기 안에서만 쓴다)
   window.__app = app; // 시험용 손잡이(값은 기기 밖으로 나가지 않는다)
   if (gl) {
     const { Stage } = await import('./stage.js');

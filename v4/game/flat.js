@@ -1,7 +1,7 @@
 // WebGL이 없을 때: 같은 이야기를 그림(색 띠)과 단추로 진행한다.
-import { STORY, CITIES } from './story.js';
+import { STORY, CITIES, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { summarize, changedSlots } from './labels.js';
+import { summarize, changedSlots, sajuInput, altKind } from './labels.js';
 import { showResult } from './result.js';
 import { Save } from './save.js';
 import { seedOf } from './main.js';
@@ -27,24 +27,24 @@ export async function runFlat(app) {
       sh.innerHTML = `<h3>태어난 때</h3><p class="d">${esc(STORY.ask.gender)}</p><div class="seg" role="group" aria-label="달력"><button type="button" data-cal="solar">양력</button><button type="button" data-cal="lunar">음력</button><button type="button" data-cal="leap">음력 윤달</button></div>
         <div class="f-row" style="margin-top:14px"><div class="f"><label for="fy">년</label><input id="fy" inputmode="numeric" value="${a.year}"></div><div class="f"><label for="fm">월</label><input id="fm" inputmode="numeric" value="${a.month}"></div><div class="f"><label for="fd">일</label><input id="fd" inputmode="numeric" value="${a.day}"></div></div>
         <div class="f-row"><div class="f"><label for="fh">시 (0~23, 모르면 비움)</label><input id="fh" inputmode="numeric" value="${a.timeUnknown ? '' : a.hour}"></div><div class="f"><label for="fmi">분</label><input id="fmi" inputmode="numeric" value="${a.timeUnknown ? '' : a.minute}"></div></div>
-        <div class="f-row"><div class="f"><label for="fg">성별 (큰 운의 방향 셈에만 씀)</label><select id="fg"><option value="F">여자</option><option value="M">남자</option></select></div><div class="f"><label for="fp">태어난 곳</label><select id="fp"><option value="">모름 · 나라 밖</option>${CITIES.map(c => `<option>${c[0]}</option>`).join('')}</select></div></div>
+        <div class="f-row"><div class="f"><label for="fg">성별 (큰 운의 방향 셈에만 씀)</label><select id="fg"><option value="F">여자</option><option value="M">남자</option></select></div><div class="f"><label for="fp">태어난 곳</label><select id="fp"><option value="">모름</option>${CITIES.map(c => `<option>${c[0]}</option>`).join('')}<optgroup label="나라 밖">${ABROAD.map(c => `<option>${c[0]}</option>`).join('')}<option value="나라 밖">나라 밖 · 목록에 없음</option></optgroup></select></div></div>
         <p class="err" role="alert">${esc(app.flatError || '')}</p><div class="acts"><button type="button" class="btn" data-x="ok">보따리를 싸 주시오</button></div>`;
       let cal = a.calendar === 'lunar' ? (a.leap ? 'leap' : 'lunar') : 'solar'; const segs = sh.querySelectorAll('[data-cal]'), paint = () => segs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cal === cal))); segs.forEach(b => b.onclick = () => { cal = b.dataset.cal; paint(); }); paint();
       const q = (s) => sh.querySelector(s), err = q('.err'); if (a.gender) q('#fg').value = a.gender; if (a.place) q('#fp').value = a.place.name;
       q('[data-x=ok]').onclick = () => { const y = +q('#fy').value, m = +q('#fm').value, d = +q('#fd').value, hv = q('#fh').value.trim(), h = +hv, mi = +(q('#fmi').value || 0);
         if (!(y >= (cal === 'solar' ? 1950 : 1949) && y <= 2020)) { err.textContent = '해는 1950부터 2020 사이로 적어 주세요.'; return; } if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '달력에 없는 날입니다.'; return; }
         if (hv !== '' && (!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59))) { err.textContent = '시각은 0시 0분부터 23시 59분 사이로 적어 주세요.'; return; }
-        const c = CITIES.find(x => x[0] === q('#fp').value); Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap', timeUnknown: hv === '', hour: hv === '' ? 12 : h, minute: hv === '' ? 0 : mi, gender: q('#fg').value, place: c ? { name: c[0], lon: c[1], lat: c[2] } : null }); close(true); };
+        const pv = q('#fp').value, c = CITIES.find(x => x[0] === pv), ab = ABROAD.find(x => x[0] === pv), place = c ? { name: c[0], lon: c[1], lat: c[2] } : ab ? { name: ab[0], lon: ab[1], lat: null, tz: ab[2], abroad: true } : pv === '나라 밖' ? { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true } : null; Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap', timeUnknown: hv === '', hour: hv === '' ? 12 : h, minute: hv === '' ? 0 : mi, gender: q('#fg').value, place }); close(true); };
     });
     if (!ok) continue;
-    const r = E.saju.computeSaju({ calendar: a.calendar, leapMonth: !!a.leap, year: a.year, month: a.month, day: a.day, hour: a.timeUnknown ? null : a.hour, minute: a.timeUnknown ? 0 : a.minute, gender: a.gender, longitude: a.place ? a.place.lon : null, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: false } });
+    const r = E.saju.computeSaju(sajuInput(a));
     if (!r || !r.ok) { app.flatError = STORY.errors[r && r.code] || STORY.errors.unknown; await ui.say(app.flatError); continue; }
     app.saju = r; break;
   }
   app.answers = Object.freeze({ ...a, place: a.place ? Object.freeze({ ...a.place }) : null }); // 확인한 답은 얼린 사본으로 넘긴다
   const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = seedOf(a);
   const chars = ['year', 'month', 'day', 'hour'].filter(k => app.saju.pillars[k]).map(k => app.saju.pillars[k].stem + app.saju.pillars[k].branch).join(' ');
-  art.textContent = chars; if (!resumed) await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, STORY.packItems]);
+  art.textContent = chars; if (!resumed) await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, altKind(app.saju) ? STORY.alt[altKind(app.saju)] : null, STORY.packItems].filter(Boolean));
   for (const b of resumed ? [] : app.bundle) { art.textContent = `${b.char}  ${b.item.name}`; await ui.say(b.line, { auto: 2600 }); }
   if (!resumed) { await ui.say([STORY.envelope, STORY.depart]);
     if (!app.planFixed) { await ui.say(STORY.road.ask, { hold: true }); const k = await ask([['full', 'short'].map(k => ({ text: `${STORY.road[k].name} · ${STORY.road[k].note}`, v: k }))]); ui.setBar(null); app.planName = k; app.plan = E.plans[k] || E.plan; await ui.say(STORY.road.picked[k]); } }
@@ -57,7 +57,7 @@ export async function runFlat(app) {
     if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prev = STORY.regions[doneRegion] || { name: '' }; doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems()); await ui.say([STORY.rest.passed(prev.name), STORY.rest.grown(R.stage)], { who: '모닥불', hold: true });
       const pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.stay, v: 'stay' }]]); ui.setBar(null);
       if (pick === 'stay') { const yes = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(STORY.rest.title)}</h3><p class="d">${esc(STORY.rest.note)}</p><div class="acts"><button type="button" class="btn sub" data-x="n">${esc(STORY.rest.nosave)}</button><button type="button" class="btn" data-x="y">${esc(STORY.rest.save)}</button></div>`; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); });
-        if (yes) { if (Save.write(app, sc.region)) { await ui.say(STORY.rest.saved, { who: '모닥불' }); location.reload(); return 'home'; } await ui.say(STORY.rest.failed, { who: '모닥불' }); } } }
+        if (yes) { if (Save.write(app, sc.region)) { await ui.say(STORY.rest.saved, { who: '모닥불' }); location.reload(); return 'home'; } await ui.say((STORY.rest.failedWhy && STORY.rest.failedWhy[Save.why]) || STORY.rest.failed, { who: '모닥불' }); } } }
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !(app.session.history || []).length, on: () => app._flatUndo && app._flatUndo() }, 'sp', { where: R.name }, 'sp']);
     if (sc.kind === 'recall') {
       scene('well', '기억의 우물'); let it, left = false;

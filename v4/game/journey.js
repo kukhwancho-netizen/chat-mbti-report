@@ -70,7 +70,7 @@ export class Journey {
     let out = 'go';
     if (pick === 'stay') {
       const yes = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(RS.title)}</h3><p class="d">${esc(RS.note)}</p><div class="acts"><button type="button" class="btn sub" data-x="n">${esc(RS.nosave)}</button><button type="button" class="btn" data-x="y">${esc(RS.save)}</button></div>`; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); });
-      if (yes) { const ok = Save.write(app, nextId); if (ok) { if (me.setPose) me.setPose('sit'); await ui.captionWait(RS.saved, 2600); out = 'home'; } else await ui.captionWait(RS.failed, 2200); }
+      if (yes) { const ok = Save.write(app, nextId); if (ok) { if (me.setPose) me.setPose('sit'); await ui.captionWait(RS.saved, 2600); out = 'home'; } else await ui.captionWait((RS.failedWhy && RS.failedWhy[Save.why]) || RS.failed, 3200); }
     }
     ui.caption(''); st.world.remove(sky); return out;
   }
@@ -78,7 +78,8 @@ export class Journey {
   // ---------- 갈림길 ----------
   async choice(scene, R) {
     const { app, ui, stage: st, P } = this, T = st.tweens;
-    const b = st.buildScene(scene, app.session.state, { age: R.age, seed: app.seed + scene.id.length });
+    app.mark && app.mark('build:' + scene.id);
+    const b = st.buildScene(scene, app.session.state, { age: R.age, seed: app.seed + scene.id.length }); app.mark && app.mark('built:' + scene.id);
     this.dress(scene, b);
     this.clearView(scene, b); const stopHurry = this.hurryWalks(); app.lastBuild = b; // 시험용 손잡이
     const pl = st.player, home = b.S.home; pl.root.position.set(home.x, 0, home.z + 2.6);
@@ -87,7 +88,7 @@ export class Journey {
     this.hud(scene, R, { onUndo: app.session.state.step > 0 ? undo : null });
     ui.fade(false); await pl.walkTo(home.x, home.z, { speed: 1.6 });
     ui.caption(scene.caption, { coach: this.firstChoice ? STORY.coach : '' });
-    const btns = this.targetButtons(scene, b);
+    const btns = this.targetButtons(scene, b); app.mark && app.mark('ready:' + scene.id);
     const r = await picked; btns.remove(); this._pick = null;
     if (r.undo) { stopHurry(); return 'undo'; }
     this.quick = !!r.quick;
@@ -131,9 +132,13 @@ export class Journey {
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
       const black = new THREE.MeshBasicMaterial({ color: 0x24160a, transparent: true, opacity: .46, fog: false, depthWrite: false }), W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);
-      owners.forEach((a, i) => { const sh = makePerson(a.role || 'friend', { pose: 'stand', age: a === st.player ? 22 : undefined }); sh.root.traverse(o => { if (o.isMesh) { o.material = black; o.castShadow = false; } if (o.isSprite) o.visible = false; });
-        const k = 1.3; sh.root.scale.set(k, k, .02); sh.root.position.set(lerp(W.x0, W.x1, owners.length > 1 ? i / (owners.length - 1) : .5), .28, W.z + .1); sh.root.rotation.y = 0; sh.shadowOf = a; st.addActor(sh);
-        st.tickers.push(t => { const ph = t * .5 + i * 2.1, m = Math.floor(ph / 3.14) % 3; sh.wave = m === 0 ? 1 : 0; sh.strike = m === 1 ? 1 : 0; sh.bow = m === 2 ? .6 : 0; sh.root.rotation.y = Math.sin(ph * .7) * .5; sh.root.position.y = .28 + Math.abs(Math.sin(ph * 1.3)) * .08; }); });
+      // 그림자는 사람을 통째로 한 벌 더 만들지 않고 여섯 조각짜리 그림자 인형으로 그린다(그리기 호출을 줄인다). 둘까지만 비춘다.
+      const part = (g, x, y) => { const m = new THREE.Mesh(g, black); m.position.set(x, y, 0); return m; };
+      owners.slice(0, 2).forEach((a, i, arr) => { const root = new THREE.Group(), lean = new THREE.Group(), armL = new THREE.Group(), armR = new THREE.Group();
+        lean.add(part(new THREE.SphereGeometry(.31, 14, 10), 0, 1.3), part(new THREE.CylinderGeometry(.17, .3, .62, 12), 0, .78)); root.add(part(new THREE.BoxGeometry(.34, .5, .2), 0, .25), lean);
+        for (const [g, sx] of [[armL, -1], [armR, 1]]) { g.position.set(sx * .24, 1.02, 0); g.add(part(new THREE.CylinderGeometry(.06, .075, .5, 8), 0, -.25)); g.rotation.z = sx * .25; lean.add(g); }
+        const k = 1.3; root.scale.set(k, k, .02); root.position.set(lerp(W.x0, W.x1, arr.length > 1 ? i / (arr.length - 1) : .5), .28, W.z + .1); st.world.add(root);
+        st.tickers.push(t => { const ph = t * .5 + i * 2.1, m = Math.floor(ph / 3.14) % 3, u = Math.abs(Math.sin(ph * 2)); armR.rotation.z = m === 0 ? 2.3 + Math.sin(t * 6) * .35 : m === 1 ? .9 + u * 1.2 : .25; armL.rotation.z = m === 1 ? -.9 - u * 1.2 : -.25; lean.rotation.z = m === 2 ? Math.sin(ph * 2) * .22 : 0; root.rotation.y = Math.sin(ph * .7) * .5; root.position.y = .28 + Math.abs(Math.sin(ph * 1.3)) * .08; }); });
     }
     if (hooks.planks) st.tickers.push(() => { const pz = st.player.root.position.z, base = hooks.planks[0].parent, tt = performance.now() / 1000; for (const p of hooks.planks) { if (!p.userData.on && p.userData.i > 3 && p.userData.i < 8 && pz > base.position.z + p.position.z + 1.25) { const k = Math.max(0, Math.sin(tt * 1.5 - (p.userData.i - 4) * .8)); p.material.opacity = k * (.5 - (p.userData.i - 4) * .11); p.position.y = p.userData.y0 - .5 + k * .5; } // 고르기 전에도 널이 생겼다 사라지는 것이 보인다
       const wz = base.position.z + p.position.z, on = pz < wz + 1.25 || p.userData.on; if (on && p.material.opacity < 1) { p.userData.on = true; p.material.opacity = Math.min(1, p.material.opacity + .09); p.position.y = lerp(p.position.y, p.userData.y0, .2); if (p.material.opacity > .5 && !p.userData.rang) { p.userData.rang = true; this.app.audio.tick(); } } } });

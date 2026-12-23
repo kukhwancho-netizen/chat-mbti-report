@@ -4,9 +4,9 @@ import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex
 import { moodFor, moodAtHour, mixMood } from './stage.js';
 import { makePerson, makeBundleMesh } from './people.js';
 import { makeItem, makeEnvelope } from './props.js';
-import { STORY, CITIES, COAST, EL_KO } from './story.js';
+import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { timeText, summarize } from './labels.js';
+import { timeText, summarize, sajuInput, altKind } from './labels.js';
 import { Save } from './save.js';
 import { makeProp } from './props.js';
 
@@ -123,7 +123,7 @@ export class Intake {
     for (const [n, lo, la] of CITIES) { const [x, y] = this.mapXY(lo, la), o2 = LB[n]; g.fillStyle = '#6a6156'; g.beginPath(); g.arc(x, y, o2 ? 4.5 : 2.5, 0, 7); g.fill(); if (o2) { g.font = `700 ${LABEL_PX}px ${FONT_SERIF}`; o.labels.push({ n, lo, la, x0: x + o2[0] - 6, x1: x + o2[0] + g.measureText(n).width + 6, y0: y + o2[1] - LABEL_PX, y1: y + o2[1] + 8 }); g.lineWidth = 6; g.strokeStyle = 'rgba(243,234,210,.95)'; g.strokeText(n, x + o2[0], y + o2[1]); g.fillStyle = '#3a342c'; g.fillText(n, x + o2[0], y + o2[1]); } }
     g.save(); g.translate(W - 62, 66); g.strokeStyle = '#b5493a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 22); g.lineTo(0, -22); g.moveTo(-8, -10); g.lineTo(0, -24); g.lineTo(8, -10); g.stroke(); g.fillStyle = '#b5493a'; g.font = `700 22px ${FONT_SERIF}`; g.textAlign = 'center'; g.fillText('北', 0, 42); g.restore();
     o.tex.needsUpdate = true;
-    if (a.place) { const [x, y] = this.mapXY(a.place.lon, a.place.lat ?? 36.5); o.pin.position.set((x / W - .5) * o.w, (.5 - y / H) * o.h, 0); o.pin.visible = true; } else o.pin.visible = false;
+    if (a.place && !a.place.abroad) { const [x, y] = this.mapXY(a.place.lon, a.place.lat ?? 36.5); o.pin.position.set((x / W - .5) * o.w, (.5 - y / H) * o.h, 0); o.pin.visible = true; } else o.pin.visible = false;
   }
   placeFrom(lon, lat) { let best = null, bd = 9; for (const [n, lo, la] of CITIES) { const d = Math.hypot((lo - lon) * .8, la - lat); if (d < bd) { bd = d; best = n; } } return { name: bd < .12 ? best : bd < .9 ? `${best} 근처` : `동경 ${lon.toFixed(1)}°`, lon: Math.round(lon * 100) / 100, lat: Math.round(lat * 100) / 100 }; }
 
@@ -232,13 +232,13 @@ export class Intake {
           refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [{ kind: 'ghost', text: '‹ 10년', label: '10년 앞으로', on: () => { a.year = Math.max(yearMin(a), a.year - 10); this.settle(0, true); render(); } }, quick, { kind: 'ghost', text: '10년 ›', label: '10년 뒤로', on: () => { a.year = Math.min(YEAR_MAX, a.year + 10); this.settle(0, true); render(); } }], [{ kind: 'go', text: '이날이오', label: `${s.date} 이날이오`, on: () => { this.done.date = true; fin('next'); } }], tags], {});
         } else if (name === 'time') {
           refs = ui.setBar([[{ text: '시각을 모른다', pressed: a.timeUnknown, on: () => { a.timeUnknown = !a.timeUnknown; this.setDial(); if (a.timeUnknown) ui.say(STORY.timeUnknown, { hold: true, actor: e }); else ui.say(STORY.ask.time, { hold: true }); render(); } }, quick], [{ kind: 'go', text: a.timeUnknown ? '모르는 대로 두오' : '이때요', on: () => { this.done.time = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))}</small>`;
+          refs.readout.innerHTML = a.timeUnknown ? '시각 모름 <small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))} <small>${esc(branchOf(a.hour))}</small>`;
         } else if (name === 'gender') {
           refs = ui.setBar([[{ text: '여자', pressed: a.gender === 'F', on: () => { a.gender = 'F'; this.done.gender = true; fin('next'); } }, { text: '남자', pressed: a.gender === 'M', on: () => { a.gender = 'M'; this.done.gender = true; fin('next'); } }], tags], { readout: '', inBubble: true });
           refs.readout.innerHTML = '<small>큰 운(대운)이 흐르는 방향을 셈하는 데만 씁니다</small>';
         } else if (name === 'place') {
-          refs = ui.setBar([[{ text: '모른다 · 나라 밖', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, { ...quick, text: '목록에서 고르기', label: '도시 목록에서 고르기' }], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.place ? `${esc(a.place.name)}<small>동경 ${a.place.lon.toFixed(1)}°</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
+          refs = ui.setBar([[{ text: '모른다', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, { text: '나라 밖', label: '나라 밖에서 태어났다', pressed: !!(a.place && a.place.abroad), on: async () => { const ok = await this.keypad('abroad'); if (ok) { ui.say(a.place && a.place.tz ? STORY.placeAbroad : STORY.placeAbroadUnknown, { hold: true, actor: e }); render(); } } }, { ...quick, text: '목록에서 고르기', label: '도시 목록에서 고르기' }], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
+          refs.readout.innerHTML = a.place ? `${esc(a.place.name)} <small>${a.place.abroad ? (a.place.tz ? '그 고장의 시계로 셈한다' : '적은 시계 그대로 셈한다') : `동경 ${a.place.lon.toFixed(1)}°`}</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
         } else if (name === 'confirm') {
           refs = ui.setBar([this.tagsRow(null), [{ kind: 'go', text: '보따리를 싸 주시오', on: () => fin('compute') }]], {});
         }
@@ -255,11 +255,12 @@ export class Intake {
   keypad(name) {
     const a = this.answers;
     return this.ui.sheet((sh, close) => {
-      const T = { date: ['태어난 날', '숫자로 바로 적습니다.'], time: ['태어난 시각', '24시간으로 적습니다. 모르면 비워 두고 「모름」을 누릅니다.'], gender: ['성별', '큰 운이 흐르는 방향을 셈하는 데만 씁니다.'], place: ['태어난 곳', '가까운 고장을 고릅니다. 해 뜨는 때를 맞추는 데 씁니다.'] }[name];
+      const T = { date: ['태어난 날', '숫자로 바로 적습니다.'], time: ['태어난 시각', '24시간으로 적습니다. 모르면 비워 두고 「모름」을 누릅니다.'], gender: ['성별', '큰 운이 흐르는 방향을 셈하는 데만 씁니다.'], place: ['태어난 곳', '가까운 고장을 고릅니다. 해 뜨는 때를 맞추는 데 씁니다.'], abroad: ['나라 밖에서 태어난 곳', '가까운 큰 도시를 고릅니다. 그 고장의 시계와 자리에 맞춰 셈합니다. 목록에 없으면 적은 시계 그대로 셈합니다.'] }[name];
       let h = `<h3>${T[0]}</h3><p class="d">${T[1]}</p>`;
       if (name === 'date') h += `<div class="seg" role="group" aria-label="달력"><button type="button" data-cal="solar">양력</button><button type="button" data-cal="lunar">음력</button><button type="button" data-cal="leap">음력 윤달</button></div><div class="f-row" style="margin-top:14px"><div class="f"><label for="kp-y">년</label><input id="kp-y" inputmode="numeric" maxlength="4" value="${a.year}"></div><div class="f"><label for="kp-m">월</label><input id="kp-m" inputmode="numeric" maxlength="2" value="${a.month}"></div><div class="f"><label for="kp-d">일</label><input id="kp-d" inputmode="numeric" maxlength="2" value="${a.day}"></div></div>`;
       if (name === 'time') h += `<div class="f-row"><div class="f"><label for="kp-h">시 (0~23)</label><input id="kp-h" inputmode="numeric" maxlength="2" value="${a.timeUnknown ? '' : a.hour}"></div><div class="f"><label for="kp-mi">분</label><input id="kp-mi" inputmode="numeric" maxlength="2" value="${a.timeUnknown ? '' : a.minute}"></div></div>`;
-      if (name === 'place') h += `<div class="f"><label for="kp-p">고장</label><select id="kp-p"><option value="">모름 · 나라 밖</option>${CITIES.map(c => `<option value="${c[0]}"${a.place && a.place.name.startsWith(c[0]) ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
+      if (name === 'place') h += `<div class="f"><label for="kp-p">고장</label><select id="kp-p"><option value="">모름</option>${CITIES.map(c => `<option value="${c[0]}"${a.place && a.place.name.startsWith(c[0]) ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
+      if (name === 'abroad') h += `<div class="f"><label for="kp-a">도시</label><select id="kp-a"><option value="">목록에 없음</option>${ABROAD.map(c => `<option value="${c[0]}"${a.place && a.place.abroad && a.place.name === c[0] ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
       h += `<p class="err" role="alert"></p><div class="acts"><button type="button" class="btn sub" data-x="cancel">닫기</button>${name === 'time' ? '<button type="button" class="btn sub" data-x="unknown">모름</button>' : ''}<button type="button" class="btn" data-x="ok">넣기</button></div>`;
       sh.innerHTML = h; const q = (s) => sh.querySelector(s), err = q('.err');
       let cal = a.calendar === 'lunar' ? (a.leap ? 'leap' : 'lunar') : 'solar';
@@ -269,6 +270,7 @@ export class Intake {
       const ok = () => {
         if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; const lo = cal === 'solar' ? 1950 : 1949; if (!(y >= lo && y <= YEAR_MAX)) { err.textContent = `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요.`; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
         if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); this.stage.applyMood(moodAtHour(h2 + mi / 60)); }
+        if (name === 'abroad') { const c = ABROAD.find(x => x[0] === q('#kp-a').value); a.place = c ? { name: c[0], lon: c[1], lat: null, tz: c[2], abroad: true } : { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true }; this.placeTouched = true; this.drawMap(); }
         if (name === 'place') { const c = CITIES.find(x => x[0] === q('#kp-p').value); a.place = c ? { name: c[0], lon: c[1], lat: c[2] } : null; this.placeTouched = true; this.drawMap(); }
         close(true);
       };
@@ -278,7 +280,7 @@ export class Intake {
   // 사주를 셈해 app에 채운다. 실패하면 false
   calc() {
     const { app, answers: a } = this;
-    const input = { calendar: a.calendar, leapMonth: !!a.leap, year: a.year, month: a.month, day: a.day, hour: a.timeUnknown ? null : a.hour, minute: a.timeUnknown ? 0 : a.minute, gender: a.gender, longitude: a.place ? a.place.lon : null, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: false } };
+    const input = sajuInput(a);
     let r; try { r = app.engines.saju.computeSaju(input); } catch (_) { r = { ok: false, code: 'unknown' }; }
     if (!r || !r.ok) { this.errorLine = STORY.errors[r && r.code] || STORY.errors.unknown; return false; }
     app.saju = r; app.reading = safe(() => app.engines.saju.readSaju(r, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }), { headline: '', sections: [] });
@@ -294,9 +296,11 @@ export class Intake {
   // 다시 고칠 때만 새 사본으로 푼다
   thaw() { const a = this.answers; this.answers = this.app.answers = { ...a, place: a.place ? { ...a.place } : null }; if (!this.unbind) this.bindPointer(); }
   async compute() {
-    const { app, ui } = this; if (!this.calc()) return { jump: 'date' }; this.seal(); const r = app.saju;
+    const { app, ui } = this; app.mark && app.mark('calc-start'); if (!this.calc()) return { jump: 'date' }; app.mark && app.mark('calc-end'); this.seal(); const r = app.saju;
     ui.setBar(null); await this.show(null);
-    await this.pack(r);
+    // 보따리 싸는 연출은 화면 아무 데나 누르면 하던 움직임을 바로 끝낸다(말은 ui.say가 따로 넘긴다)
+    const cv = this.stage.canvas, hurry = () => { const T = this.stage.tweens; if (T.flush && !document.querySelector('.bubble.wait')) T.flush(); }; cv.addEventListener('pointerdown', hurry);
+    try { await this.pack(r); } finally { cv.removeEventListener('pointerdown', hurry); } app.mark && app.mark('pack-end');
     return 'packed';
   }
 
@@ -322,6 +326,7 @@ export class Intake {
   // ---------- 여덟 글자 → 여덟 물건 → 보따리 ----------
   skipIntro() { this.ui.fast = true; this.stage.tweens.speed = 100; if (this.ui._advance) this.ui._advance(); }
   async pack(r) {
+    this.app.mark && this.app.mark('pack-start');
     const { app, ui, stage: st, elder: e } = this, T = st.tweens; ui.fast = false; if (!app.reduced) T.speed = 1;
     ui.setHud(app.hudItems({ skip: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }));
     ui.hush(); e.lookAt(new THREE.Vector3(0, 1.0, 1.6));
@@ -344,7 +349,7 @@ export class Intake {
     const names = keys.filter(k => r.pillars[k]).map(k => `${r.pillars[k].stemKo}${r.pillars[k].branchKo}`).join(' ');
     ui.announce(`떠오른 글자: ${names}`);
     e.lookAt(st.camera.position);
-    await ui.say([r.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, (r.alternatives && r.alternatives.length) ? STORY.alternatives : null, STORY.packItems], { actor: e });
+    await ui.say([r.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, altKind(r) ? STORY.alt[altKind(r)] : null, STORY.packItems], { actor: e });
     // 글자마다 물건이 되어 보자기로 들어간다
     const items = []; let n = 0; e.lookAt(new THREE.Vector3(0, .95, 1.6));
     for (const l of lamps) {
