@@ -226,3 +226,4 @@ body.rm *{transition-duration:.01ms!important;animation:none!important}
 /* 그림과 단추로 보는 화면(WebGL 없음) */
 .flat-art{position:absolute;inset:0;display:grid;place-items:center;color:#fff6e2;font:700 30px/1.4 var(--serif);letter-spacing:.14em;text-align:center}
 .flat-choices{display:flex;flex-direction:column;gap:10px;width:min(88vw,420px)}
+.res h1:focus{outline:none}

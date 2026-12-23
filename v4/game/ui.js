@@ -72,6 +72,7 @@ export class UI {
       const close = (v) => { bg.classList.remove('on'); sh.classList.remove('on'); removeEventListener('keydown', key); setTimeout(() => { bg.remove(); sh.remove(); }, this.reduced ? 0 : 320); if (prev && prev.focus) prev.focus(); res(v); };
       const key = (e) => { if (e.key === 'Escape') close(null); if (e.key === 'Tab') { const f = sh.querySelectorAll('button,input,select,summary'); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
       bg.onclick = () => close(null); addEventListener('keydown', key); build(sh, close);
+      const h3 = sh.querySelector('h3'); if (h3) { h3.id = h3.id || 'sheet-title'; sh.setAttribute('aria-labelledby', h3.id); }
       requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); const f = sh.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); });
     });
   }
