@@ -151,8 +151,8 @@ export function equationOfTime(utc) {
 // day를 주면 그날 정오(한국 시각)의 절기로 정하고, 안 주면 그 달의 대부분을 차지하는 쪽으로 본다(1월은 앞 해의 섣달, 2월부터 그해).
 export function sajuTime(year, month = null, day = null) {
   const M = Number.isInteger(month) && month >= 1 && month <= 12, D = M && Number.isInteger(day) && day >= 1 && day <= daysInMonth(year, month);
-  const noon = D ? wall(year, month, day, 12) - 32400 : 0, near = D ? surroundingJeol(noon) : null, spring = near ? termUtc(year, 2) : null;
+  const spring = termUtc(year, 2) ?? null, noon = D ? wall(year, month, day, 12) - 32400 : 0, near = D && spring !== null ? surroundingJeol(noon) : null;
   const own = near ? noon >= spring ? year : year - 1 : M && month === 1 ? year - 1 : year;
-  const start = own < year ? unwall(termUtc(year, 2) + 32400) : null; // 아직 입춘 전일 때만
-  return { year: own, month: M ? near ? (near.prev.index / 2 + 1) % 12 : month % 12 : null, day: D, term: near?.prev.name ?? null, before: own < year, spring: start && `${start.month}월 ${start.day}일` };
+  const start = own < year && spring !== null ? unwall(spring + 32400) : null; // 절기 표가 끝난 뒤의 해는 날짜 없이 「2월 초」로 적는다
+  return { year: own, month: M ? near ? (near.prev.index / 2 + 1) % 12 : month % 12 : null, day: D, term: near?.prev.name ?? null, before: own < year, spring: own === year ? null : start ? `${start.month}월 ${start.day}일` : '2월 초' };
 }

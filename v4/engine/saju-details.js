@@ -171,8 +171,9 @@ export function hiddenPacts(idx) { const ps = PILLARS.filter(p => idx[p] != null
 
 // ── 펼치기 ──
 // year·month·day: 풀이하는 날(세운·월운·일진). age 또는 untilAge: 올해 나이(올해 연도 - 태어난 해). 안 주면 year로 센다.
-export function details(result, { year = null, month = null, day = null, age = null, untilAge = null } = {}) {
+export function details(result, options) {
   if (!result?.ok) return [];
+  const { year = null, month = null, day = null, age = null, untilAge = null } = options ?? {};
   const old = age ?? untilAge ?? (Number.isInteger(year) ? year - result.solarDate.year : null), young = old !== null && old >= 0 && old <= YOUNG_AGE, T = young ? YOUNG_TEXT : TEXT;
   const idx = Object.fromEntries(PILLARS.map(p => [p, result.pillars[p] ? ch.gz(STEMS.indexOf(result.pillars[p].stem), BRANCHES.indexOf(result.pillars[p].branch)) : null]));
   const ps = PILLARS.filter(p => idx[p] !== null), dayStem = idx.day % 10, me = ch.stemEl(dayStem), mb = idx.month % 12, G = result.tenGods, E = result.elements, noHour = idx.hour === null, gender = result.input.gender;

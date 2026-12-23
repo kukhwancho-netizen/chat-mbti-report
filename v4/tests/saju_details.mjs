@@ -69,6 +69,9 @@ for (const [y, [, sd, sh, sm]] of SPRING) for (let m = 1; m <= 12; m++) for (con
   const notice = `은 아직 ${NAME(y - 1)}년의 끝자락이고, 2월 ${sd}일 입춘부터 ${NAME(y)}년으로 봅니다.`; eq(t.text.includes(notice), before); eq(details(r, o).find(g => g.group === '운의 흐름').items.some(i => i.name === '해가 바뀌는 때' && i.meaning.includes(notice)), before);
 }
 eq(told({ year: 2027, month: 1 }).read, ['병오', '정미']);
+// 잘못되거나 빈 인자, 절기 표가 끝난 뒤의 해에도 예외가 없고 없는 날짜를 지어내지 않는다
+for (const o of [null, undefined, {}, { year: null }, { year: 2027, month: 13 }, { year: 2027, month: 2, day: 31 }, { year: '2027' }, { month: 1 }, { year: 1800, month: 1 }, { year: 9999, month: 1, day: 1 }, { age: -1 }]) { assert.equal(details(r, o).length, 11); assert.ok(readSaju(r, o).sections.length >= 5); }
+{ const late = computeSaju({ year: 2015, month: 6, day: 1, hour: 9, gender: 'M' }); for (let y = 2098; y <= 2115; y++) for (const o of [{ year: y, month: 1 }, { year: y, month: 1, day: 20 }, { year: y, month: 2, day: 10 }, { year: y, month: 12, day: 31 }]) { const text = JSON.stringify([readSaju(late, o), details(late, o)]); assert.ok(!/undefined|NaN|null|1월 1일 입춘/.test(text), JSON.stringify(o)); eq(text.includes('끝자락이고, 2월'), o.month === 1); eq(readSaju(late, o).sections.at(-1).basis.filter(b => /^세운 [가-힣]{2}\(/.test(b)).map(b => b.slice(3, 5)), o.month === 1 ? [NAME(y - 1), NAME(y)] : [NAME(y)]); } }
 // 격의 상신과 성패: 격의 글자와 표제가 먼저 찾는 것(引)만 있으면 갖춤, 격의 글자와 꺼리는 것(忌)만 있으면 흔들림. 명식은 출처의 십성 표로 고른다.
 const PB = B['격의 성패'], within2 = (g, xs) => xs.some(x => g === x || ch.TEN_GOD_GROUP[g] === x);
 for (const [god, wants, hates] of PB.rules) for (const [other, state] of [[wants, 'set'], [hates, 'shaken']]) { let n = 0;
