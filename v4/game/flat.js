@@ -17,6 +17,7 @@ export async function runFlat(app) {
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
   ui.setHud(app.hudItems()); scene('yard', '해 질 녘 초가 마당'); await ui.fade(false);
   const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
+  await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
   if (!resumed) await ui.say(STORY.intro);
   // 태어난 때: 칸에 적는다
   for (;;) {

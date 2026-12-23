@@ -63,7 +63,7 @@ test('머리말의 파일 주소는 모두 상대 주소다(하위 경로에서�
 });
 
 test('새 파일은 서비스 워커 저장 목록에 있다', () => {
-  for (const f of ['manifest.webmanifest', 'game/phone.css', 'game/phone.js', 'game/share.js', OG_IMAGE, 'assets/share/icon-48.png', 'assets/share/icon-192.png', 'assets/share/icon-512.png', 'assets/share/apple-touch-icon.png']) assert.ok(listed.has(f), `sw.js 저장 목록에 없다: ${f}`);
+  for (const f of ['manifest.webmanifest', 'game/phone.css', 'game/phone.js', 'game/share.js', 'game/hash.js', 'game/note.js', 'game/card-front.js', 'engine/persona-cards-note.js', OG_IMAGE, 'assets/share/icon-48.png', 'assets/share/icon-192.png', 'assets/share/icon-512.png', 'assets/share/apple-touch-icon.png']) assert.ok(listed.has(f), `sw.js 저장 목록에 없다: ${f}`);
 });
 
 test('미리보기 글: 검사 이름이 없고, 맞힌다거나 진단한다고 하지 않는다', () => {
@@ -81,7 +81,9 @@ test('미리 받기 목록은 지금 불러오는 모듈과 같다', async () =>
   assert.ok(gl.includes('game/stage.js') && gl.includes('game/intake.js') && gl.includes('game/journey.js') && gl.includes('game/places.js'), '3D 장면 모듈 목록이 비었다');
   assert.equal(head.match(/<meta name="preload-3d" content="([^"]*)"/)[1], gl.join(' '));
   // link로 곧바로 받는 것은 3D 묶음 하나뿐이고, 나머지는 boot.js가 받기 시작한다(기다리는 화면의 꾸밈이 먼저 오게)
-  assert.deepEqual([...head.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [common[0]]);
+  // (boot.js가 글머리에서 부르는 작은 hash.js 하나는 따로 적혀 있다: 주소의 # 뒤를 지우는 일이 한 번 더 기다리지 않게)
+  assert.deepEqual([...head.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), ['game/hash.js', common[0]]);
+  assert.deepEqual([...readFileSync(join(root, 'game/boot.js'), 'utf8').matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['./hash.js']);
   assert.equal(head.match(/<meta name="preload-main" content="([^"]*)"/)[1], common.slice(1).join(' '));
   const boot = readFileSync(join(root, 'game/boot.js'), 'utf8'); assert.ok(boot.includes("pre('preload-main')") && boot.includes("pre('preload-3d')"), 'boot.js가 미리 받기 목록을 쓰지 않는다');
   for (const f of [...common, ...gl]) assert.ok(listed.has(f), `미리 받는 파일이 서비스 워커 저장 목록에 없다: ${f}`);
@@ -94,18 +96,23 @@ test('서비스 워커는 받을 때마다 서버에 새 판을 묻는다', () =
 });
 
 test('보내는 주소를 만드는 곳은 share.js의 shareUrl 하나다', () => {
-  const src = readFileSync(join(root, 'game/share.js'), 'utf8');
-  assert.match(src, /export function shareUrl\(app\)/);
-  const from = src.indexOf('export async function shareLink'), to = src.indexOf('function download', from);
-  assert.ok(from > 0 && to > from, 'shareLink의 몸통을 찾지 못했다');
-  const body = src.slice(from, to);
-  assert.ok(body.includes('shareUrl(app)') && !/location\./.test(body), '링크 보내기가 주소를 따로 만든다');
-  // 단추 이름과 「무엇이 담기는지」 안내도 share.js 한곳에만 적혀 있고, 카드와 풀이는 그것을 가져다 쓴다
-  assert.equal(src.match(/export const LINK_LABEL = /g).length, 1);
-  const label = src.match(/LINK_LABEL = '([^']+)'/)[1], note = src.match(/LINK_NOTE = '([^']+)'/)[1];
-  for (const f of ['game/cards.js', 'game/result.js']) {
-    const s = readFileSync(join(root, f), 'utf8');
-    assert.ok(/LINK_LABEL/.test(s) && /LINK_NOTE/.test(s) && !s.includes(label) && !s.includes(note), `${f}가 링크 글을 따로 적었다`);
+  const src = readFileSync(join(root, 'game/share.js'), 'utf8'), code = src.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '');
+  assert.match(src, /export function shareUrl\(app, code = ''\) \{ void app; return code \? `\$\{gameUrl\(\)\}#\$\{code\}` : gameUrl\(\); \}/);
+  // 주소를 읽는 곳은 gameUrl 하나(물음표 뒤와 # 뒤를 뗀 첫 화면 주소)이고, # 을 붙이는 곳은 shareUrl 하나다. 주소창은 고쳐 쓰지 않는다
+  assert.deepEqual(code.match(/location\.\w+/g), ['location.origin', 'location.pathname']);
+  assert.equal(code.match(/#\$\{/g).length, 1); assert.ok(!/history\./.test(code));
+  // 보내는 길 둘(게임 주소만, 엽서)이 모두 shareUrl이 돌려준 주소를 sendUrl에 넘긴다. 공유 창에는 제목과 주소만 넘긴다(글을 함께 넘기지 않는다)
+  assert.match(code, /export function shareLink\(app\) \{ return sendUrl\(app, shareUrl\(app\), false\); \}/);
+  assert.match(code, /sendUrl\(app, shareUrl\(app, code\), true\)/); assert.equal(code.match(/sendUrl\(app, /g).length, 3); // 함수 자신과 부르는 곳 둘
+  assert.equal(code.match(/navigator\.share\(\{ title: STORY\.title, url \}\)/g).length, 1); assert.ok(!/navigator\.share\(\{[^}]*text/.test(code));
+  // 단추 이름과 「무엇이 담기는지」 안내는 story.js의 STORY.note에 한 번만 적혀 있고, 카드와 풀이는 share.js의 linkText를 가져다 쓴다
+  const story = readFileSync(join(root, 'game/story.js'), 'utf8');
+  for (const k of ['send', 'sendNote', 'plainLabel', 'plainNote']) {
+    const text = story.match(new RegExp(`\\b${k}: '([^']+)'`))[1]; assert.equal(story.split(`'${text}'`).length - 1, 1, `${k} 글이 story.js에 두 번 적혔다`);
+    for (const f of ['game/cards.js', 'game/result.js', 'game/share.js', 'game/note.js']) assert.ok(!readFileSync(join(root, f), 'utf8').includes(text), `${f}가 링크 글을 따로 적었다: ${text}`);
   }
-  assert.equal(src.split(note).length - 1, 1, '안내 글이 share.js에 두 번 적혔다');
+  for (const f of ['game/cards.js', 'game/result.js']) assert.ok(/linkText\(app\)/.test(readFileSync(join(root, f), 'utf8')), `${f}가 linkText를 쓰지 않는다`);
+  // 엽서를 만들 수 없는 판은 게임 주소만 보낸다: 소금이 없는 판, 「지난 여정」을 보는 화면, 아는 갈래가 없는 판
+  assert.match(code, /if \(!P \|\| app\.viewPast \|\| app\.cardSalt == null\) return false;/);
+  assert.match(code, /if \(!canNote\(app\) \|\| typeof build !== 'function'\) return shareLink\(app\);/);
 });

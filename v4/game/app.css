@@ -413,3 +413,42 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 .recall .rq.fit{min-height:0}/* 짧은 물음의 판은 글 길이만큼만: 그림 자리를 넓힌다 */
 /* 자세한 풀이도 카드와 같은 따뜻한 바탕 */
 .res{--paper:#fff4de;--paper2:#ffeccb;--paper3:#f6dfb8;--line:#ecd3a8;background:linear-gradient(180deg,#ffe3ad 0,#fff4de 190px)}
+/* 받은 엽서(note.js): 기다리는 화면(60) 위, 알림(90) 아래에 덮는다. 카드 꼴은 결과 카드(.pcard)를 그대로 쓴다. 덮개가 뜨면 곧바로 보인다(안 보이는 채로 손길만 막는 일이 없게 투명에서 시작하지 않는다) */
+.postcard{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:linear-gradient(#ffdfa8,#f7b98a);color:var(--ck);font-family:var(--round);padding-left:var(--sl);padding-right:var(--sr);outline:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;animation:pcfade .3s ease}
+@keyframes pcfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.postcard{animation:none}}body.rm .postcard{animation:none}
+.postcard [hidden],.notesheet [hidden]{display:none!important}
+.pc-who{flex:none;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;padding:2px 20px 0;text-align:center}
+.pc-who p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.pc-kick{display:none;font-size:19px;line-height:1.35}.pc-who.first .pc-kick{display:block}
+.pc-from{font-size:15px;line-height:1.4;opacity:.82}.pc-who.first .pc-from{font-size:18px;opacity:1;margin-top:2px}
+.pc-sure{font:600 14.5px/1.5 var(--gothic);margin-top:4px!important}
+.pc-foot{flex:none;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;padding:0 18px 8px;font:500 12px/1.5 var(--gothic);text-align:center;word-break:keep-all;opacity:.86}
+.postcard .cd-stage{padding:8px 0 16px}.postcard .cd-bar{padding-bottom:calc(var(--sb) + 14px)}
+.postcard .pcard .cbtn{margin:16px 0 6px}.postcard .pcard .fine2.c{text-align:center}
+.postcard .k-end .say,.postcard .k-sorry .say{font-size:17px;line-height:1.5;margin:12px 0 0;text-align:left}
+.pc-ltrs{display:flex;justify-content:center;gap:8px;margin:12px 0 12px!important}
+.pc-ltrs b{font-weight:400;font-size:29px;line-height:1;width:46px;height:52px;display:grid;place-items:center;border:3px solid var(--ck);border-radius:14px;background:#fff;box-sizing:border-box}
+.pc-ltrs b.t-clear{background:var(--cy)}.pc-ltrs b.t-leaning{color:rgba(58,42,38,.5)}.pc-ltrs b.t-open{border-style:dashed;background:transparent;color:rgba(58,42,38,.5)}
+/* 다섯 칸 줄(card-front.js의 scaleRow): 받은 엽서와 보내는 종이의 미리 보기가 함께 쓴다. 칸은 하나만 채우고 가운데 칸(모름)은 점선이다 */
+.pc-rows{font-family:var(--gothic);text-align:left}
+.pc-row{padding:9px 0 8px;border-top:1px solid #e6d9bd}.pc-row p{margin:0}
+.pc-rn{font:600 13px/1.4 var(--gothic);color:#6b574c}
+.pc-cells{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:5px 0 4px!important}
+.pc-cells i{height:12px;border:2px solid var(--ck);border-radius:6px;background:#fff;box-sizing:border-box}.pc-cells i:nth-child(3){border-style:dashed}.pc-cells i.on{background:var(--ck);border-style:solid}
+.pc-sides{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.4;color:#6b574c}
+.pc-sides span{flex:1;min-width:0;word-break:keep-all}.pc-sides span+span{text-align:right}.pc-sides .on{font-weight:800;color:var(--ck)}
+.pc-more .pc-rows{padding:0 13px 4px}
+/* 엽서를 보내는 종이(share.js의 noteSheet) */
+.notesheet .nt-open{font:700 14.5px/1.6 var(--sans);color:var(--seal);margin:0 0 12px;word-break:keep-all}
+.nt-pv{border:1.5px solid var(--line);border-radius:14px;background:#fffdf8;padding:12px 14px 6px;margin:0 0 14px;max-height:34vh;overflow:auto;overscroll-behavior:contain}
+.nt-pv p{margin:0 0 7px;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.nt-pv .nt-h{font:700 13px/1.4 var(--sans);color:var(--seal)}.nt-pv .nt-from{font-weight:700}
+.nt-pv b{display:block;font-size:12px;color:var(--ink3);font-weight:600}.nt-pv span{display:block}
+.nt-pv .pc-row{border-top-color:var(--line);padding:7px 0 6px}.nt-pv .pc-rn,.nt-pv .pc-sides{color:var(--ink2)}.nt-pv .pc-sides .on{color:var(--ink)}
+.nt-pv .pc-cells i{height:10px;border-color:var(--ink)}.nt-pv .pc-cells i.on{background:var(--ink)}
+.notesheet .f{margin:0 0 14px}.notesheet .f-row{margin:0 0 6px}
+.notesheet .f small{display:block;margin-top:7px;font-size:12.5px;line-height:1.55;color:var(--ink3);word-break:keep-all}
+.notesheet .nt-bad,.notesheet .nt-warn,.notesheet .nt-fail{margin:8px 0 0;font:700 13.5px/1.55 var(--sans);color:var(--seal);word-break:keep-all}
+.notesheet .nt-omit{margin:0 0 10px}.notesheet .nt-same{margin:0}
+.notesheet .btn:disabled{opacity:.4}

@@ -107,8 +107,11 @@ test('화면 코드가 읽는 주소 값은 적어 둔 목록이 전부이고, �
 test('회차·길 씨앗·소금을 기기나 주소에 쓰는 길이 없다', () => {
   const round = read('../game/round.js').replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '');
   assert.ok(!/localStorage|sessionStorage|indexedDB|cookie|document\.|window\.|location|history\.|fetch\(|navigator|postMessage/.test(round), 'round.js는 순수 함수만 둔다');
+  // 주소를 고쳐 쓰는 곳은 boot.js의 한 줄뿐이다: 받은 엽서의 # 뒤를 읽기 전에 주소창에서 뗀다(값을 쓰는 것이 아니라 떼는 것이고, hash.js의 cleanHref가 돌려준 주소만 넣는다)
+  const ERASE = "history.replaceState(history.state, '', cleanHref(location.href, { strip: noteLike(tail) }))";
+  assert.equal(read('../game/boot.js').split(ERASE).length - 1, 1, 'boot.js의 주소 지우기 한 줄이 달라졌다');
   for (const f of readdirSync(new URL('../game/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
-    const src = read(`../game/${f}`);
+    const src = f === 'boot.js' ? read(`../game/${f}`).replace(ERASE, '') : read(`../game/${f}`);
     assert.ok(!/\.setItem\(|document\.cookie\s*=|indexedDB\.|pushState|replaceState|sendBeacon|XMLHttpRequest|WebSocket|\bfetch\(|BroadcastChannel|window\.name\s*=/.test(src), `${f}: 기기나 밖으로 쓰는 길이 생겼다`);
     for (const m of src.matchAll(/location\.(replace|assign)\(([^;]*);/g)) assert.match(m[2], /^location\.pathname \+ \(app\.query\.get\('nosw'\) \? '\?nosw=1' : ''\)\)$/, `${f}: 주소를 바꾸는 곳은 「처음으로」 하나뿐이고 nosw만 남긴다`);
     assert.ok(!/location\.(href|hash|search)\s*=[^=]/.test(src), `${f}: 주소에 쓴다`);
