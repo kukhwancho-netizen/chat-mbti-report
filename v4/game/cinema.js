@@ -1,0 +1,184 @@
+// 물음마다 바뀌는 컷. 짧은 물음은 지금 지나는 고장 안에서 자리·눈·빛·몸짓을 바꿔 가며 묻고,
+// 회상은 우물을 문으로 삼아 물음마다 그 기억의 작은 무대로 들어간다. 같은 답이면 같은 컷이 나온다(무작위를 쓰지 않는다).
+// 만든 것은 모두 stage.world에 넣어 두므로 다음 장면을 지을 때 stage.clear()가 치운다. 재질은 Part·소품의 것을 되쓴다.
+import { THREE } from './kit.js';
+import { Part, G } from './look.js';
+import { makeProp } from './props.js';
+import { hero } from './cast.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
+export const REGION_PLACE = { market: 'market', bridge: 'bridge', inn: 'inn', stairs: 'stone_stairs', ferry: 'ferry', flood: 'flood_village', starpass: 'star_pass' };
+const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+// 차례를 섞는다(같은 씨앗이면 같은 차례)
+const shuffled = (arr, seed) => { const a = arr.slice(); let h = seed >>> 0; for (let i = a.length - 1; i > 0; i--) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- 빛과 때: 아침에서 저녁으로 ----------
+export const PHASES = ['morning', 'noon', 'afternoon', 'evening'];
+export function tintMood(base, phase) {
+  const m = { ...base, sunDir: base.sunDir.slice(), discPos: base.discPos.slice(), ridge: base.ridge.slice() }, mix = (k, c, t) => { m[k] = C(m[k]).lerp(C(c), t).getHex(); };
+  if (phase === 'morning') { mix('top', 0xbfe6ff, .4); mix('hor', 0xfff3d6, .45); mix('sun', 0xfff6e0, .6); mix('hemiSky', 0xe6f4ff, .35); m.sunDir = [-5, 4.2, 3]; m.hemiI *= 1.05; }
+  else if (phase === 'noon') { m.sunDir = [1.5, 8, 3]; m.sunI *= 1.05; }
+  else if (phase === 'afternoon') { mix('sun', 0xffdfa8, .6); mix('hor', 0xffe9c0, .35); mix('hemiSky', 0xfff0d8, .3); m.sunDir = [5, 4.6, 2.2]; }
+  else if (phase === 'evening') { mix('top', 0xb4a2ea, .5); mix('mid', 0xffc0a8, .5); mix('hor', 0xffd49a, .6); mix('sun', 0xffb184, .75); mix('hemiSky', 0xffd6c4, .45); mix('fog', 0xffd8c0, .35); m.ridge = m.ridge.map(c => C(c).lerp(C(0xe8b6c8), .35).getHex()); m.sunDir = [6.5, 2.6, 1.6]; m.sunI *= .92; }
+  return m;
+}
+
+// ---------- 물음에 나오는 것 → 이미 있는 소품 ----------
+const WORDS = [[/사과|과일|수박|귤/, 'basket'], [/장바구니|장 볼|장 보/, 'basket'], [/호떡|떡|음식|라면|도시락|전이|과자|간식|밥|분식|국에/, 'food'], [/찻|차가|컵|그릇|물이 한 병|물 마시/, 'tea'], [/외투|옷|짐|가방|봇짐|신발/, 'bag'], [/의자|자리|앉/, 'bench'],
+  [/편지|초대장|쪽지|안내문|알림|차림표|종이/, 'letter'], [/책|설명서|자료|달력|계획/, 'book'], [/지도|길을|지름길|갈림길|길이 셋/, 'signpost'], [/우산|비가/, 'umbrella'], [/배를|배가|배에서|밤배|배 위/, 'boat'], [/등 백|불빛|촛/, 'lantern'],
+  [/돌멩이|돌담|담을/, 'stone_pile'], [/노래|마이크/, 'drum'], [/서랍|선물|상자|나무판|인형/, 'box'], [/꽃/, 'flower'], [/축제|잔치|천막/, 'kite'], [/매듭|끈/, 'rope'], [/거울|사진|목소리/, 'mirror'], [/수레/, 'cart'], [/개울|강이|물이 흐려/, 'fish'], [/솥|끓/, 'pot'], [/상 위|부엌/, 'table']];
+const HOLD = new Set(['basket', 'food', 'tea', 'bag', 'letter', 'book', 'umbrella', 'lantern', 'flower']); // 손에 드는 것. 나머지는 발치에 놓는다
+export const propFor = (text) => { for (const [re, k] of WORDS) if (re.test(text || '')) return k; return null; };
+const moodOf = (text) => (/서운|속상|지쳤|고장|끊어|늦었|운다|시무룩|굳었|떨어졌|놓쳤|숨이 찬/.test(text) ? 'sad' : /이상|모르겠|처음|하필|갑자기|정말 나라고/.test(text) ? 'surprise' : /재미|좋아|예쁘|고맙|잘 |살았어|반짝/.test(text) ? 'smile' : 'calm');
+
+// ---------- 컷의 틀 ----------
+// az: 주인공을 보는 쪽(0이면 화면 앞쪽에서), el: 눈 높이, of: 무엇을 담나, size: 담는 것의 크기(주인공 키의 배수), frac: 빈 자리에서 차지하는 만큼, turn: 주인공이 카메라에 대해 도는 각
+const SHOTS = {
+  face: { az: .32, el: .06, of: 'head', size: .95, frac: .58, fov: 30, turn: -.22 }, // 얼굴 가까이
+  low: { az: .5, el: -.24, of: 'head', size: .95, frac: .5, fov: 40, turn: -.3 }, // 낮게 올려다보기
+  shoulder: { az: .42, el: .34, of: 'head', size: .82, frac: .4, fov: 42, turn: Math.PI - .42 }, // 어깨 너머(뒷모습과 그 너머)
+  top: { az: .3, el: 1.5, of: 'body', size: 1.25, frac: .6, fov: 36, turn: -.3 }, // 위에서 내려다보기
+  side: { az: 1.32, el: .08, of: 'body', size: 1.35, frac: .72, fov: 34, turn: -Math.PI / 2 }, // 옆에서 나란히 걷기
+  duo: { az: .28, el: .14, of: 'duo', size: 1.75, frac: .85, fov: 34, turn: -.28 }, // 길동무와 둘이
+  thing: { az: .78, el: .3, of: 'thing', size: 1.55, frac: .78, fov: 36, turn: 0 }, // 물건 가까이
+};
+const SPOTS = ['home', 'left_near', 'right_near', 'center_near', 'left_far', 'right_far', 'center_far'];
+const ACTS_IDLE = [null, 'listen', 'wait', 'peek', 'share', null, 'talk'];
+
+// 물음 판과 답 단추가 덮지 않는 자리. 세로 화면은 둘 사이, 가로 화면은 판의 옆.
+export function freeRect(st, box, side = 1) {
+  const W = st.w, H = st.h, rq = box.querySelector('.rq'), sl = box.querySelector('.slips') || box.querySelector('.stonepick') || null, r1 = rq ? rq.getBoundingClientRect() : { left: 0, right: W, bottom: 70 };
+  let top = r1.bottom, bot = H; for (const el of [sl, box.querySelector('.rsmall')]) if (el) { const r = el.getBoundingClientRect(); if (r.height > 0) bot = Math.min(bot, r.top); }
+  if (W / H >= .9 && r1.left > 220) { const x0 = side > 0 ? r1.right + 24 : 24, x1 = side > 0 ? W - 24 : r1.left - 24; return { x: x0, y: 70, w: x1 - x0, h: H - 110 }; }
+  top += 10; bot -= 10; if (bot - top < 70) { const mid = (top + bot) / 2; top = mid - 35; bot = mid + 35; }
+  return { x: 14, y: top, w: W - 28, h: bot - top };
+}
+
+class Cine {
+  again() { if (this.last) this.show(...this.last); }
+  constructor(journey) { this.j = journey; this.st = journey.stage; this.memo = new Map(); this.prev = null; this.n = 0; this.veil = null; this.log = null; this.t0 = 0; }
+  // 넘어갈 때 잠깐 덮는 막. 움직임 줄이기에서는 쓰지 않는다.
+  cover(kind = '') { if (this.st.reduced) return; if (!this.veil) { this.veil = document.createElement('div'); this.veil.className = 'cinecut'; this.j.ui.layer.prepend(this.veil); } this.veil.className = 'cinecut on ' + kind; }
+  uncover() { if (this.veil) requestAnimationFrame(() => { if (this.veil) this.veil.classList.remove('on'); }); }
+  // 답을 누르면 곧바로 몸으로 받고(0.3초), 그 사이에 막이 내려온다
+  async react(who, i, n) { const st = this.st; this.t0 = performance.now(); if (who && !st.reduced) { if (i < 0) who.nod && who.nod(1); else if (i <= (n - 1) / 2 - .01) { who.feel('smile', 1); who.hop(.55); } else if (i >= (n - 1) / 2 + .01) { who.feel('surprise', .8); who.nod && who.nod(1); } else { who.nod && who.nod(1); who.hop(.3); } }
+    if (st.reduced) return; await this.j.ui.sleep(120); this.cover(this.veilKind || ''); await this.j.ui.sleep(110); }
+  // 카메라: 담을 것을 빈 자리 한가운데에, 알맞은 크기로
+  aim(subj, size, sh, F, sign, y0 = .18) {
+    const st = this.st, fov = sh.fov, px = Math.max(48, sh.frac * Math.min(F.w, F.h)), d = THREE.MathUtils.clamp(size * st.h / (2 * Math.tan(fov * Math.PI / 360) * px), 1.5, 11), az = sh.az * sign;
+    const pos = V(subj.x + Math.sin(az) * d * Math.cos(Math.min(1.2, Math.abs(sh.el))), Math.max(y0, subj.y + Math.sin(Math.max(-1.2, Math.min(1.2, sh.el))) * d), subj.z + Math.cos(az) * d * Math.cos(Math.min(1.2, Math.abs(sh.el))));
+    return { pos, look: subj.clone(), fov, off: [st.w / 2 - (F.x + F.w / 2), st.h / 2 - (F.y + F.h / 2)], d };
+  }
+  // 눈과 담을 것 사이에 고장의 무엇이 끼어 있나
+  blocked(rig, subj, skip) { const st = this.st, dir = subj.clone().sub(rig.pos), len = dir.length(); st.ray.camera = st.camera; st.ray.set(rig.pos, dir.normalize()); st.ray.far = len - .35; st.ray.near = .05;
+    const objs = st.world.children.filter(o => o.visible && !skip.has(o) && !o.isSprite && !o.isLight && !o.isPoints && !(o.userData && o.userData.noBlock)); const hit = st.ray.intersectObjects(objs, true).some(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !(h.object.userData && h.object.userData.noBlock) && !(h.object.material && h.object.material.transparent)); st.ray.far = Infinity; st.ray.near = 0; return hit; }
+  set(rig) { const st = this.st; st.cam.sway = 0; st.setCam(rig); st.baseRig = { pos: rig.pos.clone(), look: rig.look.clone(), fov: rig.fov }; st.camera.setViewOffset(st.w, st.h, rig.off[0], rig.off[1], st.w, st.h); st.camera.updateProjectionMatrix(); st.camera.updateMatrixWorld(true); }
+  end() { const st = this.st; if (this.veil) { this.veil.remove(); this.veil = null; } st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; }
+  note(item, cut, rig, F, subj, clear) { const st = this.st, p = st.project(subj, {}), app = this.j.app; this.n++;
+    this.log = { n: this.n, id: item.id, shot: cut.shot, spot: cut.spot, phase: cut.phase, pos: rig.pos.toArray().map(v => +v.toFixed(2)), look: rig.look.toArray().map(v => +v.toFixed(2)), free: F, subject: [Math.round(p.x), Math.round(p.y)], inFree: p.x >= F.x && p.x <= F.x + F.w && p.y >= F.y && p.y <= F.y + F.h, clear, ms: this.t0 ? Math.round(performance.now() - this.t0) : 0, calls: st.renderer.info.render.calls };
+    app.cine = this.log; (app.cineLog = app.cineLog || []).push(this.log); if (app.cineLog.length > 400) app.cineLog.shift(); this.t0 = 0; }
+}
+
+// ---------- 짧은 물음: 지금 지나는 고장 안에서 ----------
+export class QuickCine extends Cine {
+  constructor(journey, b, R) { super(journey); this.b = b; this.base = this.st.mood; this.things = new Map(); this.held = null; const st = this.st; this.pl = st.player; this.k = this.pl.body.scale.y;
+    this.buddy = st.companions[0] || null; st.companions.forEach(c => { c.root.visible = false; }); this.skip = new Set([this.pl.root, ...st.companions.map(c => c.root)]); }
+  thing(kind) { let o = this.things.get(kind); if (!o) { o = makeProp(kind); this.st.world.add(o); this.st.registerTicks(o); this.things.set(kind, o); this.skip.add(o); } return o; }
+  pick(item) {
+    let cut = this.memo.get(item.id); if (cut) return cut;
+    const h = hash(item.id), prev = this.prev, kind = propFor(item.text), n = Math.max(1, item.count || 8), phase = PHASES[Math.min(3, Math.floor(((item.index || 1) - 1) * 4 / n))];
+    const spot = shuffled(SPOTS, h).find(s => !prev || s !== prev.spot), shots = shuffled(['face', 'low', 'top', 'side', 'duo', 'shoulder'], h ^ 0x9e3779b9).filter(s => (s !== 'duo' || this.buddy) && (!prev || s !== prev.shot));
+    cut = { spot, shots: kind && !HOLD.has(kind) ? ['thing', ...shots] : shots, sign: h & 1 ? 1 : -1, phase, kind, act: ACTS_IDLE[(h >>> 3) % ACTS_IDLE.length], mood: moodOf(item.text), side: (h >>> 5) & 1 ? 1 : -1 };
+    this.memo.set(item.id, cut); return cut;
+  }
+  show(item, box) {
+    const st = this.st, pl = this.pl, cut = this.pick(item), S = this.b.S, at = S[cut.spot] || S.home, F = freeRect(st, box, cut.side);
+    // 앞 컷의 것을 거둔다
+    pl.setAct(null); pl.setPose('stand'); pl.tread = 0; pl.fours = 0; pl.lookAt(null); pl.hold(null); if (this.held) st.world.add(this.held); pl.goal = null; for (const o of this.things.values()) o.visible = false; if (this.buddy) this.buddy.root.visible = false;
+    pl.root.position.set(at.x, 0, at.z); st.applyMood(tintMood(this.base, cut.phase)); st.shadowDirty();
+    let done = null;
+    for (const name of cut.shots) { const sh = SHOTS[name];
+      for (const sign of [cut.sign, -cut.sign]) {
+        const az = sh.az * sign, yaw = name === 'thing' ? az - sign * .9 : az + sh.turn * sign; pl.root.rotation.y = yaw; pl.root.updateMatrixWorld(true);
+        const head = pl.head.getWorldPosition(V(0, 0, 0)), fw = V(Math.sin(yaw), 0, Math.cos(yaw)), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)); let subj = head, size = sh.size * this.k, thing = null, bp = null;
+        if (sh.of === 'body') subj = V(at.x, head.y * .62, at.z);
+        if (sh.of === 'thing') { thing = this.thing(cut.kind); const tp = V(at.x, 0, at.z).addScaledVector(fw, .95 * this.k); thing.scale.setScalar(1); thing.position.copy(tp); thing.rotation.y = yaw + Math.PI; subj = V((at.x + tp.x) / 2, head.y * .55, (at.z + tp.z) / 2); }
+        if (sh.of === 'duo') { bp = V(at.x, 0, at.z).addScaledVector(rt, -.95 * this.k * sign).addScaledVector(fw, .1); subj = V((at.x + bp.x) / 2, head.y * .8, (at.z + bp.z) / 2); }
+        const rig = this.aim(subj, size, sh, F, sign); if (this.blocked(rig, subj, this.skip)) continue;
+        done = { name, sign, rig, subj, thing, bp, yaw, clear: true }; break; }
+      if (done) break; }
+    if (!done) { const sh = SHOTS.top, yaw = 0; pl.root.rotation.y = yaw; pl.root.updateMatrixWorld(true); const head = pl.head.getWorldPosition(V(0, 0, 0)), subj = V(at.x, head.y * .62, at.z); done = { name: 'top', sign: 1, rig: this.aim(subj, sh.size * this.k, sh, F, 1), subj, yaw, clear: false }; }
+    // 몸짓과 표정
+    const { name, rig, subj, yaw } = done; pl.root.rotation.y = yaw; this.set(rig);
+    if (name === 'side') pl.tread = 1; else if (name === 'top') { pl.setPose('sit'); pl.lookAt(rig.pos); } else if (name === 'thing') { pl.setAct('peek'); pl.lookAt(done.thing.position.clone().setY(.3)); } else if (name === 'shoulder') pl.setAct(cut.act === 'talk' ? null : cut.act); else { pl.setAct(cut.act); pl.lookAt(rig.pos); }
+    if (done.thing) done.thing.visible = true;
+    if (cut.kind && HOLD.has(cut.kind) && name !== 'side') { const o = this.thing(cut.kind); o.visible = true; pl.hold(o); o.scale.setScalar(.55); this.held = o; } else this.held = null;
+    if (done.bp) { const bd = this.buddy; bd.root.visible = true; bd.root.position.copy(done.bp); bd.root.rotation.y = yaw + done.sign * .35; bd.lookAt && bd.lookAt(rig.pos); }
+    if (cut.mood !== 'calm') pl.feel(cut.mood, 999); else pl.feel('calm', 0);
+    pl.update(0, st.t, st.reduced); this.last = [item, box]; this.actor = pl;
+    this.prev = { spot: cut.spot, shot: name }; this.note(item, { ...cut, shot: name }, rig, F, subj, done.clear); this.uncover();
+  }
+  end() { const pl = this.pl; if (pl) { pl.hold(null); if (this.held) this.st.world.add(this.held); pl.tread = 0; pl.setAct(null); pl.lookAt(null); } super.end(); }
+}
+
+// ---------- 회상: 기억의 작은 무대 ----------
+const OFF = V(0, 0, 46); // 우물에서 멀리 떨어진 자리에 세운다(안개가 그 사이를 가린다)
+const MEMO_MOOD = { play: 'noon', alley: 'evening', homework: 'afternoon', rain: 'morning', alone: 'evening' };
+const STAGE_OF = { play: 'play', alone: 'room', alley: 'alley', homework: 'desk', rain: 'eaves', tear: 'desk' };
+const put = (g, o, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); g.add(o); return o; };
+const floor = (p, c, r = 4.6) => p.add(G.disc(28), c, 0, .01, 0, r, 1, r);
+const WALL = 0xfff1dc, ROOF = 0xf7a48e, WOOD = 0xe9b98a, PANE = 0xbfe3ff;
+const BUILD = {
+  // 골목: 양옆의 담과 지붕, 길 끝의 문, 가로등
+  alley(g) { const p = new Part(); floor(p, 0xf6dcb4);
+    for (const sx of [-1, 1]) { p.add(G.rbox(.5, 1.9, 6.4, .12), WALL, sx * 1.75, .95, -2.2).add(G.rbox(.9, .3, 6.7, .12), ROOF, sx * 1.7, 2.02, -2.2, 1, 1, 1, 0, 0, -sx * .22); for (const z of [-.6, -3.2]) p.add(G.rbox(.06, .5, .6, .05), PANE, sx * 1.48, 1.1, z); }
+    p.add(G.rbox(3.2, 2.1, .4, .12), WALL, 0, 1.05, -5.4).add(G.rbox(.8, 1.3, .1, .2), 0xc98a5c, 0, .65, -5.18).add(G.rbox(3.5, .3, .8, .12), ROOF, 0, 2.2, -5.3);
+    for (let i = 0; i < 7; i++) p.add(G.disc(8), 0xfff0d2, (i % 2 ? .35 : -.3), .02, 1 - i * .95, .34, 1, .26); p.add(G.disc(12), 0xbfe0f6, -.7, .022, -1.4, .5, 1, .32);
+    p.add(G.cyl(.8, 1, 8), 0xd6a37c, 1.2, 1.0, -1.2, .05, 2, .05).add(G.ball(10), 0xfff2b0, 1.2, 2.1, -1.2, .16); g.add(p.mesh({ lift: .24 })); return { at: [0, 0, 0], yaw: 0, pose: 'walk' }; },
+  // 교실 책상: 칠판과 창, 책상과 걸상, 책
+  desk(g) { const p = new Part(); floor(p, 0xf3d9ae, 4.2); p.add(G.rbox(7, 2.6, .3, .1), 0xfff4e0, 0, 1.3, -2.6).add(G.rbox(2.6, 1.2, .08, .08), 0x8fc9a4, -.9, 1.45, -2.42).add(G.rbox(2.7, .08, .14, .03), WOOD, -.9, .82, -2.38)
+      .add(G.rbox(1.3, 1.2, .08, .08), 0xfffaf0, 2.0, 1.45, -2.42).add(G.rbox(1.1, 1.0, .09, .06), PANE, 2.0, 1.45, -2.41).add(G.rbox(.05, 1.0, .1, .02), 0xfffaf0, 2.0, 1.45, -2.4);
+    g.add(p.mesh({ lift: .24 })); put(g, makeProp('table'), 0, 0, .55, 0, .8); put(g, makeProp('bench'), 0, 0, -.1, 0, .8); put(g, makeProp('book'), .25, .52, .55, .4, .9); put(g, makeProp('bag'), -.95, 0, .2, .5, .8); put(g, makeProp('table'), -1.9, 0, -.9, 0, .8); put(g, makeProp('table'), 1.9, 0, -.9, 0, .8);
+    return { at: [0, 0, -.12], yaw: 0, pose: 'sit', seat: .3 }; },
+  // 비 오는 처마: 벽과 처마, 빗줄기, 웅덩이, 우산
+  eaves(g) { const p = new Part(); floor(p, 0xcfe0e8); p.add(G.rbox(6.4, 2.3, .4, .12), WALL, 0, 1.15, -1.5).add(G.rbox(7, .22, 2.3, .1), ROOF, 0, 2.3, -.75, 1, 1, 1, .2).add(G.rbox(1.2, 1.0, .08, .08), PANE, 1.7, 1.2, -1.28).add(G.rbox(.9, 1.5, .1, .2), 0xc98a5c, -1.6, .75, -1.27);
+    for (const [x, z, r] of [[-1.2, 1.5, .5], [.9, 2.0, .65], [2.1, 1.1, .4]]) p.add(G.disc(12), 0xa9d3ec, x, .022, z, r, 1, r * .62); g.add(p.mesh({ lift: .24 }));
+    const rp = new Part(); for (let i = 0; i < 26; i++) { const x = ((i * 37) % 60) / 10 - 3, z = .9 + ((i * 53) % 30) / 10, y = ((i * 29) % 30) / 10; rp.add(G.cyl(1, 1, 4), 0xdaeefc, x, y, z, .012, .34, .012); } const rain = rp.mesh({ shadow: false, lift: .8 }); rain.userData.noBlock = true; rain.userData.tick = (t) => { rain.position.y = -((t * 3.2) % 1) * .9; }; g.add(rain);
+    put(g, makeProp('umbrella'), -.9, 0, -.6, .6, .9); put(g, makeProp('bench'), 1.2, 0, -.75, 0, .8); return { at: [0, 0, -.5], yaw: 0, pose: 'stand', act: 'wait' }; },
+  // 운동장: 나무, 사방치기, 공, 하늘의 연
+  play(g) { const p = new Part(); floor(p, 0xf8e2a8, 5); for (let i = 0; i < 5; i++) p.add(G.rbox(.62, .62, .03, .08), i % 2 ? 0xffd0c2 : 0xcfe6ff, (i % 2 ? .34 : -.34) - 1.5, .03, .9 - i * .66, 1, 1, 1, Math.PI / 2);
+    p.add(G.ball(12), 0xff9d8a, 1.2, .2, .6, .2).add(G.ball(8), 0xffffff, 1.2, .28, .74, .09, .05, .09); for (let i = 0; i < 7; i++) p.add(G.cyl(.9, 1, 6), 0xfff1dc, -3.3 + i * 1.1, .28, -3.1, .05, .56, .05); p.add(G.rbox(7, .08, .08, .03), 0xfff1dc, 0, .42, -3.1);
+    g.add(p.mesh({ lift: .24 })); put(g, makeProp('tree'), 2.4, 0, -2.2, 0, 1.1); put(g, makeProp('tree'), -2.9, 0, -2.6, 1, .9); put(g, makeProp('kite'), -.6, 2.5, -1.8, .3, 1); return { at: [0, 0, .2], yaw: .3, pose: 'stand', act: 'laugh' }; },
+  // 방: 창밖의 달, 이불, 등, 상자
+  room(g) { const p = new Part(); floor(p, 0xf1d6ae, 3.8); p.add(G.rbox(6.2, 2.5, .3, .1), 0xfff0dc, 0, 1.25, -2.0).add(G.rbox(1.5, 1.2, .08, .08), 0xfffaf0, .9, 1.45, -1.82).add(G.rbox(1.3, 1.0, .09, .06), 0x9fb6f6, .9, 1.45, -1.81).add(G.ball(10), 0xfff6c8, 1.2, 1.65, -1.78, .16, .16, .03)
+      .add(G.rbox(1.5, .16, 2.0, .08), 0xffd0c2, -1.2, .09, -.4).add(G.rbox(1.5, .2, .5, .1), 0xfffaf0, -1.2, .16, -1.2); for (const sx of [-1, 1]) p.add(G.rbox(.3, 2.5, 3.2, .1), 0xfff0dc, sx * 3.0, 1.25, -.5);
+    g.add(p.mesh({ lift: .24 })); put(g, makeProp('lantern'), 1.5, 0, -.9, 0, .8); put(g, makeProp('box'), 1.9, 0, .2, .4, .8); put(g, makeProp('book'), .5, .02, .6, .7, .9); return { at: [0, 0, .1], yaw: -.2, pose: 'sit' }; },
+};
+// 무대마다 돌아가며 쓰는 눈
+const MEMO_SHOTS = [{ ...SHOTS.face, frac: .5 }, { az: .7, el: .3, of: 'body', size: 2.0, frac: .9, fov: 40 }, { ...SHOTS.low, frac: .46 }, { az: .2, el: .7, of: 'body', size: 2.0, frac: .85, fov: 40 }, { az: 1.1, el: .12, of: 'body', size: 1.6, frac: .75, fov: 36 }];
+
+export class MemoryCine extends Cine {
+  constructor(journey, wellMood) { super(journey); this.well = wellMood; this.veilKind = 'dive'; this.stages = new Map(); this.kid = null; this.cur = null; this.on = false; }
+  ensure(key) { let s = this.stages.get(key); if (s) return s; const st = this.st, g = new THREE.Group(); g.position.copy(OFF); const info = BUILD[key](g); st.world.add(g); st.registerTicks(g); s = { g, info, key }; this.stages.set(key, s); return s; }
+  pick(item, wkey) { let cut = this.memo.get(item.id); if (cut) return cut; const h = hash(item.id), key = STAGE_OF[wkey] || 'alley', prev = this.prev; let shot = h % MEMO_SHOTS.length; if (prev && prev.shot === shot) shot = (shot + 1 + (h >>> 4) % (MEMO_SHOTS.length - 1)) % MEMO_SHOTS.length;
+    cut = { key, shot, spot: key, sign: h & 2 ? 1 : -1, phase: MEMO_MOOD[wkey] || 'afternoon', side: h & 4 ? 1 : -1, mood: moodOf(item.text) }; this.memo.set(item.id, cut); return cut; }
+  show(item, box, wkey) {
+    const st = this.st, cut = this.pick(item, wkey), s = this.ensure(cut.key), F = freeRect(st, box, cut.side), sh = MEMO_SHOTS[cut.shot], info = s.info;
+    if (!this.kid) { this.kid = hero({ age: 8 }); st.addActor(this.kid); this.skip = new Set([this.kid.root]); }
+    for (const x of this.stages.values()) x.g.visible = x === s; const kid = this.kid; kid.root.visible = true; if (st.player) st.player.root.visible = false;
+    kid.setAct(null); kid.setPose('stand'); kid.tread = 0; kid.lookAt(null); kid.root.position.set(OFF.x + info.at[0], info.seat || 0, OFF.z + info.at[2]); kid.root.rotation.y = info.yaw + (sh.of === 'head' ? sh.az * cut.sign * .6 : 0);
+    if (info.pose === 'sit') kid.setPose('sit'); else if (info.pose === 'walk') kid.tread = 1; if (info.act) kid.setAct(info.act); kid.feel(cut.mood === 'calm' ? 'calm' : cut.mood, cut.mood === 'calm' ? 0 : 999);
+    // 기억의 빛: 둘레를 안개로 지우고 그때의 때를 입힌다
+    const m = tintMood(this.well, cut.phase); m.fogNear = 30; m.fogFar = 60; m.stars = 0; const soft = { morning: 0xdfeefa, noon: 0xfff3da, afternoon: 0xffe8c4, evening: 0xffd9c4 }[cut.phase]; m.fog = soft; m.hor = soft; m.mid = C(soft).lerp(C(0xffffff), .25).getHex(); m.top = C(soft).lerp(C(cut.phase === 'evening' ? 0xb9a6e8 : 0xbfe0ff), .55).getHex(); m.ridge = m.ridge.map(() => soft); m.discSize = 0; m.sunI = Math.max(m.sunI, 1.5); m.hemiI = Math.max(m.hemiI, 1.0); st.applyMood(m); st.shadowDirty();
+    kid.root.updateMatrixWorld(true); const head = kid.head.getWorldPosition(V(0, 0, 0)), k = kid.body.scale.y, subj = sh.of === 'head' ? head : V(OFF.x + info.at[0] * .5, .8, OFF.z + info.at[2] * .5 - .3);
+    let rig = this.aim(subj, sh.size * (sh.of === 'head' ? k : 1), sh, F, cut.sign, .25), clear = !this.blocked(rig, sh.of === 'head' ? head : subj, this.skip);
+    if (!clear) { rig = this.aim(subj, sh.size * (sh.of === 'head' ? k : 1), sh, F, -cut.sign, .25); clear = !this.blocked(rig, sh.of === 'head' ? head : subj, this.skip); }
+    if (!clear) { const s2 = MEMO_SHOTS[3]; rig = this.aim(V(OFF.x, .8, OFF.z - .3), s2.size, s2, F, 1, .25); clear = !this.blocked(rig, head, this.skip); }
+    m.fogNear = rig.d + 2.5; m.fogFar = rig.d + 13; st.applyMood(m); /* 무대는 또렷하게, 그 너머는 안개로 지운다 */
+    if (sh.of === 'head') kid.lookAt(rig.pos); this.set(rig); kid.update(0, st.t, st.reduced);
+    this.last = [item, box, wkey]; this.actor = kid; this.on = true; this.cur = s; this.prev = { key: cut.key, shot: cut.shot }; this.note(item, { ...cut, shot: 'memo' + cut.shot }, rig, F, sh.of === 'head' ? head : subj, clear); this.uncover();
+  }
+  // 우물가로 돌아온다(돌을 놓는 물음과 끝날 때)
+  leave() { if (!this.on) return; const st = this.st; this.on = false; for (const x of this.stages.values()) x.g.visible = false; if (this.kid) this.kid.root.visible = false; if (st.player) st.player.root.visible = true; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.applyMood(this.well); st.shadowDirty(); this.uncover(); }
+  end() { this.leave(); super.end(); }
+}
