@@ -7,6 +7,7 @@ import { STORY } from './story.js';
 import { twoLines, recallCompare, josa } from './labels.js';
 import { openTrail } from './trail.js';
 import { $, esc } from './ui.js';
+import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const AGE_KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무'];
@@ -83,6 +84,9 @@ export class Journey {
     st.companions.forEach((c, i) => { c.root.position.z += 2.6; c.walkTo(home.x + sideOf(home.x, i), home.z + .6 + i * .3, { speed: 1.5 }); });
     let undo = null; const picked = new Promise(res => { undo = () => res({ undo: true }); this._pick = res; });
     this.hud(scene, R, { onUndo: app.session.state.step > 0 ? undo : null });
+    // 같은 고장의 장면도 들어서는 눈과 빛이 다르다. 고를 것은 늘 보던 자리(baseRig)에서 본다
+    const turn = app.session.history.filter(h => !h.itemId).length % 3, base = st.baseRig; st.applyMood(tintMood(st.mood, ['noon', 'afternoon', 'evening'][turn])); st.shadowDirty(); app.entry = { id: scene.id, turn };
+    if (!st.reduced) { const d = [V(0, -1.5, -1.6), V(-3.2, .9, .4), V(3.0, -1.2, -.4)][turn]; st.setCam({ pos: base.pos.clone().add(d), look: base.look.clone(), fov: base.fov }); st.baseRig = base; st.camTo(base, .55, ease.out); }
     ui.fade(false); await pl.walkTo(home.x, home.z, { speed: 1.6 });
     ui.caption(scene.caption, { coach: this.firstChoice ? STORY.coach : '' });
     const btns = this.targetButtons(scene, b); app.mark && app.mark('ready:' + scene.id);
@@ -291,19 +295,23 @@ export class Journey {
   // ---------- 회상 이야기: 우물에 비친 어린 날 ----------
   async recall(scene, R) {
     const { app, ui, stage: st, P } = this, T = st.tweens, M = STORY.memory;
-    const b = st.buildScene({ ...scene, place: 'well', time: 'night', weather: 'clear', props: [], cast: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: R.age, seed: app.seed + 5 });
+    // 짧은 물음은 우물이 아니라 지금 지나는 고장 안에서 묻는다(물음마다 컷이 바뀐다)
+    const first = P.nextItem ? P.nextItem(app.session, scene.id) : null, here = first && first.quick && !first.memory ? REGION_PLACE[scene.region] : null;
+    const b = here ? st.buildScene({ ...scene, place: here, time: 'dusk', weather: 'clear', props: [], cast: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'dusk' }, { age: R.age, seed: app.seed + 5 })
+      : st.buildScene({ ...scene, place: 'well', time: 'night', weather: 'clear', props: [], cast: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: R.age, seed: app.seed + 5 });
     const wp = b.hooks.wellPos || V(0, .5, -3), P0 = st.portrait;
-    st.setCam({ pos: wp.clone().add(P0 ? V(0, 5.0, 5.3) : V(0, 3.6, 5.6)), look: wp.clone().add(P0 ? V(0, -.3, .2) : V(0, -.1, -.4)), fov: P0 ? 58 : 38 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
-    const pl = st.player; pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); st.companions.forEach(c => { c.root.visible = false; });
+    if (!here) st.setCam({ pos: wp.clone().add(P0 ? V(0, 5.0, 5.3) : V(0, 3.6, 5.6)), look: wp.clone().add(P0 ? V(0, -.3, .2) : V(0, -.1, -.4)), fov: P0 ? 58 : 38 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
+    const pl = st.player; if (here) pl.root.position.set(b.S.home.x, 0, b.S.home.z); else { pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); } st.companions.forEach(c => { c.root.visible = false; });
+    const cine = here ? new QuickCine(this, b, R, here) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again); app.cineKind = here ? 'quick' : 'memory';
     // 수면 그림
-    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; if (app._recallTex) app._recallTex.dispose(); app._recallTex = tex; /* 앞 회상의 수면 그림은 그 장면이 치워진 뒤인 지금 버린다 */
     const water = b.hooks.water; if (water) { water.material.map = tex; water.material.needsUpdate = true; }
     const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0xdff0ff, transparent: true, opacity: 0, fog: false, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.copy(wp).setY(wp.y + .02); st.world.add(ring);
     const ripple = () => { app.audio.drop(); return T.run(1.1, k => { ring.scale.setScalar(.1 + k * 1.15); ring.material.opacity = (1 - k) * .7; }, ease.out); };
     const paint = (key, label) => { drawWater(cv, key, label); tex.needsUpdate = true; };
     paint('still');
     const box = $('div', 'recall'); ui.layer.append(box); box.style.pointerEvents = 'auto';
-    const done = () => { box.remove(); st.world.remove(ring); };
+    const done = () => { window.removeEventListener('resize', again); cine.end(); box.remove(); st.world.remove(ring); };
     const hudFor = (onUndo) => this.hud(scene, { name: (scene.recall && scene.recall.title) || R.name }, { onUndo, dots: false });
     hudFor(() => {}); await ui.fade(false);
     const rec = scene.recall || { intro: [scene.caption], items: [] };
@@ -314,22 +322,26 @@ export class Journey {
       const item = P.nextItem ? P.nextItem(app.session, scene.id) : null; if (!item) break;
       const WK = ['play', 'alone', 'alley', 'homework'], WM = { rain_break: 'rain', new_seat: 'homework', new_game: 'play', broken_pencil: 'tear', borrow_again: 'tear', way_home: 'alley', alley: 'alley', late_play: 'play', shadow: 'alone', last_day: 'homework', shell: 'alone' }, wkey = item.memory ? 'stones' : (item.scene || WM[item.id] || WK[((item.index || 1) - 1) % WK.length]);
       paint(wkey);
-      st.camTo(item.memory ? { pos: wp.clone().add(P0 ? V(0, 5.9, 6.4) : V(0, 4.9, 7.0)), look: wp.clone().add(P0 ? V(0, -.3, 1.25) : V(0, -.1, 1.5)), fov: st.baseRig.fov } : st.baseRig, .8, ease.io);
+      if (item.memory) cine.leave();
+      if (item.memory && !here) st.camTo(item.memory ? { pos: wp.clone().add(P0 ? V(0, 5.9, 6.4) : V(0, 4.9, 7.0)), look: wp.clone().add(P0 ? V(0, -.3, 1.25) : V(0, -.1, 1.5)), fov: st.baseRig.fov } : st.baseRig, st.reduced ? 0.01 : .8, ease.io);
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
         if (item.memory) return this.memoryItem(scene, item, b, box, wp, paint, ripple, res);
-        box.innerHTML = `<div class="rq">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
+        box.innerHTML = `<div class="rq${item.quick ? ' fit' : ''}">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
-        if (item.quick) { rt.textContent = item.text; ui.announce(item.text); } else await this.type(rt, item.text, box); /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
-        item.answers.forEach((a, i) => { if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id }); }; sl.append(bn); });
+        rt.textContent = item.text;
+        item.answers.forEach((a, i) => { const ai = i; if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id, i: ai, n: item.answers.length }); }; sl.append(bn); });
+        try { cine.show(item, box, wkey); } catch (e) { app.cineErr = String(e && e.stack || e); try { cine.leave(); } catch (_) {} cine.uncover(); } /* 컷이 어긋나면 보던 눈과 자리로 되돌린다 */ /* 글과 답이 다 놓인 크기로 빈 자리를 재고 컷을 놓는다. 컷이 어긋나도 물음은 그대로 묻는다 */
+        if (item.quick) ui.announce(item.text); else { sl.inert = true; rt.textContent = ''; await this.type(rt, item.text, box); sl.inert = false; } /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
         requestAnimationFrame(() => sl.classList.add('on'));
       });
       if (this._memClean) { this._memClean(); this._memClean = null; }
       if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; if (scene.recall && scene.recall.more) continue; result = 'undo'; break; } continue; }
       box.querySelectorAll('button').forEach(bn => { bn.disabled = true; });
       app.session = P.answerItem(app.session, scene.id, item.id, ans.answer);
-      if (!item.quick) await ripple(); if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
+      if (!item.memory) { if (!here) ripple(); await cine.react(cine.actor, ans.i ?? -1, ans.n || 1); } else await ripple();
+      if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
     }
     done(); return result;
   }

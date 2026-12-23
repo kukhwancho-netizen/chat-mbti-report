@@ -786,6 +786,44 @@ def main():
             if want('deepwalk'):  # 깊은 길 한 도막을 처음부터 결과까지 화면으로 걷는다
                 r = Run(br, base, 'deepwalk', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); r.journey(limit=175, quick=True); r.mute = False
                 assert r.probe()['res'], f'결과까지 가지 못했다: {len(r.scenes)}장면'; out['deepwalk'] = pg.evaluate("({ acts: __app.persona.arc.length, asked: __app.persona.grains.asked, told: __app.persona.grains.told })"); r.result_seen(); r.checks(); r.close(); r.ctx.close()
+            if want('cinema'):  # 물음마다 컷이 바뀐다: 눈·보는 곳·때 가운데 둘 넘게 달라지고, 담은 것이 가려지지 않고, 0.6초 안에 바뀐다
+                CINE_GO = """async ([plan, kind]) => { const app = __app, P = app.engines.persona; let s = window.__recDone ? app.session : P.createSession({ seed: 7, plan: app.engines.plans[plan], untilAge: 80 }), sc, n = 0; window.__recDone = false;
+                  while ((sc = P.nextScene(s))) { if (sc.kind === 'recall') { let it = P.nextItem(s, sc.id); if (it && !it.memory && (kind === 'quick') === !!it.quick) break; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? 'skip' : it.answers[n++ % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[n++ % sc.choices.length].id); }
+                  if (!sc) return null; app.session = s; app.ui.clear(); const J = new app.Journey(app); J.recallSeen = true; const R = { name: sc.region, stage: '', age: ({ market: 7, bridge: 15, inn: 22, stairs: 34, ferry: 46, flood: 58, starpass: 72 })[sc.region] || 30 }; J.recall(sc, R).then(() => { window.__recDone = true; }).catch(e => { window.__recErr = String(e && e.stack || e); }); return sc.region; }"""
+                CINE_NEXT = """async (pick) => { const app = __app, c0 = app.cine, bs = [...document.querySelectorAll('.slips.on .slip:not(:disabled)')]; if (!bs.length) return null; const t0 = performance.now(); bs[pick % bs.length].click();
+                  for (;;) { await new Promise(r => requestAnimationFrame(r)); const dt = performance.now() - t0, v = document.querySelector('.cinecut'), shown = !v || getComputedStyle(v).opacity < .05; if (window.__recDone || window.__recErr || app.cineErr) return { end: true, err: (window.__recErr || '') + (app.cineErr || '') }; if (app.cine !== c0 && shown && document.querySelector('.slips .slip:not(:disabled)')) return { ms: Math.round(dt), cut: app.cine }; if (dt > 4000) return { ms: Math.round(dt), stuck: true }; } }"""
+                out['cinema'] = {}; first = None
+                for tag, size, q, n in (('phone', (390, 844), '', 30), ('small', (360, 640), '', 12), ('desktop', (1440, 900), '', 12), ('again', (390, 844), '', 12), ('still', (390, 844), '&rm=1', 6)):  # 휴대폰 크기는 일곱 고장을 모두 지난다
+                    r = Run(br, base, 'cinema_' + tag, size, 'q=high&nosw=1&at=sweep' + q, a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                    for _ in range(80):
+                        if pg.evaluate('!!(window.__app && __app.sweepList && __app.Journey)'): break
+                        time.sleep(.25)
+                    cuts = []; slow = []; calls = 0; low = 1; mates = 0
+                    for kind, plan, m in (('quick', 'deepLetters', n), ('memory', 'full', 4)):
+                        pg.evaluate('window.__recDone = false; __app.cineLog = []; __app.cine = null'); assert pg.evaluate(CINE_GO, [plan, kind]), f'{kind} 물음을 찾지 못했다'; prev = None; got = 0
+                        while got < m:
+                            pg.wait_for_selector('.slips.on .slip:not(:disabled)', timeout=8000); time.sleep(.25); c = pg.evaluate('__app.cine'); assert c, '컷이 놓이지 않았다 ' + str(pg.evaluate('__app.cineErr || window.__recErr || ""'))
+                            assert c['inFree'] and c['clear'], f'{tag} {kind} {c["id"]}: 담은 것이 가려졌다 {c}'; calls = max(calls, c['calls']); assert c['calls'] <= 150, f'그리기 호출 {c["calls"]}'
+                            if prev:
+                                far = lambda u, v: sum((x - y) ** 2 for x, y in zip(u, v)) ** .5
+                                diff = (far(c['pos'], prev['pos']) > .5) + (far(c['look'], prev['look']) > .3) + (c['phase'] != prev['phase']); assert diff >= 2, f'{tag} {kind} {c["id"]}: 앞 컷과 거의 같다 {prev} → {c}'
+                            hit = pg.evaluate("(() => { const c = __app.cine, e = document.elementFromPoint(c.subject[0], c.subject[1]); return e && e.closest('.rq, .slip, .rsmall, .hud') ? e.className : ''; })()"); assert not hit, f'{tag} {kind} {c["id"]}: 담은 것 위에 {hit}'
+                            assert not c.get('mate') or (c['mateSeen'] and c['mateIn']) or c['shot'] in ('face', 'low', 'top', 'side') and c['mateSeen'], f'{tag} {kind} {c["id"]} {c["shot"]}: 상대의 머리가 주인공에 가려지거나 화면 밖이다 {c}'; mates += bool(c.get('mate'))
+                            seen = pg.evaluate('__app.cineProbe()'); assert seen['share'] >= .04 and seen['spread'] >= 40, f'{tag} {kind} {c["id"]} {c["shot"]}@{c["spot"]}: 남는 자리에 주인공이나 주된 것이 보이지 않는다 {seen}'; low = min(low, seen['share'])
+                            cuts.append([kind, c['id'], c['shot'], c['spot'], c['phase'], c['pos'], c['look']]); got += 1
+                            if got == 1 or (kind == 'quick' and got in (2, 3, 5)): r.shot(f'{kind}_{got}')
+                            if got >= m: break
+                            x = pg.evaluate(CINE_NEXT, got); assert x and not x.get('stuck') and not x.get('err'), f'{tag} {kind}: 넘어가지 못했다 {x}'
+                            if x.get('end'):
+                                assert pg.evaluate(CINE_GO, [plan, kind]), f'{kind} 물음이 모자란다'; prev = None; continue
+                            if tag != 'still': slow.append(x['ms']); assert x['ms'] <= 600, f'{tag} {kind}: 컷이 {x["ms"]}ms 걸렸다'
+                            else: assert pg.locator('.cinecut').count() == 0, '움직임 줄이기인데 덮는 막이 나왔다'
+                            prev = c
+                    assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
+                    if tag == 'phone': first = cuts
+                    if tag == 'again': q1 = [c[:5] for c in cuts if c[0] == 'quick']; assert q1 == [c[:5] for c in first if c[0] == 'quick'][:len(q1)], f'같은 답인데 컷이 달라졌다 {q1[:3]}'  # 눈 자리는 숨쉬기만큼 흔들리므로 컷의 이름으로 견준다
+                    out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls, 'least_seen': round(low, 3), 'with_mate': mates}; r.checks(); r.close(); r.ctx.close()
+                print(json.dumps(out['cinema'], ensure_ascii=False))
             if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다
                 r = Run(br, base, 'deep', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                 assert r.journey(stop_at_rest=1, limit=150, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'
