@@ -126,7 +126,7 @@ test('다섯 일간 무리의 열두 시주(오서둔 표)', () => {
 });
 test('밤 11시·자정 경계, 두 방식', () => {
   // 2020-01-25는 정묘일(천문연구원 2020년 음력 정월 초하루 일진). 시주는 위의 오서둔 표
-  const q = (day, h, m, b) => { const r = S({ year: 2020, month: 1, day, hour: h, minute: m, options: { dayBoundary: b } }); return `${r.pillars.day.name} ${r.pillars.hour.name}`; };
+  const q = (day, h, m, b) => { const r = S({ year: 2020, month: 1, day, hour: h, minute: m, options: { dayBoundary: b, placeTime: false } }); return `${r.pillars.day.name} ${r.pillars.hour.name}`; };
   assert.equal(q(25, 22, 59, '23'), '정묘 신해'); assert.equal(q(25, 23, 0, '23'), '무진 임자'); assert.equal(q(25, 23, 0, '00'), '정묘 임자');
   assert.equal(q(26, 0, 0, '23'), '무진 임자'); assert.equal(q(26, 0, 0, '00'), '무진 임자'); assert.equal(q(26, 0, 59, '00'), '무진 임자'); assert.equal(q(26, 1, 0, '23'), '무진 계축');
   const r = S({ year: 2020, month: 1, day: 25, hour: 23, minute: 30, longitude: 135 }); assert.deepEqual(r.alternatives.find(a => a.kinds.includes('day_boundary')).changed, ['day']);
@@ -138,16 +138,39 @@ test('IANA Asia/Seoul과 표준시·서머타임 대조', () => {
   for (let u = cal.wall(1950, 1, 1); u < cal.wall(2100, 12, 31); u += 86400 * 3 + 4321) { assert.equal(cal.seoulOffset(u).total, off(u), cal.isoMinute(u)); n++; } return `${n}시점`;
 });
 test('서머타임·옛 표준시의 시계 환산', () => {
-  const at = (...a) => S({ ...kst(...a) }).usedClock;
+  const at = (...a) => S({ ...kst(...a), options: { placeTime: false } }).usedClock;
   assert.equal(at(1988, 7, 1, 12, 0).kst, '1988-07-01 11:00'); assert.equal(at(1955, 6, 15, 12, 0).kst, '1955-06-15 11:30'); assert.equal(at(1955, 6, 15, 12, 0).corrected, '1955-06-15 11:00');
   assert.equal(at(1958, 1, 1, 12, 0).kst, '1958-01-01 12:30');
   assert.ok(S(kst(1987, 5, 10, 2, 30)).uncertainty.some(u => u.code === 'clock_gap')); assert.equal(cal.resolveWall(cal.wall(1988, 10, 9, 2, 30), 'Asia/Seoul').list.length, 2);
 });
 test('경도 보정: 동경 127.5도(표준시 기준선 135도에서 30분)', () => {
-  const base = { ...kst(2020, 3, 11, 13, 20), gender: 'M' }, a = S(base), b = S({ ...base, longitude: 127.5 });
+  const base = { ...kst(2020, 3, 11, 13, 20), gender: 'M' }, a = S({ ...base, options: { placeTime: false } }), b = S({ ...base, longitude: 127.5 });
   assert.equal(b.usedClock.corrected, '2020-03-11 12:50'); assert.equal(a.pillars.hour.branchKo, '미'); assert.equal(b.pillars.hour.branchKo, '오');
   assert.ok(b.alternatives.some(x => x.kinds.includes('no_correction') && x.changed.join() === 'hour')); assert.ok(a.alternatives.some(x => x.kinds.includes('correction')));
   assert.equal(b.pillars.month.name, a.pillars.month.name);
+});
+test('경도 보정과 시주 경계: 표준시가 바뀐 날, 서머타임 시작·끝 날 (기대값은 tzdb와 손계산)', () => {
+  const F = json('local_time.json'), cross = {}; let n = 0;
+  for (const c of F.cases) { const q = S({ ...kst(...c.when), longitude: c.longitude }), tag = c.when.join('-') + c.place;
+    const p = c.second ? q.alternatives.find(a => a.kinds.includes('clock_repeat'))?.pillars ?? q.pillars : q.pillars; assert.equal(`${p.day.name} ${p.hour.name}`, `${c.day} ${c.hour}`, tag);
+    if (!c.second) { assert.equal(q.usedClock.corrected.slice(5), c.local.slice(0, 11), tag); assert.equal(q.method.utcOffset + (q.method.dst ? 60 : 0), c.offset, tag); }
+    const [, h, m, s] = c.local.match(/ (\d+):(\d+):(\d+)/).map(Number), into = ((h + 1) % 2) * 3600 + m * 60 + s, edge = Math.min(into, 7200 - into); // 홀수 시에서 떨어진 초
+    if (!c.second) for (const [kind, sec] of [['minute_edge', 60], ['place_edge', 120]]) assert.equal(q.alternatives.some(a => a.kinds.includes(kind)), edge <= sec, tag + kind + edge); n++; }
+  return `${n}건`;
+});
+test('갈리는 후보: 해시계 차이, 앞뒤 1분, 지역 대푯값, 모르는 태어난 곳', () => {
+  const bs = S({ ...kst(1990, 5, 15, 15, 20), longitude: 129.08 }), a = bs.alternatives.find(x => x.kinds.includes('true_solar')); assert.equal(bs.pillars.hour.name, '계미'); assert.equal(a.pillars.hour.name, '갑신'); assert.deepEqual(a.changed, ['hour']); assert.ok(a.reason.includes('+3분 41초')); assert.ok(!a.kinds.includes('minute_edge'));
+  assert.equal(bs.method.lines[4], '태어난 곳의 경도로 약 24분을 뺐고, 계절별 해시계 차이는 넣지 않았습니다.');
+  assert.equal(S({ ...kst(1990, 5, 15, 15, 20), longitude: 129.08, options: { trueSolarTime: true } }).method.lines[4], '태어난 곳의 경도로 약 24분을 뺐고, 계절별 해시계 차이로 약 4분을 더했습니다.');
+  // 태어난 곳을 모르면 서울 경도(32분 5초를 뺌). 백령도 쪽 124.6도는 41분 36초, 독도 쪽 131.9도는 12분 24초를 뺀다
+  const un = (h, m, o) => S({ ...kst(1990, 5, 15, h, m), ...o }), has = q => q.alternatives.filter(x => x.kinds.includes('place_unknown')).map(x => x.pillars.hour.name).join();
+  assert.equal(un(15, 20).pillars.hour.name, S({ ...kst(1990, 5, 15, 15, 20), longitude: 126.98 }).pillars.hour.name); assert.match(un(15, 20).method.lines[4], /^태어난 곳을 몰라 서울의 경도로 약 32분을 뺐고/);
+  for (const [h, m, want] of [[15, 12, ''], [15, 13, '갑신'], [15, 32, '갑신'], [15, 33, '계미'], [15, 41, '계미'], [15, 42, ''], [16, 30, '']]) assert.equal(has(un(h, m)), want, h + ':' + m);
+  assert.equal(has(un(15, 20, { longitude: 129.08 })), ''); assert.equal(un(15, 20, { timeZone: 'Asia/Tokyo' }).usedClock.corrected, '1990-05-15 15:20'); // 다른 시간대는 짐작하지 않는다
+  const raw = un(15, 20, { options: { placeTime: false } }); assert.equal(raw.pillars.hour.name, '갑신'); assert.ok(raw.alternatives.some(x => x.kinds.includes('correction'))); assert.equal(raw.method.lines[4], '태어난 곳의 경도와 계절별 해시계 차이는 넣지 않고, 시계에 적힌 시각 그대로 썼습니다.');
+  assert.equal(computeSaju({ ...kst(1990, 5, 15, 15, 20), options: { placeTime: false, trueSolarTime: true } }).code, 'invalid_date');
+  const N = 5000, cnt = {}; let any = 0; for (let k = 0; k < N; k++) { const q = S({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), minute: rnd(60), longitude: 125 + rnd(65) / 10 }), keys = q.alternatives.map(x => x.summary); assert.equal(new Set(keys).size, keys.length); for (const x of q.alternatives) for (const z of new Set(x.kinds)) cnt[z] = (cnt[z] ?? 0) + 1; if (keys.length) any++; for (const x of q.alternatives) { assert.equal(new Set(x.kinds).size, x.kinds.length); assert.ok(x.reason.split('니다.').length - 1 >= x.kinds.length); } }
+  return `무작위 ${N}명 가운데 후보가 하나라도 있는 사람 ${(any / N * 100).toFixed(1)}%: ${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / N * 100).toFixed(1)}%`).join(', ')}`;
 });
 test('균시차: 2월 중순 약 -14분, 11월 초 약 +16분, 4월 15일·9월 1일 무렵 0', () => {
   // 널리 알려진 해시계 값(NOAA Solar Calculator의 균시차 정의와 같은 부호)

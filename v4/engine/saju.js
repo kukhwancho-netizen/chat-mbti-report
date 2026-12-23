@@ -18,6 +18,10 @@ export const termMarginSec = year => termErrorSec(year) + INPUT_ERROR_SEC;
 // 후보까지는 아니어도 「기억한 시각이 조금만 달라도 바뀐다」고 알려 주는 폭
 export const TERM_NOTICE_SEC = 1800;
 export const SEOUL_LONGITUDE = 126.98;
+// 태어난 곳을 시·군의 대푯값 경도로 넣어서 생기는 차이(초). 경도 0.5도가 2분이다.
+export const PLACE_ERROR_SEC = 120;
+// 우리나라 서쪽 끝(백령도 언저리)과 동쪽 끝(독도)의 경도. 태어난 곳을 모를 때 시주가 갈릴 수 있는지 본다.
+export const KOREA_LONGITUDE = [124.6, 131.9];
 export const TERM_SOURCE = 'VSOP87D 태양 황경(전체 항)·장동·광행차·ΔT로 미리 계산한 표';
 
 const fail = (code, message) => ({ ok: false, code, message });
@@ -42,12 +46,20 @@ function dayHour(clockSec, boundary, noHour) {
   return { day, hour: ch.gz((from % 10 % 5 * 2 + branch) % 10, branch) };
 }
 function clockOf(t, o) {
-  if (o.longitude === null && !o.trueSolarTime) return { sec: t.utc + t.std, lmt: 0, eot: 0 };
-  const lon = o.longitude ?? SEOUL_LONGITUDE, eot = o.trueSolarTime ? Math.round(cal.equationOfTime(t.utc)) : 0;
-  const mean = Math.round(lon * 240);
+  const lon = o.useLongitude, eot = o.trueSolarTime ? Math.round(cal.equationOfTime(t.utc)) : 0;
+  const mean = lon === null ? t.std : Math.round(lon * 240);
   return { sec: t.utc + mean + eot, lmt: mean - t.std, eot };
 }
-const cast = (t, o, noHour) => { const ym = yearMonth(t.utc); return { year: ym.year, month: ym.month, ...dayHour(clockOf(t, o).sec, o.dayBoundary, noHour) }; };
+// o.shift: 시주·일주의 경계에 걸리는지 볼 때만 쓰는 초. 월주·년주(절입)는 따로 견준다.
+const cast = (t, o, noHour) => { const ym = yearMonth(t.utc); return { year: ym.year, month: ym.month, ...dayHour(clockOf(t, o).sec + (o.shift ?? 0), o.dayBoundary, noHour) }; };
+// 시각 보정에서 쓴 것과 쓰지 않은 것을 함께 말한다.
+function placeLine(clock, o, assumed, noHour) {
+  const about = sec => `약 ${Math.max(1, Math.round(Math.abs(sec) / 60))}분을 ${sec < 0 ? '뺐' : '더했'}`;
+  if (o.useLongitude === null) return '태어난 곳의 경도와 계절별 해시계 차이는 넣지 않고, 시계에 적힌 시각 그대로 썼습니다.';
+  const where = assumed ? '태어난 곳을 몰라 서울의 경도' : '태어난 곳의 경도', first = Math.abs(clock.lmt) < 30 ? `${where}로는 시계와 차이가 거의 없었` : `${where}로 ${about(clock.lmt)}`;
+  const line = !o.trueSolarTime ? `${first}고, 계절별 해시계 차이는 넣지 않았습니다.` : Math.abs(clock.eot) < 30 ? `${first}고, 계절별 해시계 차이는 그날 거의 없었습니다.` : `${first}고, 계절별 해시계 차이로 ${about(clock.eot)}습니다.`;
+  return noHour ? line + ' 태어난 시각을 몰라 시주 후보를 고를 때만 씁니다.' : line;
+}
 const keyOf = i => [i.year, i.month, i.day, i.hour].join();
 const full = i => Object.fromEntries(ch.PILLARS.map(p => [p, i[p] === null ? null : ch.describeFull(i[p], i.day % 10, p === 'day')]));
 const nameOf = i => ch.PILLARS.filter(p => i[p] !== null).map(p => ch.gzKo(i[p]) + ch.PILLAR_KO[p]).join(' ');
@@ -57,14 +69,18 @@ export function computeSaju(raw) {
   if (!raw || typeof raw !== 'object') return fail('invalid_date', '태어난 날을 알려 주세요.');
   const { calendar = 'solar', leapMonth = false, year, month, day, hour = null, gender = null } = raw;
   const minute = hour === null ? 0 : raw.minute ?? 0, longitude = raw.longitude ?? null, timeZone = raw.timeZone ?? 'Asia/Seoul';
-  const opt = { dayBoundary: raw.options?.dayBoundary ?? '23', trueSolarTime: raw.options?.trueSolarTime ?? false, longitude };
+  const opt = { dayBoundary: raw.options?.dayBoundary ?? '23', trueSolarTime: raw.options?.trueSolarTime ?? false, placeTime: raw.options?.placeTime ?? true };
   if (calendar !== 'solar' && calendar !== 'lunar') return fail('invalid_date', '양력인지 음력인지 골라 주세요.');
   if (![year, month, day].every(Number.isInteger) || month < 1 || month > 12 || day < 1 || day > 31) return fail('invalid_date', '없는 날짜입니다. 연·월·일을 다시 살펴봐 주세요.');
   if (hour !== null && (!Number.isInteger(hour) || hour < 0 || hour > 23) || !Number.isInteger(minute) || minute < 0 || minute > 59) return fail('invalid_date', '태어난 시각을 다시 살펴봐 주세요.');
   if (longitude !== null && (typeof longitude !== 'number' || !(longitude >= -180 && longitude <= 180))) return fail('invalid_date', '태어난 곳의 경도를 다시 살펴봐 주세요.');
   if (typeof leapMonth !== 'boolean') return fail('invalid_date', '윤달인지 아닌지 다시 골라 주세요.');
   if (gender !== null && gender !== 'M' && gender !== 'F') return fail('invalid_date', '성별을 다시 골라 주세요.');
-  if (!['23', '00'].includes(opt.dayBoundary) || typeof opt.trueSolarTime !== 'boolean') return fail('invalid_date', '계산 방식 선택을 다시 살펴봐 주세요.');
+  if (!['23', '00'].includes(opt.dayBoundary) || typeof opt.trueSolarTime !== 'boolean' || typeof opt.placeTime !== 'boolean' || opt.trueSolarTime && !opt.placeTime) return fail('invalid_date', '계산 방식 선택을 다시 살펴봐 주세요.');
+  // 태어난 곳을 모르면 한국 시간대에서는 서울 경도를 쓴다. 다른 시간대는 어디인지 짐작할 수 없어 시계 그대로 둔다.
+  const assumed = longitude === null && timeZone === 'Asia/Seoul' && opt.placeTime;
+  opt.useLongitude = !opt.placeTime ? null : longitude ?? (assumed ? SEOUL_LONGITUDE : null);
+  if (opt.useLongitude === null && opt.trueSolarTime) return fail('invalid_date', '해시계 차이까지 넣으려면 태어난 곳의 경도가 필요합니다.');
   const rangeText = '1950년부터 2020년 사이에 태어난 분만 볼 수 있습니다. 양력 1950년 1월 1일~2020년 12월 31일에 태어났거나, 음력으로 1950~2020년생이면 됩니다.';
   const first = cal.jdn(cal.MIN_YEAR, 1, 1), last = cal.jdn(cal.MAX_YEAR, 12, 31), uncertainty = [];
   const doubt = (code, text) => uncertainty.push({ code, text });
@@ -95,7 +111,7 @@ export function computeSaju(raw) {
   if (t.dst) notes.push('서머타임이 시행되던 때라 한 시간을 뺐습니다.');
   if (timeZone === 'Asia/Seoul' && t.std === 30600) notes.push('우리나라 표준시가 지금보다 30분 늦던 때입니다.');
   if (res.gap) { notes.push('시계를 앞으로 돌리느라 건너뛴 시각입니다.'); doubt('clock_gap', '그날 시계를 앞으로 돌리면서 건너뛴 시각입니다. 돌리기 전 시계로 읽었습니다.'); }
-  if (clock.lmt) notes.push(`태어난 곳의 해 위치에 맞춰 ${signed(clock.lmt)} 옮겼습니다.`);
+  if (clock.lmt) notes.push(`${assumed ? '태어난 곳을 몰라 서울' : '태어난 곳'}의 해 위치에 맞춰 ${signed(clock.lmt)} 옮겼습니다.`);
   if (clock.eot) notes.push(`계절에 따른 해시계 차이 ${signed(clock.eot)}를 더했습니다.`);
   if (Math.abs(clock.lmt) > 10800) doubt('longitude_zone', '태어난 곳의 경도와 시간대가 서로 멀리 떨어져 있습니다. 둘 중 하나를 확인해 주세요.');
 
@@ -133,10 +149,21 @@ export function computeSaju(raw) {
     }
     if (gap <= TERM_NOTICE_SEC) doubt('near_term', `${near.name}이 드는 ${termKst}(지금 표준시)과 ${Math.max(1, Math.round(gap / 60))}분 차이입니다. 기억한 시각이 조금만 달라도 월주${near.index === 2 ? '와 년주' : ''}가 바뀌고 대운이 시작되는 나이도 크게 달라집니다.`);
     offer('day_boundary', cast(t, { ...opt, dayBoundary: opt.dayBoundary === '23' ? '00' : '23' }, false), opt.dayBoundary === '23' ? '자정에 날이 바뀐다고 보면' : '밤 11시에 날이 바뀐다고 보면', '밤 11시에서 자정 사이는 날이 바뀌는 때를 어디로 보느냐에 따라 일주가 갈립니다.');
-    if (corrected) {
-      offer('no_correction', cast(t, { ...opt, longitude: null, trueSolarTime: false }, false), '시계에 적힌 시각 그대로 보면', '태어난 곳에 맞춘 시각 보정을 하지 않으면 시의 경계가 달라집니다.');
-      if (opt.trueSolarTime) offer('mean_time', cast(t, { ...opt, trueSolarTime: false, longitude: longitude ?? SEOUL_LONGITUDE }, false), '해시계 차이를 빼고 보면', '계절에 따른 해시계 차이를 넣느냐에 따라 시의 경계가 달라집니다.');
-    } else if (timeZone === 'Asia/Seoul') offer('correction', cast(t, { ...opt, longitude: SEOUL_LONGITUDE }, false), '서울의 해 위치에 맞춰 보면', '태어난 곳에 맞춰 시각을 보정하면 시의 경계가 달라집니다.');
+    // 시각이 sec초 달라졌을 때. 앞뒤를 모두 보고, 같은 결과는 offer가 하나로 합친다.
+    const shifted = (o, sec) => cast(t, { ...o, shift: sec }, false), around = (kind, o, sec, label, reason) => { for (const d of [-sec, sec]) offer(kind, shifted(o, d), label, reason); };
+    if (opt.useLongitude !== null) {
+      if (opt.trueSolarTime) offer('mean_time', shifted({ ...opt, trueSolarTime: false }, 0), '해시계 차이를 빼고 보면', '계절에 따른 해시계 차이를 넣느냐에 따라 시의 경계가 달라집니다.');
+      else {
+        const solarOpt = { ...opt, trueSolarTime: true }, eot = Math.round(cal.equationOfTime(t.utc)), sun = shifted(solarOpt, 0);
+        if (keyOf(sun) !== keyOf(idx)) offer('true_solar', sun, '계절별 해시계 차이까지 넣으면', `그날의 해시계 차이 ${signed(eot)}를 넣으면 시의 경계가 달라집니다.`);
+        else around('true_solar', solarOpt, INPUT_ERROR_SEC, '계절별 해시계 차이까지 넣으면', `그날의 해시계 차이 ${signed(eot)}를 넣으면 시의 경계와 1분 안쪽으로 붙습니다.`);
+      }
+    }
+    around('minute_edge', opt, INPUT_ERROR_SEC, '실제 시각이 1분쯤 달랐다면', '태어난 시각은 분까지만 적혀 있는데, 시의 경계가 앞뒤 1분 안에 있습니다.');
+    if (longitude !== null && opt.placeTime) around('place_edge', opt, PLACE_ERROR_SEC, '태어난 자리가 대푯값과 조금 달랐다면', '태어난 곳은 그 지역을 대표하는 경도로 넣어 실제 자리와 1~2분 다를 수 있는데, 시의 경계가 그 안에 있습니다.');
+    if (assumed) for (const lon of KOREA_LONGITUDE) offer('place_unknown', cast(t, { ...opt, useLongitude: lon }, false), lon < SEOUL_LONGITUDE ? '서울보다 서쪽에서 태어났다면' : '서울보다 동쪽에서 태어났다면', '태어난 곳을 몰라 서울 경도로 셈했습니다. 우리나라 안에서도 어디인지에 따라 시의 경계가 달라집니다.');
+    if (corrected) offer('no_correction', cast(t, { ...opt, useLongitude: null, trueSolarTime: false }, false), '시계에 적힌 시각 그대로 보면', '태어난 곳에 맞춘 시각 보정을 하지 않으면 시의 경계가 달라집니다.');
+    else if (!opt.placeTime && timeZone === 'Asia/Seoul') offer('correction', cast(t, { ...opt, useLongitude: longitude ?? SEOUL_LONGITUDE }, false), longitude === null ? '서울의 해 위치에 맞춰 보면' : '태어난 곳의 해 위치에 맞춰 보면', '태어난 곳에 맞춰 시각을 보정하면 시의 경계가 달라집니다.');
   }
   for (const a of alternatives) delete a.key;
 
@@ -177,13 +204,13 @@ export function computeSaju(raw) {
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
     opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.',
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
-    !corrected ? '태어난 곳에 따른 시각 보정은 하지 않았습니다.' : noHour ? '태어난 시각을 몰라 시각 보정은 결과에 영향을 주지 않습니다.' : `태어난 곳의 해 위치에 맞춰 시각을 ${signed(clock.lmt)} 옮겼습니다.${clock.eot ? ` 계절에 따른 해시계 차이 ${signed(clock.eot)}도 넣었습니다.` : ''}`,
+    placeLine(clock, opt, assumed, noHour),
     '음력과 윤달은 한국천문연구원 자료를 따랐습니다.'
   ];
   return {
     ok: true,
-    input: { calendar, leapMonth: calendar === 'lunar' && leapMonth, year, month, day, hour, minute: noHour ? null : minute, gender, longitude, timeZone, options: { dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime } },
-    method: { termSource: TERM_SOURCE, termErrorSec: termError, termMarginSec: margin, dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, longitude, timeZone, utcOffset: t.std / 60, dst: t.dst > 0, lines },
+    input: { calendar, leapMonth: calendar === 'lunar' && leapMonth, year, month, day, hour, minute: noHour ? null : minute, gender, longitude, timeZone, options: { dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, placeTime: opt.placeTime } },
+    method: { termSource: TERM_SOURCE, termErrorSec: termError, termMarginSec: margin, dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, longitude, usedLongitude: opt.useLongitude, timeZone, utcOffset: t.std / 60, dst: t.dst > 0, lines },
     solarDate: { ...solar, iso: cal.isoDate(solar) }, lunarDate: { ...lunar, label: `음력 ${lunar.year}년 ${lunar.leap ? '윤' : ''}${lunar.month}월 ${lunar.day}일` },
     usedClock: { kst: noHour ? null : cal.isoMinute(t.utc + 32400), corrected: noHour ? null : cal.isoMinute(clock.sec), notes },
     pillars: full(idx), elements: bal.elements, elementCount: bal.count, tenGods: bal.groups, tenGodDetail: Object.fromEntries(Object.entries(bal.detail).map(([k, w]) => [k, Math.round(w * 10) / 10])), dayMaster: { stem: ch.STEMS[dayStem], stemKo: ch.STEMS_KO[dayStem], element: ch.stemEl(dayStem), elementKo: ch.ELEMENT_KO[ch.stemEl(dayStem)], yinYang: dayStem % 2 ? '음' : '양' },
