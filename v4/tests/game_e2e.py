@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|save|sweep|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|save|sweep|leap|idle|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -62,7 +62,7 @@ class Run:
         self.url = base + 'index.html' + (('?' + query) if query else '')
 
     def shot(self, label):
-        if not self.shots:
+        if not self.shots or getattr(self, 'mute', False):
             return
         self.n += 1
         from PIL import Image
@@ -232,26 +232,27 @@ class Run:
         pg.wait_for_selector('.sheet', state='detached')
 
     # ---------- 여정 → 고개 → 결과 ----------
-    def journey(self, flat=False, stop_at_rest=False):
+    def journey(self, flat=False, stop_at_rest=False, limit=420, quick=False):
+        nap = (lambda t: time.sleep(max(.15, t * .22))) if quick else time.sleep; self.mute = quick; regions_seen = set()
         pg = self.pg; seen_recall = 0; undone = False; k = 0; rests = 0
         t0 = time.time()
-        while time.time() - t0 < 420:
+        while time.time() - t0 < limit:
             p = self.probe()
             if p['res']:
                 break
             if any('이어 걷는다' in g for g in p['go']) and not p['sheet']:  # 고장 사이 쉬어 가기
-                time.sleep(.8); rests += 1
+                nap(.8); rests += 1
                 if rests == 1: self.must_see(['.cap p'] if not flat else ['.bar .go']); self.shot('rest_between')
                 if stop_at_rest: return 'rest'
-                self.click_text('이어 걷는다', '.bar .go'); time.sleep(.8); continue
+                self.click_text('이어 걷는다', '.bar .go'); nap(.8); continue
             if p['sheet']:  # (flat) 나이 묻는 종이
-                self.click_text('우물에 놓기', '.sheet .btn'); time.sleep(.4); continue
+                self.click_text('우물에 놓기', '.sheet .btn'); nap(.4); continue
             if p['letter']:
-                time.sleep(.5); self.shot('envelope_opened'); self.click_text('접어 넣는다', '.letter .btn'); time.sleep(.5); continue
+                nap(.5); self.shot('envelope_opened'); self.click_text('접어 넣는다', '.letter .btn'); nap(.5); continue
             if p['name'] or any('이야기 펼쳐 보기' in g for g in p['go']):
-                time.sleep(1.5); self.shot('name_at_dawn'); self.click_text('이야기 펼쳐 보기'); time.sleep(1); continue
+                nap(1.5); self.shot('name_at_dawn'); self.click_text('이야기 펼쳐 보기'); nap(1); continue
             if p['tgt'] and not p['fade']:
-                time.sleep(1.2); k += 1; self.scenes.append(p['where'])
+                nap(1.2); k += 1; self.scenes.append(p['where'])
                 boxes = pg.evaluate("[...document.querySelectorAll('.tgt')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.getAttribute('aria-label')]; })")
                 for i, a in enumerate(boxes):  # 누르는 자리끼리 44px 넘게 떨어져 있어야 한다
                     for b in boxes[i + 1:]:
@@ -260,23 +261,24 @@ class Run:
                     assert all(v and len(v) > 3 for v in [a[2]]), '선택 대상에 읽을 이름이 없다'
                 self.must_see(['.cap p', '.where', '.tgt .hint'], need=['.cap p'])  # 상황 자막과 대상 이름이 실제로 보여야 한다
                 self.shot(f'scene{k}_idle')
-                if k == 2 and not undone:  # 되돌리기: 앞 장면으로 돌아간다
-                    undone = True; pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.5); k -= 1; self.scenes.pop(); continue
+                if quick and p['where'] not in regions_seen: regions_seen.add(p['where']); self.mute = False; self.shot(f'walk_{len(regions_seen)}'); self.mute = True
+                if k == 2 and not undone and not quick:  # 되돌리기: 앞 장면으로 돌아간다
+                    undone = True; pg.get_by_role('button', name='한 걸음 되돌리기').click(); nap(1.5); k -= 1; self.scenes.pop(); continue
                 pick = boxes[(k + len(self.name)) % len(boxes)]
                 if self.name == 'phone' and k == 3:  # 빠르게 두 번 누르면 걷지 않고 바로 도착한다
                     DIST = "(lab) => { const t = [...__app.lastBuild.targets.values()].find(t => (t.choice.label || t.choice.hint) === lab), p = __app.stage.player.root.position; return Math.hypot(p.x - t.pos.x, p.z - t.pos.z); }"
-                    d0 = pg.evaluate(DIST, pick[2]); pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.12); pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.9)
+                    d0 = pg.evaluate(DIST, pick[2]); pg.touchscreen.tap(pick[0], pick[1]); nap(.12); pg.touchscreen.tap(pick[0], pick[1]); nap(.9)
                     d1 = pg.evaluate(DIST, pick[2]); assert d1 <= max(1.6, d0 * .45), f'두 번 눌렀는데 바로 도착하지 않았다 {d0:.1f} → {d1:.1f}'
                     self.shot(f'scene{k}_preview'); self.quick = (round(d0, 1), round(d1, 1))
                 elif self.name == 'phone':  # 한 번 누르면 살펴보고, 한 번 더 누르면 간다
-                    pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.7); assert self.probe()['tgt'], '한 번 눌렀는데 바로 떠났다'
+                    pg.touchscreen.tap(pick[0], pick[1]); nap(.7); assert self.probe()['tgt'], '한 번 눌렀는데 바로 떠났다'
                     self.shot(f'scene{k}_preview'); pg.touchscreen.tap(pick[0], pick[1])
                 else:  # 키보드로 고른다
-                    pg.evaluate(f"document.querySelectorAll('.tgt')[{boxes.index(pick)}].focus()"); time.sleep(.6); self.shot(f'scene{k}_preview'); pg.keyboard.press('Enter')
-                time.sleep(3.4); self.shot(f'scene{k}_acting')
+                    pg.evaluate(f"document.querySelectorAll('.tgt')[{boxes.index(pick)}].focus()"); nap(.6); self.shot(f'scene{k}_preview'); pg.keyboard.press('Enter')
+                nap(3.4); self.shot(f'scene{k}_acting')
                 self.until(lambda q: q['capMore'] or q['fade'], timeout=40, advance=False)
                 if self.probe()['capMore']:  # 결과 자막(잠깐 뒤 저절로 넘어가므로, 본 뒤에도 그대로 떠 있을 때만 판정한다)
-                    time.sleep(.5); bad = self.pg.evaluate(VISIBLE, ['.cap p']); has = self.pg.evaluate("(document.querySelector('.cap p') || {textContent: ''}).textContent.trim().length > 3")
+                    nap(.5); bad = self.pg.evaluate(VISIBLE, ['.cap p']); has = self.pg.evaluate("(document.querySelector('.cap p') || {textContent: ''}).textContent.trim().length > 3")
                     if self.probe()['capMore']: assert has and not bad, f'[{self.name}] 결과 자막이 보이지 않는다: {bad[:3]}'
                 self.shot(f'scene{k}_result')
                 continue
@@ -284,36 +286,36 @@ class Run:
                 labels = p['chips']
                 if any('별일 없었다' in c for c in labels):
                     if seen_recall == 0:
-                        seen_recall = 1; self.shot('flat_memory'); self.click_text('소중한 만남', '.bar .chip'); time.sleep(.5); continue
+                        seen_recall = 1; self.shot('flat_memory'); self.click_text('소중한 만남', '.bar .chip'); nap(.5); continue
                     self.click_text('다 놓았다', '.bar .go') if any('다 놓았다' in g for g in p['go']) else self.click_text('별일 없었다', '.bar .chip')
                 else:
                     if not self.scenes: self.shot('flat_choice')
                     self.scenes.append(p['where']); pg.locator('.bar .chip').first.click()
-                time.sleep(.5); continue
+                nap(.5); continue
             if p['slipsOn'] and p['slips']:
-                seen_recall += 1; time.sleep(.5)
+                seen_recall += 1; nap(.5)
                 if seen_recall == 1: self.must_see(['.rt', '.slip', '.rsmall button'], need=['.rt']); self.shot('recall_question')
                 if seen_recall == 2:  # 한 단계 되돌리기
-                    pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.2); seen_recall += 1; continue
+                    pg.get_by_role('button', name='한 걸음 되돌리기').click(); nap(1.2); seen_recall += 1; continue
                 if seen_recall == 4:
                     self.click_text('기억나지 않는다', '.rsmall button')
                 else:
                     pg.evaluate(f"document.querySelectorAll('.slip')[{seen_recall % 3}].click()")
-                time.sleep(1.6); continue
+                nap(1.6); continue
             if p['stones']:
-                time.sleep(.8); self.shot('memory_stones')
-                pg.locator('.stone-b').nth(0).click(); time.sleep(.5)
-                pg.evaluate("(() => { const i = document.querySelector('#mem-age'); i.value = 9; i.dispatchEvent(new Event('input')); })()"); time.sleep(.3)
-                self.shot('memory_age'); self.click_text('우물에 놓기'); time.sleep(1.6)
-                pg.locator('.stone-b').nth(2).click(); time.sleep(.4); self.click_text('우물에 놓기'); time.sleep(1.6)
+                nap(.8); self.shot('memory_stones')
+                pg.locator('.stone-b').nth(0).click(); nap(.5)
+                pg.evaluate("(() => { const i = document.querySelector('#mem-age'); i.value = 9; i.dispatchEvent(new Event('input')); })()"); nap(.3)
+                self.shot('memory_age'); self.click_text('우물에 놓기'); nap(1.6)
+                pg.locator('.stone-b').nth(2).click(); nap(.4); self.click_text('우물에 놓기'); nap(1.6)
                 self.click_text('다 놓았다'); self.until(lambda q: not q['stones'], advance=False); continue
             if p['wait'] and not p['sheet']:
                 pg.evaluate("document.querySelector('.bubble').click()")
             elif p['capMore']:
                 pg.mouse.click(pg.viewport_size['width'] / 2, pg.viewport_size['height'] * .45)
             elif p['title'] and not getattr(self, '_title', False):
-                self._title = True; time.sleep(1.1); self.shot('region_title')
-            time.sleep(.3)
+                self._title = True; nap(1.1); self.shot('region_title')
+            nap(.3)
         assert self.probe()['res'], f'[{self.name}] 결과까지 가지 못했다: {json.dumps(self.probe(), ensure_ascii=False)[:400]}'
 
     def result(self):
@@ -388,11 +390,70 @@ class Run:
                 for b in r['pts'][i + 1:]:
                     d = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
                     if d < 60: bad.append(f"{r['id']}: 고를 자리가 너무 가깝다 {d:.0f}px")
+            gap = lambda p, q: max(q[0] - p[2], p[0] - q[2], q[1] - p[3], p[1] - q[3])  # 두 네모 사이의 틈(겹치면 음수)
+            for i, a in enumerate(r['rects']):  # 누르는 자리 44px 이상, 서로 8px 이상, 이름표는 서로도 남의 자리와도 겹치지 않고 화면 안에
+                t, lb = a['tgt'], a['label']
+                if t[2] - t[0] < 44 or t[3] - t[1] < 44: bad.append(f"{r['id']}: 누르는 자리가 작다 {a['name']} {t}")
+                if lb[0] < 0 or lb[2] > r['w'] or lb[1] < 0: bad.append(f"{r['id']}: 이름표가 화면 밖 {a['name']} {lb}")
+                for b in r['rects'][i + 1:]:
+                    if gap(t, b['tgt']) < 8: bad.append(f"{r['id']}: 누르는 자리 틈 {gap(t, b['tgt']):.0f}px — {a['name']} / {b['name']}")
+                    if gap(lb, b['label']) < 0: bad.append(f"{r['id']}: 이름표 겹침 {-gap(lb, b['label']):.0f}px — {a['name']} / {b['name']}")
+                    if gap(lb, b['tgt']) < 0 or gap(t, b['label']) < 0: bad.append(f"{r['id']}: 이름표가 남의 누르는 자리를 덮음 — {a['name']} / {b['name']}")
             if r['hidden']: bad.append(f"{r['id']}: 나그네에게 가림 {r['hidden']}")
             if r['region'] not in shot: shot.add(r['region']); time.sleep(.5); self.shot(f"sweep_{r['region']}")
         self.sweep_report = {'seen': len(ids), 'total': total, 'max_calls': max(r['calls'] for r in rep), 'max_calls_scene': max(rep, key=lambda r: r['calls'])['id'], 'fixed_by_rule': [r['id'] for r in rep if r['hiddenBefore'] and not r['hidden']], 'offscreen': {r['id']: r['offscreen'] for r in rep if r['offscreen']}, 'bad': bad}
         assert len(ids) == total, f"장면 {total}개 가운데 {len(ids)}개만 나왔다"
         assert not bad, f'[{self.name}] 훑기에서 걸린 것: {bad[:8]}'
+
+    def leap_case(self):
+        """시험에서 들어온 입력 그대로: 숫자로 「음력 윤달」 1987. 6. 3., 오전 5:30, 여자, 태어난 곳 모름. 확인한 답이 결과까지 그대로여야 한다."""
+        pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        vw, vh = pg.viewport_size['width'], pg.viewport_size['height']; log = []; self.leap = {'answers': log}
+        ans = lambda tag: log.append([tag, pg.evaluate("JSON.stringify(__app.answers)")]) or json.loads(log[-1][1])
+        self.until(lambda p: '이날이오' in p['go']); time.sleep(.8); ans('처음')
+        self.keypad({'#kp-y': '1987', '#kp-m': '6', '#kp-d': '3'}, seg='음력 윤달'); time.sleep(.4); ans('날을 넣은 뒤')
+        self.click_text('이날이오'); self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.8)
+        self.keypad({'#kp-h': '5', '#kp-mi': '30'}); ans('시각을 넣은 뒤')
+        self.click_text('이때요'); self.until(lambda p: '여자' in p['chips'], advance=False); time.sleep(.5)
+        self.click_text('여자', '.bar .chip'); self.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.8)
+        self.click_text('모른다', '.bar .chip'); time.sleep(.4); pg.locator('.bar .go').first.click()
+        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+        # 쪽지를 잇달아 눌러 물건 바꾸기가 겹쳐도, 보이지 않는 두루마리가 손에 남아서는 안 된다
+        if pg.locator('.bar .tag').count() >= 3:
+            pg.evaluate("(() => { const t = document.querySelectorAll('.bar .tag'); t[0].click(); setTimeout(() => t[2].click(), 120); })()"); time.sleep(1.6)
+            self.leap['active_after_quick_tags'] = pg.evaluate("__app.intake ? __app.intake.active : null")
+            self.click_text('여자', '.bar .chip'); self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+        chip = pg.inner_text('.bar').replace('\n', ' '); self.leap['confirm'] = chip
+        want = ans('확인 쪽지')
+        self.click_text('보따리를 싸 주시오'); time.sleep(2.5)
+        self.leap['frozen'] = pg.evaluate("Object.isFrozen(__app.answers)")
+        cx, cy = (vw * .3, vh * .56) if vw < 600 else (vw * .66, vh * .5)  # 두루마리가 있던 자리를 누르고 민다
+        for dy in (0, -60, 90):
+            pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx, cy + dy, steps=4); pg.mouse.up(); time.sleep(.25)
+        ans('보따리를 싸는 동안 누른 뒤')
+        self.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=90); ans('보따리를 다 싼 뒤')
+        pg.locator('.bar .go', has_text='길을 떠난다').first.click(); self.journey(limit=300, quick=True); self.mute = False
+        assert self.probe()['res'], '결과까지 가지 못했다'
+        time.sleep(.9); got = ans('결과')
+        pg.locator('.tabs [role=tab]').nth(1).click(); time.sleep(.5)
+        fine = pg.inner_text('#panel-saju .fine'); year = pg.evaluate("__app.saju.pillars.year.stem + __app.saju.pillars.year.branch"); self.shot('leap_result_saju')
+        self.leap.update({'footer': fine, 'year_pillar': year})
+        assert '음력 1987. 6. 3. 윤달' in chip, f'확인 쪽지: {chip!r}'
+        assert (want['year'], want['month'], want['day'], want['calendar'], want['leap'], want['hour'], want['minute'], want['gender'], want['place']) == (1987, 6, 3, 'lunar', True, 5, 30, 'F', None), want
+        assert self.leap.get('active_after_quick_tags') is None, '성별을 묻는 자리인데 두루마리가 손에 남았다'
+        assert self.leap['frozen'], '확인한 답이 얼지 않았다'
+        assert got == want, f'확인한 답이 결과에서 달라졌다: {want} → {got}'
+        assert '음력 1987. 6. 3. 윤달' in fine and '5시 30분' in fine, f'결과에 적힌 태어난 날: {fine!r}'
+        assert year in ('丁卯', '정묘'), year
+
+    def walk_road(self, road, steps, regions=7):
+        """고른 길로 첫 장면부터 고개 너머 결과까지 간다(쉬는 자리는 이어 걷는다). 들머리는 예시 생일로 건너뛴다."""
+        pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        self.journey(limit=600, quick=True); self.mute = False; assert self.probe()['res'], '결과까지 가지 못했다'
+        assert len(set(self.scenes)) == regions, f'{road}: 지난 고장 {sorted(set(self.scenes))}'
+        arc = pg.evaluate("__app.persona.arc.length"); assert arc == steps, f'{road}: 고른 걸음이 {steps}이어야 하는데 {arc} (화면에서 센 것 {len(self.scenes)})'
+        assert pg.evaluate("localStorage.length") == 0, '남기지 않았는데 기기에 무엇이 남았다'
+        self.shot('walk_result')
 
     def more_walk(self):
         """결과에 모르는 자리가 있으면 「조금 더 걷기」로 우물에 다녀와 결과로 돌아온다."""
@@ -452,13 +513,42 @@ def main():
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
                 r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
             if want('sweep'):
-                for nm, size in (('phone', (390, 844)), ('desktop', (1440, 900))):
+                for nm, size in (('phone', (390, 844)), ('small', (360, 640)), ('desktop', (1440, 900))):
                     r = Run(br, base, nm, size, 'q=high&nosw=1&at=sweep', a.shots if nm == 'phone' else None)
                     try: r.sweep()
                     finally: out['sweep_' + nm] = getattr(r, 'sweep_report', None); print(json.dumps(out['sweep_' + nm], ensure_ascii=False, indent=1))
                     r.checks(); r.close(); r.ctx.close()
+            for road, steps in (('long', 21), ('short', 14)):  # 긴 길·지름길 완주(움직임 줄이기로 빠르게 돌린다)
+                if a.only == road:
+                    r = Run(br, base, road, (390, 844), 'q=high&nosw=1&rm=1&at=journey&plan=' + ('full' if road == 'long' else 'short'), a.shots); r.walk_road(road, steps); r.checks(); out[road] = {'steps': len(r.scenes), 'regions': sorted(set(r.scenes))}; r.close(); r.ctx.close()
             if want('save'):
                 r = Run(br, base, 'save', (390, 844), 'q=high&nosw=1', a.shots); r.save_and_resume(); r.checks(); out['save'] = 'ok'; r.close(); r.ctx.close()
+            if want('leap'):  # 시험에서 들어온 윤달 입력: 확인한 답이 결과까지 그대로인지
+                r = Run(br, base, 'leap', (390, 844), 'q=high&nosw=1&rm=1&plan=first', a.shots)
+                try: r.leap_case()
+                finally: out['leap'] = getattr(r, 'leap', None); print(json.dumps(out['leap'], ensure_ascii=False))
+                r.checks(); r.close(); r.ctx.close()
+            if want('idle'):  # 고를 것을 띄운 채 60초: 저절로 넘어가지 않아야 한다. 뜬 직후의 누름과 떼지 못한 길게 누르기도 고르지 않아야 한다
+                qs = ['plan=first&at=scene0', 'plan=first&at=scene2', 'plan=first&at=scene3', 'plan=full&at=scene5', 'plan=full&at=scene13', 'plan=full&at=scene18']  # 장터·다리·주막과 긴 길의 세 곳(회상 차례는 뺀다)
+                rs = [Run(br, base, f'idle{i}', (390, 844), 'q=low&nosw=1&rm=1&' + q, None) for i, q in enumerate(qs)]
+                EARLY = "new Promise(res => { const t0 = performance.now(), f = () => { const e = document.querySelector('.tgt'); if (e) { for (const k of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(k, { bubbles: true, pointerType: 'mouse', pointerId: 1 })); return res(true); } if (performance.now() - t0 > 50000) return res(false); const b = document.querySelector('.bubble.wait'); if (b) b.click(); setTimeout(f, 8); }; f(); })"
+                STATE = "({ step: __app.session ? __app.session.state.step : -1, where: (document.querySelector('.hud .where') || {}).textContent, tgt: document.querySelectorAll('.tgt').length })"
+                rs[0].pg.goto(rs[0].url); assert rs[0].pg.evaluate(EARLY), '고를 것이 뜨지 않았다'  # 뜨자마자 누른 것은 받지 않는다
+                for r in rs[1:]: r.pg.goto(r.url)
+                t0 = time.time()
+                for r in rs:
+                    while not (r.probe()['tgt'] and not r.probe()['fade']):
+                        assert time.time() - t0 < 80, f'고를 것이 뜨지 않았다: {r.url} {r.probe()} {r.errors[:3]}'
+                        if r.probe()['wait']: r.pg.evaluate("document.querySelector('.bubble').click()")
+                        time.sleep(.3)
+                time.sleep(1.0)
+                # 길게 누르다 손을 다른 데서 뗀 경우(단추에는 떼는 신호가 오지 않는다)
+                rs[1].pg.evaluate("(() => { const e = document.querySelector('.tgt'); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 2 })); window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 2 })); })()")
+                b0 = rs[2].pg.evaluate("(() => { const r = document.querySelector('.tgt').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"); rs[2].pg.mouse.move(b0[0], b0[1])  # 올려만 둔다
+                before = [r.pg.evaluate(STATE) for r in rs]; time.sleep(60); after = [r.pg.evaluate(STATE) for r in rs]
+                out['idle'] = {'seconds': 60, 'scenes': [b['where'] for b in before], 'before': before, 'after': after}; print(json.dumps(out['idle'], ensure_ascii=False))
+                assert before == after and all(b['tgt'] for b in before), f'고르지 않았는데 넘어갔다: {before} → {after}'
+                for r in rs: r.close(); r.ctx.close()
             if want('fast'):
                 r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.scroll_checks(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주

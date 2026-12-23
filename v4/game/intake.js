@@ -174,9 +174,10 @@ export class Intake {
     for (let c = 0; c < 3; c++) { if (Math.abs(o.vel[c]) > .4) { o.off[c] += o.vel[c] * dt; o.vel[c] *= Math.pow(.02, dt); this.settle(c, false); } else if (o.off[c] !== 0) { o.vel[c] = 0; o.off[c] = Math.abs(o.off[c]) < .02 ? 0 : o.off[c] * Math.pow(.0005, dt); this.drawScroll(); } }
   }
   async show(name) {
-    const st = this.stage; this.active = null;
+    const st = this.stage, my = this.showSeq = (this.showSeq || 0) + 1; this.active = null; // 뒤에 부른 것만 손 닿는 물건을 정한다
     for (const [k, o] of Object.entries(this.objs)) if (k !== name && o.g.visible) { const g = o.g, y0 = g.position.y; await st.tweens.run(.22, t => { g.position.y = y0 - t * .5; }, ease.in); g.visible = false; g.position.y = y0; }
     if (!name) return; this.layoutHand(name); const g = this.objs[name].g; if (!g.visible) { g.visible = true; const s0 = 1; await st.tweens.run(.45, t => { g.position.y = -.5 * (1 - t); g.scale.setScalar(s0 * (.8 + .2 * t)); }, ease.back); g.position.y = 0; }
+    if (my !== this.showSeq) return;
     this.active = name;
   }
 
@@ -201,7 +202,7 @@ export class Intake {
         const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.resume.go, on: () => res('go') }], [{ kind: 'ghost', text: STORY.resume.wipe, on: () => res('wipe') }]], {})); ui.setBar(null);
         if (pick === 'go') {
           Object.assign(this.answers, sv.answers); const ses = safe(() => app.engines.persona.restoreSession(sv.session), null);
-          if (ses && this.calc()) { app.session = ses; app.planName = sv.plan; app.plan = app.engines.plans[sv.plan] || app.engines.plan; e.nod(2); await ui.say(STORY.resume.going, { actor: e }); ui.hush(); return 'resume'; }
+          if (ses && this.calc()) { this.seal(); app.session = ses; app.planName = sv.plan; app.plan = app.engines.plans[sv.plan] || app.engines.plan; e.nod(2); await ui.say(STORY.resume.going, { actor: e }); ui.hush(); return 'resume'; }
           Save.clear(); Object.assign(this.answers, { year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null, calendar: 'solar', leap: false }); await ui.say(STORY.resume.broken, { actor: e });
         } else { Save.clear(); e.nod(1); await ui.say(STORY.resume.wiped, { actor: e }); }
       }
@@ -287,8 +288,13 @@ export class Intake {
     app.forecast = safe(() => app.engines.saju.forecastPeriods(r, { untilAge: app.untilAge }), []);
     return true;
   }
+  // 확인을 누른 뒤에는 답을 얼린 사본으로 바꾼다. 결과와 저장은 이것만 읽고, 두루마리·해시계·지도는 손에서 뗀다.
+  seal() { const a = this.answers; this.active = null; this.drag = null; this.unbind && this.unbind(); this.unbind = null; const o = this.objs.scroll; if (o) for (let c = 0; c < 3; c++) { o.off[c] = 0; o.vel[c] = 0; }
+    if (!Object.isFrozen(a)) this.answers = this.app.answers = Object.freeze({ ...a, place: a.place ? Object.freeze({ ...a.place }) : null }); }
+  // 다시 고칠 때만 새 사본으로 푼다
+  thaw() { const a = this.answers; this.answers = this.app.answers = { ...a, place: a.place ? { ...a.place } : null }; if (!this.unbind) this.bindPointer(); }
   async compute() {
-    const { app, ui } = this; if (!this.calc()) return { jump: 'date' }; const r = app.saju;
+    const { app, ui } = this; if (!this.calc()) return { jump: 'date' }; this.seal(); const r = app.saju;
     ui.setBar(null); await this.show(null);
     await this.pack(r);
     return 'packed';
@@ -376,6 +382,6 @@ export class Intake {
     await T.run(.8, t => { bm.position.lerpVectors(new THREE.Vector3(0, 1.0, .75), new THREE.Vector3(cam.x, cam.y - .5, cam.z - .3), t); bm.scale.setScalar(lerp(1.5, 2.4, t)); }, ease.in);
     app.audio.chime(3);
   }
-  async reedit() { let step = 'confirm'; for (;;) { const r = await this.step(step); if (r === 'packed') return; if (r === 'next') step = 'confirm'; else if (r && r.jump) step = r.jump; } }
+  async reedit() { this.thaw(); let step = 'confirm'; for (;;) { const r = await this.step(step); if (r === 'packed') return; if (r === 'next') step = 'confirm'; else if (r && r.jump) step = r.jump; } }
 }
 function safe(f, d) { try { const v = f(); return v == null ? d : v; } catch (_) { return d; } }

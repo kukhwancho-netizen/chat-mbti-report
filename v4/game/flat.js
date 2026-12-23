@@ -41,6 +41,7 @@ export async function runFlat(app) {
     if (!r || !r.ok) { app.flatError = STORY.errors[r && r.code] || STORY.errors.unknown; await ui.say(app.flatError); continue; }
     app.saju = r; break;
   }
+  app.answers = Object.freeze({ ...a, place: a.place ? Object.freeze({ ...a.place }) : null }); // 확인한 답은 얼린 사본으로 넘긴다
   const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = seedOf(a);
   const chars = ['year', 'month', 'day', 'hour'].filter(k => app.saju.pillars[k]).map(k => app.saju.pillars[k].stem + app.saju.pillars[k].branch).join(' ');
   art.textContent = chars; if (!resumed) await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, STORY.packItems]);

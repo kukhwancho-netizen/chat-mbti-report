@@ -79,7 +79,7 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .title-card i{display:block;width:1px;height:42px;background:rgba(255,246,226,.5);margin:0 auto 18px}
 
 /* 갈림길의 누르는 자리 */
-.tgt{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;z-index:8;touch-action:none}
+.tgt{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;z-index:8;touch-action:none}.tgt.focus{z-index:9}
 .tgt .hint{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%) translateY(6px);white-space:nowrap;background:var(--paper);color:var(--ink);font:700 14.5px/1 var(--serif);padding:9px 13px;border-radius:9px;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.3);letter-spacing:.03em}
 .tgt .hint em{display:block;font:500 11px/1 var(--sans);color:var(--ink3);margin-top:6px;font-style:normal;letter-spacing:0;text-align:center}
 .tgt .hint{opacity:.72;font-size:12.5px;padding:6px 9px}.tgt .hint em{display:none}.tgt.focus .hint em{display:block}

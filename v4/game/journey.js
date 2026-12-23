@@ -12,7 +12,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const AGE_KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무'];
 const ageText = (n) => (AGE_KO[n] ? `${AGE_KO[n]} 살 무렵` : `${n}살 무렵`);
 
-const MIN_GAP = 76; // 누르는 자리 사이의 가장 좁은 간격(px)
+const TGT = 64, TGT_GAP = 10; // 누르는 자리의 크기와 서로 사이의 가장 좁은 틈(px). 시험은 44px 이상, 8px 이상으로 잰다
 export class Journey {
   constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; }
 
@@ -123,7 +123,7 @@ export class Journey {
     const top = pr(x, 1.78 * k), bot = pr(x, 0), half = Math.abs(pr(x + .36 * k, .9 * k).x - pr(x, .9 * k).x) + 6;
     return this.viewPoints(b).filter(p => p.z < hz - .3 && Math.abs(p.x - top.x) < half && p.y > top.y - 8 && p.y < bot.y); }
   clearView(scene, b) { const home = b.S.home, x0 = home.x; let best = x0, n = Infinity;
-    for (const dx of [0, .85, -.85, 1.4, -1.4, 1.95, -1.95]) { const h = this.hiddenBy(b, x0 + dx).length + Math.abs(dx) * .01; if (h < n) { n = h; best = x0 + dx; } if (h < .5) break; }
+    for (const dx of [0, .45, -.45, .85, -.85, 1.1, -1.1, 1.4, -1.4, 1.95, -1.95, 2.4, -2.4]) { const h = this.hiddenBy(b, x0 + dx).length + Math.abs(dx) * .01; if (h < n) { n = h; best = x0 + dx; } if (h < .5) break; }
     if (best !== x0) { b.S.home = home.clone(); b.S.home.x = best; } return n; }
   // 고장마다 입히는 판타지
   dress(scene, b) {
@@ -142,30 +142,42 @@ export class Journey {
   targetButtons(scene, b) {
     const { ui, stage: st } = this, wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '할 수 있는 일'); ui.layer.append(wrap);
     wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none';
-    const els = []; let focus = null, hold = null, last = { id: null, t: 0 }; const pos = {}, tmp = new THREE.Vector3();
+    const els = []; let focus = null, hold = null, last = { id: null, t: 0 }; const pos = {}, tmp = new THREE.Vector3(), born = performance.now();
+    const early = () => performance.now() - born < 400; // 앞 화면에서 누르던 손이 새 장면으로 새지 않게, 뜬 뒤 0.4초는 받지 않는다
     const preview = (id) => { if (focus === id) return; focus = id; for (const e of els) e.el.classList.toggle('focus', e.id === id); for (const [k, t] of b.targets) t.marker.state = k === id ? 'focus' : 'idle'; const t = b.targets.get(id); if (t) { st.player.lookAt(V(t.pos.x, 1, t.pos.z)); if (t.actor) t.actor.lookAt(st.player.root.position.clone().setY(1.2)); this.app.audio.tick(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} } };
-    const commit = (ch, quick = false) => { if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch, quick }); } };
+    const commit = (ch, quick = false) => { if (early()) return; if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch, quick }); } };
     for (const ch of scene.choices || []) {
       const t = b.targets.get(ch.id); if (!t) continue;
       const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')}<em>한 번 더 누르면 간다</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
-      el.addEventListener('pointerdown', (e) => { const was = focus === ch.id, now = performance.now(), dbl = last.id === ch.id && now - last.t < 350; last = { id: ch.id, t: now }; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType, dbl }; e.preventDefault(); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (early()) return; const was = focus === ch.id, now = performance.now(), dbl = last.id === ch.id && now - last.t < 350; last = { id: ch.id, t: now }; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType, dbl }; });
       const up = () => { if (!hold || hold.id !== ch.id) return; const h = hold; hold = null; t.marker.hold = 0; if (h.type === 'mouse' || h.was) commit(ch, h.dbl); }; // 빠르게 두 번 누르면 걷기를 건너뛴다
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', () => { if (hold && hold.id === ch.id) { hold = null; t.marker.hold = 0; } });
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') preview(ch.id); });
       el.addEventListener('focus', () => preview(ch.id));
       el.addEventListener('click', (e) => { if (!e.pointerType && e.detail === 0) commit(ch, e.shiftKey); }); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); commit(ch, true); } }); // 키보드·화면 읽기 도구로 누른 경우만
-      wrap.append(el); els.push({ el, id: ch.id, t });
+      wrap.append(el); els.push({ el, id: ch.id, t, hint: el.firstChild, lw: 90, lh: 26 });
     }
     const frame = (dt) => {
       for (const e of els) { tmp.copy(e.t.pos); tmp.y = e.t.h * .5; const p = st.project(tmp, pos); e.x = p.x; e.y = p.y; }
-      // 누르는 자리가 겹치지 않게 화면에서 서로 밀어낸다(같은 자리에 선 사람과 물건)
-      for (let n = 0; n < 10; n++) { for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], c = els[j]; let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= MIN_GAP) continue; if (d < 1) { dx = 0; dy = 1; d = 1; } const push = (MIN_GAP - d) / 2 + 1; a.x -= dx / d * push; a.y -= dy / d * push; c.x += dx / d * push; c.y += dy / d * push; }
-        for (const e of els) { e.x = clamp(e.x, 46, st.w - 46); e.y = clamp(e.y, 110, st.h - 150); } } // 가장자리에 막히면 위아래로 벌어진다
+      // 누르는 자리와 이름표가 겹치지 않게 화면에서 서로 밀어낸다. 한 사람 몫은 네모 둘(누르는 자리, 그 위 이름표)로 본다.
+      if (!(tick++ % 40)) for (const e of els) if (!e.el.classList.contains('focus')) { e.lw = Math.max(40, e.hint.offsetWidth + 4); e.lh = Math.max(20, e.hint.offsetHeight); }
+      const H = TGT / 2, fit = (e) => { const mx = Math.max(H + 6, e.lw / 2 + 6); e.x = clamp(e.x, Math.min(mx, st.w / 2), Math.max(st.w - mx, st.w / 2)); e.y = clamp(e.y, 110 + e.lh, st.h - 150); };
+      const boxes = (e) => [[e.x - H, e.y - H, e.x + H, e.y + H], [e.x - e.lw / 2, e.y - H + 4 - e.lh, e.x + e.lw / 2, e.y - H + 4]];
+      for (const e of els) fit(e);
+      for (let n = 0; n < 16; n++) { let hit = false;
+        for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], c = els[j], A = boxes(a), C = boxes(c); let bx = 0, by = 0;
+          for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const p = A[u], q = C[v], g = u || v ? TGT_GAP / 2 : TGT_GAP, ox = Math.min(p[2], q[2]) - Math.max(p[0], q[0]) + g, oy = Math.min(p[3], q[3]) - Math.max(p[1], q[1]) + g; if (ox <= 0 || oy <= 0) continue;
+            if (ox < oy) { const d = (p[0] + p[2] >= q[0] + q[2] ? 1 : -1) * ox; if (Math.abs(d) > Math.abs(bx)) bx = d; } else { const d = (p[1] + p[3] > q[1] + q[3] || (p[1] + p[3] === q[1] + q[3] && i > j) ? 1 : -1) * oy; if (Math.abs(d) > Math.abs(by)) by = d; } }
+          if (!bx && !by) continue; hit = true; a.x += bx * .52; c.x -= bx * .52; a.y += by * .52; c.y -= by * .52; fit(a); fit(c); }
+        if (!hit) break; }
       for (const e of els) e.el.style.transform = `translate(${Math.round(e.x)}px,${Math.round(e.y)}px)`;
       if (hold) { hold.t += dt; const t = b.targets.get(hold.id); t.marker.hold = clamp(hold.t / .6); if (hold.t >= .6) { const ch = hold.ch; hold = null; commit(ch); } }
     };
-    st.onFrame = frame; frame(0);
-    return { remove: () => { st.onFrame = null; wrap.remove(); } };
+    // 손을 뗀 자리가 다른 단추 위여도 길게 누르기가 남아 저절로 고르지 않게 한다
+    const drop = () => { if (hold) { const t = b.targets.get(hold.id); if (t) t.marker.hold = 0; hold = null; } };
+    window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop); window.addEventListener('blur', drop);
+    let tick = 0; st.onFrame = frame; frame(0);
+    return { remove: () => { st.onFrame = null; window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop); window.removeEventListener('blur', drop); wrap.remove(); } };
   }
   // 고른 뒤의 연기. 어느 쪽이든 같은 길이와 같은 정성으로.
   // 선택의 뜻에 맞는 연기를 고른다. 엔진의 action은 여섯 가지뿐이라 글과 물건 종류를 함께 본다.
