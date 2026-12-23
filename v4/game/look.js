@@ -110,8 +110,8 @@ export function boing(stage, obj, amt = .22, dur = .5) {
 }
 // 위에서 비스듬히 내려다보는 카메라(작은 모형처럼 한눈에)
 export function lookRig(portrait, kind = 'stage') {
-  const R = { stage: portrait ? { pos: [0, 7.4, 8.4], look: [0, .5, -.9], fov: 44 } : { pos: [0, 6.6, 9.6], look: [0, .6, -.6], fov: 30 },
-    pick: portrait ? { pos: [0, 3.4, 7.6], look: [0, .85, 0], fov: 40 } : { pos: [0, 2.8, 8.2], look: [0, .9, 0], fov: 26 },
+  const R = { stage: portrait ? { pos: [0, 6.4, 10.6], look: [0, 1.5, -2.4], fov: 46 } : { pos: [0, 6.6, 9.6], look: [0, .6, -.6], fov: 30 },
+    pick: portrait ? { pos: [0, 3.0, 6.6], look: [0, 1.15, -.2], fov: 40 } : { pos: [0, 2.8, 8.2], look: [0, .9, 0], fov: 26 },
     well: portrait ? { pos: [0, 6.4, 5.6], look: [0, .4, -.5], fov: 44 } : { pos: [0, 5.6, 6.4], look: [0, .5, -.3], fov: 30 },
     card: portrait ? { pos: [0, 1.5, 4.4], look: [0, 1.05, 0], fov: 36 } : { pos: [0, 1.4, 4.6], look: [0, .95, 0], fov: 26 } }[kind];
   return { pos: new THREE.Vector3(...R.pos), look: new THREE.Vector3(...R.look), fov: R.fov };

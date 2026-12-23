@@ -13,7 +13,7 @@ export const SPECIES = {
       p.add(G.ball(10), C.dark, 0, .28, .15, .1, .08, .09, .3).add(G.ball(10), C.dark, 0, .32, 0, .09, .08, .12); // 앞갈기
       for (let i = 0; i < 4; i++) p.add(G.ball(10), C.dark, 0, .25 - i * .13, -.2 - Math.sin(i * .9) * .07, .08, .1, .085); // 목덜미 갈기
     },
-    ear(p, C) { p.add(G.ball(10), C.fur, 0, .12, 0, .065, .14, .045).add(G.ball(8), PINK, 0, .12, .025, .035, .095, .025); }, earAt: [.13, .26, -.03, .28],
+    ear(p, C) { p.add(G.cone(8), C.fur, 0, .07, 0, .06, .15, .04).add(G.cone(6), PINK, 0, .06, .02, .032, .09, .02); }, earAt: [.14, .24, -.03, .32],
     tail(p, C) { p.add(G.ball(10), C.dark, 0, .0, -.24, .07, .07, .07).add(G.ball(12), C.dark, 0, -.14, -.31, .1, .22, .1, .3); } },
   tiger: { name: '호랑이', eye: { x: .14, y: .03, z: .27 }, mouth: { y: -.125, z: .315, w: .8 },
     head(p, C) {
@@ -25,6 +25,14 @@ export const SPECIES = {
     },
     ear(p, C) { p.add(G.ball(12), C.fur, 0, .05, 0, .1, .1, .055).add(G.ball(10), C.dark, 0, .05, .03, .06, .06, .03); }, earAt: [.23, .2, 0, .35],
     tail(p, C) { const pts = [[0, .02, -.2], [0, .08, -.4], [.05, .26, -.5], [.1, .42, -.45]]; for (let i = 0; i < 3; i++) p.rod(C.fur, ...pts[i], ...pts[i + 1], .055); for (let i = 1; i < 3; i++) p.add(G.ball(8), C.dark, ...pts[i], .062, .04, .062, i === 1 ? .9 : .3); p.add(G.ball(10), C.dark, .1, .44, -.45, .065); } },
+  snake: { name: '뱀', eye: { x: .16, y: .03, z: .25 }, mouth: { y: -.1, z: .3, w: .9 },
+    head(p, C) {
+      p.add(G.ball(18), C.fur, 0, 0, 0, .34, .25, .3).add(G.ball(14), C.light, 0, -.09, .06, .29, .16, .26); // 귀 없이 납작하고 넓은 머리, 밝은 턱
+      for (const sx of [-1, 1]) p.add(G.ball(6), C.dark, sx * .045, -.02, .297, .014, .02, .01); // 콧구멍
+      for (const [x, y, z, r] of [[0, .225, .06, .07], [0, .22, -.1, .085], [-.13, .19, -.02, .05], [.13, .19, -.02, .05]]) p.add(G.ball(8), C.dark, x, y, z, r, .03, r, 0, Math.PI / 4); // 정수리 비늘 무늬
+      p.rod(0xe0503c, 0, -.13, .29, 0, -.17, .37, .014, 5).rod(0xe0503c, 0, -.17, .37, .03, -.17, .41, .011, 5).rod(0xe0503c, 0, -.17, .37, -.03, -.17, .41, .011, 5); // 갈라진 혀
+    },
+    tail(p, C) { const n = 9, pts = []; for (let i = 0; i <= n; i++) { const a = i * .62, r = .16 + i * .035; pts.push([Math.sin(a) * r + .1, .02 + i * .012 + (i > 6 ? (i - 6) * .1 : 0) - .22 * Math.min(1, i / 3), -.2 - Math.abs(Math.cos(a)) * r * .7 - .05]); } for (let i = 0; i < n; i++) p.rod(i % 3 === 1 ? C.dark : C.fur, ...pts[i], ...pts[i + 1], .085 - i * .007, 8); } }, // 옆으로 길게 말린 꼬리
   rabbit: { name: '토끼', eye: { x: .13, y: .02, z: .262 }, mouth: null,
     head(p, C) {
       p.add(G.ball(18), C.fur, 0, 0, 0, .31, .285, .29);
