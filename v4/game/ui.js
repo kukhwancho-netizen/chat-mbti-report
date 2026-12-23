@@ -51,7 +51,7 @@ export class UI {
   // 자막
   caption(text, { coach = '', more = false } = {}) { this.cap.innerHTML = text ? `<p>${esc(text)}</p>${coach ? `<p class="coach">${esc(coach)}</p>` : ''}${more ? '<span class="more">눌러서 이어 가기</span>' : ''}` : ''; this.cap.classList.toggle('on', !!text); if (text) this.announce(text); }
   async captionWait(text, ms = 3200) { this.caption(text, { more: true }); await new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); }; const key = (e) => { if (e.key === 'Enter' || e.key === ' ') fin(); }; setTimeout(() => { addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 350); setTimeout(fin, this.fast ? 30 : ms + text.length * 55); }); this.caption(''); }
-  async titleCard(title, sub) { const c = $('div', 'title-card', `<div><i></i><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>`); this.root.append(c); this.announce(`${title}, ${sub}`); await this.sleep(40); c.classList.add('on'); await this.sleep(1700); c.classList.remove('on'); await this.sleep(500); c.remove(); }
+  async titleCard(title, sub) { const c = $('div', 'title-card', `<div><i></i><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>`); document.body.append(c); this.announce(`${title}, ${sub}`); await this.sleep(40); c.classList.add('on'); await this.sleep(1700); c.classList.remove('on'); await this.sleep(500); c.remove(); }
   // 아래 조작 줄: rows = [[{text, on, pressed, kind:'chip'|'go'|'ghost'|'tag', label}], ...]
   setBar(rows, { readout = null } = {}) {
     this.bar.innerHTML = ''; this.bar.hidden = !rows; if (!rows) return {};

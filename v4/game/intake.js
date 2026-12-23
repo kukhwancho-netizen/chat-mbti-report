@@ -12,6 +12,8 @@ const BRANCH = '子丑寅卯辰巳午未申酉戌亥', BRANCH_KO = '자축인묘
 const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 const pad = n => String(n).padStart(2, '0');
 export { timeText, summarize };
+export function branchOf(h) { const i = Math.floor((h + 1) / 2) % 12; return `${BRANCH_KO[i]}시(${BRANCH[i]}時)`; }
+export const YEAR_MAX = 2020, yearMin = (a) => a.calendar === 'lunar' ? 1949 : 1950; // 음력 1949년 11·12월은 양력 1950년 초다
 const LON0 = 123.6, LON1 = 131.6, LAT0 = 32.7, LAT1 = 43.3;
 
 export class Intake {
@@ -23,8 +25,8 @@ export class Intake {
     st.player.root.visible = false;
     const e = this.elder = makePerson('elder', { pose: 'sit' }); e.root.position.set(0, .38, -.3); st.addActor(e);
     // 펼쳐 둔 보자기
-    const cloth = this.cloth = new THREE.Mesh(new THREE.PlaneGeometry(.98, .98, 4, 4), mat(0x2f4468, { side: THREE.DoubleSide })); cloth.rotation.x = -Math.PI / 2; cloth.rotation.z = Math.PI / 4; cloth.position.set(0, .392, .42); cloth.receiveShadow = true;
-    const hem = new THREE.Mesh(new THREE.RingGeometry(.6, .66, 4, 1), mat(0xb5493a, { side: THREE.DoubleSide })); hem.rotation.x = -Math.PI / 2; hem.position.set(0, .394, .42); hem.rotation.z = Math.PI / 2;
+    const cloth = this.cloth = new THREE.Mesh(new THREE.PlaneGeometry(.74, .74, 4, 4), mat(0x2f4468, { side: THREE.DoubleSide })); cloth.rotation.x = -Math.PI / 2; cloth.rotation.z = Math.PI / 4; cloth.position.set(0, .392, .42); cloth.receiveShadow = true;
+    const hem = new THREE.Mesh(new THREE.RingGeometry(.47, .5, 4, 1), mat(0xb5493a, { side: THREE.DoubleSide })); hem.rotation.x = -Math.PI / 2; hem.position.set(0, .394, .42); hem.rotation.z = Math.PI / 2;
     st.world.add(cloth, hem); this.hem = hem;
     // 손 가까이 들어 보는 물건이 놓일 자리(카메라에 붙는다)
     this.hand = new THREE.Group(); st.camera.add(this.hand); this.layoutHand();
@@ -32,7 +34,7 @@ export class Intake {
     this.makeScroll(); this.makeDial(); this.makeMap();
     this.bindPointer();
   }
-  layoutHand() { const p = this.stage.portrait; this.hand.position.set(p ? 0 : .34, p ? -.235 : -.05, -1.2); this.handScale = p ? 1 : 1.12; this.hand.scale.setScalar(this.handScale); }
+  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.03, .78], map: [-.015, .7] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
   destroy() { this.unbind && this.unbind(); this.stage.camera.remove(this.hand); this.stage.onResize = null; }
 
   // ---------- 달력 두루마리 ----------
@@ -52,7 +54,7 @@ export class Intake {
     g.strokeStyle = 'rgba(120,96,60,.08)'; g.lineWidth = 1; for (let i = 0; i < 40; i++) { const y = (i * 37.7) % H; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * .3, y + 6, W * .6, y - 5, W, y + 3); g.stroke(); }
     const cy = H / 2 + 14; g.fillStyle = 'rgba(181,73,58,.1)'; g.fillRect(26, cy - o.rowH / 2, W - 52, o.rowH);
     g.fillStyle = '#b5493a'; g.fillRect(26, cy - o.rowH / 2, W - 52, 3); g.fillRect(26, cy + o.rowH / 2 - 3, W - 52, 3);
-    const vals = [a.year, a.month, a.day], suf = ['년', '월', '일'], lim = [[1900, 2100], [1, 12], [1, daysIn(a.year, a.month, a.calendar === 'lunar')]];
+    const vals = [a.year, a.month, a.day], suf = ['년', '월', '일'], lim = [[yearMin(a), YEAR_MAX], [1, 12], [1, daysIn(a.year, a.month, a.calendar === 'lunar')]];
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let c = 0; c < 3; c++) {
       const x = o.cols[c] * W;
@@ -150,9 +152,10 @@ export class Intake {
     const o = this.objs.scroll, a = this.answers, keys = ['year', 'month', 'day']; let moved = false;
     while (Math.abs(o.off[col]) >= .5) {
       const s = Math.sign(o.off[col]); let v = a[keys[col]] + s;
-      if (col === 0) { if (v < 1900 || v > 2100) { o.off[col] = 0; o.vel[col] = 0; break; } } else { const hi = col === 1 ? 12 : daysIn(a.year, a.month, a.calendar === 'lunar'); v = ((v - 1) % hi + hi) % hi + 1; }
+      if (col === 0) { if (v < yearMin(a) || v > YEAR_MAX) { o.off[col] = 0; o.vel[col] = 0; break; } } else { const hi = col === 1 ? 12 : daysIn(a.year, a.month, a.calendar === 'lunar'); v = ((v - 1) % hi + hi) % hi + 1; }
       a[keys[col]] = v; o.off[col] -= s; moved = true;
     }
+    if (a.year < yearMin(a)) a.year = yearMin(a);
     const dm = daysIn(a.year, a.month, a.calendar === 'lunar'); if (a.day > dm) a.day = dm;
     if (snap) o.off[col] = 0;
     if (moved) { this.app.audio.tick(); this.onChange && this.onChange(); }
@@ -167,7 +170,7 @@ export class Intake {
   async show(name) {
     const st = this.stage; this.active = null;
     for (const [k, o] of Object.entries(this.objs)) if (k !== name && o.g.visible) { const g = o.g, y0 = g.position.y; await st.tweens.run(.22, t => { g.position.y = y0 - t * .5; }, ease.in); g.visible = false; g.position.y = y0; }
-    if (!name) return; const g = this.objs[name].g; if (!g.visible) { g.visible = true; const s0 = 1; await st.tweens.run(.45, t => { g.position.y = -.5 * (1 - t); g.scale.setScalar(s0 * (.8 + .2 * t)); }, ease.back); g.position.y = 0; }
+    if (!name) return; this.layoutHand(name); const g = this.objs[name].g; if (!g.visible) { g.visible = true; const s0 = 1; await st.tweens.run(.45, t => { g.position.y = -.5 * (1 - t); g.scale.setScalar(s0 * (.8 + .2 * t)); }, ease.back); g.position.y = 0; }
     this.active = name;
   }
 
@@ -206,8 +209,7 @@ export class Intake {
       const render = () => {
         const s = summarize(a), tags = this.tagsRow(name);
         if (name === 'date') {
-          refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [quick], [{ kind: 'go', text: '이날이오', on: () => { this.done.date = true; fin('next'); } }], tags], { readout: '' });
-          refs.readout.innerHTML = esc(s.date);
+          refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [{ kind: 'ghost', text: '‹ 10년', label: '10년 앞으로', on: () => { a.year = Math.max(yearMin(a), a.year - 10); this.settle(0, true); render(); } }, quick, { kind: 'ghost', text: '10년 ›', label: '10년 뒤로', on: () => { a.year = Math.min(YEAR_MAX, a.year + 10); this.settle(0, true); render(); } }], [{ kind: 'go', text: '이날이오', label: `${s.date} 이날이오`, on: () => { this.done.date = true; fin('next'); } }], tags], {});
         } else if (name === 'time') {
           refs = ui.setBar([[{ text: '시각을 모른다', pressed: a.timeUnknown, on: () => { a.timeUnknown = !a.timeUnknown; this.setDial(); if (a.timeUnknown) ui.say(STORY.timeUnknown, { hold: true, actor: e }); else ui.say(STORY.ask.time, { hold: true }); render(); } }, quick], [{ kind: 'go', text: a.timeUnknown ? '모르는 대로 두오' : '이때요', on: () => { this.done.time = true; fin('next'); } }], tags], { readout: '' });
           refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))} · 해시계 둘레를 따라 돌린다</small>`;
@@ -222,6 +224,7 @@ export class Intake {
         }
       };
       this.onChange = render;
+      st.camTo(st.rig(name === 'confirm' || name === 'gender' ? 'yard' : 'yardAsk'), .7);
       await this.show({ date: 'scroll', time: 'dial', place: 'map' }[name] || null);
       if (name === 'time' && !a.timeUnknown) st.moodTo(moodAtHour(a.hour + a.minute / 60), .8);
       e.gesture = name === 'gender' ? 1 : 0;
@@ -244,7 +247,7 @@ export class Intake {
       q('[data-x=cancel]').onclick = () => close(null);
       if (q('[data-x=unknown]')) q('[data-x=unknown]').onclick = () => { a.timeUnknown = true; this.setDial(); close(true); };
       const ok = () => {
-        if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; if (!(y >= 1900 && y <= 2100)) { err.textContent = '해는 1900부터 2100 사이로 적어 주세요.'; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
+        if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; const lo = cal === 'solar' ? 1950 : 1949; if (!(y >= lo && y <= YEAR_MAX)) { err.textContent = `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요.`; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
         if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); this.stage.applyMood(moodAtHour(h2 + mi / 60)); }
         if (name === 'place') { const c = CITIES.find(x => x[0] === q('#kp-p').value); a.place = c ? { name: c[0], lon: c[1], lat: c[2] } : null; this.placeTouched = true; this.drawMap(); }
         close(true);
@@ -272,9 +275,9 @@ export class Intake {
   async pack(r) {
     const { app, ui, stage: st, elder: e } = this, T = st.tweens; ui.fast = false; if (!app.reduced) T.speed = 1;
     ui.setHud(app.hudItems({ skip: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }));
-    ui.hush(); e.lookAt(new THREE.Vector3(0, .5, .6));
+    ui.hush(); e.lookAt(new THREE.Vector3(0, 1.0, 1.6));
     const dm = (r.dayMaster && r.dayMaster.element) || 'earth';
-    st.camTo(st.rig('pack'), 1.4); st.moodTo(mixMood(moodFor('dusk'), moodFor('night'), .5), 1.6); await st.tintTo(dm, .55, 1.4);
+    st.camTo(st.rig('pack'), 1.4); st.moodTo(mixMood(moodFor('dusk'), moodFor('night'), .8), 1.6); await st.tintTo(dm, .55, 1.4);
     // 등불 여덟(시각 모름이면 여섯, 빈 자리 둘)
     const bundle = app.bundle, keys = ['year', 'month', 'day', 'hour'], P = st.portrait, sx = P ? .2 : .25, lamps = [];
     const group = new THREE.Group(); st.world.add(group);
@@ -294,7 +297,7 @@ export class Intake {
     e.lookAt(st.camera.position);
     await ui.say([r.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, (r.alternatives && r.alternatives.length) ? STORY.alternatives : null, STORY.packItems], { actor: e });
     // 글자마다 물건이 되어 보자기로 들어간다
-    const items = []; let n = 0; e.lookAt(new THREE.Vector3(0, .4, .5));
+    const items = []; let n = 0; e.lookAt(new THREE.Vector3(0, .95, 1.6));
     for (const l of lamps) {
       if (!l.ent) continue; const it = makeItem(l.ent); it.scale.setScalar(.01); it.position.copy(l.L.position); st.world.add(it); items.push(it);
       const ang = n / bundle.length * Math.PI * 2, tx = Math.cos(ang) * .17, tz = .42 + Math.sin(ang) * .17, p0 = l.L.position.clone(); n++;
@@ -313,12 +316,12 @@ export class Intake {
     // 보자기를 묶는다
     app.audio.chime(9); ui.hush();
     const bm = makeBundleMesh(); bm.position.set(0, .56, .42); bm.scale.setScalar(.01); st.world.add(bm);
-    await T.run(.9, t => { this.cloth.scale.setScalar(1 - t * .8); this.hem.scale.setScalar(1 - t); for (const it of items) { it.position.y = lerp(.45, .56, t); it.scale.setScalar(lerp(1.25, .01, t)); it.position.x *= (1 - t * .1); } env.scale.setScalar(1 - t * .99); bm.scale.setScalar(lerp(.01, 1.5, t)); bm.rotation.y = t * 6.28; }, ease.io);
+    await T.run(.9, t => { this.cloth.scale.setScalar(1 - t * .8); this.hem.scale.setScalar(1 - t); for (const it of items) { it.position.y = lerp(.45, .56, t); it.scale.setScalar(lerp(1.25, .01, t)); it.position.x *= (1 - t * .1); } env.scale.setScalar(1 - t * .99); bm.scale.setScalar(lerp(.01, .8, t)); bm.rotation.y = t * 6.28; }, ease.io);
     this.cloth.visible = false; this.hem.visible = false; for (const it of items) st.world.remove(it); st.world.remove(env, group);
     const i = st.tickers.indexOf(bob); if (i >= 0) st.tickers.splice(i, 1);
     // 건넨다
     e.reach = 1; e.lookAt(st.camera.position); st.camTo(st.rig('yard'), 1.2);
-    await T.run(.9, t => { bm.position.set(0, lerp(.56, 1.0, t), lerp(.42, .75, t)); }, ease.io);
+    await T.run(.9, t => { bm.position.set(0, lerp(.56, .66, t), lerp(.42, .86, t)); }, ease.io);
     await ui.say(STORY.depart, { actor: e }); e.reach = 0;
     this.bundleMesh = bm; ui.fast = false; T.speed = app.reduced ? 100 : 1;
     // 떠나기 전에 고칠 수 있다

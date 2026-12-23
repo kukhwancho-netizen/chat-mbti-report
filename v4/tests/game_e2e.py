@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""v4 게임 완주 자동 시험.
+
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|offline|privacy|fps]
+- 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
+- 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
+- 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
+"""
+import argparse, http.server, json, os, socketserver, sys, threading, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+BIRTH = {'year': '1990', 'month': '5', 'day': '15', 'hour': '15', 'minute': '20', 'city': '부산'}
+SECRETS = ['1990', '부산', '129.08', '15:20']  # 저장소·주소·콘솔에 남으면 안 되는 값
+
+PROBE = """() => {
+  const vis = (s) => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0; };
+  const txt = (s) => { const e = document.querySelector(s); return e ? e.textContent.trim() : ''; };
+  return { loading: !!document.getElementById('loading'), bubble: vis('.bubble.on'), wait: vis('.bubble.wait'), bubbleText: txt('.bubble .tx'),
+    go: [...document.querySelectorAll('.bar .go, .rbar .go')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()),
+    chips: [...document.querySelectorAll('.bar .chip')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()),
+    tgt: document.querySelectorAll('.tgt').length, slips: document.querySelectorAll('.slip:not(.sent)').length, slipsOn: vis('.slips.on'), stones: document.querySelectorAll('.stone-b').length,
+    letter: vis('.letter.on'), name: vis('.name-card.on'), res: vis('.res.on'), capMore: vis('.cap.on .more'), cap: txt('.cap p'), sheet: vis('.sheet.on'), title: vis('.title-card.on'),
+    where: txt('.hud .where'), fade: document.getElementById('fade').classList.contains('on') };
+}"""
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve():
+    handler = lambda *a, **k: Quiet(*a, directory=str(ROOT), **k)
+    socketserver.TCPServer.allow_reuse_address = True
+    srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f'http://127.0.0.1:{srv.server_address[1]}/'
+
+
+class Run:
+    def __init__(self, browser, base, name, size, query, shots=None, offline_ctx=None):
+        w, h = size
+        self.name, self.base, self.shots, self.n = name, base, shots, 0
+        self.ctx = offline_ctx or browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if w < 600 else 1, has_touch=w < 600, is_mobile=w < 600)
+        self.pg = self.ctx.new_page()
+        self.errors, self.external, self.logs, self.scenes = [], [], [], []
+        self.pg.on('console', lambda m: (self.logs.append(m.text), self.errors.append(f'{m.type}: {m.text}') if m.type in ('error', 'warning') else None))
+        self.pg.on('pageerror', lambda e: self.errors.append('pageerror: ' + str(e)))
+        self.pg.on('request', lambda r: self.external.append(r.url) if not r.url.startswith(base) and not r.url.startswith(('blob:', 'data:')) else None)
+        self.url = base + 'index.html' + (('?' + query) if query else '')
+
+    def shot(self, label):
+        if not self.shots:
+            return
+        self.n += 1
+        from PIL import Image
+        tmp = Path(self.shots) / f'_{self.name}.png'
+        self.pg.screenshot(path=str(tmp))
+        im = Image.open(tmp).convert('RGB')
+        if im.width > 1500 and self.name != 'desktop':
+            pass
+        if self.name == 'phone':
+            im = im.resize((585, int(im.height * 585 / im.width)), Image.LANCZOS)
+        im.save(Path(self.shots) / f'{self.name}_{self.n:02d}_{label}.jpg', quality=78, optimize=True)
+        tmp.unlink()
+
+    def probe(self):
+        return self.pg.evaluate(PROBE)
+
+    def until(self, cond, timeout=40, step=0.25, advance=True):
+        """cond(probe)가 참이 될 때까지 기다린다. 그동안 말풍선은 눌러 넘긴다."""
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            p = self.probe()
+            if cond(p):
+                return p
+            if advance and p['wait'] and not p['sheet']:
+                self.pg.evaluate("document.querySelector('.bubble').click()")
+            elif advance and p['capMore']:
+                self.pg.mouse.click(self.pg.viewport_size['width'] / 2, self.pg.viewport_size['height'] * .45)
+            time.sleep(step)
+        raise AssertionError(f'[{self.name}] 기다리다 멈춤: {json.dumps(self.probe(), ensure_ascii=False)[:500]}')
+
+    def click_text(self, text, sel='button'):
+        self.pg.locator(sel, has_text=text).first.click(timeout=8000)
+
+    def keypad(self, fields=None, select=None, press='넣기', seg=None):
+        self.click_text('숫자로 넣기')
+        self.pg.wait_for_selector('.sheet.on')
+        if seg:
+            self.click_text(seg, '.sheet .seg button')
+        for k, v in (fields or {}).items():
+            self.pg.fill(k, v)
+        if select:
+            self.pg.select_option(select[0], select[1])
+        self.click_text(press, '.sheet .btn')
+        self.pg.wait_for_selector('.sheet', state='detached')
+
+    # ---------- 첫 장면: 태어난 때 ----------
+    def intake(self, flat=False):
+        pg = self.pg
+        pg.goto(self.url)
+        pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        time.sleep(2.2)
+        self.shot('first5s')
+        if flat:
+            return self.intake_flat()
+        vw, vh = pg.viewport_size['width'], pg.viewport_size['height']
+        self.until(lambda p: '이날이오' in p['go'])
+        time.sleep(.8)
+        # 두루마리를 손으로 밀어 본다(해가 바뀌어야 한다)
+        y0 = pg.evaluate('__app.answers.year')
+        cx, cy = (vw * .3, vh * .56) if vw < 600 else (vw * .66, vh * .5)
+        pg.mouse.move(cx, cy); pg.mouse.down()
+        for i in range(1, 9):
+            pg.mouse.move(cx, cy - i * 14); time.sleep(.03)
+        pg.mouse.up(); time.sleep(1.2)
+        assert pg.evaluate('__app.answers.year') != y0, '두루마리를 밀어도 해가 바뀌지 않았다'
+        self.click_text('10년 ›'); self.click_text('‹ 10년')
+        self.keypad({'#kp-y': BIRTH['year'], '#kp-m': BIRTH['month'], '#kp-d': BIRTH['day']})
+        time.sleep(.5); self.shot('date_scroll')
+        self.click_text('이날이오')
+        self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
+        # 해시계를 돌려 본다(시각이 바뀌어야 한다)
+        h0 = pg.evaluate('__app.answers.hour * 60 + __app.answers.minute')
+        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[1]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        pg.mouse.move(r[0] + 40, r[1] - 10); pg.mouse.down()
+        for i in range(1, 9):
+            pg.mouse.move(r[0] + 40 - i * 4, r[1] - 10 + i * 9); time.sleep(.03)
+        pg.mouse.up(); time.sleep(.6)
+        assert pg.evaluate('__app.answers.hour * 60 + __app.answers.minute') != h0, '해시계를 돌려도 시각이 바뀌지 않았다'
+        self.shot('time_sundial')
+        self.click_text('시각을 모른다'); time.sleep(.4); self.click_text('시각을 모른다')
+        self.keypad({'#kp-h': BIRTH['hour'], '#kp-mi': BIRTH['minute']})
+        self.click_text('이때요')
+        self.until(lambda p: '여자' in p['chips'], advance=False); time.sleep(.6)
+        self.shot('gender_reason')
+        self.click_text('여자', '.bar .chip')
+        self.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
+        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[2]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        pg.mouse.click(r[0] + 8, r[1] + 30); time.sleep(.5)
+        assert pg.evaluate('!!__app.answers.place'), '지도를 짚어도 곳이 정해지지 않았다'
+        self.shot('place_map')
+        self.keypad(select=('#kp-p', BIRTH['city']))
+        self.click_text('여기요')
+        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+        # 답한 뒤 고치기: 날 쪽지를 눌러 돌아갔다가 다시 온다
+        self.click_text('날', '.bar .tag')
+        self.until(lambda p: '이날이오' in p['go'], advance=False); time.sleep(.6)
+        self.click_text('이날이오')
+        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.4)
+        self.shot('confirm_edit')
+        self.click_text('보따리를 싸 주시오')
+        time.sleep(3.4); self.shot('eight_lanterns')
+        got = {'mid': False}
+        def cond(p):
+            if not got['mid'] and p['cap'] and '—' in p['cap']:
+                got['mid'] = True; time.sleep(.9); self.shot('item_into_bundle')
+            return any('길을 떠난다' in g for g in p['go'])
+        self.until(cond, timeout=120)
+        time.sleep(.6); self.shot('bundle_handed')
+        a = pg.evaluate('__app.answers')
+        assert str(a['year']) == BIRTH['year'] and a['place']['name'] == BIRTH['city'], a
+        self.click_text('길을 떠난다')
+
+    def intake_flat(self):
+        pg = self.pg
+        self.until(lambda p: p['sheet'])
+        pg.fill('#fy', BIRTH['year']); pg.fill('#fm', BIRTH['month']); pg.fill('#fd', BIRTH['day']); pg.fill('#fh', BIRTH['hour']); pg.fill('#fmi', BIRTH['minute'])
+        pg.select_option('#fp', BIRTH['city']); self.shot('flat_form')
+        self.click_text('보따리를 싸 주시오', '.sheet .btn')
+        pg.wait_for_selector('.sheet', state='detached')
+
+    # ---------- 여정 → 고개 → 결과 ----------
+    def journey(self, flat=False):
+        pg = self.pg; seen_recall = 0; undone = False; k = 0
+        t0 = time.time()
+        while time.time() - t0 < 420:
+            p = self.probe()
+            if p['res']:
+                break
+            if p['sheet']:  # (flat) 나이 묻는 종이
+                self.click_text('우물에 놓기', '.sheet .btn'); time.sleep(.4); continue
+            if p['letter']:
+                time.sleep(.5); self.shot('envelope_opened'); self.click_text('접어 넣는다', '.letter .btn'); time.sleep(.5); continue
+            if p['name'] or any('이야기 펼쳐 보기' in g for g in p['go']):
+                time.sleep(1.5); self.shot('name_at_dawn'); self.click_text('이야기 펼쳐 보기'); time.sleep(1); continue
+            if p['tgt'] and not p['fade']:
+                time.sleep(1.2); k += 1; self.scenes.append(p['where'])
+                boxes = pg.evaluate("[...document.querySelectorAll('.tgt')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.getAttribute('aria-label')]; })")
+                for i, a in enumerate(boxes):  # 누르는 자리끼리 44px 넘게 떨어져 있어야 한다
+                    for b in boxes[i + 1:]:
+                        d = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+                        assert d >= 60, f'[{self.name}] 선택 대상이 너무 가깝다 {d:.0f}px: {a[2]} / {b[2]}'
+                    assert all(v and len(v) > 3 for v in [a[2]]), '선택 대상에 읽을 이름이 없다'
+                self.shot(f'scene{k}_idle')
+                if k == 2 and not undone:  # 되돌리기: 앞 장면으로 돌아간다
+                    undone = True; pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.5); k -= 1; self.scenes.pop(); continue
+                pick = boxes[(k + len(self.name)) % len(boxes)]
+                if self.name == 'phone':  # 한 번 누르면 살펴보고, 한 번 더 누르면 간다
+                    pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.7); assert self.probe()['tgt'], '한 번 눌렀는데 바로 떠났다'
+                    self.shot(f'scene{k}_preview'); pg.touchscreen.tap(pick[0], pick[1])
+                else:  # 키보드로 고른다
+                    pg.evaluate(f"document.querySelectorAll('.tgt')[{boxes.index(pick)}].focus()"); time.sleep(.6); self.shot(f'scene{k}_preview'); pg.keyboard.press('Enter')
+                time.sleep(2.6); self.shot(f'scene{k}_acting')
+                self.until(lambda q: q['capMore'] or q['fade'], timeout=40, advance=False); time.sleep(.3); self.shot(f'scene{k}_result')
+                continue
+            if flat and p['chips'] and not p['wait']:
+                labels = p['chips']
+                if any('별일 없었다' in c for c in labels):
+                    if seen_recall == 0:
+                        seen_recall = 1; self.shot('flat_memory'); self.click_text('소중한 만남', '.bar .chip'); time.sleep(.5); continue
+                    self.click_text('다 놓았다', '.bar .go') if any('다 놓았다' in g for g in p['go']) else self.click_text('별일 없었다', '.bar .chip')
+                else:
+                    if not self.scenes: self.shot('flat_choice')
+                    self.scenes.append(p['where']); pg.locator('.bar .chip').first.click()
+                time.sleep(.5); continue
+            if p['slipsOn'] and p['slips']:
+                seen_recall += 1; time.sleep(.5)
+                if seen_recall == 1: self.shot('recall_question')
+                if seen_recall == 2:  # 한 단계 되돌리기
+                    pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.2); seen_recall += 1; continue
+                if seen_recall == 4:
+                    self.click_text('기억나지 않는다', '.rsmall button')
+                else:
+                    pg.evaluate(f"document.querySelectorAll('.slip')[{seen_recall % 3}].click()")
+                time.sleep(1.6); continue
+            if p['stones']:
+                time.sleep(.8); self.shot('memory_stones')
+                pg.locator('.stone-b').nth(0).click(); time.sleep(.5)
+                pg.evaluate("(() => { const i = document.querySelector('#mem-age'); i.value = 9; i.dispatchEvent(new Event('input')); })()"); time.sleep(.3)
+                self.shot('memory_age'); self.click_text('우물에 놓기'); time.sleep(1.6)
+                pg.locator('.stone-b').nth(2).click(); time.sleep(.4); self.click_text('우물에 놓기'); time.sleep(1.6)
+                self.click_text('다 놓았다'); self.until(lambda q: not q['stones'], advance=False); continue
+            if p['wait'] and not p['sheet']:
+                pg.evaluate("document.querySelector('.bubble').click()")
+            elif p['capMore']:
+                pg.mouse.click(pg.viewport_size['width'] / 2, pg.viewport_size['height'] * .45)
+            elif p['title'] and not getattr(self, '_title', False):
+                self._title = True; time.sleep(1.1); self.shot('region_title')
+            time.sleep(.3)
+        assert self.probe()['res'], f'[{self.name}] 결과까지 가지 못했다: {json.dumps(self.probe(), ensure_ascii=False)[:400]}'
+
+    def result(self):
+        pg = self.pg; time.sleep(.9)
+        tabs = pg.locator('.tabs [role=tab]'); assert tabs.count() == 4
+        body = pg.inner_text('.res')
+        for must in ['고개에서 받은 이름', '정식 성격검사 결과가 아닙니다', '맛보기', '저장하지 않았습니다']:
+            assert must in body, f'결과에 「{must}」가 없다'
+        self.shot('result_me')
+        pg.evaluate("document.querySelector('.panel:not([hidden])').scrollTo(0, document.querySelector('.panel:not([hidden]) .pg:nth-of-type(2)').offsetTop)"); time.sleep(.4); self.shot('result_me_letters')
+        for i, lab in enumerate(['saju', 'path', 'year'], start=1):
+            tabs.nth(i).click(); time.sleep(.5); self.shot(f'result_{lab}')
+            if lab == 'saju':
+                txt = pg.inner_text('#panel-saju')
+                for must in ['어떤 기준으로 계산했나', '겹친 곳', '빗나간 곳', '짚지 못한 일', '맞다거나 틀리다고 가릴 수는 없습니다']:
+                    assert must in txt, f'사주 탭에 「{must}」가 없다'
+                pg.evaluate("(() => { const p = document.querySelector('#panel-saju'), t = [...p.querySelectorAll('h2')].find(h => h.textContent.includes('미리 짚은')); p.scrollTo(0, t.closest('.pg').offsetTop); })()"); time.sleep(.4); self.shot('result_saju_compare')
+        # 공유 이미지
+        with pg.expect_download(timeout=10000) as dl:
+            self.click_text('이미지로 저장', '.res-top .tb'); pg.wait_for_selector('.sheet.on'); time.sleep(.3); self.shot('share_sheet'); self.click_text('저장', '.sheet .btn')
+        assert dl.value.suggested_filename.endswith('.png')
+        if self.shots and self.name == 'phone':
+            from PIL import Image
+            tmp = Path(self.shots) / '_share.png'; dl.value.save_as(str(tmp)); Image.open(tmp).convert('RGB').resize((540, 675)).save(Path(self.shots) / 'share_image.jpg', quality=80); tmp.unlink()
+
+    def checks(self, privacy=False):
+        bad = [e for e in self.errors]
+        assert not bad, f'[{self.name}] 콘솔 오류: {bad[:5]}'
+        assert not self.external, f'[{self.name}] 외부 요청: {self.external[:5]}'
+        if privacy:
+            dump = self.pg.evaluate("""async () => { const o = { ls: JSON.stringify(localStorage), ss: JSON.stringify(sessionStorage), url: location.href, cookie: document.cookie, idb: [], caches: [] };
+              if (indexedDB.databases) o.idb = (await indexedDB.databases()).map(d => d.name);
+              if (window.caches) for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) o.caches.push(r.url); }
+              return o; }""")
+            assert dump['ls'] == '{}' and dump['ss'] == '{}' and not dump['cookie'] and not dump['idb'], f'저장 흔적: {dump}'
+            blob = json.dumps(dump, ensure_ascii=False) + ' '.join(self.logs)
+            for s in SECRETS:
+                assert s not in blob.replace('three-0.170.0', ''), f'출생 정보 「{s}」가 남았다'
+            assert all('?' not in u for u in dump['caches']), '캐시에 주소 꼬리표가 붙은 요청이 있다'
+            return dump
+        return None
+
+    def close(self):
+        self.pg.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--shots'); ap.add_argument('--only'); a = ap.parse_args()
+    if a.shots: os.makedirs(a.shots, exist_ok=True)
+    srv, base = serve(); out = {}
+    want = lambda k: not a.only or a.only == k
+    with sync_playwright() as p:
+        br = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
+        try:
+            if want('phone'):
+                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
+            if want('desktop'):
+                r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
+            if want('flat'):  # WebGL 없이 + 움직임 줄이기
+                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+            if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주
+                r = Run(br, base, 'offline', (390, 844), 'rm=1', None); r.pg.goto(r.url); r.pg.wait_for_function("document.documentElement.dataset.offline === 'ready'", timeout=30000)
+                r.ctx.set_offline(True); srv.shutdown(); srv.server_close()
+                r.errors.clear(); r.intake(); r.journey(); r.result(); d = r.checks(privacy=True); out['offline'] = {'cached_files': len(d['caches'])}; r.close(); r.ctx.close()
+                srv, base = serve()
+            if want('fps'):  # 화질 고정 없이 장면별 프레임
+                fps = {}
+                for nm, size in (('phone', (390, 844)), ('desktop', (1440, 900))):
+                    r = Run(br, base, nm, size, 'nosw=1&at=journey', None); r.pg.goto(r.url); r.pg.wait_for_selector('.tgt', timeout=40000); time.sleep(6)
+                    fps[nm] = r.pg.evaluate("({ gpu: __app.stage.gpu, tier: __app.stage.tier, fps: __app.stage.fpsLog, calls: __app.stage.renderer.info.render.calls, tris: __app.stage.renderer.info.render.triangles, dpr: __app.stage.renderer.getPixelRatio() })"); r.close(); r.ctx.close()
+                out['fps'] = fps
+        finally:
+            br.close(); srv.shutdown()
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    print('PASS')
+
+
+if __name__ == '__main__':
+    main()

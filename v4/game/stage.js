@@ -98,8 +98,9 @@ export class Stage {
   rig(kind, { big = 1 } = {}) {
     const p = this.portrait; let r;
     if (kind === 'yard') r = p ? { pos: [0, 1.52, 3.15], look: [0, .9, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [0, .98, -.2], fov: 34 };
+    else if (kind === 'yardAsk') r = p ? { pos: [0, 1.5, 3.15], look: [0, .62, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [.25, .95, -.2], fov: 34 };
     else if (kind === 'yardWide') r = p ? { pos: [1.2, 2.9, 8.6], look: [0, 1.5, -1.5], fov: 50 } : { pos: [1.8, 2.5, 9.5], look: [0, 1.4, -1.5], fov: 34 };
-    else if (kind === 'pack') r = p ? { pos: [0, 1.75, 2.75], look: [0, .72, .1], fov: 50 } : { pos: [0, 1.6, 3.1], look: [0, .8, .1], fov: 34 };
+    else if (kind === 'pack') r = p ? { pos: [0, 1.7, 2.75], look: [0, .98, .1], fov: 50 } : { pos: [0, 1.6, 3.1], look: [0, .8, .1], fov: 34 };
     else if (kind === 'well') r = p ? { pos: [0, 4.3, 5.4], look: [0, .2, -.9], fov: 58 } : { pos: [0, 3.6, 6.2], look: [0, .3, -.6], fov: 38 };
     else { const k = 1 - (big - 1) * .6, zk = 1 - (big - 1) * .34; r = p ? { pos: [0, 4.6 * k, 8.2 * zk], look: [0, .5 + (big - 1) * 1.5, -2.5], fov: 58 } : { pos: [0, 3.6 * k, 9.5 * zk], look: [0, .7 + (big - 1) * 1.3, -2], fov: 38 }; }
     return { pos: new THREE.Vector3(...r.pos), look: new THREE.Vector3(...r.look), fov: r.fov };
@@ -162,13 +163,14 @@ export class Stage {
       const a = makeCharacter(c.role, { pose: c.pose }); const p = this.slotPos(c.slot).clone(); used[c.slot] = (used[c.slot] || 0) + 1;
       if (c.pose === 'sit' && hooks.seatY[c.slot] == null && this.hooks.platform && this.hooks.platform[c.slot]) hooks.seatY[c.slot] = this.hooks.platform[c.slot];
       a.root.position.set(p.x, (c.pose === 'sit' || c.pose === 'sleep') ? (hooks.seatY[c.slot] || 0) : 0, p.z);
-      a.face(0, S.home.z); this.addActor(a); a.spec = c; objs['cast:' + c.id] = a;
+      a.face(0, S.home.z); this.addActor(a); a.spec = c; objs['cast:' + c.id] = a; this.applyLook(a.root, c.look, a);
     }
     for (const p of spec.props || []) {
       const o = makeProp(p.kind), pos = this.slotPos(p.slot).clone(), n = used[p.slot] || 0; used[p.slot] = n + 1;
       if (n > 0) { const out = Math.sign(pos.x) || 1; pos.x += out * .85 * Math.ceil(n / 2) * (n % 2 ? 1 : -1) * (p.kind === 'table' ? .0 : 1); pos.z += p.kind === 'table' ? .62 : -.25; }
       o.position.set(pos.x, p.kind === 'table' ? (hooks.seatY[p.slot] || 0) : 0, pos.z); if (big > 1 && /pot|lantern|box|basket|cart/.test(p.kind)) o.scale.setScalar(big * .9);
       o.rotation.y = Math.atan2(-pos.x, S.home.z - pos.z) * .6; this.world.add(o); this.registerTicks(o); objs['prop:' + p.id] = o; o.userData.spec = p;
+      this.applyLook(o, p.look);
       if (o.userData.light) { const L = o.userData.light; this.addLight(pos.x + L[0], L[1], pos.z + L[2], L[3], L[4], 7); }
     }
     this.objs = objs;
@@ -190,6 +192,15 @@ export class Stage {
     this.targets = targets;
     this.sun.target.position.set(0, 0, -2); this.shadowDirty();
     return { targets, player: pl, S, hooks };
+  }
+  // 장면 자료의 look: 판타지를 입힌다(집채만 한 것, 떠 있는 것, 빛나는 것, 그림자)
+  applyLook(o, look, actor) {
+    if (!look) return;
+    if (look === 'giant') { o.scale.multiplyScalar(actor ? 2.3 : 2.6); if (actor) o.position.z -= 1.2; }
+    if (look === 'tiny') o.scale.multiplyScalar(.5);
+    if (look === 'floating') { const y0 = o.position.y + .7, ph = o.position.x; this.tickers.push(t => { o.position.y = y0 + Math.sin(t * .9 + ph) * .14; o.rotation.y += .003; }); o.position.y = y0; }
+    if (look === 'glowing') { const g = glow(0xfff0c0, 2.4, .5); g.position.y = .6; o.add(g); this.registerTicks(g); }
+    if (look === 'shadow') { const m = new THREE.MeshBasicMaterial({ color: 0x141018, transparent: true, opacity: .55, fog: false }); o.traverse(x => { if (x.isMesh) x.material = m; }); }
   }
   dressPlayer(items = []) {
     const pl = this.player; if (!pl) return; for (const o of pl.items || []) o.parent && o.parent.remove(o); pl.items = []; pl.hold(null);

@@ -15,11 +15,11 @@ export class Journey {
 
   hud(scene, R, { onUndo, dots = true } = {}) {
     const { app, ui } = this, s = app.session.state || {}, canUndo = (app.session.picks ? app.session.picks.length : (s.step || 0)) > 0 || !!onUndo;
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', { where: R.name }, 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : { where: '' }]);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', { where: R.name }, 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
   async run() {
     const { app, ui, P } = this; let lastRegion = null;
-    if (!app.session) app.session = P.createSession({ seed: app.seed, plan: STORY.plan, untilAge: app.untilAge });
+    if (!app.session) app.session = P.createSession({ seed: app.seed, plan: app.engines.plan || STORY.plan, untilAge: app.untilAge });
     for (;;) {
       const scene = P.nextScene(app.session); if (!scene) break;
       const R = STORY.regions[scene.region] || { name: scene.region || '길', stage: '', age: 25 };
@@ -83,7 +83,7 @@ export class Journey {
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', () => { if (hold && hold.id === ch.id) { hold = null; t.marker.hold = 0; } });
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') preview(ch.id); });
       el.addEventListener('focus', () => preview(ch.id));
-      el.addEventListener('click', (e) => { if (e.detail === 0) commit(ch); });
+      el.addEventListener('click', (e) => { if (!e.pointerType && e.detail === 0) commit(ch); }); // 키보드·화면 읽기 도구로 누른 경우만
       wrap.append(el); els.push({ el, id: ch.id, t });
     }
     const frame = (dt) => {
@@ -98,8 +98,8 @@ export class Journey {
     const { app, ui, stage: st } = this, T = st.tweens, pl = st.player, t = b.targets.get(ch.id), tp = t.pos, R0 = st.baseRig, sets = (ch.consequence && ch.consequence.sets) || {};
     pl.lookAt(null);
     const dir = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z); const dist = dir.length() || 1; dir.normalize();
-    const cam2 = { pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .62, tp.z + 5.2), .55), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .8), fov: R0.fov };
-    st.camTo(cam2, 1.8, ease.io);
+    const cam2 = { pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .62, tp.z + 5.6), .42), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov };
+    st.camTo(cam2, 2.6, ease.io);
     const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + (i % 2 ? .8 : -.8), z + 1.1 + i * .3, { speed: 1.4 }));
     const type = t.type, action = ch.action;
     if (type === 'path' && b.hooks.planks && Math.abs(tp.x) < 1) {
@@ -138,10 +138,10 @@ export class Journey {
   // ---------- 회상 이야기: 우물에 비친 어린 날 ----------
   async recall(scene, R) {
     const { app, ui, stage: st, P } = this, T = st.tweens, M = STORY.memory;
-    const b = st.buildScene({ ...scene, choices: [] }, app.session.state, { age: R.age, seed: app.seed + 5 });
+    const b = st.buildScene({ ...scene, place: 'well', time: 'night', weather: 'clear', props: [], cast: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: R.age, seed: app.seed + 5 });
     const wp = b.hooks.wellPos || V(0, .5, -3), P0 = st.portrait;
     st.setCam({ pos: wp.clone().add(P0 ? V(0, 5.0, 5.3) : V(0, 3.6, 5.6)), look: wp.clone().add(P0 ? V(0, -.3, .2) : V(0, -.1, -.4)), fov: P0 ? 58 : 38 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
-    const pl = st.player; pl.root.position.set(wp.x - 1.75, 0, wp.z + .75); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); st.companions.forEach(c => { c.root.visible = false; });
+    const pl = st.player; pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); st.companions.forEach(c => { c.root.visible = false; });
     // 수면 그림
     const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const water = b.hooks.water; if (water) { water.material.map = tex; water.material.needsUpdate = true; }
@@ -160,6 +160,7 @@ export class Journey {
     for (;;) {
       const item = P.nextItem ? P.nextItem(app.session, scene.id) : null; if (!item) break;
       paint(item.scene || (item.memory ? 'stones' : 'still'));
+      st.camTo(item.memory ? { pos: wp.clone().add(P0 ? V(0, 5.9, 6.4) : V(0, 4.2, 6.4)), look: wp.clone().add(P0 ? V(0, -.3, 1.25) : V(0, -.1, .5)), fov: st.baseRig.fov } : st.baseRig, .8, ease.io);
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
         if (item.memory) return this.memoryItem(scene, item, b, box, wp, paint, ripple, res);
@@ -170,6 +171,7 @@ export class Journey {
         item.answers.forEach((a, i) => { const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id }); }; sl.append(bn); });
         requestAnimationFrame(() => sl.classList.add('on'));
       });
+      if (this._memClean) { this._memClean(); this._memClean = null; }
       if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; result = 'undo'; break; } continue; }
       box.querySelectorAll('button').forEach(bn => { bn.disabled = true; });
       app.session = P.answerItem(app.session, scene.id, item.id, ans.answer);
@@ -190,11 +192,12 @@ export class Journey {
     const { ui, stage: st, app } = this, M = STORY.memory, T = st.tweens, lo = Math.max(4, scene.ageFrom ?? 4), hi = Math.max(lo, Math.min(scene.ageTo ?? 12, app.untilAge ?? 12));
     const placed = []; let sel = null, age = Math.round((lo + hi) / 2);
     const kinds = Object.keys(M.kinds), stones = {}, tmp = new THREE.Vector3(), pos = {}, P0 = st.portrait;
-    kinds.forEach((k, i) => { const m = makeMemoryStone(k), col = i % 3, row = Math.floor(i / 3), sp = P0 ? .82 : 1.25; m.position.set(wp.x + (col - 1) * sp, .09, wp.z + (P0 ? 2.25 : 2.0) + row * (P0 ? .72 : .62)); m.castShadow = true; st.world.add(m); stones[k] = m; m.userData.home = m.position.clone(); });
+    kinds.forEach((k, i) => { const m = makeMemoryStone(k), col = i % 3, row = Math.floor(i / 3), sp = P0 ? .98 : 1.25; m.position.set(wp.x + (col - 1) * sp, .09, wp.z + (P0 ? 1.75 : 2.0) + row * (P0 ? .95 : .7)); m.scale.setScalar(1.5); m.castShadow = true; st.world.add(m); stones[k] = m; m.userData.home = m.position.clone(); });
     box.innerHTML = `<div class="rq"><p class="rt"></p></div><div class="stones" role="group" aria-label="있었던 일"></div><div class="rbar"></div>`;
     const rt = box.querySelector('.rt'), wrap = box.querySelector('.stones'), bar = box.querySelector('.rbar'), els = [];
     this.type(rt, item.text || M.pick, box);
-    const finish = (answer, after) => { st.onFrame = null; for (const m of Object.values(stones)) st.world.remove(m); res({ answer, after }); };
+    this._memClean = () => { st.onFrame = null; for (const m of Object.values(stones)) st.world.remove(m); };
+    const finish = (answer, after) => res({ answer, after });
     const render = () => {
       for (const e of els) e.el.setAttribute('aria-pressed', String(sel === e.k));
       for (const [k, m] of Object.entries(stones)) if (!m.userData.sunk) m.position.y = sel === k ? .5 : .09;
@@ -202,7 +205,7 @@ export class Journey {
         bar.innerHTML = `<div class="age-box"><output>${esc(ageText(age))}</output><label class="sr" for="mem-age">${esc(M.age)}</label><input id="mem-age" type="range" min="${lo}" max="${hi}" step="1" value="${age}"></div><div class="row"><button type="button" class="go">${esc(M.place)}</button></div>`;
         const inp = bar.querySelector('input'), out = bar.querySelector('output'); paint('stones', ageText(age));
         inp.oninput = () => { age = +inp.value; out.textContent = ageText(age); paint('stones', ageText(age)); };
-        bar.querySelector('.go').onclick = async () => { const k = sel, m = stones[k]; sel = null; m.userData.sunk = true; placed.push({ kind: k, ageFrom: Math.max(lo, age - 1), ageTo: Math.min(hi, age + 1) }); const p0 = m.position.clone(), ang = placed.length * 1.1; await T.run(.7, t => { m.position.lerpVectors(p0, V(wp.x + Math.cos(ang) * .6, wp.y, wp.z + Math.sin(ang) * .5), t); m.position.y += Math.sin(t * Math.PI) * 1.1; }, ease.io); ripple(); paint('stones'); const n = makeMemoryStone(k); n.position.copy(m.userData.home); st.world.add(n); n.castShadow = true; stones[k + placed.length] = m; stones[k] = n; n.userData.home = m.userData.home; ui.announce(`${M.kinds[k]}, ${ageText(age)}에 놓았다`); render(); };
+        bar.querySelector('.go').onclick = async () => { const k = sel, m = stones[k]; sel = null; m.userData.sunk = true; placed.push({ kind: k, ageFrom: Math.max(lo, age - 1), ageTo: Math.min(hi, age + 1) }); const p0 = m.position.clone(), ang = placed.length * 1.1; await T.run(.7, t => { m.position.lerpVectors(p0, V(wp.x + Math.cos(ang) * .6, wp.y, wp.z + Math.sin(ang) * .5), t); m.position.y += Math.sin(t * Math.PI) * 1.1; }, ease.io); ripple(); paint('stones'); const n = makeMemoryStone(k); n.scale.setScalar(1.5); n.position.copy(m.userData.home); st.world.add(n); n.castShadow = true; stones[k + placed.length] = m; stones[k] = n; n.userData.home = m.userData.home; ui.announce(`${M.kinds[k]}, ${ageText(age)}에 놓았다`); render(); };
       } else {
         bar.innerHTML = `${placed.length ? `<div class="row"><button type="button" class="go" data-a="done">${esc(M.done)}</button></div>` : ''}<div class="row eq"><button type="button" class="chip ghost" data-a="none">${esc(M.none)}</button><button type="button" class="chip ghost" data-a="unknown">${esc(M.unknown)}</button><button type="button" class="chip ghost" data-a="skip">${esc(M.skip)}</button></div>`;
         bar.querySelectorAll('[data-a]').forEach(bn => bn.onclick = () => { const a = bn.dataset.a; if (a === 'done') finish(placed, M.after.stones); else if (a === 'none') finish(placed.concat([{ kind: 'none', ageFrom: lo, ageTo: hi }]), M.after.none); else finish(placed.length ? placed : a, M.after[a]); });
@@ -226,9 +229,9 @@ export class Journey {
     ui.fade(false, { ms: 1200 }); st.moodTo(moodFor('dawn'), app.reduced ? 0 : 7);
     ui.caption(D.caption);
     const ep = elder.root.position; elder.lookAt(V(home.x, 1.3, home.z)); elder.wave = 1;
-    st.camTo({ pos: st.baseRig.pos.clone().lerp(V(ep.x, 2.2, ep.z + 6), .6), look: V(ep.x, 1.2, ep.z), fov: st.baseRig.fov }, 5);
+    st.camTo({ pos: V(ep.x + 1.5, 1.9, ep.z + 5.4), look: V(ep.x - .25, 1.3, ep.z), fov: st.baseRig.fov }, 5);
     st.companions.forEach((c, i) => c.walkTo(ep.x + (i % 2 ? 1.6 : -1.6), ep.z + 2.6, { speed: 1 }));
-    await pl.walkTo(ep.x, ep.z, { speed: .95, stop: 1.5 }); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
+    await pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
     // 봉투를 연다: 기억을 듣기 전에 짚어 둔 것과 견준다
     const mem = safe(() => E.persona.memories(app.session), []), asked = this.askedRange();
     const fc = (app.forecast || []), inAsk = fc.filter(f => f.ageFrom <= asked.to), later = fc.filter(f => f.ageFrom > asked.to);
@@ -239,10 +242,10 @@ export class Journey {
     app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona), null) || { title: '고개를 넘은 나그네', sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
-    st.camTo({ pos: V(ep.x + .2, 1.7, ep.z + 4.2), look: V(ep.x, 1.75, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
+    st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
     const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${esc(app.fusion.title)}</h2>`); ui.root.append(card);
-    if (lines.length) ui.say(lines.slice(-1), { hold: true, actor: elder }); app.audio.chime(7);
-    await ui.sleep(500); card.classList.add('on'); ui.announce(`${D.name}: ${app.fusion.title}`);
+    if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
+    await ui.sleep(400); card.classList.add('on'); ui.announce(`${D.name}: ${app.fusion.title}`);
     ui.fast = false; T.speed = app.reduced ? 100 : 1;
     await new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
     card.remove(); ui.clear();
@@ -256,7 +259,7 @@ export class Journey {
       const fById = Object.fromEntries(forecast.map(f => [f.id, f]));
       let rows = '';
       for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const body = f ? esc(f.line) + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `${it.ageFrom}~${it.ageTo}살 무렵: ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
-      for (const f of cmp.later || []) rows += `<li><b>아직</b><span>${esc(f.line)} <em>— 이 무렵은 아직 묻지 않았다</em></span></li>`;
+      if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 아직 묻지 않은 나이라 펴 보지 않았다.</span></li>`;
       if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었다.</span></li>';
       el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣는다</button></div>`;
       ui.root.append(bg, el); requestAnimationFrame(() => el.classList.add('on')); const bn = el.querySelector('.btn'); bn.focus({ preventScroll: true });

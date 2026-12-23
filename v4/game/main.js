@@ -6,7 +6,7 @@ import { STORY } from './story.js';
 import { showResult } from './result.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
-const fresh = () => ({ calendar: 'solar', leap: false, year: 1995, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
+const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
 
 export async function start({ gl, query, progress }) {
   const reduced = query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,7 +37,7 @@ function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계�
   app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || [];
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
-  const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: STORY.plan, untilAge: app.untilAge }), sc, n = 0;
+  const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: app.engines.plan || STORY.plan, untilAge: app.untilAge }), sc, n = 0;
   while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }, { kind: 'none', ageFrom: 11, ageTo: 12 }] : it.answers[n % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
   return s;
 }
@@ -55,7 +55,7 @@ async function loop3d(app) {
       if (out !== 'home' && at !== 'result') await journey.dawn();
       if (at === 'result') finish(app);
     } else {
-      const it = new app.Intake(app); it.build(); const tick = (dt) => it.tick(dt); app.stage.onFrameIntake = tick;
+      const it = new app.Intake(app); it.build();
       const base = app.stage.frame.bind(app.stage); app.stage.frame = (dt, raw) => { it.tick(dt); base(dt, raw); };
       await it.run(); app.stage.frame = base; it.destroy();
       app.seed = seedOf(app.answers);
