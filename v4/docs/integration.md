@@ -12,6 +12,7 @@
 | 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 첫 완성본은 `PLANS.first`(장터 1장면 + 회상 6문, 다리 1, 주막 1) |
 | 회상 이야기 `nextItem` / `answerItem` | `engine/persona.js`, `engine/scenes-recall.js` | 마지막 물음(있었던 일)은 돌로 놓는다. 「별일 없었다」는 돌을 하나도 놓지 않았을 때만 고를 수 있다(엔진 규칙) |
 | 사주 「자세히 보기」 | `engine/saju-details.js`의 `details(result, {year, month, day})` | 갈래 목록(한 줄 요약) → 갈래 하나 → 항목(이름·값·쉬운 뜻·근거). 엔진이 갈래 요약(`summary`)을 주지 않아 화면이 앞 세 항목 이름으로 요약을 만든다 |
+| 성향 「자세히 보기」 | `engine/persona-details.js`의 `personaDetails(result)` | 사주와 같은 화면 틀(`detailList`·`openDetail`)을 쓴다. 값이 빈 항목은 「아직 모름」 같은 단계 이름을 대신 보인다. 항목의 `ask`(주제별로 더 묻기)는 아직 쓰지 않는다 |
 | 고개에서 받는 이름·닮은 대목·다른 대목 `fuse` | `engine/fusion.js` | |
 
 ## 화면이 정한 것 / 엔진 쪽에 전하는 것

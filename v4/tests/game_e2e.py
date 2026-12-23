@@ -299,7 +299,7 @@ class Run:
             tabs.nth(i).click(); time.sleep(.5); self.shot(f'result_{lab}')
             if lab == 'saju':
                 txt = pg.inner_text('#panel-saju')
-                pg.locator('[data-dt]').first.scroll_into_view_if_needed(); pg.locator('[data-dt]').first.click(); pg.wait_for_selector('.dtl'); pg.locator('.dtl summary').first.click(); time.sleep(.3); self.shot('result_saju_detail')
+                pg.locator('#panel-saju [data-dt]').first.scroll_into_view_if_needed(); pg.locator('#panel-saju [data-dt]').first.click(); pg.wait_for_selector('.dtl'); pg.locator('.dtl summary').first.click(); time.sleep(.3); self.shot('result_saju_detail')
                 assert pg.locator('.dtl details').count() >= 5; pg.keyboard.press('Escape'); pg.wait_for_selector('.dtl', state='detached')
                 for must in ['자세히 보기', '어떤 기준으로 계산했나', '겹친 곳', '빗나간 곳', '짚지 못한 일', '맞다거나 틀리다고 가릴 수는 없습니다']:
                     assert must in txt, f'사주 탭에 「{must}」가 없다'

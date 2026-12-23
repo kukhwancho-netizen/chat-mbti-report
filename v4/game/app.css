@@ -260,3 +260,4 @@ i.new{font:700 11px/1 var(--sans);font-style:normal;color:#fff8ec;background:var
 .btn.wide{width:100%;min-height:54px}.rk{font:600 13px/1 var(--sans);letter-spacing:.08em;color:#cfe0f2;opacity:.85;margin:0 0 10px;text-align:center}
 .pg h1,.name-card h2{text-wrap:balance}
 .btn.wide{flex:0 0 auto}
+.dtl-body h2:focus,.dtl-body h2:focus-visible{outline:none;box-shadow:none}
