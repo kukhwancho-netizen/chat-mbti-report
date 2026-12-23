@@ -310,6 +310,28 @@ class Run:
             from PIL import Image
             tmp = Path(self.shots) / '_share.png'; dl.value.save_as(str(tmp)); Image.open(tmp).convert('RGB').resize((540, 675)).save(Path(self.shots) / 'share_image.jpg', quality=80); tmp.unlink()
 
+    def more_walk(self):
+        """결과에 모르는 자리가 있으면 「조금 더 걷기」로 우물에 다녀와 결과로 돌아온다."""
+        pg = self.pg; pg.locator('.tabs [role=tab]').first.click(); time.sleep(.3)
+        assert pg.locator('[data-a=more]').count() == 1, '조금 더 걷기 단추가 없다'
+        before = pg.evaluate("__app.persona.recallArc.length")
+        pg.evaluate("document.querySelector('[data-a=more]').scrollIntoView({block:'center'})"); time.sleep(.3); self.shot('more_offer'); pg.locator('[data-a=more]').click()
+        t0 = time.time(); shot = False
+        while time.time() - t0 < 120:
+            st = pg.evaluate("""(() => { if (document.querySelector('.res')) return 'res';
+              const s = document.querySelector('.slips.on .slip:not(:disabled)'); if (s) return 'slip';
+              const b = [...document.querySelectorAll('.bar button')].find(x => x.offsetParent && !x.disabled); if (b) return 'bar';
+              const q = document.querySelector('.recall') || document.querySelector('.bubble'); if (q) q.click(); return 'wait'; })()""")
+            if st == 'res': break
+            if st in ('slip', 'bar'):
+                if not shot: shot = True; time.sleep(.6); self.shot('more_question')
+                pg.evaluate("(document.querySelector('.slips.on .slip:not(:disabled)') || [...document.querySelectorAll('.bar button')].find(x => x.offsetParent && !x.disabled)).click()")
+            time.sleep(.45)
+        else: raise AssertionError('더 걷기에서 결과로 돌아오지 못했다')
+        time.sleep(1.2); assert pg.locator('.chg').count() == 1, '달라진 자리 알림이 없다'
+        assert pg.evaluate("__app.persona.recallArc.length") > before, '더 떠올린 답이 결과에 들어가지 않았다'
+        self.must_see(['.chg', '.panel:not([hidden]) .pg.hero h1']); self.shot('result_after_more')
+
     def checks(self, privacy=False):
         bad = [e for e in self.errors]
         assert not bad, f'[{self.name}] 콘솔 오류: {bad[:5]}'
@@ -340,11 +362,11 @@ def main():
         br = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
         try:
             if want('phone'):
-                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
+                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.more_walk(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
             if want('desktop'):
                 r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
-                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
             if want('fast'):
                 r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주

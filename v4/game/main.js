@@ -3,6 +3,7 @@ import { UI, $, esc } from './ui.js';
 import { Audio } from './audio.js';
 import * as engines from './engines.js';
 import { STORY } from './story.js';
+import { changedSlots } from './labels.js';
 import { showResult } from './result.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
@@ -62,7 +63,13 @@ async function loop3d(app) {
       out = await journey.run();
       if (out !== 'home') await journey.dawn();
     }
-    if (out !== 'home') { await app.ui.fade(true, { paper: true }); await showResult(app); await app.ui.fade(false, { ms: 10 }); }
+    if (out !== 'home') { await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
+      for (;;) { const r = await showResult(app); if (r !== 'more') break;
+        // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
+        const before = app.persona, keep = app.session; await app.ui.fade(true); app.session = app.engines.persona.extendSession(app.session);
+        const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
+        finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; await app.ui.fade(true, { paper: true }); }
+      await app.ui.fade(false, { ms: 10 }); }
     app.restarted = true; app.answers = fresh(); app.resumed = false; await app.ui.fade(true);
   }
 }

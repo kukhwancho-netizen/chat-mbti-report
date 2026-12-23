@@ -1,7 +1,7 @@
 // WebGL이 없을 때: 같은 이야기를 그림(색 띠)과 단추로 진행한다.
 import { STORY, CITIES } from './story.js';
 import { $, esc } from './ui.js';
-import { summarize } from './labels.js';
+import { summarize, changedSlots } from './labels.js';
 import { showResult } from './result.js';
 import { seedOf } from './main.js';
 
@@ -42,6 +42,7 @@ export async function runFlat(app) {
   await ui.say([STORY.envelope, STORY.depart]); ui.hush();
   // 여정: 자막과 단추
   const P = E.persona; app.session = P.createSession({ seed: app.seed, plan: E.plan || STORY.plan, untilAge: app.untilAge }); let sc;
+  const walk = async () => {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !(app.session.history || []).length, on: () => app._flatUndo && app._flatUndo() }, 'sp', { where: R.name }, 'sp']);
@@ -53,8 +54,8 @@ export async function runFlat(app) {
             if (v === 'undo') { ans = 'undo'; break; } if (v === 'done') { ans = picked; break; } if (v === 'none') { ans = picked.length ? picked : [{ kind: 'none' }]; break; } if (v === 'unknown' || v === 'skip') { ans = picked.length ? picked : v; break; }
             const age = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(M.kinds[v])}</h3><p class="d">${esc(M.age)}</p><div class="f"><label for="ma">나이</label><input id="ma" inputmode="numeric" value="8"></div><div class="acts"><button type="button" class="btn sub" data-x="c">그만두기</button><button type="button" class="btn" data-x="o">${esc(M.place)}</button></div>`; sh.querySelector('[data-x=c]').onclick = () => close(null); sh.querySelector('[data-x=o]').onclick = () => close(Math.max(it.memory.ages[0], Math.min(it.memory.ages[1], +sh.querySelector('#ma').value || 8))); });
             if (age) picked.push({ kind: v, ageFrom: age, ageTo: age }); } }
-        else { await ui.say(it.text, { who: '우물', hold: true }); ans = await new Promise(res => { app._flatUndo = () => res('undo'); ui.setBar([...it.answers.map(x => [{ text: x.text, on: () => res(x.id) }]), [{ kind: 'ghost', text: M.unknown, on: () => res('unknown') }, { kind: 'ghost', text: '넘어가기', on: () => res('skip') }]], {}); }); }
-        if (ans === 'undo') { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== sc.id) break; continue; }
+        else { await ui.say(it.text, { who: it.imagined ? '우물 · 그때의 나라면' : '우물', hold: true }); ans = await new Promise(res => { app._flatUndo = () => res('undo'); ui.setBar([...it.answers.map(x => [{ text: x.text, on: () => res(x.id) }]), [{ kind: 'ghost', text: M.unknown, on: () => res('unknown') }, { kind: 'ghost', text: '넘어가기', on: () => res('skip') }]], {}); }); }
+        if (ans === 'undo') { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== sc.id) { if (sc.recall && sc.recall.more) { app.session = before; continue; } break; } continue; }
         app.session = P.answerItem(app.session, sc.id, it.id, ans);
       }
       ui.setBar(null); ui.hush(); continue;
@@ -67,11 +68,15 @@ export async function runFlat(app) {
     app.session = P.applyChoice(app.session, sc.id, pick.id);
     if (pick.consequence && pick.consequence.caption) await ui.say(pick.consequence.caption, { who: R.name });
   }
+  };
+  await walk();
   // 동트는 고개
   scene('dawn', '동트는 고개'); ui.setHud(app.hudItems()); ui.hush();
   const { finish } = await import('./main.js'); finish(app);
   await ui.say([STORY.dawn.openLine, app.compare.text, ...(app.fusion.elderLines || [])]);
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
-  ui.clear(); await showResult(app); location.reload();
+  ui.clear(); app.changed = null; app.walkedMore = false;
+  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona; app.session = P.extendSession(app.session); scene('well', '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; ui.clear(); }
+  location.reload();
 }

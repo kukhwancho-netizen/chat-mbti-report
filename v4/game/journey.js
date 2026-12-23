@@ -4,6 +4,7 @@ import { moodFor, mixMood } from './stage.js';
 import { makePerson } from './people.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
+import { twoLines } from './labels.js';
 import { $, esc } from './ui.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -220,7 +221,7 @@ export class Journey {
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
         if (item.memory) return this.memoryItem(scene, item, b, box, wp, paint, ripple, res);
-        box.innerHTML = `<div class="rq"><p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
+        box.innerHTML = `<div class="rq">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
         await this.type(rt, item.text, box);
@@ -228,7 +229,7 @@ export class Journey {
         requestAnimationFrame(() => sl.classList.add('on'));
       });
       if (this._memClean) { this._memClean(); this._memClean = null; }
-      if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; result = 'undo'; break; } continue; }
+      if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; if (scene.recall && scene.recall.more) continue; result = 'undo'; break; } continue; }
       box.querySelectorAll('button').forEach(bn => { bn.disabled = true; });
       app.session = P.answerItem(app.session, scene.id, item.id, ans.answer);
       await ripple(); if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
@@ -299,7 +300,7 @@ export class Journey {
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
     st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
-    const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${esc(app.fusion.title)}</h2>`); ui.root.append(card);
+    const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
     if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
     await ui.sleep(400); card.classList.add('on'); ui.announce(`${D.name}: ${app.fusion.title}`);
     ui.fast = false; T.speed = app.reduced ? 100 : 1;
