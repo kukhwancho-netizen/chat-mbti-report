@@ -172,6 +172,11 @@ async function place() { reset(); const { SCENE_BY_ID } = await import('../engin
 async function props() { reset(); const { makeProp, PROP_KINDS } = await import('./props.js'), P = st.portrait, cols = P ? 5 : 8, cam = P ? { pos: V(0, 13, 15), look: V(0, 0, -1.2), fov: 40 } : { pos: V(0, 9, 15), look: V(0, .3, -1), fov: 30 }; st.setCam(cam); ground(ctx, { yard: [0, -1, P ? 4 : 7.5, P ? 8 : 4.6] });
   PROP_KINDS.forEach((k, i) => { const o = makeProp(k), x = ((i % cols) - (cols - 1) / 2) * (P ? 1.35 : 1.7), z = (Math.floor(i / cols) - (P ? 3 : 1.5)) * (P ? 2.1 : 2.2) - 1; o.position.set(x, 0, z); o.rotation.y = -.35; ctx.live(o); });
   st.shadowDirty(); await new Promise(() => {}); }
+// 동물 넷의 생김새와 움직임을 본다(?step=shape&view=front|back|side&do=idle|walk|run|smile|surprise|sad)
+async function shape() { reset(); const view = q.get('view') || 'front', act = q.get('do') || 'idle', P = st.portrait, cam = P ? { pos: V(0, 2.6, 9.6), look: V(0, .55, 0), fov: 36 } : { pos: V(0, 1.9, 7.2), look: V(0, .62, 0), fov: 26 }; st.setCam(cam); ground(ctx, { yard: [0, 0, P ? 3 : 5, 3] }); skyline(ctx);
+  [['horse', 'white'], ['rabbit', 'red'], ['tiger', 'yellow'], ['snake', 'blue']].forEach(([k, col], i) => { const x = (i - 1.5) * (P ? .95 : 1.45), h = actor(makeHero(k, col, { age: 30 }), x, 0, view === 'back' ? Math.PI : view === 'side' ? Math.PI / 2 : view === 'q' ? .9 : 0); h.glance = null;
+    if (view === 'front') h.lookAt(cam.pos); if (act === 'walk') h.tread = 1; if (act === 'run') { h.tread = 1.6; h.fours = 1; } if (/smile|surprise|sad/.test(act)) h.feel(act, 999); });
+  st.shadowDirty(); await new Promise(() => {}); }
 // 띠 동물 열둘을 한 화면에
 async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam = P ? { pos: V(0, 10.4, 12.6), look: V(0, 0, -.7), fov: 40 } : { pos: V(0, 6.2, 10), look: V(0, .35, -.7), fov: 28 }; st.setCam(cam); ground(ctx, { yard: [0, -.6, P ? 2.8 : 5.4, P ? 6 : 3.4] }); skyline(ctx);
   const CS = ['black', 'white', 'yellow', 'red', 'blue', 'white', 'white', 'yellow', 'red', 'white', 'yellow', 'red'];
@@ -180,6 +185,6 @@ async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam 
   await new Promise(() => {}); }
 window.__lookStage = st;
 const step = q.get("step"); st.start(); document.title = 'ready';
-if (step === 'place') await place(); if (step === 'props') await props(); if (step === 'twelve') await twelve(); if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
+if (step === 'place') await place(); if (step === 'shape') await shape(); if (step === 'props') await props(); if (step === 'twelve') await twelve(); if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
 const FLOW = { pick, market: async () => { while (await market() === 'again'); }, well: wellStep, card1: cardName, card2: cardGukbap }, ORDER = Object.keys(FLOW);
 for (let i = Math.max(0, ORDER.indexOf(step)); ; i = (i + 1) % ORDER.length) await FLOW[ORDER[i]]();

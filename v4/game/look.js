@@ -14,11 +14,11 @@ export const PAL = {
 };
 // 천간 다섯 빛: 진한 원색이 아니라 그 빛이 도는 부드러운 털색. [털, 밝은 데, 짙은 데, 이름]
 export const STEM_COLORS = {
-  blue: { fur: 0xb4d6ee, light: 0xeef7fd, dark: 0x6a9cc4, name: '푸른', stems: '갑·을' },
-  red: { fur: 0xfbc4b6, light: 0xfff0ea, dark: 0xe0907e, name: '붉은', stems: '병·정' },
-  yellow: { fur: 0xfde49c, light: 0xfff8de, dark: 0xd69a4c, name: '누런', stems: '무·기' },
+  blue: { fur: 0x7cc4f6, light: 0xeaf6ff, dark: 0x3f8fd4, name: '푸른', stems: '갑·을' },
+  red: { fur: 0xff9d98, light: 0xfff0ec, dark: 0xe2625f, name: '붉은', stems: '병·정' },
+  yellow: { fur: 0xffd450, light: 0xfff6d4, dark: 0xea962a, name: '누런', stems: '무·기' },
   white: { fur: 0xfbf7f0, light: 0xffffff, dark: 0xb9aba0, name: '하얀', stems: '경·신' },
-  black: { fur: 0x7d7a8a, light: 0xcfcbd6, dark: 0x4a4656, name: '검은', stems: '임·계' },
+  black: { fur: 0x6f7394, light: 0xdcdcea, dark: 0x44486c, name: '검은', stems: '임·계' },
 };
 
 // ---------- 만화풍 음영 ----------
@@ -35,6 +35,17 @@ export function toonMat({ lift = .22, side = THREE.FrontSide, transparent = fals
   return m;
 }
 // 봉제 인형 같은 보송한 재질(동물): 계단 없는 부드러운 그늘, 가장자리가 밝아지는 빛, 고운 결. 그늘에도 제 색이 돈다.
+// 매끈하고 말랑한 겉(어린이 3D 만화의 장난감 같은 결): 결 무늬 없이 부드러운 그늘, 옅은 가장자리 빛, 작은 빛 반사 하나.
+const SOFTM = new Map();
+export function softMat({ lift = .2 } = {}) {
+  let m = SOFTM.get(lift);
+  if (!m) { m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`)
+      .replace('#include <opaque_fragment>', `float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);\n outgoingLight += (diffuseColor.rgb * .4 + .6) * rim * .2;\n float hl = pow(max(dot(normal, normalize(vec3(-.4, .72, .56))), 0.0), 20.0);\n outgoingLight += vec3(hl * .15);\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'soft' + lift; SOFTM.set(lift, m); }
+  return m;
+}
 const PLUSH = new Map();
 export function plushMat({ lift = .34 } = {}) {
   let m = PLUSH.get(lift);
@@ -85,8 +96,8 @@ export class Part {
   get tris() { return this.pos.length / 9; }
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return g; }
   // line: 테두리 굵기(0이면 없음), plush: 봉제 인형 재질, lineColor: 테두리 색
-  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, lineColor = INK } = {}) {
-    const g = this.geometry(), m = new THREE.Mesh(g, plush ? plushMat({ lift }) : toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;
+  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, soft = false, lineColor = INK } = {}) {
+    const g = this.geometry(), m = new THREE.Mesh(g, soft ? softMat({ lift }) : plush ? plushMat({ lift }) : toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;
     if (line > 0) { const o = new THREE.Mesh(g, lineMat(line, lineColor)); o.userData.outline = true; o.userData.live = true; o.castShadow = false; m.add(o); }
     return m;
   }
