@@ -1,0 +1,198 @@
+// 주인공: 두 발로 서서 한복을 입은 통통한 띠 동물. makePerson과 같은 모양의 값을 돌려주어 그대로 갈아 끼울 수 있다.
+// 동물을 늘리려면 SPECIES에 한 칸(머리·귀·꼬리 짓는 법)만 더하면 된다. 생김새만 바뀌고 성향·풀이에는 쓰지 않는다.
+import { THREE, clamp, lerp } from './kit.js';
+import { Part, G, INK, PAL, STEM_COLORS, toonMat } from './look.js';
+
+const PINK = 0xf7a39c, NOSE = 0xe9857c, SKIN = 0xf3c9a0, SKIN_OLD = 0xe9bb94, HAIR = 0x3a2a26;
+// 머리 반지름은 .3쯤. p는 머리 덩어리, C는 {fur, light, dark}.
+export const SPECIES = {
+  horse: { name: '말', eye: { x: .15, y: .07, z: .245 }, mouth: { y: -.255, z: .3, w: .7 },
+    head(p, C) {
+      p.add(G.ball(18), C.fur, 0, .02, 0, .275, .3, .28).add(G.ball(16), C.light, 0, -.15, .15, .2, .17, .2); // 긴 얼굴과 넓적한 주둥이
+      for (const sx of [-1, 1]) p.add(G.ball(8), C.dark, sx * .07, -.14, .342, .02, .028, .012);
+      p.add(G.ball(10), C.dark, 0, .28, .15, .1, .08, .09, .3).add(G.ball(10), C.dark, 0, .32, 0, .09, .08, .12); // 앞갈기
+      for (let i = 0; i < 4; i++) p.add(G.ball(10), C.dark, 0, .25 - i * .13, -.2 - Math.sin(i * .9) * .07, .08, .1, .085); // 목덜미 갈기
+    },
+    ear(p, C) { p.add(G.ball(10), C.fur, 0, .12, 0, .065, .14, .045).add(G.ball(8), PINK, 0, .12, .025, .035, .095, .025); }, earAt: [.13, .26, -.03, .28],
+    tail(p, C) { p.add(G.ball(10), C.dark, 0, .0, -.24, .07, .07, .07).add(G.ball(12), C.dark, 0, -.14, -.31, .1, .22, .1, .3); } },
+  tiger: { name: '호랑이', eye: { x: .14, y: .03, z: .27 }, mouth: { y: -.125, z: .315, w: .8 },
+    head(p, C) {
+      p.add(G.ball(18), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(14), C.light, 0, -.08, .235, .15, .1, .09); // 넓적한 얼굴, 흰 주둥이
+      for (const sx of [-1, 1]) p.add(G.ball(10), C.light, sx * .28, -.1, .08, .085, .075, .08); // 볼 털
+      p.add(G.ball(8), NOSE, 0, -.035, .322, .038, .026, .02);
+      for (const x of [-.085, 0, .085]) p.add(G.ball(8), C.dark, x, .215 - Math.abs(x) * .25, .2 - Math.abs(x) * .1, .02, .06, .03, -.75); // 이마 줄무늬
+      for (const sx of [-1, 1]) for (const y of [.02, -.055]) p.add(G.ball(8), C.dark, sx * .315, y, .1, .03, .017, .055, 0, sx * .3);
+    },
+    ear(p, C) { p.add(G.ball(12), C.fur, 0, .05, 0, .1, .1, .055).add(G.ball(10), C.dark, 0, .05, .03, .06, .06, .03); }, earAt: [.23, .2, 0, .35],
+    tail(p, C) { const pts = [[0, .02, -.2], [0, .08, -.4], [.05, .26, -.5], [.1, .42, -.45]]; for (let i = 0; i < 3; i++) p.rod(C.fur, ...pts[i], ...pts[i + 1], .055); for (let i = 1; i < 3; i++) p.add(G.ball(8), C.dark, ...pts[i], .062, .04, .062, i === 1 ? .9 : .3); p.add(G.ball(10), C.dark, .1, .44, -.45, .065); } },
+  rabbit: { name: '토끼', eye: { x: .13, y: .02, z: .262 }, mouth: null,
+    head(p, C) {
+      p.add(G.ball(18), C.fur, 0, 0, 0, .31, .285, .29);
+      for (const sx of [-1, 1]) p.add(G.ball(12), C.light, sx * .065, -.085, .235, .085, .07, .07); // 통통한 볼
+      p.add(G.ball(8), NOSE, 0, -.04, .3, .028, .02, .02).add(G.rbox(.07, .06, .02, .02), 0xffffff, 0, -.13, .285);
+    },
+    ear(p, C) { p.add(G.cap(.5, 1, 10), C.fur, 0, .2, 0, .135, .2, .09).add(G.ball(8), PINK, 0, .2, .035, .042, .15, .02); }, earAt: [.115, .22, -.03, .13],
+    tail(p, C) { p.add(G.ball(12), C.light, 0, .02, -.24, .095); } },
+  human: { name: '사람', eye: { x: .12, y: .0, z: .27 }, mouth: { y: -.12, z: .285, w: .8 }, skin: true,
+    head(p, C, st) {
+      const sk = st.old ? SKIN_OLD : SKIN, hc = st.old ? 0xf1ece4 : HAIR;
+      p.add(G.ball(18), sk, 0, 0, 0, .3, .295, .29).add(G.ball(8), sk, 0, -.045, .295, .03, .026, .024);
+      for (const sx of [-1, 1]) p.add(G.ball(8), sk, sx * .295, -.01, 0, .045, .06, .035);
+      p.add(G.half(16), hc, 0, .03, -.02, .315, .3, .31, -.32);
+      if (st.hair === 'daenggi') p.rod(hc, 0, -.05, -.27, 0, -.42, -.33, .055).add(G.rbox(.1, .16, .03, .03), PAL.red, 0, -.5, -.34, 1, 1, 1, .15);
+      else if (!st.hat || st.hat === 'paeraengi' || st.hat === 'gat') p.add(G.ball(10), hc, 0, .31, -.02, .075, .09, .075); // 상투
+      if (st.beard) p.add(G.ball(12), 0xfbf7f0, 0, -.24, .2, .12, .17, .075, .15).add(G.ball(8), 0xfbf7f0, -.1, -.13, .25, .07, .035, .03, 0, 0, .4).add(G.ball(8), 0xfbf7f0, .1, -.13, .25, .07, .035, .03, 0, 0, -.4);
+      if (st.hat === 'gat') p.add(G.cyl(1, 1, 24), 0x2b2630, 0, .255, 0, .5, .018, .5).add(G.cyl(.82, 1, 16), 0x2b2630, 0, .36, 0, .19, .2, .19).add(G.cyl(1, 1, 16), 0x16131a, 0, .27, 0, .2, .03, .2);
+      if (st.hat === 'paeraengi') p.add(G.cyl(1, 1.04, 22), PAL.straw, 0, .25, 0, .43, .03, .43).add(G.half(14), PAL.strawL, 0, .26, 0, .2, .17, .2).add(G.cyl(1, 1, 16), PAL.strawD, 0, .275, 0, .205, .03, .205); // 패랭이: 둥근 대우에 넓은 양태
+    } },
+};
+// 옷차림. top 저고리, vest 배자, pants 바지, ribbon 고름, long 두루마기처럼 긴 옷
+export const OUTFIT = {
+  hero: { top: 0xfffaf0, vest: 0x3d6fb4, pants: 0x8fa0b8, ribbon: PAL.red, bundle: true },
+  heroChild: { top: PAL.yellow, pants: PAL.red, ribbon: PAL.blue, saek: true, bundle: true },
+  elder: { top: 0xfffaf0, long: 0xfffaf0, vest: 0x5b7d8c, pants: 0xe9dfcc, ribbon: 0x9a4a3c, hat: 'gat', beard: true, old: true },
+  musician: { top: 0x4f9d6b, pants: 0xf4ead6, ribbon: PAL.yellow, hat: 'paeraengi' },
+  merchant: { top: 0xd98f52, pants: 0x7d6a58, ribbon: 0x7a4f2c, hat: 'paeraengi' },
+  child: { top: PAL.yellow, pants: PAL.red, ribbon: PAL.blue, saek: true, hair: 'daenggi' },
+};
+// 열두 가지 몸짓(우물 속 답 보여 주기 등). 값: 몸 기울기·웅크림·팔·고개
+const ACTS = {
+  approach: (t) => ({ lean: .2, march: .7, L: [-1.15, .1], R: [-1.15, .1] }),
+  back: (t) => ({ lean: -.22, L: [-.9, .9], R: [-.9, .9], pitch: -.15, sway: .05 }),
+  wait: (t) => ({ sit: 1, yaw: Math.sin(t * .8) * .35 }),
+  talk: (t) => ({ say: 1, R: [-1.3 + Math.sin(t * 5) * .3, .3], hop: .5 }),
+  listen: (t) => ({ tilt: .3, R: [-2.5, -.25], lean: .08 }),
+  share: (t) => ({ R: [-1.25 + Math.sin(t * 3) * .08, .1], L: [-1.0, .1], bow: .12, mood: 1 }),
+  peek: (t) => ({ crouch: .45, lean: .25, yaw: Math.sin(t * 1.6) * .55, L: [-2.6, -.35] }),
+  make: (t) => ({ crouch: .35, lean: .2, L: [-1.0 + Math.sin(t * 7) * .25, -.25], R: [-1.0 - Math.sin(t * 7) * .25, -.25] }),
+  run: (t) => ({ lean: .24, march: 1.8 }),
+  rest: (t) => ({ sit: 1, pitch: .32, sleepy: 1 }),
+  hide: (t) => ({ crouch: .9, pitch: .3, L: [-2.35, -.55], R: [-2.35, -.55], shrink: .88 }),
+  laugh: (t) => ({ hop: 1, pitch: -.22, L: [-.3, 1.0], R: [-.3, 1.0], mood: 1, say: 1 }),
+};
+export const ACT_NAMES = Object.keys(ACTS);
+
+export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
+  const sp = SPECIES[kind] || SPECIES.rabbit, C = typeof color === 'string' ? (STEM_COLORS[color] || STEM_COLORS.white) : color;
+  const child = opt.age != null && opt.age <= 12, old = opt.age != null && opt.age > 62;
+  const st = { ...(OUTFIT[opt.outfit] || (child ? OUTFIT.heroChild : OUTFIT.hero)), kind, color, ageBand: child ? 'child' : old ? 'old' : 'adult', gait: child ? 1.4 : 1, ...(opt.style || {}) };
+  const S = opt.scale || (child ? .76 : 1), LW = opt.line ?? .016, paw = sp.skin ? (st.old ? SKIN_OLD : SKIN) : C.fur;
+  const mk = (p, line = LW) => p.mesh({ line });
+  const root = new THREE.Group(); root.userData.person = true; root.userData.hero = kind;
+  const body = new THREE.Group(); root.add(body); body.scale.setScalar(S);
+  const HIP = .27, hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
+  // 다리: 통 넓은 바지, 흰 버선, 짚신
+  const legs = [];
+  for (const sx of [-1, 1]) { const thigh = new THREE.Group(); thigh.position.set(sx * .1, .02, 0); const shin = new THREE.Group();
+    thigh.add(mk(new Part().add(G.cap(.5, 1, 10), st.pants, 0, -.1, 0, .21, .115, .21).add(G.ball(10), 0xfffaf0, 0, -.225, .04, .088, .058, .125).add(G.ball(8), PAL.strawD, 0, -.262, .04, .093, .024, .13)), shin); hips.add(thigh); legs.push({ thigh, shin }); }
+  // 몸통: 저고리(흰 동정, 고름), 배자
+  const spine = new THREE.Group(); hips.add(spine); const chest = new THREE.Group(); spine.add(chest);
+  const tp = new Part(), prof = [[.0001, -.03], [.17, -.03], [.225, .05], [.235, .14], [.2, .27], [.14, .37], [.06, .41], [.0001, .42]];
+  tp.add(G.lathe(prof, 16), st.top, 0, 0, 0, 1, 1, .88);
+  if (st.vest) tp.add(G.lathe([[.19, -.0], [.245, .06], [.25, .14], [.212, .27], [.15, .365]], 16), st.vest, 0, 0, 0, 1, 1, .9);
+  if (st.long) tp.add(G.lathe([[.3, -.2], [.27, -.05], [.235, .1]], 16), st.long, 0, 0, 0, 1, 1, .9);
+  tp.rod(0xffffff, -.095, .385, .1, .03, .225, .205, .022).rod(0xffffff, .095, .385, .1, -.005, .29, .19, .022); // 동정
+  tp.rod(st.ribbon, .05, .235, .21, .02, .07, .225, .022).rod(st.ribbon, .05, .235, .21, .115, .1, .2, .022).add(G.ball(8), st.ribbon, .05, .24, .215, .032); // 고름
+  if (st.bundle) tp.rod(PAL.navy, -.16, .37, .1, .19, .1, .13, .026).rod(PAL.navy, -.16, .37, -.1, .19, .1, -.13, .026);
+  chest.add(mk(tp));
+  let bundle = null;
+  if (st.bundle) { bundle = new THREE.Group(); bundle.position.set(0, .2, -.25); bundle.add(mk(new Part().add(G.ball(14), PAL.navy, 0, 0, 0, .2, .17, .15).add(G.ball(8), PAL.red, -.05, .17, 0, .05, .065, .04, 0, 0, .5).add(G.ball(8), PAL.red, .05, .17, 0, .05, .065, .04, 0, 0, -.5))); chest.add(bundle); }
+  // 팔: 짧고 통통한 소매와 손
+  const arms = [];
+  for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .2, .33, 0); const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.25;
+    const ap = new Part().add(G.cap(.5, 1, 10), st.top, 0, -.1, 0, .155, .125, .155);
+    if (st.saek) for (let i = 0; i < 4; i++) ap.add(G.cyl(1, 1, 10), PAL.saek[i], 0, -.06 - i * .042, 0, .081, .04, .081); // 색동 소매
+    ap.add(G.cyl(1, 1, 10), 0xffffff, 0, -.205, 0, .075, .03, .075).add(G.ball(10), paw, 0, -.25, 0, .075);
+    sh.add(mk(ap), el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
+  // 머리: 몸만 한 크기. 눈은 크고 사이가 멀다. 볼은 발그레하다.
+  const head = new THREE.Group(); head.position.y = .66; spine.add(head); head.scale.setScalar(child ? 1.1 : 1);
+  const hp = new Part(); sp.head(hp, C, st); const ey = sp.eye;
+  for (const sx of [-1, 1]) hp.add(G.ball(10), PINK, sx * (ey.x + .08), ey.y - .105, ey.z - .05, .06, .038, .03);
+  head.add(mk(hp));
+  const face = new THREE.Group(); head.add(face);
+  const ep = new Part(); for (const sx of [-1, 1]) { ep.add(G.ball(10), INK, sx * ey.x, 0, ey.z, .044, .056, .024).add(G.ball(6), 0xffffff, sx * ey.x - .013, .02, ey.z + .02, .015); if (st.old) ep.add(G.ball(8), 0xfbf7f0, sx * ey.x, .085, ey.z - .005, .06, .02, .02, 0, 0, -sx * .25); }
+  const eyeM = ep.mesh({ lift: .5, shadow: false }); eyeM.position.y = ey.y; face.add(eyeM); const eyes = [eyeM];
+  let mouth = null; if (sp.mouth) { mouth = new Part().add(G.torus(.24, 10, Math.PI), INK, 0, 0, 0, .04 * sp.mouth.w, .03, .03, 0, 0, Math.PI).mesh({ lift: .3, shadow: false }); mouth.position.set(0, sp.mouth.y, sp.mouth.z); face.add(mouth); }
+  const ears = [];
+  if (sp.ear) for (const sx of [-1, 1]) { const e = new THREE.Group(), [x, y, z, rz] = sp.earAt; e.position.set(sx * x, y, z); e.rotation.z = -sx * rz; const p = new Part(); sp.ear(p, C); e.add(mk(p)); e.userData.rz = -sx * rz; head.add(e); ears.push(e); }
+  let tail = null; if (sp.tail) { tail = new THREE.Group(); const p = new Part(); sp.tail(p, C); tail.add(mk(p)); hips.add(tail); }
+  if (old && !sp.skin) head.add(mk(new Part().add(G.ball(10), 0xfbf7f0, 0, -.2, .2, .1, .12, .06))); // 늙으면 흰 턱수염
+
+  const P = { root, body, hips, spine, chest, head, face, legs, arms, eyes, ears, tail, brows: [], beard: null, skirt: null, bundle, mouth, role: opt.role || 'player', style: st, kind, color, hero: true,
+    pose: 'stand', phase: Math.random() * 6, blinkAt: 1 + Math.random() * 3, talk: 0, talking: false, look: null, lookY: 0, lookX: 0, walkAmt: 0, goal: null, speed: 1.25, breath: 1.9,
+    held: null, gesture: 0, wave: 0, bow: 0, crouch: 0, reach: 0, strike: 0, tie: 0, offer: 0, nodT: 0, mood: 'calm', moodK: 0, hopT: 0, act: null, items: [], dashing: 0 };
+  P.setPose = (pose) => { P.pose = pose; return P; };
+  P.say = (on) => { P.talking = on; };
+  P.nod = (n = 2) => { P.nodT = n * .45; };
+  P.feel = (mood, sec = 1.6) => { P.mood = mood; P.moodUntil = sec; };
+  P.lookAt = (v) => { P.look = v ? v.clone() : null; };
+  P.face = (x, z) => { root.rotation.y = Math.atan2(x - root.position.x, z - root.position.z); };
+  P.walkTo = (x, z, { speed = 1.25, stop = 0 } = {}) => new Promise(res => { if (P.goal) P.goal.res(); P.goal = { x, z, stop, res }; P.speed = speed; });
+  // 바로 도착: 걷는 모습을 짧은 바람 자국으로 줄인다. 걷는 도중에도 부를 수 있다.
+  P.dashTo = (x, z, { stop = 0 } = {}) => { const p = P.walkTo(x, z, { speed: 26, stop }); P.dashing = 1; return p; };
+  P.hurry = () => { if (P.goal) { P.speed = 26; P.dashing = 1; } };
+  P.hold = (obj) => { if (P.held) arms[1].hand.remove(P.held); P.held = obj; if (obj) { arms[1].hand.add(obj); obj.position.set(0, -.08, .04); } };
+  P.hop = (k = 1) => { P.hopT = k; };
+  P.setAct = (name) => { P.act = ACTS[name] ? name : null; return P; };
+
+  const tmp = new THREE.Vector3();
+  P.update = (dt, t, still = false) => {
+    const amp = still ? 0 : 1, A = P.act ? ACTS[P.act](t) : {};
+    let moving = false;
+    if (P.goal) { const dx = P.goal.x - root.position.x, dz = P.goal.z - root.position.z, d = Math.hypot(dx, dz);
+      if (d <= P.goal.stop + .03) { const r = P.goal.res; P.goal = null; P.dashing = 0; if (!still) P.hopT = .6; r(); }
+      else { const stp = Math.min(d - P.goal.stop, P.speed * Math.max(S, .82) * dt * (still ? 30 : 1)); root.position.x += dx / d * stp; root.position.z += dz / d * stp; moving = true;
+        let da = Math.atan2(dx, dz) - root.rotation.y; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; root.rotation.y += da * Math.min(1, dt * (P.dashing ? 40 : 10)); } }
+    const march = A.march || 0;
+    P.walkAmt = lerp(P.walkAmt, moving ? 1 : march ? Math.min(1, march) : 0, Math.min(1, dt * 9));
+    if (moving) P.phase += dt * Math.min(P.speed, 3) * 6.2 * st.gait; else if (march) P.phase += dt * 8 * march;
+    const w = P.walkAmt, sw = Math.sin(P.phase), br = Math.sin(t * P.breath + P.phase * .01), sit = P.pose === 'sit' || P.pose === 'sleep' || A.sit;
+    const crouch = Math.max(P.crouch, A.crouch || 0), bow = Math.max(P.bow, A.bow || 0);
+    // 통통 튀는 걸음과 눌림·늘어남
+    P.hopT = Math.max(0, P.hopT - dt * 2.4); if (A.hop && P.hopT < .15) P.hopT = .55 * A.hop;
+    const hop = Math.abs(Math.sin(P.hopT * Math.PI * 2)) * P.hopT * .2 * amp, step = Math.abs(Math.sin(P.phase)) * .075 * w * amp;
+    hips.position.y = (sit ? .13 : HIP - crouch * .1) + step + hop;
+    const sq = (hop + step * .5) * 1.1 + br * .012 * amp, shrink = A.shrink || 1; body.scale.set(S * (1 - sq * .5) * shrink, S * (1 + sq) * shrink * (1 - crouch * .12), S * (1 - sq * .5) * shrink);
+    const lean = (st.old || old ? .16 : .02) + bow * .5 + crouch * .35 + P.strike * .12 + P.tie * .25 + (A.lean || 0) + (P.pose === 'sleep' ? .4 : 0);
+    spine.rotation.x = lean + w * .08; spine.rotation.z = sw * .07 * w + Math.sin(t * 9) * .04 * P.strike * amp + Math.sin(t * 2) * (A.sway || 0) * amp; hips.rotation.y = sw * .1 * w;
+    legs.forEach((l, i) => { const s = i ? -sw : sw; l.thigh.rotation.x = sit ? -1.45 : -s * .75 * w - crouch * .5; l.thigh.rotation.z = sit ? (i ? .25 : -.25) : 0; });
+    arms.forEach((a, i) => {
+      const s = i ? sw : -sw; let rx = -s * .8 * w, rz = a.sx * .28;
+      if (sit) { rx = -.5; rz = a.sx * .2; }
+      if (P.pose === 'work') { rx = -1.0 + Math.sin(t * 3.2 + i * 3.14) * .3 * amp; }
+      const pre = i ? A.R : A.L; if (pre) { rx = pre[0]; rz = a.sx * pre[1]; }
+      if (i === 1 && (P.pose === 'wave' || P.wave > 0)) { const k = P.pose === 'wave' ? 1 : P.wave; rx = lerp(rx, -2.7, k); rz = lerp(rz, .3 + Math.sin(t * 8) * .35 * amp, k); }
+      if (i === 1 && P.held) rx = lerp(rx, -1.0, .9);
+      if (i === 1 && P.gesture > 0) { rx = lerp(rx, -1.2 + Math.sin(t * 2.6) * .15, P.gesture); rz = lerp(rz, .15, P.gesture); }
+      if (P.reach > 0) rx = lerp(rx, -1.4, P.reach);
+      if (P.strike > 0) { const b = Math.sin(t * 9 + i * Math.PI); rx = lerp(rx, -1.5 + b * .7, P.strike); rz = lerp(rz, a.sx * .1, P.strike); }
+      if (P.tie > 0) { const b = Math.sin(t * 6 + i * Math.PI); rx = lerp(rx, -1.0 + b * .18, P.tie); rz = lerp(rz, -a.sx * .3, P.tie); }
+      if (i === 1 && P.offer > 0) { rx = lerp(rx, -1.25, P.offer); rz = lerp(rz, .1, P.offer); }
+      const k = Math.min(1, dt * 12); a.sh.rotation.x = lerp(a.sh.rotation.x, rx, k); a.sh.rotation.z = lerp(a.sh.rotation.z, rz, k);
+    });
+    // 고개: 멈추면 두리번거린다
+    let ty = A.yaw || 0, tx = (P.pose === 'sleep' ? .45 : 0) + (A.pitch || 0);
+    if (P.look) { tmp.copy(P.look); head.parent.worldToLocal(tmp); ty = clamp(Math.atan2(tmp.x, tmp.z), -1.0, 1.0); tx += clamp(-Math.atan2(tmp.y - .7, Math.hypot(tmp.x, tmp.z)), -.4, .4); }
+    else if (!still && !moving && !P.act) { const q = Math.sin(t * .5 + P.phase); ty = Math.sign(q) * Math.min(1, Math.abs(q) * 2.2) * .42; }
+    P.talk = lerp(P.talk, (P.talking || A.say) ? 1 : 0, Math.min(1, dt * 6));
+    if (P.nodT > 0) { P.nodT -= dt; tx += Math.max(0, Math.sin(P.nodT / .45 * Math.PI * 2)) * .25 * amp; }
+    P.lookY = lerp(P.lookY, ty, Math.min(1, dt * 5)); P.lookX = lerp(P.lookX, tx, Math.min(1, dt * 7));
+    head.rotation.set(P.lookX - lean * .6, P.lookY, (A.tilt || 0) + Math.sin(t * .9 + P.phase) * .04 * amp + sw * .05 * w); head.position.y = .66 + br * .006 * amp;
+    // 귀와 꼬리는 한 박자 늦게 흔들린다
+    ears.forEach((e, i) => { e.rotation.z = e.userData.rz + Math.sin(P.phase - .8) * .14 * w * (i ? 1 : -1) + Math.sin(t * 1.3 + i * 2) * .04 * amp + hop * (i ? -1.2 : 1.2); e.rotation.x = -Math.abs(Math.sin(P.phase - .6)) * .22 * w - hop * 1.5; });
+    if (tail) { tail.rotation.y = Math.sin(t * 2.4 + P.phase) * .22 * amp + sw * .3 * w; tail.rotation.x = -hop; }
+    // 표정
+    if (P.moodUntil > 0) { P.moodUntil -= dt; if (P.moodUntil <= 0) P.mood = 'calm'; }
+    if (P.mood !== P._mood0) { if (P.mood !== 'calm') P.hopT = 1; P._mood0 = P.mood; }
+    const smile = (P.mood === 'smile' || A.mood) ? 1 : 0, wow = P.mood === 'surprise' ? 1 : 0; P.moodK = lerp(P.moodK, smile - wow, Math.min(1, dt * 7));
+    const mk2 = P.moodK, jaw = (Math.sin(t * 10) * .5 + .5) * P.talk * amp;
+    if (mouth) mouth.scale.set(1 + Math.max(0, mk2) * .5 - Math.max(0, -mk2) * .4, 1 + jaw * 1.8 + Math.max(0, mk2) * .5 + Math.max(0, -mk2) * 1.4, 1);
+    P.blinkAt -= dt; let es = 1 + Math.max(0, -mk2) * .25; if (P.pose === 'sleep' || A.sleepy) es = .16; else if (P.blinkAt < .12) es = .1; else if (mk2 > .5) es = .72; if (P.blinkAt < 0) P.blinkAt = 2 + Math.random() * 3;
+    eyeM.scale.y = lerp(eyeM.scale.y, es, Math.min(1, dt * 30));
+    if (bundle) bundle.rotation.z = sw * .08 * w;
+  };
+  if (opt.pose && opt.pose !== 'walk') P.setPose(opt.pose);
+  return P;
+}
+// 이름표에 쓰는 말: 「하얀 말」
+export const heroName = (kind, color) => `${(STEM_COLORS[color] || STEM_COLORS.white).name} ${(SPECIES[kind] || SPECIES.rabbit).name}`;
