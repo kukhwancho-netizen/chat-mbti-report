@@ -80,6 +80,10 @@ test('미리 받기 목록은 지금 불러오는 모듈과 같다', async () =>
   assert.ok(!common.includes('game/flat.js') && !common.includes('game/boot.js') && !common.includes('game/stage.js'), '글자 화면, boot.js, 3D 장면 모듈은 곧바로 받는 목록에 없다');
   assert.ok(gl.includes('game/stage.js') && gl.includes('game/intake.js') && gl.includes('game/journey.js') && gl.includes('game/places.js'), '3D 장면 모듈 목록이 비었다');
   assert.equal(head.match(/<meta name="preload-3d" content="([^"]*)"/)[1], gl.join(' '));
+  // link로 곧바로 받는 것은 3D 묶음 하나뿐이고, 나머지는 boot.js가 받기 시작한다(기다리는 화면의 꾸밈이 먼저 오게)
+  assert.deepEqual([...head.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [common[0]]);
+  assert.equal(head.match(/<meta name="preload-main" content="([^"]*)"/)[1], common.slice(1).join(' '));
+  const boot = readFileSync(join(root, 'game/boot.js'), 'utf8'); assert.ok(boot.includes("pre('preload-main')") && boot.includes("pre('preload-3d')"), 'boot.js가 미리 받기 목록을 쓰지 않는다');
   for (const f of [...common, ...gl]) assert.ok(listed.has(f), `미리 받는 파일이 서비스 워커 저장 목록에 없다: ${f}`);
 });
 

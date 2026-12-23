@@ -1,5 +1,8 @@
 // 가장 먼저 도는 작은 파일: 진행 상태를 보여 주며 나머지를 불러온다.
-// 글꼴, 3D 묶음, 본체를 차례로 기다리지 않고 한꺼번에 받는다(index.html의 미리 받기 목록이 먼저 받기 시작한다).
+// 글꼴, 3D 묶음, 본체를 차례로 기다리지 않고 한꺼번에 받는다. 받을 모듈 이름은 index.html의 meta에 찍혀 있다(tests/preload_stamp.mjs).
+// 이 파일은 화면 꾸밈(app.css)이 온 뒤에 돌므로, 기다리는 화면이 먼저 뜨고 그다음에 모듈을 받기 시작한다.
+const pre = (name) => { for (const f of ((document.querySelector(`meta[name=${name}]`) || {}).content || '').split(' ').filter(Boolean)) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f; document.head.append(l); } };
+pre('preload-main');
 const fill = document.getElementById('ld-fill'), step = document.getElementById('ld-step'), bar = fill.parentElement;
 let shown = 0;
 const set = (p, t) => { shown = Math.max(shown, p); fill.style.width = shown + '%'; bar.setAttribute('aria-valuenow', String(Math.round(shown))); if (t) step.textContent = t; };
@@ -18,7 +21,7 @@ const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).
     if (q.get('nogl') !== '1') { try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (_) {} }
     if (!gl) LABEL[1][1] = '그림책을 펴는 중';
     // 3D 장면에만 쓰는 모듈은 3D가 되는 기기에서만 미리 받는다(목록은 index.html의 meta preload-3d)
-    else for (const f of ((document.querySelector('meta[name=preload-3d]') || {}).content || '').split(' ').filter(Boolean)) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f; document.head.append(l); }
+    else pre('preload-3d');
     need = document.querySelectorAll('link[rel=modulepreload]').length + 4;
     // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 굵은 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
     const fonts = Promise.race([Promise.all([face('700 20px "Nanum Myeongjo Sub"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
