@@ -28,7 +28,7 @@ export async function start({ gl, query, progress }) {
   const pq = query.get('plan'); if (engines.plans[pq]) { app.planName = pq; app.plan = engines.plans[pq]; app.planFixed = true; } // 시험용: 길을 주소로 정한다
   else if (query.get('at')) { app.planName = 'first'; app.plan = engines.plans.first; app.planFixed = true; }
   app.marks = []; app.mark = (name) => { app.marks.push([name, Math.round(performance.now())]); }; app.mark('start'); // 구간별 걸린 시간을 잰다(기기 안에서만 쓴다)
-  window.__app = app; // 시험용 손잡이(값은 기기 밖으로 나가지 않는다)
+  if (isLocalHost(location.hostname)) window.__app = app; // 시험용 손잡이: 이 기기에서 띄운 주소에서만 붙인다. 공개 주소에서는 창 밖에서 태어난 때·회차·길 씨앗·카드 소금을 들여다볼 손잡이가 없다
   if (gl) {
     const { Stage } = await import('./stage.js');
     try { app.stage = new Stage(document.getElementById('stage'), { reduced, lockQuality: query.get('q') }); } catch (e) { gl = app.gl = false; }

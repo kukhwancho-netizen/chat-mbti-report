@@ -785,6 +785,15 @@ def main():
                 b = pg.evaluate(NOW); assert b == {'view': False, 'round': z1['round'], 'salt': z1['salt'], 'seed': z1['seed']}, '지난 여정을 닫은 뒤 하던 판의 회차로 돌아오지 않았다'
                 pg.wait_for_selector('.sheet.on'); y.click_text('닫기', '.sheet .btn'); time.sleep(.3)
                 no_trace(y, [z1['round'], z1['salt'], z1['seed']], '다시 걷기'); y.checks(); y.close(); y.ctx.close(); rep['restart_draws_new'] = True
+                # ⑥ 무작위 값을 못 뽑는 기기: 화면이 그대로 열리고 회차 0으로 간다. 길 씨앗은 태어난 때를 넣은 뒤에 옛 식(태어난 날)으로 만든다
+                NORANDOM = "Object.defineProperty(crypto, 'getRandomValues', { value: () => { throw new Error('no random'); }, configurable: true });"
+                c = phone_ctx(br, (390, 844)); c.add_init_script(NORANDOM); n = Run(br, base, 'round', (390, 844), 'q=high&nosw=1&rm=1', None, offline_ctx=c, draw=True); ready(n); n.until(lambda p: p['bubble'], timeout=30, advance=False)
+                e0 = n.pg.evaluate("({ round: __app.round, salt: __app.cardSalt, seed: __app.seed })"); assert e0 == {'round': 0, 'salt': None, 'seed': 1}, f'무작위 값을 못 뽑는 3D 첫 화면: {e0}'
+                n.checks(); n.close(); c.close()
+                c = phone_ctx(br, (390, 844)); c.add_init_script(NORANDOM); n = Run(br, base, 'round_flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', None, offline_ctx=c, draw=True); n.intake(flat=True)
+                wait_js(n.pg, "__app.seed !== 1 && !!__app.saju"); e1 = n.pg.evaluate(RS)
+                assert e1['round'] == 0 and e1['salt'] is None and e1['seed'] == e1['birth'] and e1['seed'] > 1, f'무작위 값을 못 뽑는 글자 화면: {e1["round"]}, {e1["salt"]}'
+                n.checks(); n.close(); c.close(); rep['no_random_falls_back'] = True
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('leap'):  # 시험에서 들어온 윤달 입력: 확인한 답이 결과까지 그대로인지
                 r = Run(br, base, 'leap', (390, 844), 'q=high&nosw=1&rm=1&plan=first', a.shots)

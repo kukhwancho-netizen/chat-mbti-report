@@ -96,8 +96,10 @@ test('화면 코드가 읽는 주소 값은 적어 둔 목록이 전부이고, �
   for (const k of used) assert.ok(OPEN_KEYS.includes(k) || TEST_KEYS.includes(k), `목록에 없는 주소 값: ${k}`);
   for (const k of TEST_KEYS) assert.ok(used.has(k) || k === 'round', `이제 읽지 않는 값이 목록에 남았다: ${k}`); // round는 round.js가 query.get('round')로 읽는다
   assert.match(read('../game/round.js'), /query\.get\('round'\)/);
-  // 시험 손잡이(__bottariTest)도 로컬 주소에서만
+  // 시험 손잡이 둘(__bottariTest: 시험이 건네는 상태, __app: 시험이 들여다보는 창)도 로컬 주소에서만
   assert.match(main, /isLocalHost\(location\.hostname\) && globalThis\.__bottariTest/);
+  assert.deepEqual(main.match(/^.*window\.__app = .*$/gm).map((l) => l.trim().startsWith('if (isLocalHost(location.hostname)) window.__app = app;')), [true], '공개 주소에서도 __app 손잡이가 붙는다');
+  for (const f of readdirSync(new URL('../game/', import.meta.url)).filter((x) => x.endsWith('.js') && !['main.js', 'look-demo.js'].includes(x))) assert.ok(!/(window|globalThis|self)\.__\w+\s*=[^=]/.test(read(`../game/${f}`).replace(/window\.__bootError = /, '')), `${f}: 창에 손잡이를 붙인다`);
   // 주소를 따로 읽는 곳은 boot.js 하나뿐이다(시연 화면 look-demo.js는 게임이 아니다)
   for (const f of readdirSync(new URL('../game/', import.meta.url)).filter((x) => x.endsWith('.js') && !['boot.js', 'look-demo.js'].includes(x))) assert.ok(!/location\.(search|hash|href)|URLSearchParams\(location/.test(read(`../game/${f}`).replace(/^\s*\/\/.*$/gm, '')) || f === 'round.js', `${f}가 주소를 따로 읽는다`);
 });
@@ -120,6 +122,9 @@ test('회차·길 씨앗·소금을 기기나 주소에 쓰는 길이 없다', (
   assert.ok(main.indexOf('Object.assign(app, drawRound(app.query') < main.indexOf('new app.Intake(app)') && main.indexOf('Object.assign(app, drawRound(app.query') > main.indexOf('for (;;) {'));
   assert.ok(flat.indexOf('Object.assign(app, drawRound(app.query))') < flat.indexOf('STORY.intro') && flat.indexOf('Object.assign(app, drawRound(app.query))') > 0);
   assert.equal((main.match(/roadSeed\(app\.round, app\.answers\)/g) || []).length, 3); assert.match(flat, /app\.seed = roadSeed\(app\.round, a\)/);
+  // 태어난 때를 받기 전에는 회차 0이면 옛 씨앗을 셈하지 않는다(답이 아직 없다). 회차가 있을 때만 길 씨앗을 미리 둔다
+  for (const [f, src] of [['main.js', main], ['flat.js', flat]]) assert.equal((src.match(/app\.seed = app\.round \? roadSeed\(app\.round\) : 1;/g) || []).length, 1, `${f}: 여정 머리의 씨앗 자리`);
+  assert.throws(() => roadSeed(0), TypeError); assert.equal(roadSeed(0, SAMPLE), birthSeed(SAMPLE));
 });
 
 // ───────── 엔진을 불러 잰다 ─────────
