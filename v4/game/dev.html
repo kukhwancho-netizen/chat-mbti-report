@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>장면 미리보기(개발용)</title>
+<style>@font-face{font-family:"Nanum Myeongjo Sub";src:url(../assets/fonts/NanumMyeongjo-Bold.sub.woff2) format("woff2");font-weight:700}@font-face{font-family:"Hanja Serif";src:url(../assets/fonts/NotoSerifKR-Bold.hanja.woff2) format("woff2");font-weight:700}html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+// 개발용: ?place=market&time=night&weather=clear&age=7&rig=journey 로 장면 조립기를 따로 본다.
+import { Stage } from './stage.js';
+import { makePerson } from './people.js';
+const q = new URLSearchParams(location.search);
+await document.fonts.load('700 40px "Hanja Serif"', '甲'); await document.fonts.load('700 40px "Nanum Myeongjo Sub"', '가');
+const st = new Stage(document.getElementById('c'), { lockQuality: q.get('q') || 'high' });
+const place = q.get('place') || 'yard';
+const spec = { place, time: q.get('time') || 'night', weather: q.get('weather') || 'clear',
+  cast: q.get('cast') ? q.get('cast').split(',').map((c, i) => { const [role, slot, pose] = c.split(':'); return { id: 'c' + i, role, slot, pose }; }) : [],
+  props: q.get('props') ? q.get('props').split(',').map((c, i) => { const [kind, slot] = c.split(':'); return { id: 'p' + i, kind, slot }; }) : [], choices: [] };
+(q.get('mark') || '').split(',').filter(Boolean).forEach((s, i) => spec.choices.push({ id: 'm' + i, target: { type: 'path', slot: s } }));
+const b = st.buildScene(spec, { items: (q.get('items') || '').split(',').filter(Boolean), companions: (q.get('with') || '').split(',').filter(Boolean) }, { rig: q.get('rig') || 'journey', age: +(q.get('age') || 25) });
+if (place === 'yard') { const e = makePerson('elder', { pose: 'sit' }); e.root.position.set(0, .38, -.25); st.addActor(e); b.player.root.visible = false; window.elder = e; }
+if (q.get('turn')) b.player.root.rotation.y = +q.get('turn');
+st.start(); window.stage = st; document.title = 'ready';
+</script></html>

@@ -1,0 +1,99 @@
+// 결과: 한 화면에 한 가지. 사주(보따리) · 성향(고른 길) · 둘을 겹쳐 본 것을 따로 표시한다.
+import { $, esc } from './ui.js';
+import { STORY, EL_KO } from './story.js';
+import { summarize } from './labels.js';
+
+const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
+const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['S', 'N', '보이는 것', '떠오르는 것'], TF: ['T', 'F', '따져 보기', '마음 쓰기'], JP: ['J', 'P', '정해 두기', '열어 두기'] };
+const EL_COLOR = { wood: '#5f8f66', fire: '#c9573f', earth: '#b88f4a', metal: '#8f979f', water: '#3f6a94' };
+const SRC = { saju: ['보따리(사주)', 's'], choice: ['고른 길', 'c'], both: ['겹쳐 본 것', 'b'], recall: ['떠올린 말', 'r'] };
+const chip = (k, t) => `<span class="src ${SRC[k][1]}">${esc(t || SRC[k][0])}</span>`;
+const list = (v) => Array.isArray(v) ? v : v ? [v] : [];
+const txt = (x) => typeof x === 'string' ? x : (x && (x.text || x.line || x.title || x.label)) || '';
+const basis = (x, key, kind) => list(x && x[key]).map(b => chip(kind, txt(b))).join('');
+
+function range(v, left, right) {
+  if (!v) return '';
+  const lo = (Math.max(-1, v.low ?? v.lean ?? 0) + 1) * 50, hi = (Math.min(1, v.high ?? v.lean ?? 0) + 1) * 50, at = ((v.lean ?? 0) + 1) * 50, none = !v.n && v.n !== undefined || (v.low <= -1 && v.high >= 1);
+  return `<div class="rng${v.decided ? ' dec' : ''}${none ? ' none' : ''}"><div class="trk"><i class="band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></i>${none ? '' : `<i class="dot" style="left:${at}%"></i>`}<i class="mid"></i></div><div class="ends"><span>${esc(left)}</span><em>${none ? '아직 모름' : v.decided ? '' : '기울기만 보임'}</em><span>${esc(right)}</span></div></div>`;
+}
+
+export function showResult(app) {
+  return new Promise((resolve) => {
+    const { saju: S, persona: P, fusion: F, reading: RD, compare: C, bundle: B } = app, a = app.answers, sm = summarize(a);
+    const root = $('div', 'res'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', '이야기 결과');
+    const stub = app.engines.usingStub, picks = (P && P.arc || []).filter(x => x.source !== 'recall').length, recalls = (P && P.arc || []).filter(x => x.source === 'recall').length;
+    const type = [...String((P && P.type) || '????')].slice(0, 4);
+    // ── 나 ──
+    const letters = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const v = P && P.axes && P.axes[k], ch = type[i] && type[i] !== '?' ? type[i] : ''; return `<div class="ltr${ch ? '' : ' blank'}"><b>${ch || ''}</b><span>${ch ? '' : '아직 모름'}</span></div>`; }).join('');
+    const axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => `<div class="row">${range(P && P.axes && P.axes[k], AXIS[k][2], AXIS[k][3])}</div>`).join('');
+    const traitRows = Object.keys(TRAIT).map(k => `<div class="row"><h4>${TRAIT[k][0]}</h4>${range(P && P.traits && P.traits[k], TRAIT[k][1], TRAIT[k][2])}</div>`).join('');
+    // 말로 떠올린 나 × 길에서 고른 나
+    let cmpRows = ''; const src = P && P.sources;
+    if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !(r.n || Math.abs(r.lean) > .01) || !(c.n || Math.abs(c.lean) > .01)) continue; const same = Math.sign(r.lean) === Math.sign(c.lean), nm = grp === 'axes' ? `${names[k][2]} · ${names[k][3]}` : names[k][0], side = (v) => grp === 'axes' ? (v.lean > 0 ? names[k][3] : names[k][2]) : (v.lean > 0 ? names[k][2] : names[k][1]); cmpRows += `<li><b class="${same ? 'hit' : 'miss'}">${same ? '닮음' : '어긋남'}</b><span><strong>${esc(nm)}</strong><br>떠올린 말은 ${esc(side(r))}, 고른 길은 ${esc(side(c))}</span></li>`; }
+    const fuseBlock = (title, arr) => list(arr).length ? `<section class="pg"><p class="kick">${chip('both')}</p><h2>${title}</h2>${list(arr).map(x => `<div class="card"><p>${esc(txt(x))}</p><div class="bs">${basis(x, 'saju', 'saju')}${basis(x, 'choices', 'choice')}${basis(x, 'sajuBasis', 'saju')}${basis(x, 'choiceBasis', 'choice')}</div></div>`).join('')}</section>` : '';
+    const me = `
+      <section class="pg hero"><p class="kick">고개에서 받은 이름</p><h1>${esc(F.title)}</h1><p class="lead">보따리에 든 것과 오늘 밤 고른 길을 엮어 지은 이야기 속 이름입니다. 사람의 됨됨이나 앞날을 정하는 말이 아닙니다.</p><p class="pre">${esc(STORY.preview)}</p><p class="scroll-cue" aria-hidden="true">아래로</p></section>
+      <section class="pg"><p class="kick">${chip('choice')}</p><h2>길에서 드러난 네 글자</h2><div class="ltrs" role="img" aria-label="네 글자: ${type.map(t => t === '?' ? '모름' : t).join(' ')}">${letters}</div>${axisRows}<p class="fine">길에서 고른 ${picks}번과 우물에서 떠올린 ${recalls}가지로만 본 것입니다. 근거가 모자란 칸은 비워 둡니다. 정식 성격검사 결과가 아닙니다.</p></section>
+      <section class="pg"><p class="kick">${chip('choice')}</p><h2>일곱 갈래</h2>${traitRows}<p class="fine">띠가 넓을수록 아직 모르는 것입니다. 일곱 고장을 다 지나면 좁아집니다.</p></section>
+      <section class="pg"><p class="kick">${chip('recall')} ${chip('choice')}</p><h2>말로 떠올린 나, 길에서 고른 나</h2>${cmpRows ? `<ul class="cmp">${cmpRows}</ul>` : '<div class="card empty"><p>아직 둘을 견줄 만큼 쌓이지 않았습니다. 같은 갈래를 말로도 떠올리고 길에서도 골라야 견줄 수 있습니다.</p></div>'}<p class="fine">어린 날의 기억과 오늘 밤의 선택이 어긋나도 어느 쪽이 틀린 것은 아닙니다. 그 사이에 달라졌을 수 있습니다.</p></section>
+      ${fuseBlock('닮은 대목', F.sameness)}${fuseBlock('다른 대목', F.difference)}${fuseBlock('길 위에서 써 볼 것', F.advice)}`;
+    // ── 사주 ──
+    const cols = ['hour', 'day', 'month', 'year'].map(k => { const p = S.pillars[k], nm = { hour: '시', day: '일', month: '월', year: '년' }[k]; if (!p) return `<div class="pil blank"><small>${nm}</small><b></b><b></b><span>모름</span></div>`; const it = (B || []).filter(b => b.pillar === k); const be = p.branchElement || (it[1] && it[1].element); return `<div class="pil"><small>${nm}</small><b style="color:${EL_COLOR[p.element] || '#221d18'}">${esc(p.stem)}</b><b style="color:${EL_COLOR[be] || '#221d18'}">${esc(p.branch)}</b><span>${esc(p.stemKo || '')}${esc(p.branchKo || '')}</span></div>`; }).join('');
+    const elTotal = Math.max(1, ...Object.values(S.elements || {}));
+    const els = ['wood', 'fire', 'earth', 'metal', 'water'].map(k => `<div class="el"><span>${EL_KO[k]}</span><div class="elb"><i style="width:${Math.round(((S.elements || {})[k] || 0) / elTotal * 100)}%;background:${EL_COLOR[k]}"></i></div><em>${Math.round(((S.elements || {})[k] || 0) * 10) / 10}</em></div>`).join('');
+    const secs = list(RD && RD.sections), yearSecs = secs.filter(s => /year|luck|올해|month|flow/i.test(String(s.id)) || /\d{4}년|올해|이달/.test(String(s.title))), mainSecs = secs.filter(s => !yearSecs.includes(s));
+    const secHtml = (s) => `<section class="pg"><p class="kick">${chip('saju')}</p><h2>${esc(s.title)}</h2><p class="body">${esc(s.text)}</p><div class="bs">${list(s.basis).map(b => chip('saju', txt(b))).join('')}</div></section>`;
+    const KM = STORY.memory.kinds, badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
+    const fcById = Object.fromEntries((app.forecast || []).map(f => [f.id, f]));
+    const cmpItems = list(C && C.items).map(it => { const bd = badge[it.type] || ['', '']; const f = fcById[it.forecastId], mm = list(it.memories).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); return `<li><b class="${bd[1]}">${bd[0]}</b><span>${f ? esc(f.line) : `${it.ageFrom}~${it.ageTo}살 무렵`}${mm ? `<br><em>들려준 기억: ${esc(mm)}</em>` : ''}</span></li>`; }).join('') + list(C && C.later).map(f => `<li><b>아직</b><span>${esc(f.line)}<br><em>이 무렵은 아직 묻지 않았습니다</em></span></li>`).join('');
+    const chanceTxt = C && C.chance != null ? `같은 길이의 시기를 아무 데나 짚어도 열 번에 ${Math.max(1, Math.round(C.chance * 10))}번쯤은 이만큼 겹칩니다.` : '기억이 적어 우연히 겹칠 가능성은 셈하지 않았습니다.';
+    const alt = list(S.alternatives).map(x => `<li><b>다른 읽기</b><span>${esc(txt(x.reason) || '')}${x.pillars ? `<br><em>${['year', 'month', 'day', 'hour'].filter(k => x.pillars[k]).map(k => x.pillars[k].stem + x.pillars[k].branch).join(' ')}</em>` : ''}</span></li>`).join('');
+    const sj = `
+      <section class="pg"><p class="kick">${chip('saju')}</p><h2>보따리에 든 여덟 글자</h2><div class="pils">${cols}</div><p class="body">${esc((RD && RD.headline) || '')}</p><p class="fine">${esc(sm.date)} · ${esc(sm.time)} · ${esc(sm.place)}</p></section>
+      <section class="pg"><p class="kick">${chip('saju')}</p><h2>다섯 기운</h2><div class="els">${els}</div><p class="fine">여덟 글자를 다섯 기운으로 나누어 센 것입니다. 많고 적음에 좋고 나쁨은 없습니다.</p></section>
+      ${mainSecs.map(secHtml).join('')}
+      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p><p class="fine">${chanceTxt} 기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('saju')}</p><h2>어떤 기준으로 계산했나</h2><ul class="plain">${list(S.method && S.method.lines).map(l => `<li>${esc(l)}</li>`).join('')}${list(S.usedClock && S.usedClock.notes).map(l => `<li>${esc(txt(l))}</li>`).join('')}</ul>${list(S.uncertainty).length ? `<h3>확실하지 않은 것</h3><ul class="plain">${list(S.uncertainty).map(l => `<li>${esc(txt(l))}</li>`).join('')}</ul>` : ''}${alt ? `<ul class="cmp">${alt}</ul>` : ''}${stub.saju ? '<p class="fine warn">지금은 임시 계산 자료로 보여 드리고 있습니다. 정확하지 않을 수 있습니다.</p>' : ''}</section>`;
+    // ── 고른 길 ──
+    const ev = list(P && P.evidence), names = (k) => TRAIT[k] ? TRAIT[k][0] : AXIS[k] ? `${AXIS[k][2]}·${AXIS[k][3]}` : k;
+    const arcHtml = list(P && P.arc).map((s, i) => { const R = STORY.regions[s.region] || { name: s.region || '', stage: '' }; const moved = [...new Set(ev.filter(e => e.sceneId === s.sceneId && (!s.choiceId || !e.choiceId || String(e.choiceId).startsWith(String(s.choiceId).split(':')[0]) || e.label === s.label) && (e.label ? e.label === s.label : true)).map(e => names(e.key)))]; return `<li class="${s.source === 'recall' ? 'rc' : ''}"><small>${esc(s.source === 'recall' ? '우물에서 떠올린 말' : `${R.name} · ${R.stage}`)}</small><strong>${esc(s.label || '')}</strong>${s.caption ? `<p>${esc(s.caption)}</p>` : ''}<div class="bs">${moved.map(m => chip(s.source === 'recall' ? 'recall' : 'choice', m)).join('')}</div></li>`; }).join('');
+    const path = `<section class="pg"><p class="kick">${chip('choice')} ${chip('recall')}</p><h2>오늘 밤 지나온 길</h2><ol class="arc">${arcHtml || '<li><strong>아직 지나온 길이 없습니다</strong></li>'}</ol><p class="fine">쪽지는 그 선택이 근거가 된 갈래입니다. 어느 선택에도 좋고 나쁨은 없습니다.</p></section>`;
+    // ── 올해 ──
+    const yr = new Date().getFullYear(), yinfo = list(S.years).find(y => y.year === yr) || list(S.years)[0];
+    const year = `<section class="pg"><p class="kick">${chip('saju')}</p><h2>${yr}년</h2>${yinfo && (yinfo.stem || yinfo.ganzhi) ? `<p class="big-gz">${esc(yinfo.ganzhi || (yinfo.stem + yinfo.branch))}<span>${esc(yinfo.ko || '')}</span></p>` : ''}${yearSecs.length ? yearSecs.map(s => `<div class="card"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p><div class="bs">${list(s.basis).map(b => chip('saju', txt(b))).join('')}</div></div>`).join('') : '<div class="card empty"><p>올해 흐름은 아직 준비되지 않았습니다.</p></div>'}<p class="fine">${esc(STORY.disclaimer)}</p></section>`;
+    const tabs = [['me', '나', me], ['saju', '사주', sj], ['path', '고른 길', path], ['year', '올해', year]];
+    root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="share">이미지로 저장</button><button type="button" class="tb" data-a="again">처음부터</button></header>
+      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다.</p></div>`).join('')}</div>
+      <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
+    document.getElementById('ui').append(root);
+    const tabEls = [...root.querySelectorAll('[role=tab]')], sel = (i, focus) => { tabEls.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; root.querySelector('#' + t.getAttribute('aria-controls')).hidden = i !== j; }); if (focus) tabEls[i].focus(); root.querySelector('.res-body').scrollTop = 0; const pn = root.querySelector('#' + tabEls[i].getAttribute('aria-controls')); pn.scrollTop = 0; };
+    tabEls.forEach((t, i) => { t.onclick = () => sel(i); t.onkeydown = (e) => { if (e.key === 'ArrowRight') sel((i + 1) % 4, true); if (e.key === 'ArrowLeft') sel((i + 3) % 4, true); }; });
+    root.querySelector('[data-a=again]').onclick = () => { root.remove(); resolve('again'); };
+    root.querySelector('[data-a=share]').onclick = () => shareSheet(app, type);
+    requestAnimationFrame(() => root.classList.add('on'));
+  });
+}
+
+// 공유 이미지: 별명은 여기서만, 원할 때만 적는다. 기기에 저장되는 것은 사용자가 내려받는 그림 한 장뿐이다.
+function shareSheet(app, type) {
+  app.ui.sheet((sh, close) => {
+    sh.innerHTML = `<h3>이미지로 저장</h3><p class="d">고개에서 받은 이름을 그림 한 장으로 만듭니다. 태어난 날짜와 시각은 그림에 넣지 않습니다.</p><div class="f"><label for="nick">별명 (적지 않아도 됩니다)</label><input id="nick" maxlength="12" autocomplete="off"></div><div class="f-row" style="margin-top:14px"><label class="ck"><input type="checkbox" id="with8" checked> 여덟 글자도 넣기</label></div><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button><button type="button" class="btn" data-x="s">저장</button></div>`;
+    sh.querySelector('[data-x=c]').onclick = () => close(null);
+    sh.querySelector('[data-x=s]').onclick = async () => { const cv = drawShare(app, sh.querySelector('#nick').value.trim(), sh.querySelector('#with8').checked); cv.toBlob((b) => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'bottari.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); close(true); }, 'image/png'); };
+  });
+}
+export function drawShare(app, nick, with8) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = '"Hanja Serif","Nanum Myeongjo Sub",serif';
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b3a66'); bg.addColorStop(.42, '#c47a72'); bg.addColorStop(.62, '#f8c98a'); bg.addColorStop(.62, '#f5efe3'); bg.addColorStop(1, '#f5efe3'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(W / 2, H * .62, 120, Math.PI, 0); g.fill();
+  g.fillStyle = '#5a4f74'; g.beginPath(); g.moveTo(0, H * .62); for (let x = 0; x <= W; x += 60) g.lineTo(x, H * .62 - 60 - Math.sin(x * .006) * 50 - Math.sin(x * .017) * 24); g.lineTo(W, H * .62); g.fill();
+  g.textAlign = 'center'; g.fillStyle = '#fff6e2'; g.font = `700 34px ${F}`; g.fillText(nick ? `${nick}, 고개에서 받은 이름` : '고개에서 받은 이름', W / 2, 190);
+  g.font = `700 76px ${F}`; const words = app.fusion.title.split(' '), lines = []; let cur = ''; for (const w of words) { if (g.measureText(cur + ' ' + w).width > W - 200 && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur); lines.slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, 330 + i * 108));
+  let y = H * .62 + 150; g.fillStyle = '#221d18';
+  if (with8 && app.saju) { const ks = ['hour', 'day', 'month', 'year'], x0 = W / 2 - 270; ks.forEach((k, i) => { const p = app.saju.pillars[k], x = x0 + i * 180; g.font = `700 88px ${F}`; g.fillStyle = p ? '#221d18' : '#c9bfad'; g.fillText(p ? p.stem : '·', x, y); g.fillText(p ? p.branch : '·', x, y + 112); }); y += 200; }
+  g.fillStyle = '#5e564c'; g.font = `400 32px ${F}`; g.fillText(`길에서 드러난 글자  ${type4(app)}`, W / 2, y + 30);
+  g.fillStyle = '#8c8376'; g.font = `400 26px ${F}`; g.fillText('보따리 · 재미로 보는 이야기입니다', W / 2, H - 70);
+  return c;
+}
+const type4 = (app) => [...String((app.persona && app.persona.type) || '????')].map(t => t === '?' ? '○' : t).join(' ');
