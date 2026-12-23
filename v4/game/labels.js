@@ -20,7 +20,9 @@ export function altKind(saju) {
 // 서머타임을 뺀 때에만: 「서머타임이라 오전 5시 30분을 오전 4시 30분으로 읽었습니다.」
 export function dstLine(a, saju) {
   if (!saju || !saju.method || !saju.method.dst || a.timeUnknown) return '';
-  const m = ((a.hour * 60 + a.minute - 60) % 1440 + 1440) % 1440; return `서머타임이 있던 때라 ${timeText(a.hour, a.minute)}을 ${timeText(Math.floor(m / 60), m % 60)}으로 읽었습니다.`;
+  const raw = a.hour * 60 + a.minute - 60, m = (raw % 1440 + 1440) % 1440; /* 한 시간을 빼서 날이 넘어가면 「전날」을 붙인다 */
+  const t1 = timeText(a.hour, a.minute), t2 = timeText(Math.floor(m / 60), m % 60), bat = (t) => t.endsWith('분'); /* 「분」 뒤에는 을·으로, 「시」 뒤에는 를·로 */
+  return `서머타임이 있던 때라 ${t1}${bat(t1) ? '을' : '를'} ${raw < 0 ? '전날 ' : ''}${t2}${bat(t2) ? '으로' : '로'} 읽었습니다.`;
 }
 // 긴 이름을 낱말 사이에서 두 줄로 끊는다(낱말 가운데서는 끊지 않는다). 짧으면 한 줄 그대로.
 export function twoLines(title, min = 9) { const t = String(title || '').trim(), ws = t.split(/\s+/); if (t.length <= min || ws.length < 2) return [t]; let best = 1, gap = Infinity; for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' ').length, b = ws.slice(i).join(' ').length, g = Math.abs(a - b) + (a > b ? .5 : 0); if (g < gap) { gap = g; best = i; } } return [ws.slice(0, best).join(' '), ws.slice(best).join(' ')]; }
@@ -28,3 +30,15 @@ export function twoLines(title, min = 9) { const t = String(title || '').trim(),
 const RANK = { open: 0, leaning: 1, clear: 2 };
 export function changedSlots(before, after) { const out = []; if (!before || !after) return out; for (const grp of ['axes', 'traits']) for (const k of Object.keys(after[grp] || {})) { const a = (before[grp] || {})[k] || {}, b = after[grp][k] || {}, sa = Math.sign(a.lean || 0), sb = Math.sign(b.lean || 0); if ((a.tier || 'open') !== (b.tier || 'open') || ((b.tier || 'open') !== 'open' && sa !== sb)) out.push({ key: k, grp, name: b.name || k, from: a.tier || 'open', to: b.tier || 'open', up: (RANK[b.tier] || 0) > (RANK[a.tier] || 0) }); } return out; }
 export const TIER_KO = { clear: '뚜렷함', leaning: '조금 기움', open: '아직 모름' };
+
+// 우물에서 기억을 물은 나이의 끝. 고개(dawn)와 결과를 다시 셈하는 자리(finish), 글자 화면이 모두 이것 하나를 쓴다.
+export function askedRange(mem) { let to = 0; for (const m of (Array.isArray(mem) ? mem : [])) to = Math.max(to, m.askedTo || m.ageTo || 0); return { from: 3, to: Math.max(to, 12) }; }
+// 미리 짚은 시기와 기억을 견준다. 물은 나이까지만 견주고, 그 뒤의 것은 later에 따로 둔다.
+export function recallCompare(E, forecast, mem, untilAge) {
+  const list = Array.isArray(mem) ? mem : [], asked = askedRange(list), fc = forecast || []; let c;
+  try { c = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked.to), list, { untilAge: Math.min(untilAge, asked.to) }); } catch (_) { c = null; }
+  c = { ...(c || { items: [], hits: 0, misses: 0, unforeseen: 0, chance: null, text: '' }) }; c.later = fc.filter(f => f.ageFrom > asked.to); c.asked = asked; c.answered = list.length > 0; return c;
+}
+// 길 고르기에 적는 걸음 수와 걸리는 때. 걸음은 진행 표시와 같은 기준(고르는 장면 + 고장마다 우물 하나)으로 plan에서 센다. 분은 어림이다(고르는 장면 40초, 우물 물음 15초, 고장 넘어가기 25초).
+export function roadSteps(plan) { let n = 0; for (const p of (plan || [])) n += (p.count || 0) + (p.recall ? 1 : 0); return n; }
+export function roadNote(plan) { let sec = 0; for (const p of (plan || [])) sec += (p.count || 0) * 40 + (p.recall || 0) * 15 + 25; return `${roadSteps(plan)}걸음 · ${Math.max(5, Math.round(sec / 300) * 5)}분쯤`; }

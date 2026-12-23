@@ -15,6 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 BIRTH = {'year': '1990', 'month': '5', 'day': '15', 'hour': '15', 'minute': '20', 'city': '부산'}
 SECRETS = ['1990', '부산', '129.08', '15:20']  # 저장소·주소·콘솔에 남으면 안 되는 값
 
+def wait_js(pg, expr, timeout=20, step=.05):
+    """식이 참이 될 때까지 기다린다(CSP 때문에 wait_for_function은 쓸 수 없다)."""
+    t0 = time.time()
+    while not pg.evaluate(expr):
+        assert time.time() - t0 < timeout, f'기다려도 참이 되지 않았다: {expr[:80]}'
+        time.sleep(step)
+
+
 PROBE = """() => {
   const vis = (s) => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0; };
   const txt = (s) => { const e = document.querySelector(s); return e ? e.textContent.trim() : ''; };
@@ -432,9 +440,18 @@ class Run:
         """장면 50개가 모두 조립되고 고를 자리가 다 놓이는지 훑는다. 캡처는 고장마다 한 장."""
         pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); time.sleep(1.5)
         ids = pg.evaluate("__app.sweepList()"); total = pg.evaluate("import('./engine/scenes.js').then(m => m.SCENES.filter(s => s.kind !== 'recall' && !s.recall).length)")
+        caps = pg.evaluate("import('./engine/scenes.js').then(m => Object.fromEntries(m.SCENES.map(s => [s.id, [s.caption, ...(s.echoes || []).map(e => e.caption)].filter(Boolean).sort((a, b) => b.length - a.length)[0]])))")
         rep = []; shot = set(); bad = []
         for it in ids:
-            r = pg.evaluate("(id) => __app.sweepBuild(id)", it['id']); rep.append(r)
+            r = pg.evaluate("([id, cap]) => __app.sweepBuild(id, cap)", [it['id'], caps.get(it['id'])]); rep.append(r)
+            c = r.get('cap')  # 가장 긴 자막(뒤에 바뀌어 나오는 글 포함)이 화면 안에 있고, 누르는 자리·이름표·머리 줄을 덮지 않는다
+            if c:
+                if c[0] < 0 or c[2] > r['w'] or c[1] < 0 or c[3] > r['h']: bad.append(f"{r['id']}: 자막이 화면 밖 {c}")
+                if c[1] < r['hudBox'][3]: bad.append(f"{r['id']}: 자막이 머리 줄을 덮음 {c}")
+                for a in r['rects']:
+                    for nm, q in (('누르는 자리', a['tgt']), ('이름표', a['label'])):
+                        ov = min(c[2], q[2]) - max(c[0], q[0]), min(c[3], q[3]) - max(c[1], q[1])
+                        if ov[0] > 0 and ov[1] > 0: bad.append(f"{r['id']}: 자막이 {nm}를 덮음 {a['name']} 세로 {ov[1]:.0f}px")
             if r['targets'] != r['choices']: bad.append(f"{r['id']}: 고를 것 {r['choices']}개 가운데 자리 {r['targets']}개")
             for i, a in enumerate(r['pts']):
                 if not (0 < a[0] < r['w'] and 60 < a[1] < r['h'] - 60): bad.append(f"{r['id']}: 고를 자리가 화면 밖 {a}")
@@ -452,7 +469,7 @@ class Run:
                     if gap(lb, b['tgt']) < 0 or gap(t, b['label']) < 0: bad.append(f"{r['id']}: 이름표가 남의 누르는 자리를 덮음 — {a['name']} / {b['name']}")
             if r['hidden']: bad.append(f"{r['id']}: 나그네에게 가림 {r['hidden']}")
             if r['region'] not in shot: shot.add(r['region']); time.sleep(.5); self.shot(f"sweep_{r['region']}")
-        self.sweep_report = {'seen': len(ids), 'total': total, 'max_calls': max(r['calls'] for r in rep), 'max_calls_scene': max(rep, key=lambda r: r['calls'])['id'], 'fixed_by_rule': [r['id'] for r in rep if r['hiddenBefore'] and not r['hidden']], 'offscreen': {r['id']: r['offscreen'] for r in rep if r['offscreen']}, 'bad': bad}
+        self.sweep_report = {'seen': len(ids), 'total': total, 'max_calls': max(r['calls'] for r in rep), 'max_calls_scene': max(rep, key=lambda r: r['calls'])['id'], 'fixed_by_rule': [r['id'] for r in rep if r['hiddenBefore'] and not r['hidden']], 'offscreen': {r['id']: r['offscreen'] for r in rep if r['offscreen']}, 'cap_tallest': max(((r['cap'][3] - r['cap'][1], r['id'], r['capLen']) for r in rep if r.get('cap')), default=None), 'bad': bad}
         assert len(ids) == total, f"장면 {total}개 가운데 {len(ids)}개만 나왔다"
         assert not bad, f'[{self.name}] 훑기에서 걸린 것: {bad[:8]}'
 
@@ -625,8 +642,12 @@ def main():
                 r.checks(); r.close(); r.ctx.close()
             if want('desktop'):
                 r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
+            if a.only == 'flatlong':  # 글자 화면으로 지름길 끝까지: 첫 결과에 13세 이후 기억 대조가 들어 있다
+                r = Run(br, base, 'flatlong', (390, 844), 'nogl=1&rm=1&nosw=1&plan=short', None); r.intake(flat=True); r.journey(flat=True); time.sleep(.9); r.result_seen()
+                fc = out['flatlong'] = r.pg.evaluate("({ to: __app.compare.asked && __app.compare.asked.to, asked: Math.max(12, ...__app.memories.map(m => m.ageTo || 0)), after12: __app.compare.items.filter(i => i.ageFrom > 12).length, later: __app.compare.later.length, age: __app.untilAge })"); print(json.dumps(fc)); assert fc['to'] == fc['asked'] and fc['to'] > 12 and fc['after12'] > 0, fc
+                r.checks(privacy=True); r.close(); r.ctx.close()
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
-                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+                r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); fc = r.pg.evaluate("({ to: __app.compare.asked && __app.compare.asked.to, asked: Math.max(12, ...__app.memories.map(m => m.ageTo || 0)) })"); assert fc['to'] == fc['asked'], f'글자 화면의 기억 대조 범위가 다르다: {fc}'; out['flat_compare'] = fc; r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
             if want('sweep'):
                 for nm, size in (('phone', (390, 844)), ('small', (360, 640)), ('desktop', (1440, 900))):
                     r = Run(br, base, nm, size, 'q=high&nosw=1&at=sweep', a.shots if nm == 'phone' else None)
@@ -666,15 +687,40 @@ def main():
                     time.sleep(.2)
                 out['dawn'] = {'advanced_by_outside_tap': moved}; print(json.dumps(out['dawn'], ensure_ascii=False)); assert moved, '고개에서 눌러 넘길 말이 없었다'
                 r.checks(); r.close(); r.ctx.close()
+            if want('dawnskip'):  # 동트는 고개의 「건너뛰기」: 걷기 전·걷는 중·말하는 중 어디서 눌러도 2초 안에 「이야기 펼쳐 보기」, 끝난 뒤에는 보통 걸음
+                rep = out['dawnskip'] = {}
+                RUSH = "({ rush: !!__app.stage.player.rush, mates: __app.stage.companions.filter(c => c.rush).length, fast: !!__app.ui.fast, speed: __app.stage.tweens.speed })"
+                for when in ('before_walk', 'walking', 'talking'):
+                    r = Run(br, base, 'dawnskip_' + when, (390, 844), 'q=high&nosw=1&plan=first&at=dawn', a.shots if when == 'walking' else None); pg = r.pg; pg.goto(r.url)
+                    sk = pg.locator('.hud button[aria-label="끝 장면 건너뛰기"]'); sk.wait_for(state='visible', timeout=40000); t0 = time.time()
+                    if when == 'walking':
+                        wait_js(pg, "!!document.querySelector('.cap.on') && !document.getElementById('fade').classList.contains('on')", 20); time.sleep(1.2)
+                        z0 = pg.evaluate("__app.stage.player.root.position.z"); time.sleep(.3); z1 = pg.evaluate("__app.stage.player.root.position.z"); assert abs(z1 - z0) > .01, '걷는 중이 아니다'
+                    if when == 'talking': pg.wait_for_selector('.bubble.on', timeout=40000); time.sleep(.4)
+                    waited = time.time() - t0; sk.click(); t1 = time.time()
+                    wait_js(pg, "[...document.querySelectorAll('.bar .go')].some(e => e.textContent.includes('이야기 펼쳐 보기') && e.getClientRects().length > 0)", 15); dt = time.time() - t1
+                    st = pg.evaluate(RUSH); rep[when] = {'pressed_after_s': round(waited, 2), 'to_button_s': round(dt, 2), 'after': st}
+                    assert dt < 2, f'{when}: 건너뛰기 뒤 {dt:.1f}초'; assert not st['rush'] and not st['mates'] and not st['fast'] and st['speed'] == 1, f'{when}: 빠르게 가기가 남았다 {st}'
+                    if when == 'walking':  # 결과에서 「처음부터」 다시 하면 보통 걸음
+                        if a.shots: r.shot('dawnskip_button')
+                        pg.locator('.bar .go').first.click(); r.until(lambda p: p['res'], timeout=30, advance=False); r.result_seen(); pg.locator('[data-a=again]').click()
+                        r.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False); st2 = pg.evaluate(RUSH); rep['after_restart'] = st2; assert not st2['rush'] and not st2['mates'] and not st2['fast'] and st2['speed'] == 1, st2
+                    r.checks(); r.close(); r.ctx.close()
+                print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('well'):  # 깊은 우물 하나를 열어 열두 가지를 답하고, 모르는 칸을 눌러 더 묻는다
                 r = Run(br, base, 'well', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                 r.until(lambda p: p['res'], timeout=60, advance=False); r.result_seen(); rep = out['well'] = {}
+                CMP = "(() => { const c = __app.compare; return { to: c.asked ? c.asked.to : null, items: c.items.length, after12: c.items.filter(i => i.ageFrom > 12).length, remembered: c.items.filter(i => i.ageFrom > 12 && i.memories && i.memories.length).length, hits: c.hits, misses: c.misses, unforeseen: c.unforeseen, later: c.later.length }; })()"
+                c0 = rep['compare_first'] = pg.evaluate(CMP); assert c0['to'] and c0['to'] > 12 and c0['after12'] > 0 and c0['remembered'] > 0, f'13세 이후 대조가 첫 결과에 없다: {c0}'
+                assert pg.evaluate("document.querySelector('.res').textContent.includes('칸이 바뀔 만큼은')") is False
                 wells = pg.locator('[data-well]'); rep['topics'] = wells.count(); assert rep['topics'] == pg.evaluate('__app.engines.persona.WELLS.length') == 8, rep
                 r.must_see(['.well b']) if False else None
                 wells.first.scroll_into_view_if_needed(); time.sleep(.3); r.shot('well_list'); rep['picked'] = wells.first.inner_text().split('\n')[0]; wells.first.click()
                 r.journey(limit=150, quick=True); r.mute = False; assert r.probe()['res'], '우물에서 결과로 돌아오지 못했다'
                 r.result_seen(); w = pg.evaluate("__app.persona.wells.map(x => ({ id: x.id, title: x.title, complete: x.complete, sides: x.sides.map(s => s.name + ':' + s.tier) }))"); rep['opened'] = w
                 assert len(w) == 1 and w[0]['title'] == rep['picked'], w
+                c1 = rep['compare_after_well'] = pg.evaluate(CMP); assert c1 == c0, f'우물 뒤에 기억 대조가 달라졌다: {c0} → {c1}'
+                rep['well_note'] = pg.evaluate("(() => { const e = document.querySelector('.res .chg'); return e ? e.textContent : ''; })()"); assert '네 글자를 바꾸지 않습니다' in rep['well_note'] and '칸이 바뀔' not in rep['well_note'], rep['well_note']
                 assert pg.locator('[data-well]').count() == 7, '연 우물이 목록에 남았다'
                 pg.locator('.wells').scroll_into_view_if_needed(); time.sleep(.3); r.shot('well_result')
                 ask = pg.locator('[data-focus]'); rep['blank_letters'] = ask.count()
@@ -682,6 +728,7 @@ def main():
                     n0 = pg.evaluate("__app.session.history.length"); dim = ask.first.get_attribute('data-focus'); ask.first.scroll_into_view_if_needed(); ask.first.click()
                     r.journey(limit=150, quick=True); r.mute = False; assert r.probe()['res'], '더 묻고 결과로 돌아오지 못했다'
                     r.result_seen(); rep['asked_more'] = {'dim': dim, 'answers_added': pg.evaluate("__app.session.history.length") - n0}; assert rep['asked_more']['answers_added'] > 0
+                    c2 = rep['compare_after_more'] = pg.evaluate(CMP); assert c2 == c0, f'더 걷기 뒤에 기억 대조가 달라졌다: {c0} → {c2}'
                 print(json.dumps(rep, ensure_ascii=False)); r.checks(); r.close(); r.ctx.close()
             if want('idle'):  # 고를 것을 띄운 채 60초: 저절로 넘어가지 않아야 한다. 뜬 직후의 누름과 떼지 못한 길게 누르기도 고르지 않아야 한다
                 qs = ['plan=first&at=scene0', 'plan=first&at=scene2', 'plan=first&at=scene3', 'plan=full&at=scene5', 'plan=full&at=scene13', 'plan=full&at=scene18']  # 장터·다리·주막과 긴 길의 세 곳(회상 차례는 뺀다)

@@ -6,7 +6,7 @@ import { makePerson, makeBundleMesh } from './people.js';
 import { makeItem, makeEnvelope } from './props.js';
 import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { timeText, summarize, sajuInput, altKind } from './labels.js';
+import { timeText, summarize, sajuInput, altKind, roadNote } from './labels.js';
 import { Save } from './save.js';
 import { makeProp } from './props.js';
 
@@ -313,7 +313,7 @@ export class Intake {
     const wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '어느 길로 갈지'); wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.layer.append(wrap);
     const tmp = new THREE.Vector3(), pos = {};
     const picked = await new Promise(res => {
-      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(RD[p.k].note)}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${RD[p.k].note}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
+      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(roadNote(app.engines.plans[p.k]))}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${roadNote(app.engines.plans[p.k])}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
       st.onFrame = () => { for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos); p.el.style.transform = `translate(${Math.round(clamp(q.x, 84, st.w - 84))}px,${Math.round(q.y)}px)`; } }; st.onFrame();
     });
     st.onFrame = null; wrap.remove(); app.audio.chime(4);

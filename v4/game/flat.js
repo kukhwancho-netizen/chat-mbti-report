@@ -1,7 +1,7 @@
 // WebGL이 없을 때: 같은 이야기를 그림(색 띠)과 단추로 진행한다.
 import { STORY, CITIES, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { summarize, changedSlots, sajuInput, altKind } from './labels.js';
+import { summarize, changedSlots, sajuInput, altKind, roadNote } from './labels.js';
 import { showResult } from './result.js';
 import { Save } from './save.js';
 import { seedOf } from './main.js';
@@ -47,7 +47,7 @@ export async function runFlat(app) {
   art.textContent = chars; if (!resumed) await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, altKind(app.saju) ? STORY.alt[altKind(app.saju)] : null, STORY.packItems].filter(Boolean));
   for (const b of resumed ? [] : app.bundle) { art.textContent = `${b.char}  ${b.item.name}`; await ui.say(b.line, { auto: 2600 }); }
   if (!resumed) { await ui.say([STORY.envelope, STORY.depart]);
-    if (!app.planFixed) { await ui.say(STORY.road.ask, { hold: true }); const k = await ask([['full', 'short'].map(k => ({ text: `${STORY.road[k].name} · ${STORY.road[k].note}`, v: k }))]); ui.setBar(null); app.planName = k; app.plan = E.plans[k] || E.plan; await ui.say(STORY.road.picked[k]); } }
+    if (!app.planFixed) { await ui.say(STORY.road.ask, { hold: true }); const k = await ask([['full', 'short'].map(k => ({ text: `${STORY.road[k].name} · ${roadNote(E.plans[k])}`, v: k }))]); ui.setBar(null); app.planName = k; app.plan = E.plans[k] || E.plan; await ui.say(STORY.road.picked[k]); } }
   ui.hush();
   // 여정: 자막과 단추
   const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null;
@@ -89,7 +89,7 @@ export async function runFlat(app) {
   await ui.say([STORY.dawn.openLine, app.compare.text, ...(app.fusion.elderLines || [])]);
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
-  ui.clear(); app.changed = null; app.walkedMore = false;
-  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona; app.session = P.extendSession(app.session, app.moreOpt || undefined); scene('well', '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; ui.clear(); }
+  ui.clear(); app.changed = null; app.walkedMore = false; app.wellDone = null;
+  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona, keep = app.session, mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? P.openWell(app.session, mo.well) : P.extendSession(app.session, mo); } catch (_) { app.session = keep; continue; } scene('well', mo && mo.well ? '깊은 우물' : '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; ui.clear(); }
   location.reload();
 }

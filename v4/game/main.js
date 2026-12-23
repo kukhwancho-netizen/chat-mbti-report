@@ -3,7 +3,7 @@ import { UI, $, esc } from './ui.js';
 import { Audio } from './audio.js';
 import * as engines from './engines.js';
 import { STORY } from './story.js';
-import { changedSlots } from './labels.js';
+import { changedSlots, recallCompare } from './labels.js';
 import { Save } from './save.js';
 import { showResult } from './result.js';
 
@@ -43,7 +43,7 @@ function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계�
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
   const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: app.plan || app.engines.plan || STORY.plan, untilAge: app.untilAge }), sc, n = 0;
-  while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) { const mem = [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }]; if (!it.memory) s = P.answerItem(s, sc.id, it.id, it.answers[n % it.answers.length].id); else try { s = P.answerItem(s, sc.id, it.id, mem); } catch (_) { s = P.answerItem(s, sc.id, it.id, 'skip'); } } /* 나이 범위가 다른 고장의 기억은 넘어간다 */ } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
+  while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) { const ag = (it.memory && it.memory.ages) || [3, 12], mem = ag[0] <= 5 ? [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }] : [{ kind: 'turn', ageFrom: ag[0] + 1, ageTo: Math.min(ag[1], ag[0] + 2) }]; /* 고장마다 물은 나이 안에서 하나씩 */ if (!it.memory) s = P.answerItem(s, sc.id, it.id, it.answers[n % it.answers.length].id); else try { s = P.answerItem(s, sc.id, it.id, mem); } catch (_) { s = P.answerItem(s, sc.id, it.id, 'skip'); } } /* 나이 범위가 다른 고장의 기억은 넘어간다 */ } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
   return s;
 }
 async function loop3d(app) {
@@ -70,12 +70,12 @@ async function loop3d(app) {
       if (out !== 'home') await journey.dawn();
     }
     if (out !== 'home') { Save.clear(); // 고개를 넘었으니 남긴 것은 지운다
-      await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
+      await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false; app.wellDone = null;
       for (;;) { const r = await showResult(app); if (r !== 'more') break;
         // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
         const before = app.persona, keep = app.session; await app.ui.fade(true); const mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? app.engines.persona.openWell(app.session, mo.well) : app.engines.persona.extendSession(app.session, mo); } catch (_) { app.session = keep; await app.ui.fade(true, { paper: true }); continue; } // 깊은 우물(주제 하나) 또는 모르는 자리를 더 묻기
         const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
-        finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; await app.ui.fade(true, { paper: true }); }
+        finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; /* 우물은 네 글자를 바꾸지 않으니 「더 걸었다」고 하지 않는다 */ await app.ui.fade(true, { paper: true }); }
       await app.ui.fade(false, { ms: 10 }); }
     app.restarted = true; app.answers = fresh(); app.resumed = false; if (!app.planFixed || app.query.get('at')) { app.plan = null; app.planName = null; app.planFixed = !!engines.plans[app.query.get('plan')]; if (app.planFixed) { app.planName = app.query.get('plan'); app.plan = engines.plans[app.planName]; } } await app.ui.fade(true);
   }
@@ -84,14 +84,15 @@ async function loop3d(app) {
 function setupSweep(app) {
   const P = app.engines.persona, seen = new Map();
   app.sweepList = (tries = 60) => { for (let seed = 1; seed <= tries; seed++) { let s = P.createSession({ seed, plan: app.engines.plans.full, untilAge: 80 }), sc, n = 0; while ((sc = P.nextScene(s))) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? 'skip' : it.answers[(seed + n) % it.answers.length].id); } else { if (!seen.has(sc.id)) seen.set(sc.id, { scene: sc, session: s }); s = P.applyChoice(s, sc.id, sc.choices[(seed + n++) % sc.choices.length].id); } } } return [...seen.values()].map(x => ({ id: x.scene.id, region: x.scene.region, place: x.scene.place })); };
-  app.sweepBuild = async (id) => { const x = seen.get(id), sc = x.scene, st = app.stage, R = STORY.regions[sc.region] || { name: sc.region, age: 30 }, J = new app.Journey(app); if (app._sw) app._sw.remove(); app.ui.clear(); app.session = x.session;
-    const b = st.buildScene(sc, x.session.state, { age: R.age, seed: app.seed + sc.id.length }); J.dress(sc, b); const hid0 = J.hiddenBy(b, b.S.home.x).map(p => p.name); J.clearView(sc, b); st.player.root.position.set(b.S.home.x, 0, b.S.home.z); J.hud(sc, R, {}); app.ui.caption(sc.caption); app._sw = J.targetButtons(sc, b);
+  app.sweepBuild = async (id, capText) => { const x = seen.get(id), sc = x.scene, st = app.stage, R = STORY.regions[sc.region] || { name: sc.region, age: 30 }, J = new app.Journey(app); if (app._sw) app._sw.remove(); app.ui.clear(); app.session = x.session;
+    const b = st.buildScene(sc, x.session.state, { age: R.age, seed: app.seed + sc.id.length }); J.dress(sc, b); const hid0 = J.hiddenBy(b, b.S.home.x).map(p => p.name); J.clearView(sc, b); st.player.root.position.set(b.S.home.x, 0, b.S.home.z); J.hud(sc, R, {}); app.ui.caption(capText || sc.caption); app._sw = J.targetButtons(sc, b);
     await new Promise(r => setTimeout(r, 260));
     const pts = [...document.querySelectorAll('.tgt')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10); }, rects = [...document.querySelectorAll('.tgt')].map(e => ({ name: e.getAttribute('aria-label'), tgt: box(e), label: box(e.querySelector('.hint')) }));
-    return { id, region: sc.region, place: sc.place, choices: sc.choices.length, targets: b.targets.size, pts, rects, w: st.w, h: st.h, hiddenBefore: hid0, hidden: J.hiddenBy(b, b.S.home.x).map(p => p.name), offscreen: J.viewPoints(b).filter(p => !p.vis || p.x < 0 || p.x > st.w || p.y < 0 || p.y > st.h).map(p => p.name), calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles, cast: sc.cast.length, companions: st.companions.length }; };
+    const capP = app.ui.cap.querySelector('p'), hudBox = box(app.ui.hud); /* 자막 글이 차지한 네모: 넘치거나 누르는 자리를 덮는지 시험이 본다 */
+    return { id, region: sc.region, place: sc.place, choices: sc.choices.length, targets: b.targets.size, pts, rects, cap: capP ? box(capP) : null, capLen: (capText || sc.caption || '').length, hudBox, w: st.w, h: st.h, hiddenBefore: hid0, hidden: J.hiddenBy(b, b.S.home.x).map(p => p.name), offscreen: J.viewPoints(b).filter(p => !p.vis || p.x < 0 || p.x > st.w || p.y < 0 || p.y > st.h).map(p => p.name), calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles, cast: sc.cast.length, companions: st.companions.length }; };
 }
-export function finish(app) { const E = app.engines; app.memories = E.persona.memories(app.session); const asked = 12, fc = app.forecast || []; app.compare = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked), Array.isArray(app.memories) ? app.memories : [], { untilAge: Math.min(app.untilAge, asked) }); app.compare.later = fc.filter(f => f.ageFrom > asked); app.compare.answered = Array.isArray(app.memories) && app.memories.length > 0; app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona); }
+export function finish(app) { const E = app.engines; app.memories = E.persona.memories(app.session); app.compare = recallCompare(E, app.forecast, app.memories, app.untilAge); /* 물은 나이 끝은 labels.js의 askedRange 하나로 센다 */ app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona); }
 export function seedOf(a) { return ((a.year * 372 + a.month * 31 + a.day) * 24 + (a.timeUnknown ? 25 : a.hour)) >>> 0; }
 
 function pauseMenu(app) {
