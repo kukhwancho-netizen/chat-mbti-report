@@ -45,6 +45,14 @@ console.log('확률 계산이 모든 배치를 늘어놓은 값과 같음, 견�
 // 우연 기대는 엔진 값을 쓰지 않고, 같은 길이의 시기를 시험 쪽에서 아무 데나 놓아 본 평균으로 잰다
 const DRAWS = 4;
 function scatter(lengths, lo, hi) { for (;;) { const out = []; for (const L of lengths) { const s = lo + rnd(hi - L + 2 - lo), e = s + L - 1; if (out.some(([a, b]) => s <= b + 1 && e >= a - 1)) break; out.push([s, e]); } if (out.length === lengths.length) return out; } }
+// 하나라도 겹치면 모두 버리고 처음부터 다시 뽑으므로 가능한 배치가 저마다 같은 확률로 나온다. 작은 경우를 다 늘어놓아 확인한다.
+{
+  const seen = new Map(), draws = 120000; for (let i = 0; i < draws; i++) { const k = scatter([2, 2, 1], 4, 12).map(p => p.join('-')).sort().join(); seen.set(k, (seen.get(k) ?? 0) + 1); }
+  let all = 0; for (let a = 4; a <= 11; a++) for (let b = a + 3; b <= 11; b++) for (let c = 4; c <= 12; c++) if ([a, b].every(s => c > s + 2 || c < s - 1)) all++;
+  const want = draws / all, chi = [...seen.values()].reduce((t, n) => t + (n - want) ** 2 / want, 0);
+  assert.equal(seen.size, all); assert.ok(chi < all - 1 + 4 * Math.sqrt(2 * (all - 1)), `고르지 않다 ${chi}`);
+  console.log(`아무 데나 놓기: 가능한 배치 ${all}가지가 고르게 나옴(카이제곱 ${chi.toFixed(1)}, 자유도 ${all - 1})`);
+}
 const kinds = ['move', 'illness', 'bond', 'parting', 'win', 'turn', 'none'];
 const cases = {
   '고르게 흩어진 기억': u => FIRST_AGE + rnd(u - FIRST_AGE + 1),
