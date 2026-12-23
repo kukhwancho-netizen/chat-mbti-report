@@ -4,13 +4,14 @@ import { $, esc } from './ui.js';
 import { summarize, changedSlots, sajuInput, altKind, roadNote } from './labels.js';
 import { showResult } from './result.js';
 import { openTrail } from './trail.js';
-import { seedOf } from './main.js';
+import { drawRound, roadSeed } from './round.js';
 
 const SKY = { yard: 'linear-gradient(#2b3a66,#c47a72 55%,#f8bd72 70%,#8a6a50 70%)', market: 'linear-gradient(#0b1226,#2a3c68 55%,#c98a50 62%,#5a4030 62%)', bridge: 'linear-gradient(#16213d,#4a6a94 60%,#2c4a5a 60%)', inn: 'linear-gradient(#0b1226,#3a2c40 55%,#d99a58 62%,#5a4030 62%)', well: 'linear-gradient(#0b1226,#1d3c5c 60%,#3d4c4c 60%)', dawn: 'linear-gradient(#3c5388,#f0a98c 50%,#ffe2a4 66%,#a08a6a 66%)' };
 const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 
 export async function runFlat(app) {
   const ui = app.ui, still = document.getElementById('still'), E = app.engines, a = app.answers;
+  Object.assign(app, drawRound(app.query)); app.seed = app.round ? roadSeed(app.round) : 1; /* 회차와 카드 소금: 태어난 때를 묻기 전에 한 번 뽑는다(창의 메모리에만). 글자 화면은 다시 걸을 때 창을 새로 열어 새로 뽑는다 */
   const art = $('div', 'flat-art'); ui.layer.append(art);
   const scene = (key, title) => { still.style.background = SKY[key] || SKY.market; art.textContent = title || ''; };
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
@@ -38,7 +39,7 @@ export async function runFlat(app) {
     app.saju = r; break;
   }
   app.answers = Object.freeze({ ...a, place: a.place ? Object.freeze({ ...a.place }) : null }); // 확인한 답은 얼린 사본으로 넘긴다
-  const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = seedOf(a);
+  const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = roadSeed(app.round, a);
   const chars = ['year', 'month', 'day', 'hour'].filter(k => app.saju.pillars[k]).map(k => app.saju.pillars[k].stem + app.saju.pillars[k].branch).join(' ');
   art.textContent = chars; if (!resumed) await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, altKind(app.saju) ? STORY.alt[altKind(app.saju)] : null, STORY.packItems].filter(Boolean));
   for (const b of resumed ? [] : app.bundle) { art.textContent = `${b.char}  ${b.item.name}`; await ui.say(b.line, { auto: 2600 }); }

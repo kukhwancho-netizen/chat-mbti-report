@@ -37,7 +37,8 @@ export function openTrail(app) {
 }
 
 // ---------- 지난 여정: 창이 열려 있는 동안 끝낸 여정의 결과(열 개까지) ----------
-const KEYS = ['persona', 'saju', 'fusion', 'reading', 'compare', 'bundle', 'forecast', 'answers', 'look', 'name', 'planName', 'plan', 'untilAge', 'memories', 'session', 'seed', 'changed', 'walkedMore', 'wellDone', 'moreFail', 'cardsSeen'];
+// 그 여정의 회차·길 씨앗·카드 소금도 함께 둔다(메모리에만). 다시 열면 그 여정의 값으로 보이고, 닫으면 하던 판의 값으로 돌아온다.
+const KEYS = ['persona', 'saju', 'fusion', 'reading', 'compare', 'bundle', 'forecast', 'answers', 'look', 'name', 'planName', 'plan', 'untilAge', 'memories', 'session', 'seed', 'round', 'cardSalt', 'changed', 'walkedMore', 'wellDone', 'moreFail', 'cardsSeen'];
 export function keepPast(app) {
   if (!app.persona || !app.fusion || app.viewPast) return; app.past = app.past || [];
   const data = {}; for (const k of KEYS) data[k] = app[k]; data.changed = null; data.walkedMore = false; data.wellDone = null; data.moreFail = false; data.cardsSeen = false;

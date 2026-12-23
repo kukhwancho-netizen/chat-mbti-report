@@ -9,6 +9,7 @@ import { hero, npc } from './cast.js';
 import { NPC } from './animals.js';
 import { STEM_COLORS } from './look.js';
 import { imageSaver, shareLink, LINK_LABEL, LINK_NOTE } from './share.js';
+import { saltedResult } from './round.js';
 
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
 // 카드 위로 내다보는 얼굴. 누구를 그릴지: 별호는 내가 고른 동물, 길에서 만난 이들이 본 나는 말한 이, 길동무는 강아지, 사주는 할아버지.
@@ -36,8 +37,10 @@ const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
 const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 
 // 고른 동물과 색(app.look)은 얼려 둔 답(app.answers)과 따로 담는다. 고르기 전이면 둘 다 비어 「여행자」(scenes.js의 TRAVELER)로 나온다.
+// 카드의 글 고르기에 쓰는 씨앗 자리에는 판마다 따로 뽑은 소금(app.cardSalt)을 넣는다(round.js의 saltedResult). 소금은 글을 고르는 데만 쓰이고, 잰 값(눈금, 네 글자, 결)은 app.persona 그대로다.
+// 소금이 없는 판(회차 0: 시험 길, 무작위 값을 못 뽑는 기기)은 옛 식대로 길 씨앗으로 고른다.
 export function buildCards(app, look = app.look) {
-  try { return list(app.engines.persona.resultCards(app.persona, { animal: (look && look.animal) || null, color: (look && look.color) || null, saju: app.saju || null, age: app.untilAge })); } catch (_) { return []; }
+  try { return list(app.engines.persona.resultCards(saltedResult(app.persona, app.cardSalt), { animal: (look && look.animal) || null, color: (look && look.color) || null, saju: app.saju || null, age: app.untilAge })); } catch (_) { return []; }
 }
 export const cardById = (cards, id) => list(cards).find((c) => c.id === id) || null;
 
