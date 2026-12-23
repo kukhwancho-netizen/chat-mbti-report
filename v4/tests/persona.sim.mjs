@@ -46,7 +46,8 @@ function chooser(kind, z, r) {
   const lapse = kind === 'same' ? 0 : 0.12;
   return (s) => {
     if (r() < lapse) return Math.floor(r() * s.choices.length);
-    const u = s.choices.map((c) => { const t = taste(s, c); return t.pull + CONFIG.gain * t.x.reduce((a, v, i) => a + v * z[i], 0); });
+    const now = typeof z === 'function' ? z(s) : z;
+    const u = s.choices.map((c) => { const t = taste(s, c); return t.pull + CONFIG.gain * t.x.reduce((a, v, i) => a + v * now[i], 0); });
     const top = Math.max(...u); const e = u.map((v) => Math.exp(v - top)); let k = r() * e.reduce((a, b) => a + b, 0);
     for (let i = 0; i < e.length; i++) if ((k -= e[i]) <= 0) return i;
     return e.length - 1;
@@ -64,11 +65,13 @@ const PEOPLE = {
   none: () => DIMS.map(() => 0),
 };
 
-/** 가상 사용자 한 명이 길을 걷는다. more: 결과를 본 뒤 「조금 더 걷기」를 몇 번 하는가 */
-export function play(engine, { plan, who, how, i, salt = 0, more = 0, untilAge = null }, saw = () => {}) {
+/** 가상 사용자 한 명이 길을 걷는다. more: 결과를 본 뒤 「조금 더 걷기」를 몇 번 하는가. turn: 어린 때와 십 대에는 반대쪽이던 성향의 수 */
+export function play(engine, { plan, who, how, i, salt = 0, more = 0, untilAge = null, turn = 0 }, saw = () => {}) {
   const r = rng(i * 7919 + salt * 104729 + 13);
   const z = PEOPLE[who](i, r);
-  const pick = chooser(how, z, r);
+  const turned = turn ? DIMS.map((_, d) => [r(), d]).sort((a, b) => a[0] - b[0]).slice(0, turn).map(([, d]) => d) : [];
+  const child = z.map((v, d) => (turned.includes(d) ? -v : v));
+  const pick = chooser(how, turn ? (c) => (/^(market|bridge)/.test(c.key ?? c.id) ? child : z) : z, r);
   let s = engine.createSession({ seed: `${salt}-${i}`, plan, untilAge });
   for (let round = 0; ; round++) {
     for (let c; (c = engine.nextScene(s));) {
@@ -86,7 +89,7 @@ export function play(engine, { plan, who, how, i, salt = 0, more = 0, untilAge =
       saw(c.id, a);
       s = engine.applyChoice(s, c.id, a);
     }
-    if (round >= more) return { s, z };
+    if (round >= more) return { s, z, turned: turned.map((d) => DIMS[d]) };
     s = engine.extendSession(s);
   }
 }

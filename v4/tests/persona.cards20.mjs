@@ -26,29 +26,31 @@ export function person(i, salt = 2025) {
 
 const SURE = { clear: '뚜렷', leaning: '조금', open: '모름' };
 const WHO = { clear: '성향이 뚜렷하게 정해진 사람', mixed: '갈래마다 절반쯤만 뚜렷한 사람', none: '아무렇게나 고른 사람' };
-const quote = (why) => (why.length ? ` *왜? ${why.map((w) => w.text).join(' / ')}*` : '');
+const quote = (x) => (x.why.length ? ` *왜? ${x.because ? `${x.because} ` : ''}${x.why.map((w) => w.text).join(' / ')}*` : '');
+const fold = (rows) => (rows.length ? ['', '<details><summary>더 보기</summary>', '', ...rows, '', '</details>'] : []);
 
 function page() {
   const out = [];
   const say = (...x) => out.push(...x);
   say('# 가상 인물 스무 명의 결과 카드', '',
     '사람이 나란히 읽고 되풀이되는 말, 누구에게나 맞는 말을 고르기 위한 문서입니다. 모두 셈으로 만든 가상 인물이고, 태어난 날도 지어낸 것입니다.', '',
-    '「뚜렷」「조금」「모름」은 그 말을 받쳐 주는 답이 얼마나 모였는지입니다. 기울임 글씨는 화면의 「왜?」에 나오는, 이 인물이 실제로 고른 것입니다.', '',
+    '「뚜렷」「조금」「모름」은 그 말을 받쳐 주는 답이 얼마나 모였는지입니다. 기울임 글씨는 화면의 「왜?」에 나오는, 이 인물이 실제로 고른 것입니다. 「몇 번 골랐습니다」는 실제로 센 수입니다. 화면에는 카드마다 굵은 글과 그 아래 작은 글만 먼저 보이고, 「더 보기」 안의 글은 눌러야 보입니다. 별호 카드 아래에는 「별호 속 이야기와 숫자는 비유입니다. 실제로 세어 보지는 않았습니다.」라는 안내가 늘 붙습니다.', '',
     '다시 만들기: `node v4/tests/persona.cards20.mjs > v4/docs/persona-cards-20.md`', '');
   const people = Array.from({ length: 20 }, (_, i) => person(i));
   say('## 별호만 나란히', '', '| | 별호 | 한 줄 | 세기 |', '|---|---|---|---|');
   people.forEach((p, i) => { const c = p.cards[0]; say(`| ${i + 1} | ${c.name} | ${c.text} | ${SURE[c.tier]} |`); });
   people.forEach((p, i) => {
     const c = Object.fromEntries(p.cards.map((x) => [x.id, x]));
+    const head = (card) => card.front.flatMap((f) => ['', `**${f.big}**  `, `${[f.small, f.tier === 'clear' ? '' : `[${SURE[f.tier]}]`].filter(Boolean).join(' ')}`]);
+    const row = (x) => `- ${x.title}: ${x.text} [${SURE[x.tier]}]${quote(x)}`;
     say('', `## ${i + 1}. ${c.nickname.name}`, '', `${p.age}세 · ${p.short ? '지름길' : '긴 길'}${p.more ? ' + 조금 더 걷기' : ''} · ${WHO[p.who]}`, '',
-      `**${c.nickname.text}** (${SURE[c.nickname.tier]})${quote(c.nickname.why)}`, '',
-      `**나라는 국밥: ${c.gukbap.name}** (${SURE[c.gukbap.tier]}) ${c.gukbap.text}`, '',
-      ...c.gukbap.items.map((x) => `- ${x.name}: ${x.amount}. ${x.text} (${SURE[x.tier]})`), '',
-      '**길에서 만난 이들의 증언**', '', ...c.witness.items.map((x) => `- ${x.who}: “${x.text}” *실제로 고른 것: ${x.value}*`), '',
-      '**이럴 때 나는**', '', ...c.daily.items.map((x) => `- ${x.title}: ${x.text} (${SURE[x.tier]})${quote(x.why)}`), '',
-      '**길동무**', '', ...(c.mates.items.length ? c.mates.items.map((x) => `- ${x.title}: ${x.text} (${SURE[x.tier]})`) : [`- ${c.mates.text} (모름)`]), '',
-      `**살며 기른 것** (${SURE[c.grown.tier]}) ${c.grown.text}${c.grown.then ? ` *그때: ${c.grown.then.why[0].text} / 지금: ${c.grown.now.why[0].text}*` : ''}`, '',
-      `**할아버지의 사주 한마디** ${c.saju.items.map((x) => x.text).join(' ')} ${c.saju.text}`);
+      '### 별호', ...head(c.nickname), ...fold([quote(c.nickname).trim()].filter(Boolean)), '',
+      '### 나라는 국밥', ...head(c.gukbap), ...fold(c.gukbap.items.map((x) => (x.dims ? `- ${x.name} — ${x.text}` : `- ${x.name}: ${x.amount}. ${x.text} [${SURE[x.tier]}]${quote(x)}`))), '',
+      '### 길에서 만난 이들의 증언', ...head(c.witness), ...fold([`*실제로 고른 것: ${c.witness.items[0].value}*`, '', ...c.witness.items.slice(1).map((x) => `- ${x.who} — ${x.text} *실제로 고른 것: ${x.value}*`)]), '',
+      '### 이럴 때 나는', ...head(c.daily), ...fold([...c.daily.items.filter((x) => !x.folded && x.why.length).map((x) => `- ${x.title}${quote(x)}`), ...c.daily.items.filter((x) => x.folded).map(row)]), '',
+      '### 길동무', ...head(c.mates), ...fold(c.mates.items.map((x, k) => (k ? row(x) : `- ${x.title}${quote(x)}`))));
+    if (c.grown) say('', '### 살며 기른 것', ...head(c.grown), ...fold([`*그때: ${c.grown.then.why[0].text} / 지금: ${c.grown.now.why[0].text}*`]));
+    say('', '### 할아버지의 사주 한마디', ...head(c.saju), ...fold(c.saju.items.slice(1).map((x) => `- ${x.text}`)));
   });
   return out.join('\n');
 }

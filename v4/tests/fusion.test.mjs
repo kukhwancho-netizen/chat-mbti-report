@@ -102,17 +102,36 @@ test('이름 220가지: 사람을 부르는 말이고, 공유 카드에서 두 �
   for (let i = 0; i < 40; i++) { const s = born(i); const item = packBundle(s).find((b) => b.pillar === 'day' && b.part === 'stem').item.name; assert.ok(item.includes(CARRY[s.dayMaster.stem].split(' ').slice(0, -1).join(' ')), item); }
 });
 
-test('다른 읽기는 실제로 바뀌는 기둥만 말한다', () => {
+test('다른 읽기는 실제로 바뀌는 글자만, 한 번만 말한다', () => {
   const said = (input) => fuse(computeSaju({ gender: 'F', ...input }), walk(2)).cards.find((c) => c.id === 'bundle').text;
   assert.match(said({ year: 1988, month: 7, day: 9, hour: 14, minute: 20 }), /태어난 시의 글자가 달라질 수/);
-  assert.doesNotMatch(said({ year: 1988, month: 7, day: 9, hour: 14, minute: 20 }), /날|달의|달과/);
-  assert.match(said({ year: 1963, month: 2, day: 4 }), /여섯 글자로만.*태어난 해와 달의 글자가/);
+  assert.doesNotMatch(said({ year: 1988, month: 7, day: 9, hour: 14, minute: 20 }), /날의|달의|달과/);
+  // 시각을 모르면 하루가 바뀌는 밤에 태어났을 수 있어 날의 글자 후보가 늘 있다. 입춘 날이면 해와 달도
+  assert.match(said({ year: 1987, month: 5, day: 9 }), /여섯 글자로만 보았습니다\. 밤늦게 태어났다면 날의 글자가 달라집니다/);
+  assert.match(said({ year: 1988, month: 7, day: 9 }), /여섯 글자로만 보았습니다\. 자정을 막 넘겨 태어났다면 날의 글자가 달라집니다/);
+  assert.match(said({ year: 1963, month: 2, day: 4 }), /여섯 글자로만.*밤늦게 태어났거나 절기가 바뀌는 때.*해, 달과 날의 글자가/);
   assert.match(said({ year: 1950, month: 1, day: 4, hour: 23, minute: 20 }), /태어난 날과 시의 글자가/);
   const names = { year: '해', month: '달', day: '날', hour: '시' };
-  for (let i = 0; i < 120; i++) {
-    const s = born(i); const text = fuse(s, null).cards.find((c) => c.id === 'bundle').text;
-    const changed = new Set((s.alternatives ?? []).flatMap((a) => a.changed));
-    const told = text.match(/태어난 ([해달날시과와, ]+)의 글자가/)?.[1] ?? '';
+  let both = 0;
+  for (let i = 0; i < 160; i++) {
+    const s = i % 4 ? born(i) : computeSaju({ year: 1950 + ((i * 3) % 70), month: 1 + ((i * 7) % 12), day: 4 + ((i / 4) % 5), gender: 'M' }); // 절기가 드는 무렵
+    const all = fuse(s, null).cards; const text = all.find((c) => c.id === 'bundle').text;
+    const changed = new Set(s.alternatives.flatMap((a) => a.changed));
+    const told = text.match(/(?:태어난|태어났다면) ([해달날시과와, ]+)의 글자가/)?.[1] ?? '';
     for (const [k, n] of Object.entries(names)) assert.equal(told.includes(n), changed.has(k), `${text} / ${[...changed]}`);
+    // 함께 달라진다고 적은 것은 어느 후보의 differs에 정말 있다
+    const differs = new Set(s.alternatives.flatMap((a) => a.differs.map((d) => d.name)));
+    const tail = text.match(/그때는 (.+)도 함께 바뀝니다/)?.[1] ?? '';
+    for (const name of ['강약', '가장 짙은 기운', '도움 되는 기운']) assert.equal(tail.includes(name), differs.has(name), text);
+    if (s.alternatives.length > 1) both++;
+    // 후보가 몇이든 같은 말은 한 번
+    for (const again of [/여섯 글자로만/g, /글자가 달라/g, /함께 바뀝니다/g]) assert.ok((all.map((c) => c.text).join(' ').match(again) ?? []).length <= 1, text);
+  }
+  assert.ok(both > 5);
+  // 까닭이나 바뀌는 글자가 비어 있어도 문장이 깨지지 않는다
+  for (const hour of [null, 9]) for (const a of [{}, { kinds: [], changed: [], differs: [] }, { kinds: [], changed: ['day'], differs: [] }, { changed: ['hour'] }]) {
+    const s = { ...computeSaju({ year: 1988, month: 7, day: 9, hour, minute: hour && 0, gender: 'F' }), alternatives: [a] };
+    const text = fuse(s, null).cards.find((c) => c.id === 'bundle').text;
+    assert.doesNotMatch(text, /undefined|  | 태어났다면 의|null/); assert.equal(/글자가 달라/.test(text), Boolean(a.changed?.length), text);
   }
 });
