@@ -92,6 +92,16 @@ test('서비스 워커는 받을 때마다 서버에 새 판을 묻는다', () =
 test('보내는 주소를 만드는 곳은 share.js의 shareUrl 하나다', () => {
   const src = readFileSync(join(root, 'game/share.js'), 'utf8');
   assert.match(src, /export function shareUrl\(app\)/);
-  const body = src.slice(src.indexOf('export async function shareLink'), src.indexOf('export const LINK_LABEL'));
+  const from = src.indexOf('export async function shareLink'), to = src.indexOf('function download', from);
+  assert.ok(from > 0 && to > from, 'shareLink의 몸통을 찾지 못했다');
+  const body = src.slice(from, to);
   assert.ok(body.includes('shareUrl(app)') && !/location\./.test(body), '링크 보내기가 주소를 따로 만든다');
+  // 단추 이름과 「무엇이 담기는지」 안내도 share.js 한곳에만 적혀 있고, 카드와 풀이는 그것을 가져다 쓴다
+  assert.equal(src.match(/export const LINK_LABEL = /g).length, 1);
+  const label = src.match(/LINK_LABEL = '([^']+)'/)[1], note = src.match(/LINK_NOTE = '([^']+)'/)[1];
+  for (const f of ['game/cards.js', 'game/result.js']) {
+    const s = readFileSync(join(root, f), 'utf8');
+    assert.ok(/LINK_LABEL/.test(s) && /LINK_NOTE/.test(s) && !s.includes(label) && !s.includes(note), `${f}가 링크 글을 따로 적었다`);
+  }
+  assert.equal(src.split(note).length - 1, 1, '안내 글이 share.js에 두 번 적혔다');
 });

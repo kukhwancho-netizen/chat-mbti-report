@@ -26,7 +26,8 @@ function closure(starts) {
 }
 /** { common: 곧바로 받을 것(3D 묶음과 본체가 앞), gl: 3D가 되는 기기에서만 받을 것 } */
 export function modules() {
-  const THREE = 'vendor/three-0.170.0.module.min.js', all = closure(['game/main.js']), common = [THREE, ...all.filter((f) => f !== THREE)];
+  // 3D 묶음(three)은 main.js가 글머리에서 불러오는 kit.js가 쓰므로(카드의 동물 얼굴도 이것으로 그린다) 글자 화면만 쓰는 기기도 받아야 본체가 돈다. 가장 크니 맨 앞에 적는다.
+  const THREE = 'vendor/three-0.170.0.module.min.js', all = closure(['game/main.js']), common = all.includes(THREE) ? [THREE, ...all.filter((f) => f !== THREE)] : all;
   return { common, gl: closure(GL).filter((f) => !common.includes(f)) };
 }
 export function stampPreload(write = false) {
