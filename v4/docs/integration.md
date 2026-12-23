@@ -4,23 +4,23 @@
 
 ## 지금 상태 (2026-12-23)
 
+임시 자료는 없다. 전부 `v4/engine/`의 진짜 엔진으로 돈다(`game/stub/`은 지웠다).
+
 | 기능 | 어디서 오나 | 비고 |
 |---|---|---|
-| 사주 계산 `computeSaju` | 진짜 엔진 `engine/saju.js` | `options: { dayBoundary: '23', trueSolarTime: 곳을 골랐을 때만 }` 으로 부른다 |
-| 풀이 `readSaju`, 보따리 `packBundle`, 미리 짚기 `forecastPeriods`, 견주기 `comparePeriods` | 진짜 엔진 | |
-| 갈림길 장면·선택·되돌리기·결과 (`createSession`, `nextScene`, `applyChoice`, `undo`, `result`, `memories`, `applyMemory`) | 진짜 엔진 `engine/persona.js` + `engine/scenes.js` | 첫 판은 `PLANS.first` (장터 1 + 기억 1, 다리 1, 주막 1) |
-| 회상 이야기 (`nextItem` / `answerItem`) | **임시** `game/stub/persona.js`의 글 | 성향 엔진에 아직 없다. 엔진의 「기억 장면」 자리에 임시 회상 글 다섯 물음을 얹고, 마지막 물음(있었던 일을 돌로 놓기)만 엔진의 `applyMemory`로 넘긴다. 회상 답은 엔진 결과에 섞지 않고 「말로 떠올린 나」 카드에만 쓴다 |
-| 결합 해석 `fuse` (고개에서 받는 이름, 닮은 대목·다른 대목) | **임시** `game/stub/persona.js`의 `fuse` | `fusion.js`가 없다. 가장 많이 기운 갈래 하나와 태어난 날 글자로 이름을 짓는 단순한 글이다. 「닮은 대목」은 아직 찾지 못했다고 그대로 적는다 |
+| 사주 계산·풀이·보따리·미리 짚기·견주기 | `engine/saju.js` | `computeSaju`는 `options: { dayBoundary: '23', trueSolarTime: 곳을 골랐을 때만 }`으로 부른다 |
+| 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 첫 완성본은 `PLANS.first`(장터 1장면 + 회상 6문, 다리 1, 주막 1) |
+| 회상 이야기 `nextItem` / `answerItem` | `engine/persona.js`, `engine/scenes-recall.js` | 마지막 물음(있었던 일)은 돌로 놓는다. 「별일 없었다」는 돌을 하나도 놓지 않았을 때만 고를 수 있다(엔진 규칙) |
+| 고개에서 받는 이름·닮은 대목·다른 대목 `fuse` | `engine/fusion.js` | |
 
-엔진에 `nextItem`·`answerItem`이 생기면 `engines.js`가 저절로 그쪽을 쓴다. `fuse`는 `engines.js`의 `fusion` 한 줄만 바꾸면 된다.
+## 화면이 정한 것 / 엔진 쪽에 전하는 것
 
-## 엔진 쪽에 전하는 것
-
-1. 성향 엔진에 회상 이야기 함수가 없다. 화면은 `nextItem(session, sceneId)` → `{ id, text, scene, answers:[{id,text}] }` 또는 `{ id, memory:true, text }`, `answerItem(session, sceneId, itemId, answer)` 모양을 기대한다. 되돌리기는 물음 하나 단위.
-2. `result()`에 `sources: { recall: {axes, traits}, action: {axes, traits} }` 가 있으면 「말로 떠올린 나 / 길에서 고른 나」 카드가 진짜 값으로 채워진다. 지금은 화면이 임시로 만든다.
-3. 장면 자료의 `look`(giant·tiny·floating·glowing·shadow)는 화면이 읽어 그린다. 소품 종류 이름이 화면에 없으면 비슷한 것으로 바꿔 그린다(`game/props.js`의 별칭 표).
+1. 회상 물음마다 우물에 비치는 그림은 화면이 물음 id로 고른다(`game/journey.js`의 `WM` 표, 어린 시절 11문). 다른 고장의 회상은 아직 그림 짝이 없어 돌려 쓴다. 장면 자료에 그림 열쇠(`scene`)가 생기면 그것을 먼저 쓴다.
+2. 장면 자료의 `look`(giant·tiny·floating·glowing·shadow)는 화면이 읽어 그린다. 소품·물건 이름이 화면에 없으면 비슷한 것으로 바꿔 그린다(`game/props.js`의 별칭 표).
+3. 축·갈래의 `tier`(clear / leaning / open)가 오면 네 글자를 진하게 / 옅게 / 빈칸으로 그린다. 아직 없으면 `type`의 글자가 있는지로 가른다. `highlights`와 「조금 더 걷기」 자리는 아직 만들지 않았다.
 4. 사주 엔진의 실패 코드(`invalid_date`, `invalid_leap_month`, `out_of_range`, `data_missing`)마다 할아버지 말이 다르다(`game/story.js`의 `errors`). 새 코드가 생기면 `unknown` 문장이 나온다.
 5. 태어난 해: 화면은 양력 1950~2020, 음력 1949~2020까지 고를 수 있게 하고, 마지막 판정은 엔진의 `out_of_range`를 따른다.
+6. 고장 이름·나이·안내 글은 `game/story.js`에 따로 있다. 엔진의 `REGIONS`와 어긋나면 엔진 쪽 이름(`regionTitle`, `stageTitle`)을 결과 화면이 먼저 쓴다.
 
 ## 저장과 흔적
 

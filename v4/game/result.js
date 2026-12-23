@@ -25,7 +25,7 @@ export function showResult(app) {
     const stub = app.engines.usingStub, picks = list(P && P.arc).length, recalls = list(P && P.recallArc).length;
     const type = [...String((P && P.type) || '????')].slice(0, 4);
     // ── 나 ──
-    const letters = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const v = P && P.axes && P.axes[k], ch = type[i] && type[i] !== '?' ? type[i] : ''; return `<div class="ltr${ch ? '' : ' blank'}"><b>${ch || ''}</b><span>${ch ? '' : '아직 모름'}</span></div>`; }).join('');
+    const letters = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const v = (P && P.axes && P.axes[k]) || {}, tier = v.tier || (type[i] && type[i] !== '?' ? 'clear' : 'open'), lt = type[i] && type[i] !== '?' ? type[i] : (v.letter && v.letter !== '?' ? v.letter : ''), ch = tier === 'open' ? '' : lt; return `<div class="ltr${ch ? (tier === 'leaning' ? ' lean' : '') : ' blank'}"><b>${esc(ch)}</b><span>${ch ? (tier === 'leaning' ? '기운 쪽' : '') : '아직 모름'}</span></div>`; }).join('');
     const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}</h4>${range(v, (v && v.plus) || AXIS[k][1], (v && v.minus) || AXIS[k][0])}</div>`; }).join('');
     const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}</h4>${range(v, (v && v.plus) || TRAIT[k][2], (v && v.minus) || TRAIT[k][1])}</div>`; }).join('');
     // 말로 떠올린 나 × 길에서 고른 나

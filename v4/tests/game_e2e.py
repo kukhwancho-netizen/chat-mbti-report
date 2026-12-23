@@ -302,7 +302,9 @@ def main():
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
                 r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주
-                r = Run(br, base, 'offline', (390, 844), 'rm=1', None); r.pg.goto(r.url); r.pg.wait_for_function("document.documentElement.dataset.offline === 'ready'", timeout=30000)
+                r = Run(br, base, 'offline', (390, 844), 'rm=1', None); r.pg.goto(r.url); t0 = time.time()
+                while r.pg.evaluate("document.documentElement.dataset.offline") != 'ready':
+                    assert time.time() - t0 < 40, '화면 파일을 다 모으지 못했다'; time.sleep(.3)
                 r.ctx.set_offline(True); srv.shutdown(); srv.server_close()
                 r.errors.clear(); r.intake(); r.journey(); r.result(); d = r.checks(privacy=True); out['offline'] = {'cached_files': len(d['caches'])}; r.close(); r.ctx.close()
                 srv, base = serve()

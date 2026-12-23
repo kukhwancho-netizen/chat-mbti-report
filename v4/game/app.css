@@ -187,7 +187,7 @@ body.rm *{transition-duration:.01ms!important;animation:none!important}
 .card.empty{background:transparent;border-style:dashed}.card.empty p{color:var(--ink2);font-size:16px}
 .ltrs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 26px}
 .ltr{aspect-ratio:1/1.12;border-radius:16px;background:#fbf7ee;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ltr b{font:700 44px/1 var(--serif)}.ltr.blank{background:transparent;border:1.5px dashed #c9bda6}.ltr span{font-size:12px;color:var(--ink3)}
+.ltr b{font:700 44px/1 var(--serif)}.ltr.blank{background:transparent;border:1.5px dashed #c9bda6}.ltr.lean b{color:#a99f8f}.ltr.lean{background:#f8f3e8}.ltr span{font-size:12px;color:var(--ink3)}
 .row{margin:0 0 20px}
 .rng .trk{position:relative;height:10px;border-radius:5px;background:var(--paper3)}
 .rng .band{position:absolute;top:0;bottom:0;border-radius:5px;background:#c8bfae}
