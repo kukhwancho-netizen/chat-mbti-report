@@ -1,9 +1,9 @@
 // 날짜와 시각: 율리우스일, 절기, 음력, 표준시·서머타임, 경도·균시차
 import { TERM_FROM, TERM_TO, TERM_BASE, TERM_STEP, TERM_PACKED } from './data/solar-terms.js';
-import { LUNAR_FROM, LUNAR_TO, LUNAR_KASI_TO, LUNAR_YEARS } from './data/lunar-years.js';
-export { LUNAR_KASI_TO };
+import { LUNAR_FROM, LUNAR_TO, LUNAR_YEARS } from './data/lunar-years.js';
 
-export const MIN_YEAR = 1900, MAX_YEAR = 2100;
+// 태어난 해로 받는 범위
+export const MIN_YEAR = 1950, MAX_YEAR = 2020;
 export const TERM_NAMES = ['소한', '대한', '입춘', '우수', '경칩', '춘분', '청명', '곡우', '입하', '소만', '망종', '하지', '소서', '대서', '입추', '처서', '백로', '추분', '한로', '상강', '입동', '소설', '대설', '동지'];
 
 export function jdn(y, m, d) {
@@ -85,12 +85,11 @@ export function lunarToJdn(y, m, d, leap) {
   return { jdn: mon.jdn + d - 1 };
 }
 
-// ── 표준시 ── IANA tzdb Asia/Seoul과 같은 내용. [UTC 시작(초), 표준시 차(초), 서머타임(초)]
+// ── 표준시 ── 1950년부터 IANA tzdb Asia/Seoul과 같은 내용. [UTC 시작(초), 표준시 차(초), 서머타임(초)]
 const at = (y, m, d, hh, mm = 0, ss = 0) => wall(y, m, d, hh, mm, ss);
 const H9 = 32400, H85 = 30600;
 export const SEOUL_ZONE = [
-  [-Infinity, 30472, 0], [at(1908, 3, 31, 15, 32, 8), H85, 0], [at(1911, 12, 31, 15, 30), H9, 0],
-  [at(1948, 5, 31, 15), H9, 3600], [at(1948, 9, 12, 14), H9, 0], [at(1949, 4, 2, 15), H9, 3600], [at(1949, 9, 10, 14), H9, 0],
+  [-Infinity, H9, 0],
   [at(1950, 3, 31, 15), H9, 3600], [at(1950, 9, 9, 14), H9, 0], [at(1951, 5, 5, 15), H9, 3600], [at(1951, 9, 8, 14), H9, 0],
   [at(1954, 3, 20, 15), H85, 0],
   [at(1955, 5, 4, 15, 30), H85, 3600], [at(1955, 9, 8, 14, 30), H85, 0], [at(1956, 5, 19, 15, 30), H85, 3600], [at(1956, 9, 29, 14, 30), H85, 0],

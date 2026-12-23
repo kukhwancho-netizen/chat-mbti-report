@@ -1,11 +1,14 @@
-// 엔진을 한곳에서 불러 쓴다. 진짜 엔진에 없는 함수만 임시 자료(stub)로 메운다.
-import * as sajuStub from './stub/saju.js';
-import * as personaStub from './stub/persona.js';
-let sajuReal = {}, personaReal = {}, scenesReal = {}, fusionReal = {};
-/*ENGINE_IMPORTS*/
-const pick = (real, stub, names) => { const o = {}, from = {}; for (const n of names) { const f = typeof real[n] === 'function' ? real[n] : stub[n]; o[n] = f; from[n] = typeof real[n] === 'function' ? 'engine' : 'stub'; } o.__from = from; return o; };
-export const saju = pick(sajuReal, sajuStub, ['computeSaju', 'readSaju', 'packBundle', 'forecastPeriods', 'comparePeriods']);
-export const persona = pick(personaReal, personaStub, ['createSession', 'nextScene', 'applyChoice', 'undo', 'result', 'nextItem', 'answerItem', 'memories']);
-export const fusion = pick(fusionReal, personaStub, ['fuse']);
-export const source = { saju: saju.__from, persona: persona.__from, fusion: fusion.__from };
-export const usingStub = { saju: Object.values(saju.__from).includes('stub'), persona: Object.values(persona.__from).includes('stub'), fusion: fusion.__from.fuse === 'stub' };
+// 엔진을 한곳에서 불러 쓴다. 모두 v4/engine 의 진짜 엔진이다(임시 자료 없음).
+import * as sajuReal from '../engine/saju.js';
+import * as real from '../engine/persona.js';
+import * as scenes from '../engine/scenes.js';
+import { fuse } from '../engine/fusion.js';
+
+const take = (m, names) => { const o = {}; for (const n of names) { if (typeof m[n] !== 'function') throw new Error(`엔진에 ${n} 함수가 없습니다`); o[n] = m[n]; } return o; };
+export const saju = take(sajuReal, ['computeSaju', 'readSaju', 'packBundle', 'forecastPeriods', 'comparePeriods']);
+export const persona = take(real, ['createSession', 'nextScene', 'applyChoice', 'undo', 'result', 'nextItem', 'answerItem', 'memories']);
+export const fusion = { fuse };
+export const usingStub = { saju: false, persona: false, recall: false, fusion: false };
+export const plan = (scenes.PLANS && scenes.PLANS.first) || null;
+export const regions = scenes.REGIONS || [];
+export const memoryKinds = scenes.MEMORY_KINDS || [];

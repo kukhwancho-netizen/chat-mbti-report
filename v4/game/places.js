@@ -201,7 +201,10 @@ R.dawn_pass = (c) => {
   c.add(pathStrip({ x: 0, z: 9 }, { x: S.center_far.x, z: S.center_far.z - 6 }, 1.7, 0xd8c29a, 2));
   c.add(at(oldPine(7), S.left_far.x - 1.6, 0, S.left_far.z - .8), at(makeProp('stone_pile'), S.right_far.x + 1.2, 0, S.right_far.z - .3), at(sc(makeProp('stone_pile'), 1.5), S.right_far.x + 2.1, 0, S.right_far.z - 1.2), at(rocks(4, 1.1, 3), S.right_near.x + 2.2, 0, S.right_near.z), at(rocks(3, .9, 7), S.left_near.x - 2.4, 0, S.left_near.z + .6));
   c.add(at(grass(18, 7, 0xc2b070, 2), -3, 0, 1), at(grass(18, 7, 0xc2b070, 4), 3.2, 0, .2));
-  const g = at(makeProp('gate'), S.center_far.x, 0, S.center_far.z - 3.4); c.add(g); // 고갯마루의 문
+  // 고갯마루: 길 양쪽의 장승과 솟대
+  const jang = (h, seed) => { const g = new THREE.Group(), w = 0x6e5540, d = 0x2e241c; g.add(at(cyl(.2, .24, h, w, 6), 0, h / 2, 0), at(cone(.26, .34, w, 6), 0, h + .15, 0), at(box(.09, .05, .04, d), -.09, h * .82, .2), at(box(.09, .05, .04, d), .09, h * .82, .2), at(box(.06, .16, .07, 0x86694e), 0, h * .72, .22), at(box(.2, .04, .04, d), 0, h * .6, .2)); g.rotation.z = (seed % 3 - 1) * .04; return g; };
+  const sot = (h) => { const g = new THREE.Group(); g.add(at(cyl(.035, .05, h, 0x5a4636, 5), 0, h / 2, 0), at(sc(ball(.13, 0x3a2e26, 0), 1.7, .8, .8), .06, h + .08, 0), at(cone(.04, .16, 0x3a2e26, 4), .32, h + .1, 0, 0, 0, -1.57)); return g; };
+  c.add(at(jang(2.3, 1), S.center_far.x - 2.1, 0, S.center_far.z - 2.6, 0, .25, 0), at(jang(2.0, 2), S.center_far.x + 2.2, 0, S.center_far.z - 3.0, 0, -.3, 0), at(sot(4.2), S.center_far.x + 3.3, 0, S.center_far.z - 4.2), at(sot(3.4), S.center_far.x - 3.4, 0, S.center_far.z - 4.6, 0, 2.6, 0));
   for (let i = 0; i < 5; i++) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(.16, .5), mat([0xb5493a, 0xe9c05a, 0x2f4468, 0xf1ead9, 0x4f7a54][i], { side: THREE.DoubleSide })); at(fl, S.right_far.x + 1.1 + i * .22, 1.5 - i * .1, S.right_far.z - .3 - i * .2); fl.userData.wave = true; c.live(fl); }
   c.live(Object.assign(new THREE.Group(), {}));
 };
