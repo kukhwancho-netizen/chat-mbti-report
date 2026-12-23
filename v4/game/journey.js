@@ -302,7 +302,7 @@ export class Journey {
     const wp = b.hooks.wellPos || V(0, .5, -3), P0 = st.portrait;
     if (!here) st.setCam({ pos: wp.clone().add(P0 ? V(0, 5.0, 5.3) : V(0, 3.6, 5.6)), look: wp.clone().add(P0 ? V(0, -.3, .2) : V(0, -.1, -.4)), fov: P0 ? 58 : 38 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
     const pl = st.player; if (here) pl.root.position.set(b.S.home.x, 0, b.S.home.z); else { pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); } st.companions.forEach(c => { c.root.visible = false; });
-    const cine = here ? new QuickCine(this, b, R) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again); app.cineKind = here ? 'quick' : 'memory';
+    const cine = here ? new QuickCine(this, b, R, here) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again); app.cineKind = here ? 'quick' : 'memory';
     // 수면 그림
     const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; if (app._recallTex) app._recallTex.dispose(); app._recallTex = tex; /* 앞 회상의 수면 그림은 그 장면이 치워진 뒤인 지금 버린다 */
     const water = b.hooks.water; if (water) { water.material.map = tex; water.material.needsUpdate = true; }
@@ -327,7 +327,7 @@ export class Journey {
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
         if (item.memory) return this.memoryItem(scene, item, b, box, wp, paint, ripple, res);
-        box.innerHTML = `<div class="rq">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
+        box.innerHTML = `<div class="rq${item.quick ? ' fit' : ''}">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
         rt.textContent = item.text;

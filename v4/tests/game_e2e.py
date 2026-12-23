@@ -789,12 +789,12 @@ def main():
                 CINE_NEXT = """async (pick) => { const app = __app, c0 = app.cine, bs = [...document.querySelectorAll('.slips.on .slip:not(:disabled)')]; if (!bs.length) return null; const t0 = performance.now(); bs[pick % bs.length].click();
                   for (;;) { await new Promise(r => requestAnimationFrame(r)); const dt = performance.now() - t0, v = document.querySelector('.cinecut'), shown = !v || getComputedStyle(v).opacity < .05; if (window.__recDone || window.__recErr || app.cineErr) return { end: true, err: (window.__recErr || '') + (app.cineErr || '') }; if (app.cine !== c0 && shown && document.querySelector('.slips .slip:not(:disabled)')) return { ms: Math.round(dt), cut: app.cine }; if (dt > 4000) return { ms: Math.round(dt), stuck: true }; } }"""
                 out['cinema'] = {}; first = None
-                for tag, size, q, n in (('phone', (390, 844), '', 12), ('small', (360, 640), '', 8), ('desktop', (1440, 900), '', 8), ('again', (390, 844), '', 12), ('still', (390, 844), '&rm=1', 6)):
+                for tag, size, q, n in (('phone', (390, 844), '', 30), ('small', (360, 640), '', 12), ('desktop', (1440, 900), '', 12), ('again', (390, 844), '', 12), ('still', (390, 844), '&rm=1', 6)):  # 휴대폰 크기는 일곱 고장을 모두 지난다
                     r = Run(br, base, 'cinema_' + tag, size, 'q=high&nosw=1&at=sweep' + q, a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                     for _ in range(80):
                         if pg.evaluate('!!(window.__app && __app.sweepList && __app.Journey)'): break
                         time.sleep(.25)
-                    cuts = []; slow = []; calls = 0
+                    cuts = []; slow = []; calls = 0; low = 1
                     for kind, plan, m in (('quick', 'deepLetters', n), ('memory', 'full', max(3, n // 3))):
                         pg.evaluate('window.__recDone = false; __app.cineLog = []; __app.cine = null'); assert pg.evaluate(CINE_GO, [plan, kind]), f'{kind} 물음을 찾지 못했다'; prev = None; got = 0
                         while got < m:
@@ -804,6 +804,7 @@ def main():
                                 far = lambda u, v: sum((x - y) ** 2 for x, y in zip(u, v)) ** .5
                                 diff = (far(c['pos'], prev['pos']) > .5) + (far(c['look'], prev['look']) > .3) + (c['phase'] != prev['phase']); assert diff >= 2, f'{tag} {kind} {c["id"]}: 앞 컷과 거의 같다 {prev} → {c}'
                             hit = pg.evaluate("(() => { const c = __app.cine, e = document.elementFromPoint(c.subject[0], c.subject[1]); return e && e.closest('.rq, .slip, .rsmall, .hud') ? e.className : ''; })()"); assert not hit, f'{tag} {kind} {c["id"]}: 담은 것 위에 {hit}'
+                            seen = pg.evaluate('__app.cineProbe()'); assert seen['share'] >= .04 and seen['spread'] >= 40, f'{tag} {kind} {c["id"]} {c["shot"]}@{c["spot"]}: 남는 자리에 주인공이나 주된 것이 보이지 않는다 {seen}'; low = min(low, seen['share'])
                             cuts.append([kind, c['id'], c['shot'], c['spot'], c['phase'], c['pos'], c['look']]); got += 1
                             if got == 1 or (kind == 'quick' and got in (2, 3, 5)): r.shot(f'{kind}_{got}')
                             if got >= m: break
@@ -815,8 +816,8 @@ def main():
                             prev = c
                     assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
                     if tag == 'phone': first = cuts
-                    if tag == 'again': assert [c[:5] for c in cuts] == [c[:5] for c in first], f'같은 답인데 컷이 달라졌다 {[(x[:5], y[:5]) for x, y in zip(cuts, first) if x[:5] != y[:5]][:3]}'  # 눈 자리는 숨쉬기만큼 흔들리므로 컷의 이름으로 견준다
-                    out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls}; r.checks(); r.close(); r.ctx.close()
+                    if tag == 'again': q1 = [c[:5] for c in cuts if c[0] == 'quick']; assert q1 == [c[:5] for c in first if c[0] == 'quick'][:len(q1)], f'같은 답인데 컷이 달라졌다 {q1[:3]}'  # 눈 자리는 숨쉬기만큼 흔들리므로 컷의 이름으로 견준다
+                    out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls, 'least_seen': round(low, 3)}; r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(out['cinema'], ensure_ascii=False))
             if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다
                 r = Run(br, base, 'deep', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
