@@ -54,7 +54,7 @@ export function forecastPeriods(result, { untilAge } = {}) {
   for (let a = FIRST_AGE; a <= last; a++) { const s = yearSigns(result, a); years.push({ age: a, signs: s, score: s.reduce((t, x) => t + x.w, 0) }); }
   // 이웃한 두 해를 한 시기로 보고, 두 해의 점수 합이 큰 시기부터 고른다. 시기를 통째로 견주므로
   // 첫해나 마지막 해가 더 자주 뽑히지 않고, 견줄 때 쓰는 「아무 데나 놓기」와 같은 자리에서 고르는 셈이 된다.
-  // 점수가 같을 때 어린 나이부터 고르면 어린 시절 기억과 겹치기 쉬워진다. 나이와 상관없는 간지 번호로 순서를 정한다.
+  // 점수가 같을 때 어린 나이부터 고르면 어린 시절 기억과 겹치기 쉬워진다. 그해 간지·나이·명식을 섞어 어느 나이로도 쏠리지 않는 고정된 순서를 쓴다.
   const no = p => ch.gz(ch.STEMS.indexOf(p.stem), ch.BRANCHES.indexOf(p.branch)), salt = no(result.pillars.day) * 17 + no(result.pillars.month) * 29;
   const tie = age => ch.mod((no(result.years[age]) * 37 + age * 53 + salt) * 71, 1009);
   const spans = [], picks = [];
