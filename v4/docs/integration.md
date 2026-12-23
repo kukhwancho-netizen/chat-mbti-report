@@ -68,7 +68,7 @@
 
 - 결과의 「나」에서 주제 여덟(`persona.WELLS`) 가운데 하나를 누르면 `openWell(session, id)`로 열두 가지를 더 답하고 결과로 돌아온다. 연 우물은 `result.wells`로 적고 목록에서 뺀다. 맛보기 길에서는 보이지 않는다.
 - 네 글자 가운데 「아직 모름」 칸을 누르면 `extendSession(session, { focus: [그 축] })`로 그쪽을 더 묻는다.
-- `resultCards`는 `engines.persona.resultCards`로 꺼내 두기만 했다. 카드 화면은 새 모습이 정해지면 붙인다. 글자 화면(`flat.js`)에는 깊은 우물이 아직 없다.
+- `resultCards`는 `engines.persona.resultCards`로 꺼내 두기만 했다. 카드 화면은 새 모습이 정해지면 붙인다.
 
 ## 재검수에서 고친 것 (2026-12-23 저녁)
 
