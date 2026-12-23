@@ -54,9 +54,9 @@ function clockOf(t, o) {
 // o.shift: 시주·일주의 경계에 걸리는지 볼 때만 쓰는 초. 월주·년주(절입)는 따로 견준다.
 const cast = (t, o, noHour) => { const ym = yearMonth(t.utc); return { year: ym.year, month: ym.month, ...dayHour(clockOf(t, o).sec + (o.shift ?? 0), o.dayBoundary, noHour) }; };
 // 시각 보정에서 쓴 것과 쓰지 않은 것을 함께 말한다.
-function placeLine(clock, o, assumed, noHour) {
+function placeLine(clock, o, assumed, noHour, dst) {
   const about = sec => `약 ${Math.max(1, Math.round(Math.abs(sec) / 60))}분을 ${sec < 0 ? '뺐' : '더했'}`;
-  if (o.useLongitude === null) return '태어난 곳의 경도와 계절별 해시계 차이는 넣지 않고, 시계에 적힌 시각 그대로 썼습니다.';
+  if (o.useLongitude === null) return `태어난 곳의 경도와 계절별 해시계 차이는 넣지 않고, ${dst ? '시계에 적힌 시각에서 서머타임만 뺐습니다' : '시계에 적힌 시각 그대로 썼습니다'}.`;
   const where = assumed ? '태어난 곳을 몰라 서울의 경도' : '태어난 곳의 경도', first = Math.abs(clock.lmt) < 30 ? `${where}로는 시계와 차이가 거의 없었` : `${where}로 ${about(clock.lmt)}`;
   const line = !o.trueSolarTime ? `${first}고, 계절별 해시계 차이는 넣지 않았습니다.` : Math.abs(clock.eot) < 30 ? `${first}고, 계절별 해시계 차이는 그날 거의 없었습니다.` : `${first}고, 계절별 해시계 차이로 ${about(clock.eot)}습니다.`;
   return noHour ? line + ' 태어난 시각을 몰라, 날이 바뀌는 때와 시주 후보를 볼 때만 씁니다.' : line;
@@ -240,7 +240,7 @@ export function computeSaju(raw) {
     around('minute_edge', opt, INPUT_ERROR_SEC, '실제 시각이 1분쯤 달랐다면', '태어난 시각은 분까지만 적혀 있는데, 시의 경계가 앞뒤 1분 안에 있습니다.');
     if (longitude !== null && opt.placeTime) around('place_edge', opt, PLACE_ERROR_SEC, '태어난 자리가 대푯값과 조금 달랐다면', '태어난 곳은 그 지역을 대표하는 경도로 넣어 실제 자리와 1~2분 다를 수 있는데, 시의 경계가 그 안에 있습니다.');
     if (assumed) for (const lon of KOREA_LONGITUDE) offer('place_unknown', cast(t, { ...opt, useLongitude: lon }, false), lon < SEOUL_LONGITUDE ? '서울보다 서쪽에서 태어났다면' : '서울보다 동쪽에서 태어났다면', '태어난 곳을 몰라 서울 경도로 셈했습니다. 우리나라 안에서도 어디인지에 따라 시의 경계가 달라집니다.');
-    if (corrected) offer('no_correction', cast(t, { ...opt, useLongitude: null, trueSolarTime: false }, false), '시계에 적힌 시각 그대로 보면', '태어난 곳에 맞춘 시각 보정을 하지 않으면 시의 경계가 달라집니다.');
+    if (corrected) offer('no_correction', cast(t, { ...opt, useLongitude: null, trueSolarTime: false }, false), t.dst ? '서머타임만 빼고 보면' : '시계에 적힌 시각 그대로 보면', '태어난 곳에 맞춘 시각 보정을 하지 않으면 시의 경계가 달라집니다.');
     else if (!opt.placeTime && timeZone === 'Asia/Seoul') offer('correction', cast(t, { ...opt, useLongitude: longitude ?? SEOUL_LONGITUDE }, false), longitude === null ? '서울의 해 위치에 맞춰 보면' : '태어난 곳의 해 위치에 맞춰 보면', '태어난 곳에 맞춰 시각을 보정하면 시의 경계가 달라집니다.');
   }
 
@@ -280,7 +280,7 @@ export function computeSaju(raw) {
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
     (opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.') + (moved ? ` 시각을 보정해서, 그날 시계로는 ${turn.jdn > j ? '다음 날 ' : ''}${clockKo(turn.hour, turn.minute)}에 바뀝니다.` : ''),
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
-    placeLine(clock, opt, assumed, noHour),
+    placeLine(clock, opt, assumed, noHour, t.dst),
     '음력과 윤달은 한국천문연구원 자료를 따랐습니다.'
   ];
   return {
