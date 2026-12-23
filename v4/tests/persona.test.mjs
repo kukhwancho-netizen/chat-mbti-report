@@ -1,11 +1,13 @@
 // 성향 엔진의 약속: 결정론, 원본 보존, 되돌리기, 저장·복원, 막다른 길 없음, 기억과 성향의 분리.
 // 실행: node --test v4/tests/persona.test.mjs
+// 수백 판을 도는 큰 측정은 PERSONA_BIG=1을 붙일 때만 돈다. 평소에는 같은 것을 적은 판으로 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as P from '../engine/persona.js';
 import { SCENES, REGIONS, PLANS, AXES, TRAITS } from '../engine/scenes.js';
 
 const { RECALLS } = await import('../engine/scenes-recall.js');
+const BIG = process.env.PERSONA_BIG === '1';
 const freeze = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(freeze); Object.freeze(x); } return x; };
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // choose(보여 준 것, 차례)는 장면이면 choices, 회상 질문이면 answers에서 하나를 고른다
@@ -38,7 +40,7 @@ test('길이: 기본은 행동 21과 회상 42문, 짧은 길은 행동 14와 �
 
 test('고장 순서는 고정이고, 한 고장에서 들어설 때와 떠날 때의 장면을 모두 만난다', () => {
   const part = Object.fromEntries(SCENES.map((s) => [s.id, s.part]));
-  for (let seed = 1; seed <= 60; seed++) for (const plan of [PLANS.full, PLANS.short]) {
+  for (let seed = 1; seed <= (BIG ? 60 : 12); seed++) for (const plan of [PLANS.full, PLANS.short]) {
     const { seen, s } = walk({ seed, plan, untilAge: 90 }, randomly(seed));
     const order = seen.map((c) => REGIONS.findIndex((r) => r.id === c.region));
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
@@ -53,7 +55,7 @@ test('고장 순서는 고정이고, 한 고장에서 들어설 때와 떠날 �
 
 test('막다른 길이 없다: 무엇을 골라도 끝까지 간다', () => {
   for (let i = 0; i < 3; i++) walk({ seed: i, untilAge: 90 }, (_, list) => list[Math.min(i, list.length - 1)]);
-  for (let seed = 0; seed < 300; seed++) assert.equal(walk({ seed, untilAge: 90 }, randomly(seed)).seen.length, 28);
+  for (let seed = 0; seed < (BIG ? 300 : 30); seed++) assert.equal(walk({ seed, untilAge: 90 }, randomly(seed)).seen.length, 28);
 });
 
 test('같은 씨앗과 선택이면 같은 결과, 원래 session은 바뀌지 않고 한 문항씩 되돌아간다', () => {
@@ -168,16 +170,16 @@ test('결과 글은 실제로 한 선택에서만 나온다', () => {
 });
 
 test('모두 한 번쯤은 나오는 장면이고, 앞 선택이 뒤에서 돌아온다', () => {
-  const count = {}; const items = {}; let echoes = 0; const runs = 400; let noEcho = 0;
+  const count = {}; const items = {}; let echoes = 0; const runs = BIG ? 400 : 60; const least = BIG ? runs * 0.05 : 2; let noEcho = 0;
   for (let seed = 0; seed < runs; seed++) {
     const { seen, asked } = walk({ seed }, randomly(seed + 77));
     for (const q of asked) { const k = `${q.region}/${q.id}`; items[k] = (items[k] ?? 0) + 1; }
     const n = seen.filter((c) => c.echo).length; echoes += n; if (!n) noEcho++;
     for (const c of seen) count[c.id] = (count[c.id] ?? 0) + 1;
   }
-  const missing = SCENES.filter((s) => s.kind === 'choice' && (count[s.id] ?? 0) < runs * 0.05).map((s) => `${s.id}:${count[s.id] ?? 0}`);
+  const missing = SCENES.filter((s) => s.kind === 'choice' && (count[s.id] ?? 0) < least).map((s) => `${s.id}:${count[s.id] ?? 0}`);
   assert.deepEqual(missing, [], '거의 안 나오는 장면');
-  const rare = Object.entries(RECALLS).flatMap(([r, { items: list }]) => list.map((it) => `${r}/${it.id}`)).filter((k) => (items[k] ?? 0) < runs * 0.05).map((k) => `${k}:${items[k] ?? 0}`);
+  const rare = Object.entries(RECALLS).flatMap(([r, { items: list }]) => list.map((it) => `${r}/${it.id}`)).filter((k) => (items[k] ?? 0) < least).map((k) => `${k}:${items[k] ?? 0}`);
   assert.deepEqual(rare, [], '거의 안 나오는 회상 질문');
   assert.ok(echoes / runs >= 3, `한 판 평균 ${echoes / runs}번`);
   assert.ok(noEcho / runs < 0.02, `되돌아옴이 없는 판 ${noEcho}`);
@@ -198,7 +200,7 @@ const weightOf = (shown, x) => (shown.choices ? WEIGHTS[shown.id][x.id].axes : i
 
 test('회상: 앞 답이 다음 질문을 바꾸고, 이야기의 차례는 거꾸로 가지 않는다', () => {
   let linked = 0;
-  for (let seed = 0; seed < 80; seed++) {
+  for (let seed = 0; seed < (BIG ? 80 : 20); seed++) {
     const { asked } = walk({ seed, untilAge: 90 }, randomly(seed + 5));
     for (const r of REGIONS) {
       const own = asked.filter((q) => q.region === r.id).map((q) => RECALLS[r.id].items.find((it) => it.id === q.id));
@@ -208,7 +210,7 @@ test('회상: 앞 답이 다음 질문을 바꾸고, 이야기의 차례는 거�
       linked += own.filter((it) => it?.follow).length;
     }
   }
-  assert.ok(linked > 40, `이어진 질문 ${linked}`);
+  assert.ok(linked > (BIG ? 40 : 10), `이어진 질문 ${linked}`);
 });
 
 test('회상: 기억 안 남과 넘어가기는 판정에 넣지 않는다', () => {
@@ -251,7 +253,7 @@ test('어린 시절과 지금이 다르면 그 변화를 말하고, 살지 않�
 });
 
 test('늘 첫 답만 고르는 버릇이 한쪽 성격으로 이어지지 않는다', () => {
-  const sums = Object.fromEntries([...Object.keys(AXES), ...Object.keys(TRAITS)].map((d) => [d, 0])); const n = 80;
+  const sums = Object.fromEntries([...Object.keys(AXES), ...Object.keys(TRAITS)].map((d) => [d, 0])); const n = BIG ? 80 : 40;
   for (let seed = 0; seed < n; seed++) {
     const { r } = walk({ seed }, randomly(seed), () => 'skip', (q) => q.answers[0].id);
     for (const d of Object.keys(sums)) sums[d] += (r.sources.recall.axes[d] ?? r.sources.recall.traits[d]).lean / n;
@@ -327,7 +329,7 @@ test('조금 더 걷기: 안 물은 질문만, 모르는 쪽을 겨냥해, 되�
 
 test('나이: 여섯 살·열두 살·일흔여섯 살에게 겪은 일과 아직인 일을 맞게 나눈다', () => {
   const ageOf = (region, id) => RECALLS[region].items.find((it) => it.id === id).age ?? REGIONS.find((r) => r.id === region).ages[0];
-  for (const age of [6, 12, 34, 76]) for (let seed = 0; seed < 25; seed++) {
+  for (const age of [6, 12, 34, 76]) for (let seed = 0; seed < (BIG ? 25 : 6); seed++) {
     const { asked, r } = walk({ seed, untilAge: age }, randomly(seed));
     for (const q of asked.filter((x) => x.kind === 'question')) assert.equal(q.imagined, age < ageOf(q.region, q.id), `${age}살 ${q.region}/${q.id}`);
     const market = asked.filter((q) => q.region === 'market' && q.kind === 'question');
