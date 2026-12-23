@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|save|sweep|leap|idle|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|save|sweep|leap|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -549,6 +549,19 @@ def main():
                 out['idle'] = {'seconds': 60, 'scenes': [b['where'] for b in before], 'before': before, 'after': after}; print(json.dumps(out['idle'], ensure_ascii=False))
                 assert before == after and all(b['tgt'] for b in before), f'고르지 않았는데 넘어갔다: {before} → {after}'
                 for r in rs: r.close(); r.ctx.close()
+            if a.only == 'dbl':  # 빠르게 두 번 누르면 걷지 않고 바로 도착한다(휴대폰 전체 시험에도 들어 있다. 이것만 따로 볼 때)
+                r = Run(br, base, 'dbl', (390, 844), 'q=high&nosw=1&plan=first&at=scene0', a.shots); r.pg.goto(r.url); t0 = time.time()
+                while not (r.probe()['tgt'] and not r.probe()['fade']):
+                    assert time.time() - t0 < 60, '고를 것이 뜨지 않았다'
+                    time.sleep(.3)
+                time.sleep(1.2)
+                DIST = "() => { const p = __app.stage.player.root.position; return [...__app.lastBuild.targets.values()].map(t => [(t.choice.label || t.choice.hint), Math.hypot(p.x - t.pos.x, p.z - t.pos.z)]).sort((x, y) => y[1] - x[1])[0]; }"
+                far = r.pg.evaluate(DIST); box = r.pg.locator(f'.tgt[aria-label="{far[0]}"]').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                r.pg.touchscreen.tap(x, y); time.sleep(.12); r.pg.touchscreen.tap(x, y); time.sleep(.9)
+                d1 = r.pg.evaluate("(lab) => { const t = [...__app.lastBuild.targets.values()].find(t => (t.choice.label || t.choice.hint) === lab), p = __app.stage.player.root.position; return Math.hypot(p.x - t.pos.x, p.z - t.pos.z); }", far[0])
+                out['dbl'] = {'target': far[0], 'before': round(far[1], 2), 'after_0.9s': round(d1, 2)}; print(json.dumps(out['dbl'], ensure_ascii=False)); r.shot('double_tap')
+                assert d1 <= max(1.6, far[1] * .45), f'두 번 눌렀는데 바로 도착하지 않았다 {far[1]:.1f} → {d1:.1f}'
+                r.checks(); r.close(); r.ctx.close()
             if want('fast'):
                 r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.scroll_checks(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주

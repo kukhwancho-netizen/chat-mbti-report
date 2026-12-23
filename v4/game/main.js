@@ -63,7 +63,7 @@ async function loop3d(app) {
     } else {
       const it = new app.Intake(app); it.build(); app.intake = it; // 시험용 손잡이
       const base = app.stage.frame.bind(app.stage); app.stage.frame = (dt, raw) => { it.tick(dt); base(dt, raw); };
-      await it.run(); app.stage.frame = base; it.destroy();
+      try { await it.run(); } finally { app.stage.frame = base; it.destroy(); app.intake = null; }
       app.seed = seedOf(app.answers);
       out = await journey.run();
       if (out !== 'home') await journey.dawn();

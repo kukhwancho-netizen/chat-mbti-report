@@ -38,7 +38,7 @@ export class Intake {
     this.bindPointer();
   }
   layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
-  destroy() { this.unbind && this.unbind(); this.stage.camera.remove(this.hand); this.stage.onResize = null; }
+  destroy() { this.active = null; this.drag = null; this.onChange = null; this._resolve = null; this.unbind && this.unbind(); this.unbind = null; this.stage.camera.remove(this.hand); this.stage.onResize = null; } // 앞 판의 것이 다음 판에 손대지 못하게 다 뗀다
 
   // ---------- 달력 두루마리 ----------
   makeScroll() {
