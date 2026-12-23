@@ -8,7 +8,11 @@
   lost     3D 그림판을 잃었다가 되찾는다(저절로 돌아올 때, 안 돌아와 새로 깔 때)
   back     다른 쪽에 갔다가 뒤로 가기로 돌아온다
   savepic  그림 저장: 공유 창이 되는 휴대폰, 안 되는 휴대폰, 앱 안 창, 컴퓨터
-  link     친구에게 링크 보내기: 첫 화면 주소만 나간다
+  link     친구에게 링크 보내기: 엽서를 만들 수 없는 판(카드 글 고르기 값이 없는 판)에서는 첫 화면 주소만 나간다
+  note_send  친구에게 엽서 보내기: 보내기 전 종이(미리 보기, 이름·그림 고르기, 막을 낱말, 태어난 해·달 동물 경고), 보낸 주소, 보내는 사람의 주소창, 지난 여정
+  note_get   받은 엽서: 고정 본보기 링크 셋(390·320), 주소창에서 지워짐, 여섯 장 넘기기, 「나도 해 보기」 뒤 흔적 없음, 3D 없는 기기, 두 번 연속
+  note_edge  받은 엽서의 가장자리: 내 카드 위에 덮였을 때, 구겨진·바랜·새 우표 엽서, 걷는 중, 주소를 못 지웠을 때, 엽서 화면 파일이 끊기거나 대답이 없을 때, 끼워진 창
+  (이름을 쉼표로 이으면 한 번에 차례로 돈다: --only note_send,link)
   subpath  /a/b/v4/ 처럼 겹친 경로에서 모든 요청이 그 아래에서 200, 바깥 요청 0, 서비스 워커 범위, 미리보기 그림·아이콘·매니페스트
   update   한 번 다녀간 사람이 새 판이 올라간 뒤 다시 열면 새로 고침 없이 새 판을 본다
   slow     느린 4G에서 처음 열기: 첫 화면까지, 눌러서 시작할 수 있기까지(Chromium만)
@@ -38,6 +42,13 @@ TURNQ = "matchMedia('(orientation:landscape) and (max-height:480px) and (min-wid
 TURN = "(() => { const e = document.getElementById('turn'), r = e.getBoundingClientRect(), t = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { shown: getComputedStyle(e).display !== 'none', covers: r.width >= innerWidth && r.height >= innerHeight, top: t ? (t.closest('#turn') ? 'turn' : t.id || String(t.className)) : null }; })()"
 INVIEW = """(sels) => { const bad = [], W = innerWidth, H = innerHeight; for (const sel of sels) for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
   if (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5) bad.push(sel + ' «' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 14) + '» ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); } return bad; }"""
+
+
+# 받는 쪽 시험에 쓰는 고정 본보기 엽서(가상의 결과로 만든 것. 표가 바뀌어 읽히지 않으면 tests/note_code.test.mjs가 먼저 알린다)
+NOTE_FULL = 'r12V7PrCm0Zy4O000AP'  # 카드 넉 장과 눈금 열하나가 다 있고 이름과 그림은 없다
+NOTE_NAMED = 'r1IV7PrCm0Zy4O04CzWw-40Do3kuRMDkXi8L0'  # 이름 여덟 자(여덟글자짜리이름)와 토끼 그림
+NOTE_WIDE = 'r1EV7PrCm0Zy4O048uAE2ZWeuAE2ZWeuAE2C9'  # 가장 넓은 한글 여덟 자(뷁 여덟)와 호랑이
+NOTE_WIDE_W = 'r1cV7PrCm0Zy4O04LtLTrNTLtLTrNTLtLTqIE'  # 가장 넓은 영문 여덟 자(W 여덟)와 원숭이
 
 
 def wait_ready(pg, timeout=40):
@@ -384,7 +395,8 @@ def t_link(br, base, shots, out):
         if perms and G.PHONE['engine'] == 'chromium': c.grant_permissions(perms, origin=base.rstrip('/'))
         r = G.Run(br, base, name, (390, 844), q, shots, offline_ctx=c); r.keep_cards = True; r.url += '#' + G.urllib.parse.quote('1990-05-15'); r.pg.goto(r.url); wait_ready(r.pg); to_share_card(r.pg); return r
     # 가) 공유 창이 있는 기기: 첫 화면 주소와 게임 이름만 넘긴다
-    r = run('link_share', STUB); pg = r.pg; assert '?' in pg.url and '#' in pg.url
+    r = run('link_share', STUB); pg = r.pg; assert '?' in pg.url and '#' not in pg.url and 'at=result' in pg.url, f'엽서가 아닌 # 꼬리는 지우고 물음표 뒤는 그대로 둔다: {pg.url}'
+    assert pg.evaluate("__app.cardSalt") is None, '이 조각은 카드 글 고르기 값이 없는 판(round=0)에서 돈다'
     assert pg.inner_text('.cards [data-link]').strip() == '친구에게 링크 보내기' and '첫 화면 주소만' in pg.inner_text('.cards .pcard'); r.shot('share_card')
     pg.locator('.cards [data-link]').click(); G.wait_js(pg, "window.__shared.length === 1", 10)
     a = rep['shared'] = pg.evaluate("window.__shared[0]"); assert a['url'] == base and a['keys'] == ['title', 'url'] and a['title'] == '나를 찾아가는 여행' and not a['files'], a
@@ -404,6 +416,283 @@ def t_link(br, base, shots, out):
     pg.locator('.cards [data-link]').click(); pg.wait_for_selector('.sheet.on .urlbox', timeout=8000); time.sleep(.4)
     rep['shown_value'] = pg.input_value('.sheet .urlbox'); assert rep['shown_value'] == base; assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.sheet .urlbox')).fontSize)") >= 16
     r.shot('url_shown'); pg.locator('.sheet [data-x=c]').click(); pg.wait_for_selector('.sheet', state='detached'); quiet_errors(r); r.close(); r.ctx.close()
+
+
+# ---------- 결과 엽서(링크) ----------
+A64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
+
+
+def note_seal(head):
+    """검사 두 글자를 붙인다(engine/persona-cards-note.js의 check2와 같은 셈). 판 글자만 다른 엽서를 지어 볼 때 쓴다."""
+    h = 2166136261
+    for ch in head: h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
+    h ^= h >> 15; h = (h * 2246822507) & 0xffffffff; h ^= h >> 13
+    return head + A64[(h >> 5) & 31] + A64[h & 31]
+
+
+# 받은 엽서 덮개의 지금 모습. small: 44px보다 낮은 단추, spill: 글이 제 칸을 옆으로 넘친 곳, covers: 화면 가운데를 짚으면 덮개가 잡히는가
+NOTE_LOOK = """(() => { const r = document.querySelector('.postcard'); if (!r) return null; const t = (s) => { const e = r.querySelector(s); return e && e.getClientRects().length ? e.textContent.trim() : null; }, c = r.querySelector('.pcard'), mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2), i = r.querySelector('.peek');
+  const small = [...r.querySelectorAll('button')].filter((b) => { const q = b.getBoundingClientRect(); return q.width && q.height < 43.5; }).map((b) => b.textContent.trim());
+  const spill = [...r.querySelectorAll('.pc-who p, .pc-foot, .pcard p, .pcard h2, .pcard summary, .pcard, .pc-row')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => (e.className || e.tagName) + ' «' + e.textContent.trim().slice(0, 14) + '» ' + e.scrollWidth + '>' + e.clientWidth);
+  return { count: document.querySelectorAll('.postcard').length, n: t('.cd-n'), kick: t('.pc-kick'), from: t('.pc-from'), sure: t('.pc-sure'), title: t('.pcard .ribbon'), card: c.dataset.card, text: c.innerText, foot: t('.pc-foot'), start: t('.cd-top [data-a=start]'), peek: !!i && i.complete && i.naturalWidth > 0, kept: t('[data-note=kept]'),
+    covers: !!(mid && mid.closest('.postcard')), small, spill, wide: r.scrollWidth > innerWidth + 1, hash: location.hash, search: location.search, inert: document.getElementById('ui').inert, bar: !!r.querySelector('.cd-bar').getClientRects().length, nextOff: r.querySelector('[data-a=next]').disabled, prevOff: r.querySelector('[data-a=prev]').disabled }; })()"""
+NOTE_BOXES = ['.postcard .pcard', '.postcard button', '.postcard .pc-who p', '.postcard .pc-foot', '.postcard .cd-n']
+# 메모리와 화면에 친구 엽서의 흔적이 남았는가: 받은 글자열, 카드 글, 이름을 __app(얕게 네 겹)과 문서 글에서 찾는다
+NOTE_TRACE = """(words) => { const hit = [], seen = new Set(); const walk = (v, path, d) => { if (v == null || d > 4) return; if (typeof v === 'string') { for (const w of words) if (v.includes(w)) hit.push(path + ': ' + w); return; } if (typeof v !== 'object' || seen.has(v)) return; const p = Object.getPrototypeOf(v); if (p !== Object.prototype && p !== Array.prototype && d > 0) return; seen.add(v); for (const k of Object.keys(v)) { let x; try { x = v[k]; } catch (_) { continue; } walk(x, path + '.' + k, d + 1); } };
+  walk(window.__app, '__app', 0); const doc = document.documentElement.outerHTML; for (const w of words) if (doc.includes(w)) hit.push('문서: ' + w); for (const w of words) if (location.href.includes(w) || document.title.includes(w)) hit.push('주소나 제목: ' + w); return hit; }"""
+# 엽서가 뜬 때를 적어 둔다(게임이 열린 때와 견준다)
+NOTE_WATCH = "window.__noteAt = null; new MutationObserver(() => { if (window.__noteAt == null && document.querySelector('.postcard .pcard')) window.__noteAt = Math.round(performance.now()); }).observe(document, { childList: true, subtree: true });"
+
+
+class Bad(list):
+    """어긋난 것을 모았다가 끝에 한꺼번에 알린다(한 번 돌려 모두 보려고)."""
+    def need(self, cond, msg):
+        if not cond: self.append(str(msg)[:400]); print('  ✗', str(msg)[:400], flush=True)
+        return bool(cond)
+
+
+def note_open(br, base, name, code, shots, size=(390, 844), query='nosw=1&rm=1', init=None, ctx=None, wait=True, until='load'):
+    """엽서 링크를 처음 여는 창. 주소에는 시험용 값과 꼬리표도 일부러 섞는다(엽서를 연 창에서는 nogl·rm·nosw만 남아야 한다)."""
+    c = ctx or touch_ctx(br, size); c.add_init_script(NOTE_WATCH + (init or ''))
+    r = G.Run(br, base, name, size, query, shots, offline_ctx=c, draw=True); r.url += '#' + code; r.pg.goto(r.url, wait_until=until)
+    if wait: r.pg.wait_for_selector('.postcard .pcard', timeout=30000); time.sleep(.5)
+    return r
+
+
+def note_page(r, bad, label, shot=True):
+    """지금 장을 살핀다: 넘침, 작은 단추, 화면 밖."""
+    pg = r.pg; time.sleep(.55); L = pg.evaluate(NOTE_LOOK)
+    if not bad.need(L is not None, f'{label}: 엽서가 없다'): return None
+    bad.need(not L['spill'], f"{label}: 글이 칸을 넘친다 {L['spill']}"); bad.need(not L['small'], f"{label}: 작은 단추 {L['small']}"); bad.need(not L['wide'], f'{label}: 덮개가 옆으로 넘친다')
+    out = pg.evaluate(INVIEW, NOTE_BOXES); bad.need(not out, f'{label}: 화면 밖 {out}'); bad.need(L['covers'] and L['count'] == 1, f"{label}: 덮개가 화면을 덮지 않았거나 둘이다 {L['covers']} {L['count']}")
+    bad.need(L['foot'] and '확인할 수 없습니다' in L['foot'] and '정식 검사가 아닙니다' in L['foot'], f"{label}: 장마다 있어야 할 두 줄이 없다 {L['foot']}")
+    if shot: r.shot(label)
+    return L
+
+
+def t_note_get(br, base, shots, out):
+    rep = out['note_get'] = {}; bad = Bad()
+    # 가) 카드와 눈금이 다 있는 엽서(이름·그림 없음), 390x844. 주소에 시험용 값과 꼬리표를 섞어 연다
+    r = note_open(br, base, 'get_full', NOTE_FULL, shots, query='q=high&nosw=1&rm=1&at=result&plan=short&name=x&utm_source=kakao&fbclid=abc'); pg = r.pg
+    rep['url_after'] = pg.url; bad.need(pg.url == base + 'index.html?rm=1&nosw=1', f'엽서를 연 창의 주소에 # 나 다른 값이 남았다: {pg.url}')
+    L = note_page(r, bad, 'p1_nick') or {}
+    bad.need(L.get('n') == '1 / 6' and L.get('title') == '별호' and L.get('card') == 'nickname', f"첫 장 {L.get('n')} {L.get('title')}")
+    bad.need(L.get('kick') == '여행길에서 엽서가 한 장 왔습니다' and L.get('from') == '친구의 엽서' and L.get('sure') is None, f"머리 줄 {L.get('kick')} / {L.get('from')} / {L.get('sure')}")
+    bad.need('쉬는 시간부터 정해 놓고 일하는 여행자' in (L.get('text') or ''), f"별호 글 {L.get('text')}")
+    bad.need(L.get('kept') and '주소창에서도 지웠습니다' in L['kept'] and '방문 기록에 남아 있을 수 있습니다' in L['kept'] and '한 번 더 누르면' in L['kept'], f"첫 장 안내 {L.get('kept')}")
+    bad.need(L.get('start') == '나도 해 보기' and L.get('peek') is False and L.get('inert') is True and L.get('prevOff') is True, f"단추·그림·뒤쪽 화면 {L.get('start')} {L.get('peek')} {L.get('inert')}")
+    bad.need('1990' not in json.dumps(L, ensure_ascii=False), '엽서에 태어난 해가 보인다')
+    titles = [L.get('title')]
+    for i, want in enumerate(['나라는 국밥', '이럴 때 나는', '길동무', '걸음이 기운 쪽', '엽서는 여기까지']):
+        pg.locator('.postcard [data-a=next]').click(); P = note_page(r, bad, f'p{i + 2}_{["bowl", "daily", "mates", "scale", "end"][i]}') or {}; titles.append(P.get('title'))
+        if want == '이럴 때 나는': bad.need(pg.locator('.postcard .pcard .fr').count() == 2 and '고른 답으로 그려 본 모습' in P.get('text', ''), f"이럴 때 나는 {P.get('text')}")
+        if want == '걸음이 기운 쪽':
+            S = rep['scale'] = pg.evaluate("(() => { const c = document.querySelector('.postcard .pcard'), rows = (root) => [...root.querySelectorAll('.pc-row')].filter((e) => !e.closest('details:not([open])')).map((e) => ({ label: e.getAttribute('aria-label'), on: [...e.querySelectorAll('.pc-cells i')].map((i) => i.classList.contains('on') ? 1 : 0).join(''), bold: [...e.querySelectorAll('.pc-sides .on')].map((x) => x.textContent) })); const first = rows(c); c.querySelector('details summary').click(); return { letters: [...c.querySelectorAll('.pc-ltrs b')].map((b) => b.textContent + ':' + b.className), say: c.querySelector('.pc-ltrs').getAttribute('aria-label'), first, all: rows(c), text: c.innerText }; })()")
+            bad.need([x.split(':')[0] for x in S['letters']] == list('ISFJ') and S['letters'][0].endswith('t-leaning') and S['letters'][1].endswith('t-clear'), f"네 글자 {S['letters']}")
+            bad.need(len(S['first']) == 4 and len(S['all']) == 11 and all(x['on'].count('1') == 1 for x in S['all']), f"다섯 칸 줄 {len(S['first'])} {len(S['all'])} {[x['on'] for x in S['all']]}")
+            bad.need(S['all'][0]['on'] == '01000' and S['all'][1]['on'] == '00001' and S['all'][2]['on'] == '10000' and '조금' in S['all'][0]['label'] and '뚜렷' in S['all'][1]['label'], f"칸의 자리 {S['all'][:3]}")
+            bad.need('다른 사람과 견준 값이 아닙니다' in S['text'] and '다른 길을 걸으면 자주 달라집니다' in S['text'], '눈금 장의 안내가 없다'); note_page(r, bad, 'p5_scale_open')
+        if want == '엽서는 여기까지': bad.need('21걸음' in P.get('text', '') and '나도 해 보기' in P.get('text', '') and '이 창 안에서만 씁니다' in P.get('text', '') and P.get('nextOff') is True and P.get('kept'), f"끝 장 {P.get('text')}")
+    rep['titles'] = titles; bad.need(titles == ['별호', '나라는 국밥', '이럴 때 나는', '길동무', '걸음이 기운 쪽', '엽서는 여기까지'], titles)
+    bad.need('살며 기른 것' not in titles and pg.locator('.postcard details.fold, .postcard details.why, .postcard [data-ask], .postcard [data-share]').count() == 0, '엽서에 접힌 줄이나 「왜?」, 더 묻기, 그림 저장이 있다')
+    # 글쇠와 밀기로 넘긴다
+    pg.keyboard.press('ArrowLeft'); time.sleep(.4); bad.need(pg.evaluate(NOTE_LOOK)['n'] == '5 / 6', '왼쪽 화살표로 넘어가지 않는다')
+    vw, vh = pg.viewport_size['width'], pg.viewport_size['height']; pg.mouse.move(vw * .25, vh * .5); pg.mouse.down(); pg.mouse.move(vw * .8, vh * .5, steps=6); pg.mouse.up(); time.sleep(.5); bad.need(pg.evaluate(NOTE_LOOK)['n'] == '4 / 6', f"밀어서 넘어가지 않는다 {pg.evaluate(NOTE_LOOK)['n']}")
+    # 게임은 그 밑에서 다 열리고, 엽서를 덮을 때까지 첫 인사를 시작하지 않는다
+    wait_ready(pg); time.sleep(4.0); p = pg.evaluate(G.PROBE); marks = dict(pg.evaluate("__app.marks")); rep['note_shown_ms'] = pg.evaluate("window.__noteAt"); rep['game_loaded_ms'] = marks.get('loaded')
+    bad.need(not p['bubble'] and not p['res'] and not p['cards'] and pg.evaluate("__app.walking") is False, f'엽서를 보는 동안 게임이 시작했다 {p}'); bad.need(rep['note_shown_ms'] is not None and rep['game_loaded_ms'] and rep['note_shown_ms'] < rep['game_loaded_ms'], f"엽서가 게임보다 늦게 떴다 {rep['note_shown_ms']} / {rep['game_loaded_ms']}")
+    for key in ['Enter', 'Space', 'Escape']: pg.keyboard.press(key)
+    pg.mouse.click(vw / 2, vh * .45); time.sleep(.6); p = pg.evaluate(G.PROBE); bad.need(not p['bubble'] and not p['sheet'] and pg.locator('.postcard').count() == 1, f'엽서 위의 손길과 글쇠가 게임으로 샜다 {p}')
+    st = rep['stores'] = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st.values()), f'기기나 주소에 남은 것이 있다 {st}'); rep['history_len'] = pg.evaluate("history.length")
+    # 「나도 해 보기」: 덮개를 떼고 첫 인사가 시작한다. 친구 엽서의 흔적은 메모리에도 화면에도 주소에도 없다
+    pg.locator('.postcard .cd-top [data-a=start]').click(); time.sleep(.3); bad.need(pg.locator('.postcard').count() == 0 and pg.evaluate("document.getElementById('ui').inert") is False, '덮개가 남았거나 뒤쪽 화면이 막혀 있다')
+    try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['greeting_after_close'] = True
+    except AssertionError: bad.need(False, '「나도 해 보기」 뒤 첫 인사가 시작하지 않았다')
+    time.sleep(.5); r.shot('after_start'); tr = rep['trace_after'] = pg.evaluate(NOTE_TRACE, [NOTE_FULL, '쉬는 시간부터', '얼큰 왁자', 'postcard']); bad.need(not tr, f'친구 엽서의 흔적이 남았다 {tr}')
+    bad.need(pg.url == base + 'index.html?rm=1&nosw=1' and pg.evaluate("__app.look") is None and not pg.evaluate("Object.keys(__app.cardFaces || {}).length"), f'주소나 내 모습이 달라졌다 {pg.url}')
+    st2 = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st2.values()), f'닫은 뒤 기기에 남은 것이 있다 {st2}')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 나) 이름 여덟 자와 토끼 그림. 이름 줄 바로 밑에 「보낸 사람이 적은 것」이 붙고, 3D가 준비되면 얼굴이 올라온다(흰빛)
+    r = note_open(br, base, 'get_named', NOTE_NAMED, shots); pg = r.pg; L = note_page(r, bad, 'p1_before_face', shot=False) or {}
+    bad.need(L.get('from') == '여덟글자짜리이름의 엽서' and L.get('sure') and '이름은 보낸 사람이 적은 것입니다' in L['sure'] and '확인할 수 없습니다' in L['sure'], f"이름 줄 {L.get('from')} / {L.get('sure')}")
+    bad.need('일하는 토끼' in (L.get('text') or '') and '여덟글자짜리이름' not in (L.get('text') or ''), f"별호 글 {L.get('text')}")
+    try: G.wait_js(pg, "(() => { const i = document.querySelector('.postcard .peek'); return !!i && i.complete && i.naturalWidth > 0; })()", 40); rep['face'] = True
+    except AssertionError: rep['face'] = False; bad.need(False, '동물을 고른 엽서인데 얼굴이 올라오지 않았다')
+    L = note_page(r, bad, 'p1_named') or {}; pg.locator('.postcard [data-a=next]').click(); P = note_page(r, bad, 'p2_named', shot=False) or {}
+    bad.need(P.get('from') == '여덟글자짜리이름의 엽서' and P.get('sure') is None and P.get('kick') is None and P.get('peek') is False, f"둘째 장의 이름 줄 {P}")
+    pg.locator('.postcard .cd-top [data-a=start]').click(); time.sleep(.4); tr = pg.evaluate(NOTE_TRACE, [NOTE_NAMED, '여덟글자짜리이름', '일하는 토끼']); bad.need(not tr and pg.evaluate("__app.look") is None and not pg.evaluate("Object.keys(__app.cardFaces || {}).length"), f'닫은 뒤 흔적 {tr}')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 다) 320x568, 3D 없는 기기, 가장 넓은 이름. 떠 있을 때 다른 엽서가 오면 내용만 바뀐다(두 번 연속)
+    r = note_open(br, base, 'get_small', NOTE_WIDE, shots, size=(320, 568), query='nogl=1&nosw=1&rm=1&at=result'); pg = r.pg
+    bad.need(pg.url == base + 'index.html?nogl=1&rm=1&nosw=1', f'주소 {pg.url}'); L = note_page(r, bad, 's1_wide_ko') or {}; bad.need(L.get('from') == '뷁뷁뷁뷁뷁뷁뷁뷁의 엽서' and L.get('peek') is False, f"좁은 화면 이름 줄 {L.get('from')}")
+    pg.evaluate(f"location.hash = '#{NOTE_WIDE_W}'"); time.sleep(.9); L = note_page(r, bad, 's1_wide_en') or {}
+    bad.need(L.get('from') == 'WWWWWWWW의 엽서' and L.get('n') == '1 / 6' and L.get('count') == 1 and '#' not in pg.url and '일하는 원숭이' in (L.get('text') or ''), f"두 번째 엽서 {L.get('from')} {L.get('n')} {pg.url}")
+    for i in range(5):
+        pg.locator('.postcard [data-a=next]').click(); P = note_page(r, bad, f's{i + 2}')
+        if i == 3: pg.locator('.postcard details summary').click(); note_page(r, bad, 's5_open')
+    time.sleep(2.5); p = pg.evaluate(G.PROBE); bad.need(not p['bubble'], '글자 화면이 엽서를 보는 동안 첫 인사를 시작했다')
+    pg.locator('.postcard .pcard [data-a=start]').click(); time.sleep(.3); bad.need(pg.locator('.postcard').count() == 0, '끝 장의 단추로 닫히지 않는다')
+    try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 20)
+    except AssertionError: bad.need(False, '글자 화면에서 「나도 해 보기」 뒤 첫 인사가 시작하지 않았다')
+    bad.need(pg.locator('.res, .cards').count() == 0, '엽서 링크에 섞인 시험용 값(at=result)이 먹었다'); tr = pg.evaluate(NOTE_TRACE, [NOTE_WIDE, NOTE_WIDE_W, 'WWWWWWWW', '뷁']); bad.need(not tr, f'닫은 뒤 흔적 {tr}')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    print(json.dumps(rep, ensure_ascii=False, indent=1), flush=True); assert not bad, f'받은 엽서: {len(bad)}곳이 어긋났다\n' + '\n'.join(bad)
+
+
+def t_note_send(br, base, shots, out):
+    rep = out['note_send'] = {}; bad = Bad(); q = 'q=high&nosw=1&rm=1&plan=short&at=result&round=7&pick=1&name=' + G.urllib.parse.quote('보름')  # pick=1: 예시 답을 한 칸 밀어야 아는 갈래가 생긴다(pick=0인 판은 아는 갈래가 0이라 엽서를 만들지 않는다)
+    MODS = "location.origin + location.pathname.replace(/index\\.html$/, '')"
+    SHEET = """(() => { const s = document.querySelector('.sheet.notesheet'); if (!s) return null; const t = (k) => { const e = s.querySelector(k); return e && e.getClientRects().length ? e.textContent.trim() : null; };
+      const small = [...s.querySelectorAll('button, select, input[type=checkbox]')].filter((b) => { const q = (b.type === 'checkbox' ? b.closest('label') : b).getBoundingClientRect(); return q.width && q.height < 43.5; }).map((b) => b.textContent.trim() || b.id);
+      const spill = [...s.querySelectorAll('p, h3, small, label, .nt-pv, .pc-row')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => (e.className || e.tagName) + ' «' + e.textContent.trim().slice(0, 12) + '»');
+      return { h3: t('h3'), open: t('.nt-open'), head: t('.nt-h'), from: t('.nt-from'), body: s.querySelector('.nt-body').innerText, omit: t('.nt-omit'), on: s.querySelector('#nt-on').checked, name: s.querySelector('#nt-name').value, nameShown: !!s.querySelector('.nt-name').getClientRects().length, bad: t('.nt-bad'), pic: s.querySelector('#nt-pic').value, pics: s.querySelectorAll('#nt-pic option').length, warn: t('.nt-warn'), same: t('.nt-same'), fail: t('.nt-fail'), go: s.querySelector('[data-x=s]').textContent.trim(), goOff: s.querySelector('[data-x=s]').disabled, plain: t('[data-x=g]'), rows: s.querySelectorAll('.nt-pv .pc-row').length, small, spill, wide: s.scrollWidth > s.clientWidth + 1, font: Math.min(...[...s.querySelectorAll('input:not([type=checkbox]), select')].map((e) => parseFloat(getComputedStyle(e).fontSize))), bottom: Math.round(s.getBoundingClientRect().bottom), inner: innerHeight }; })()"""
+    def run(name, init, perms=None):
+        c = touch_ctx(br, (390, 844)); c.add_init_script(init)
+        if perms and G.PHONE['engine'] == 'chromium': c.grant_permissions(perms, origin=base.rstrip('/'))
+        r = G.Run(br, base, name, (390, 844), q, shots, offline_ctx=c); r.keep_cards = True; r.pg.goto(r.url); wait_ready(r.pg); G.wait_js(r.pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(.8); return r
+    def pick(pg, sel, value): pg.select_option(sel, value); time.sleep(.25); return pg.evaluate(SHEET)
+    # 가) 공유 창이 있는 기기
+    r = run('send', STUB); pg = r.pg; url0 = pg.url
+    one = rep['first_card'] = pg.evaluate("(() => { const c = document.querySelector('.cards .pcard'), n = c.querySelector('[data-note=road]'); return { road: n && n.textContent, spill: [...c.querySelectorAll('p, h2')].filter((e) => e.scrollWidth > e.clientWidth + 1).length, big: c.querySelector('.nm').textContent, salt: __app.cardSalt, year: __app.look && __app.look.animal }; })()")
+    bad.need(one['road'] and '다른 길을 걸으면' in one['road'] and '자주 달라집니다' in one['road'] and not one['spill'], f'별호 카드의 한 줄 {one}'); bad.need(one['salt'] is not None, '카드 글 고르기 값이 비었다'); r.shot('card_nick')
+    to_share_card(pg); time.sleep(.3); card = pg.inner_text('.cards .pcard'); bad.need(pg.inner_text('.cards [data-link]').strip() == '친구에게 엽서 보내기' and '태어난 때는 적지 않습니다' in card, f'끝 장의 단추와 한 줄 {card[-120:]}'); r.shot('card_share')
+    pg.locator('.cards [data-link]').click(); pg.wait_for_selector('.sheet.on.notesheet'); time.sleep(.6); S = rep['sheet'] = pg.evaluate(SHEET); r.shot('sheet_top')
+    bad.need(S['h3'] == '친구에게 엽서 보내기' and S['open'] and '링크를 가진 사람은 누구나 아래 내용을 볼 수 있고' in S['open'] and '거둘 수 없습니다' in S['open'], f"봉투 안내 {S['open']}")
+    bad.need(S['head'] == '엽서에 적히는 것' and S['from'] == '보내는 이: 적지 않음' and '그림: 없음' in S['body'] and '별호' in S['body'] and '나라는 국밥' in S['body'] and '이럴 때 나는' in S['body'] and '길동무' in S['body'] and '길에서 드러난 네 글자' in S['body'] and S['rows'] == 11, f"미리 보기 {S['from']} / {S['body'][:160]} / {S['rows']}")
+    bad.need(S['on'] is False and S['nameShown'] is False and S['pic'] == '' and S['pics'] == 13 and S['warn'] is None and S['bad'] is None and S['fail'] is None and S['goOff'] is False, f"처음 고름 {S['on']} {S['pic']} {S['pics']} {S['warn']} {S['fail']}")
+    bad.need('띠와 나이' in S['omit'] and '살며 기른 것' in S['omit'] and '여덟 글자' in S['omit'] and S['same'] and '같은 사람의 것임을' in S['same'] and S['plain'] == '결과 없이 게임 주소만 보내기', f"적지 않는 것 {S['omit']}")
+    bad.need(not S['small'] and not S['spill'] and not S['wide'] and S['font'] >= 16 and S['bottom'] <= S['inner'] + 1, f"종이 꼴 {S['small']} {S['spill']} {S['wide']} {S['font']}")
+    # 이름: 꺼진 채 시작, 켜면 길에서 쓴 이름. 막을 낱말은 칸 밑에 알리고 싣지 않는다. 숫자와 빈칸은 걸러진다
+    pg.locator('#nt-on').check(); time.sleep(.3); S = pg.evaluate(SHEET); bad.need(S['nameShown'] and S['name'] == '보름' and S['from'] == '보내는 이: 보름', f"이름 켜기 {S['name']} {S['from']}")
+    pg.fill('#nt-name', 'Admin'); time.sleep(.3); S = pg.evaluate(SHEET); bad.need(S['bad'] == '이 낱말은 엽서 이름에 쓸 수 없습니다.' and S['from'] == '보내는 이: 적지 않음' and S['goOff'] is False, f"막을 낱말 {S['bad']} {S['from']}"); r.shot('sheet_blocked')
+    pg.fill('#nt-name', '달빛1 2<b>'); time.sleep(.3); S = pg.evaluate(SHEET); bad.need(S['bad'] is None and S['from'] == '보내는 이: 달빛b' and S['name'] == '달빛1 2<b>', f"거른 이름 {S['from']} {S['name']}")
+    pg.fill('#nt-name', '달빛 12'); pg.locator('#nt-pic').focus(); time.sleep(.3); S = pg.evaluate(SHEET); bad.need(S['name'] == '달빛' and S['from'] == '보내는 이: 달빛', f"칸에서 나간 뒤 {S['name']} {S['from']}")
+    # 그림: 「그리지 않음」에서 시작. 태어난 해나 달의 동물을 고르면 그 자리에서 알린다
+    born = rep['born'] = pg.evaluate(f"import({MODS} + 'game/cast.js').then((m) => m.bornLooks(__app.saju).map((l) => [l.animal, l.tag]))"); year = born[0][0]; month = next((a for a, t in born if t == '태어난 달'), year)
+    S = pick(pg, '#nt-pic', year); bad.need(S['warn'] and '태어난 해' in S['warn'] and '짐작할 수 있습니다' in S['warn'] and '직접 고른 그림 말고는 띠와 나이를 적지 않습니다' in S['omit'], f"해의 동물 {S['warn']} / {S['omit'][-40:]}"); r.shot('sheet_year_animal')
+    if month != year: S = pick(pg, '#nt-pic', month); bad.need(S['warn'] and '태어난 달' in S['warn'] and '태어난 해' not in S['warn'], f"달의 동물 {S['warn']}")
+    other = next(a for a in ['rabbit', 'pig', 'ox'] if a not in (year, month)); ko = {'rabbit': '토끼', 'pig': '돼지', 'ox': '소'}[other]
+    S = rep['sheet_final'] = pick(pg, '#nt-pic', other); bad.need(S['warn'] is None and f'그림: {ko}' in S['body'] and ko in S['body'].split('별호')[1][:60] and not S['small'] and not S['spill'] and not S['wide'], f"다른 동물 {S['warn']} {S['body'][:120]} {S['spill']}")
+    pg.evaluate("document.querySelector('.sheet.notesheet').scrollTop = 1e5"); time.sleep(.3); r.shot('sheet_bottom'); pg.evaluate("document.querySelector('.sheet.notesheet .nt-pv').scrollTop = 1e5"); pg.evaluate("document.querySelector('.sheet.notesheet').scrollTop = 0"); time.sleep(.3); r.shot('sheet_preview_rows')
+    # 엽서 보내기: 공유 창에는 제목과 주소만 넘어간다. 보내는 사람의 주소창은 그대로다
+    pg.evaluate("document.querySelector('.sheet.notesheet [data-x=s]').click()"); G.wait_js(pg, "window.__shared.length === 1", 10); a = rep['shared'] = pg.evaluate("window.__shared[0]"); url = a['url'] or ''; code = url.split('#')[-1]
+    bad.need(a['keys'] == ['title', 'url'] and a['title'] == '나를 찾아가는 여행' and not a['files'] and url.startswith(base + '#r1') and url.count('#') == 1 and '?' not in url and len(code) == 23 and all(ch in A64 for ch in code), f'넘긴 것 {a}')
+    bad.need(not any(s in json.dumps(a, ensure_ascii=False) for s in G.SECRETS + ['보름', '달빛']), f'넘긴 것에 태어난 때나 이름 글자가 날것으로 있다 {a}')
+    time.sleep(.6); bad.need(pg.url == url0 and '#' not in pg.url and pg.locator('.sheet.notesheet').count() == 0, f'보내는 사람의 주소창이 달라졌거나 종이가 남았다 {pg.url}')
+    st = rep['stores'] = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st.values()), f'기기나 주소에 남은 것이 있다 {st}')
+    # 받는 쪽이 푼 것이 내 화면의 카드와 같다(같은 그림, 털빛 없음)
+    same = rep['decoded'] = pg.evaluate("(async ([root, code, animal]) => { const N = await import(root + 'engine/persona-cards-note.js'), C = await import(root + 'game/cards.js'), got = N.readNote(code), v = got.ok ? N.noteCards(got.picks) : null; return { ok: got.ok, name: v && v.name, animal: v && v.animal, same: !!v && N.frontsOf(v.cards) === N.frontsOf(C.buildCards(__app, { animal, color: null })), nick: v && v.cards[0].front[0].big, picks: got.ok ? Object.keys(got.picks).sort() : null }; })", [base, code, other])
+    bad.need(same['ok'] and same['same'] and same['name'] == '달빛' and same['animal'] == other and same['nick'].endswith(ko) and same['picks'] == ['animal', 'bowl', 'daily', 'mates', 'name', 'nick', 'st'], f'푼 엽서 {same}')
+    # 그 주소를 새 창에서 연다: 같은 별호가 보이고 주소창에서 지워진다
+    pg2 = r.ctx.new_page(); pg2.goto(url); pg2.wait_for_selector('.postcard .pcard', timeout=30000); time.sleep(.6); L = rep['received'] = pg2.evaluate(NOTE_LOOK)
+    bad.need(L['from'] == '달빛의 엽서' and same['nick'].replace(' ', '') in L['text'].replace(' ', '').replace('\n', '') and pg2.url == base and L['start'] == '나도 해 보기', f"받은 엽서 {L['from']} {L['text'][:60]} {pg2.url}")
+    if shots: pg2.screenshot(path=str(Path(shots) / 'send_received.png'))
+    pg2.close()
+    # 지난 여정을 다시 보는 화면에는 엽서 단추가 없다(게임 주소만)
+    pg.locator('.cards [data-a=detail]').click(); G.wait_js(pg, "!!document.querySelector('.res.on .tabs [role=tab]')", 20); time.sleep(.6); keep = pg.inner_text('.res .keep'); bad.need('내가 보낸 그림과 엽서만 받은 사람에게 남습니다' in keep, f'결과 밑의 약속 글 {keep}')
+    pg.locator('.res-top [data-a=share]').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.4); bad.need(pg.inner_text('.sheet [data-x=l]').strip() == '친구에게 엽서 보내기', '풀이의 공유 종이 단추'); pg.locator('.sheet [data-x=l]').click(); time.sleep(.6); bad.need(pg.locator('.sheet.notesheet').count() == 1, '풀이의 공유 종이에서 엽서 종이가 열리지 않는다')
+    pg.keyboard.press('Escape'); time.sleep(.6); bad.need(pg.locator('.sheet').count() == 0, '종이가 닫히지 않는다')
+    pg.locator('.res [data-a=again]').click(); r.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False)
+    pg.evaluate("import('./game/trail.js').then(m => { m.pastSheet(__app); })"); pg.wait_for_selector('.sheet.on'); time.sleep(.4); pg.locator('.sheet [data-open]').first.click(); time.sleep(1.4)
+    if pg.locator('.cards').count() == 0: pg.evaluate("(() => { const b = [...document.querySelectorAll('.res')].pop().querySelector('[data-a=cards]'); if (b) b.click(); })()"); time.sleep(.8)
+    to_share_card(pg); past = rep['past'] = pg.evaluate("({ view: !!__app.viewPast, salt: __app.cardSalt, label: document.querySelector('.cards [data-link]').textContent.trim(), card: document.querySelector('.cards .pcard').innerText })")
+    bad.need(past['view'] and past['salt'] is not None and past['label'] == '친구에게 링크 보내기' and '첫 화면 주소만' in past['card'], f'지난 여정의 끝 장 {past}'); r.shot('past_share_card')
+    pg.locator('.cards [data-link]').click(); G.wait_js(pg, "window.__shared.length === 2", 10); bad.need(pg.evaluate("window.__shared[1].url") == base, '지난 여정에서 보낸 주소에 결과가 실렸다')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 나) 공유 창이 없는 기기: 엽서 주소를 복사하고 알린다. 「결과 없이 게임 주소만」은 첫 화면 주소만. 복사도 막히면 주소를 보여 준다
+    r = run('send_copy', NOSHARE + " window.__copied = []; try { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { if (window.__noCopy) return Promise.reject(new Error('no')); window.__copied.push(t); return w(t).catch(() => undefined); }; } catch (_) { const ex = document.execCommand.bind(document); document.execCommand = (c, ...a) => { if (window.__noCopy) return false; if (c === 'copy') { const e = document.activeElement; window.__copied.push(e && e.value); } return ex(c, ...a) || true; }; }", perms=['clipboard-read', 'clipboard-write']); pg = r.pg
+    to_share_card(pg); pg.locator('.cards [data-link]').click(); pg.wait_for_selector('.sheet.on.notesheet'); time.sleep(.5)
+    pg.evaluate("document.querySelector('.sheet.notesheet [data-x=g]').click()"); pg.wait_for_selector('.toast.on', timeout=8000); time.sleep(.3); t1 = pg.inner_text('.toast'); bad.need(pg.evaluate("window.__copied") == [base] and '주소를 복사했습니다' in t1, f'게임 주소만 보내기 {pg.evaluate("window.__copied")} {t1}')
+    pg.evaluate("document.querySelector('.sheet.notesheet [data-x=s]').click()"); G.wait_js(pg, "window.__copied.length === 2", 8); time.sleep(.5); t2 = rep['toast'] = pg.inner_text('.toast'); c2 = pg.evaluate("window.__copied[1]")
+    bad.need('엽서 링크를 복사했습니다' in t2 and c2.startswith(base + '#r1') and len(c2.split('#')[1]) == 19 and '#' not in pg.url, f'엽서 복사 {t2} {c2}'); r.shot('copied_toast'); time.sleep(.5); bad.need(pg.locator('.sheet.notesheet').count() == 0, '복사한 뒤 종이가 닫히지 않았다')
+    pg.evaluate("window.__noCopy = true; if (!navigator.clipboard) document.execCommand = () => false; else document.execCommand = () => false;"); pg.locator('.cards [data-link]').click(); pg.wait_for_selector('.sheet.on.notesheet'); time.sleep(.5); pg.evaluate("document.querySelector('.sheet.notesheet [data-x=s]').click()")
+    pg.wait_for_selector('.sheet.on .urlbox', timeout=8000); time.sleep(.4); box = rep['url_shown'] = pg.evaluate("(() => { const i = document.querySelector('.sheet .urlbox'); return { value: i.value, label: i.getAttribute('aria-label'), font: parseFloat(getComputedStyle(i).fontSize), note: i.nextElementSibling.textContent }; })()")
+    bad.need(box['value'] == c2 and box['label'] == '엽서 주소' and box['font'] >= 16 and '태어난 때는 적지 않습니다' in box['note'], f'주소 상자 {box}'); r.shot('url_shown')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    print(json.dumps(rep, ensure_ascii=False, indent=1), flush=True); assert not bad, f'엽서 보내기: {len(bad)}곳이 어긋났다\n' + '\n'.join(bad)
+
+
+def t_note_edge(br, base, shots, out):
+    rep = out['note_edge'] = {}; bad = Bad(); HASH = "(h) => { location.hash = '#' + h; }"
+    # 가) 내 결과 카드 2장째를 보던 중에 엽서가 온다(같은 창, 새로 불러오지 않음): 엽서를 넘겨도 내 카드는 그대로, 단추는 「닫기」
+    c = touch_ctx(br, (390, 844)); c.add_init_script(NOTE_WATCH); r = G.Run(br, base, 'edge_mine', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result&round=7&pick=1&name=' + G.urllib.parse.quote('보름'), shots, offline_ctx=c); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(.8)
+    pg.locator('.cards [data-a=next]').click(); time.sleep(.6); MINE = "({ n: document.querySelector('.cards .cd-n').textContent, title: document.querySelector('.cards .pcard .ribbon').textContent, text: document.querySelector('.cards .pcard').innerText, look: JSON.stringify(__app.look), faces: Object.keys(__app.cardFaces || {}).sort().join(), type: __app.persona.type, salt: __app.cardSalt, name: __app.name })"; m0 = rep['mine_before'] = pg.evaluate(MINE); url0 = pg.url
+    pg.evaluate(HASH, NOTE_NAMED); pg.wait_for_selector('.postcard .pcard', timeout=15000); time.sleep(.8); L = note_page(r, bad, 'over_cards') or {}
+    bad.need(L.get('start') == '닫기' and L.get('from') == '여덟글자짜리이름의 엽서' and '#' not in pg.url, f"내 결과 위의 엽서 {L.get('start')} {L.get('from')} {pg.url}"); bad.need('at=result' not in pg.url and pg.url == base + 'index.html?rm=1&nosw=1', f'엽서를 받은 창의 주소 {pg.url}')
+    try: G.wait_js(pg, "(() => { const i = document.querySelector('.postcard .peek'); return !!i && i.complete && i.naturalWidth > 0; })()", 10); rep['face_over_cards'] = True
+    except AssertionError: rep['face_over_cards'] = False; bad.need(False, '게임이 열린 창에서 받은 엽서에 얼굴이 없다')
+    for key in ['ArrowRight', 'ArrowRight', 'Enter', 'Space']: pg.keyboard.press(key); time.sleep(.25)
+    vw, vh = pg.viewport_size['width'], pg.viewport_size['height']; pg.mouse.move(vw * .8, vh * .5); pg.mouse.down(); pg.mouse.move(vw * .2, vh * .5, steps=6); pg.mouse.up(); time.sleep(.5)
+    bad.need(pg.evaluate(NOTE_LOOK)['n'] == '4 / 6', f"엽서가 넘어가지 않았다 {pg.evaluate(NOTE_LOOK)['n']}"); m1 = pg.evaluate(MINE); bad.need(m1 == m0, f'엽서를 넘기는 동안 내 카드가 달라졌다 {m0} → {m1}')
+    pg.locator('.postcard [data-a=next]').click(); pg.locator('.postcard [data-a=next]').click(); P = note_page(r, bad, 'over_cards_end') or {}; bad.need('닫기' in P.get('text', '') and '21걸음' not in P.get('text', ''), f"내 결과 위 끝 장 {P.get('text')}")
+    pg.locator('.postcard .cd-top [data-a=start]').click(); time.sleep(.4); m2 = pg.evaluate(MINE); bad.need(pg.locator('.postcard').count() == 0 and m2 == m0 and pg.evaluate("document.getElementById('ui').inert") is False, f'닫은 뒤 내 카드 {m2}')
+    pg.keyboard.press('ArrowRight'); time.sleep(.6); bad.need(pg.evaluate("document.querySelector('.cards .cd-n').textContent").startswith('3 /'), '닫은 뒤 내 카드가 화살표로 넘어가지 않는다')
+    tr = pg.evaluate(NOTE_TRACE, [NOTE_NAMED, '여덟글자짜리이름']); bad.need(not tr, f'닫은 뒤 흔적 {tr}')
+    # 구겨진·바랜·새 우표 엽서: 안내 한 장. 주소에서 온 글자는 화면에 찍히지 않는다
+    for why, code, title in [('broken', NOTE_FULL[:-1] + ('0' if NOTE_FULL[-1] != '0' else '1'), '엽서가 조금 구겨졌습니다'), ('broken2', 'r1' + 'A' * 240, '엽서가 조금 구겨졌습니다'), ('older', note_seal('r0' + NOTE_FULL[2:-2]), '글씨가 바랜 엽서입니다'), ('newer', note_seal('r2' + 'x' * 30), '새 우표가 붙은 엽서입니다')]:
+        pg.evaluate(HASH, code); pg.wait_for_selector('.postcard .pcard', timeout=10000); time.sleep(.5); L = pg.evaluate(NOTE_LOOK); rep[why] = {'title': L['title'], 'text': L['text'], 'start': L['start']}
+        bad.need(L['title'] == title and L['count'] == 1 and L['bar'] is False and L['n'] is None and L['from'] is None and '#' not in pg.url and code[:12] not in L['text'], f'{why}: {L}')
+        if why == 'newer': bad.need('한 번 더 누르면' not in L['text'] and '아직 읽지 못합니다' in L['text'], f"새 우표 글 {L['text']}")
+        if why != 'broken2': r.shot('sorry_' + why)
+        pg.locator('.postcard .pcard [data-a=start]').click(); time.sleep(.3); bad.need(pg.locator('.postcard').count() == 0, f'{why}: 닫히지 않는다')
+    # 엽서가 아닌 꼬리, 12자가 안 되는 것: 안내 없이 # 만 지운다
+    for tail in ['top', 'r1abc', G.urllib.parse.quote('1990-05-15'), 'r']:
+        pg.evaluate(HASH, tail); time.sleep(.5); bad.need(pg.locator('.postcard').count() == 0 and '#' not in pg.url and pg.locator('.toast').count() == 0, f'엽서가 아닌 꼬리 #{tail}: {pg.url}')
+    # 길을 걷는 중: 덮지 않고 한 줄만 알린다
+    pg.evaluate("__app.walking = true"); pg.evaluate(HASH, NOTE_FULL); time.sleep(.8); busy = rep['busy'] = pg.inner_text('.toast') if pg.locator('.toast').count() else None; bad.need(busy and '이 길을 마친 뒤에 다시 눌러 주세요' in busy and pg.locator('.postcard').count() == 0 and '#' not in pg.url, f'걷는 중 {busy} {pg.url}'); pg.evaluate("__app.walking = false"); r.shot('busy_toast')
+    st = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st.values()), f'기기나 주소에 남은 것이 있다 {st}'); bad.need(pg.evaluate("__app.persona.type") == m0['type'] and pg.evaluate("__app.cardSalt") == m0['salt'], '내 결과가 달라졌다')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 나) 주소를 고쳐 쓰지 못하는 창: 엽서는 보이되 「주소창에서도 지웠습니다」는 적지 않는다. 시험용 값도 먹지 않는다
+    r = note_open(br, base, 'edge_noerase', NOTE_FULL, shots, query='nogl=1&nosw=1&rm=1&at=result&plan=short', init="History.prototype.replaceState = function () { throw new DOMException('no', 'SecurityError'); };"); pg = r.pg; L = note_page(r, bad, 'noerase') or {}
+    rep['noerase'] = {'kept': L.get('kept'), 'hash': L.get('hash')}; bad.need(L.get('kept') and '주소창에서도 지웠습니다' not in L['kept'] and '따로 저장하지 않습니다' in L['kept'] and '방문 기록에 남아 있을 수 있습니다' in L['kept'] and L.get('hash') == '#' + NOTE_FULL, f"주소를 못 지운 창 {L.get('kept')} {L.get('hash')}")
+    for _ in range(5): pg.locator('.postcard [data-a=next]').click(); time.sleep(.25)
+    end = pg.evaluate(NOTE_LOOK); bad.need(end['kept'] and '주소창에서도 지웠습니다' not in end['kept'], f"끝 장 {end['kept']}"); pg.locator('.postcard .pcard [data-a=start]').click()
+    try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 20)
+    except AssertionError: bad.need(False, '주소를 못 지운 창에서 게임이 시작하지 않았다')
+    bad.need(pg.locator('.res, .cards').count() == 0, '주소를 못 지운 창에서 시험용 값(at=result)이 먹었다')
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 다) 엽서 화면 파일을 받지 못한다(끊김): 엽서 없이 곧바로 평소의 첫 화면
+    c = touch_ctx(br, (390, 844)); c.route('**/game/note.js', lambda route: route.abort()); t0 = time.time(); r = note_open(br, base, 'edge_abort', NOTE_FULL, shots, query='nogl=1&nosw=1&rm=1', ctx=c, wait=False, until='commit'); pg = r.pg
+    try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['abort_start_s'] = round(time.time() - t0, 1)
+    except AssertionError: bad.need(False, '엽서 화면 파일이 끊겼을 때 게임이 시작하지 않았다')
+    bad.need(pg.locator('.postcard').count() == 0 and '#' not in pg.url and not pg.evaluate("window.__bootError"), f'끊겼을 때 {pg.url}'); r.shot('abort_first_screen')
+    try: quiet_errors(r, allow=('note.js', 'ERR_FAILED', 'Failed to load resource', 'Importing a module script failed', 'error loading dynamically imported module'))
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 라) 엽서 화면 파일이 대답하지 않는다: 게임은 준비된 뒤 3초쯤 기다리다 시작한다
+    c = touch_ctx(br, (390, 844)); c.route('**/game/note.js', lambda route: None); t0 = time.time(); r = note_open(br, base, 'edge_hang', NOTE_FULL, shots, query='nogl=1&nosw=1&rm=1', ctx=c, wait=False, until='commit'); pg = r.pg
+    try: wait_ready(pg); t1 = time.time(); G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['hang_wait_s'] = round(time.time() - t1, 1); rep['hang_start_s'] = round(time.time() - t0, 1)
+    except AssertionError: bad.need(False, '엽서 화면 파일이 대답하지 않을 때 게임이 시작하지 않았다')
+    bad.need(pg.locator('.postcard').count() == 0 and '#' not in pg.url and rep.get('hang_wait_s', 99) < 9, f"대답이 없을 때 {rep.get('hang_wait_s')}초 {pg.url}")
+    try: quiet_errors(r)
+    except AssertionError as e: bad.need(False, e)
+    r.close(); r.ctx.close()
+    # 마) 다른 문서 안에 끼워진 창: # 만 지우고 엽서는 띄우지 않는다
+    c = touch_ctx(br, (390, 844)); pg = c.new_page(); pg.set_content(f'<iframe src="{base}index.html?nogl=1&nosw=1&rm=1#{NOTE_FULL}" style="width:380px;height:800px;border:0"></iframe>'); fr = None; t0 = time.time()
+    while time.time() - t0 < 25:
+        fr = next((f for f in pg.frames if f.url.startswith(base)), None)
+        try:
+            if fr and fr.evaluate("!!document.querySelector('.bubble.on')"): break
+        except Exception: pass
+        time.sleep(.3)
+    try: inner = rep['framed'] = fr.evaluate("({ note: document.querySelectorAll('.postcard').length, hash: location.hash, bubble: !!document.querySelector('.bubble.on') })") if fr else None
+    except Exception as e: inner = rep['framed'] = None; print('끼워진 창을 읽지 못했다', e)
+    bad.need(inner and inner['note'] == 0 and inner['hash'] == '' and inner['bubble'], f'끼워진 창 {inner}'); pg.close(); c.close()
+    print(json.dumps(rep, ensure_ascii=False, indent=1), flush=True); assert not bad, f'받은 엽서의 가장자리: {len(bad)}곳이 어긋났다\n' + '\n'.join(bad)
 
 
 # ---------- subpath ----------
@@ -531,7 +820,14 @@ def main():
                     else:
                         srv, base = G.serve()
                         if a.only == 'sizes': t_sizes(br, base, a.shots, out, a.size)
-                        else: {'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link}[a.only](br, base, a.shots, out)
+                        else:
+                            failed = []  # 여러 조각을 이어 돌릴 때는 하나가 어긋나도 나머지를 마저 돌리고 끝에 알린다
+                            for one in a.only.split(','):
+                                try: {'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link, 'note_send': t_note_send, 'note_get': t_note_get, 'note_edge': t_note_edge}[one](br, base, a.shots, out); print(f'-- {one} 통과', flush=True)
+                                except Exception as e:
+                                    if ',' not in a.only: raise
+                                    failed.append(one); print(f'-- {one} 어긋남: {type(e).__name__}: {e}', flush=True)
+                            assert not failed, f'어긋난 조각: {failed}'
                 finally:
                     br.close()
     finally:

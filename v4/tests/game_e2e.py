@@ -632,6 +632,7 @@ class Run:
               return o; }""")
             assert dump['ls'] == '{}' and dump['ss'] == '{}' and not dump['cookie'] and not dump['idb'], f'저장 흔적: {dump}'
             blob = json.dumps(dump, ensure_ascii=False) + ' '.join(self.logs) + ' '.join(u for u in self.requests if not u.startswith(('blob:', 'data:')))
+            blob += ' ' + urllib.parse.unquote(blob)  # 주소에서는 한글과 쌍점이 %로 바뀌므로 푼 것에서도 찾는다
             for s in SECRETS:
                 assert s not in blob.replace('three-0.170.0', ''), f'출생 정보 「{s}」가 남았다'
             assert all('?' not in u for u in dump['caches']), '캐시에 주소 꼬리표가 붙은 요청이 있다'

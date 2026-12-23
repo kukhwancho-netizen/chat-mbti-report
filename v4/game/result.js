@@ -1,11 +1,11 @@
 // 결과: 한 화면에 한 가지. 사주(보따리) · 성향(고른 길) · 둘을 겹쳐 본 것을 따로 표시한다.
-import { buildCards, cardById } from './cards.js';
+import { buildCards, cardById, openNoteSheet } from './cards.js';
 import { $, esc } from './ui.js';
 import { THREE } from './kit.js';
 import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
 import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
-import { imageSaver, shareLink, LINK_LABEL, LINK_NOTE } from './share.js';
+import { imageSaver, linkText } from './share.js';
 
 const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
 const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['S', 'N', '보이는 것', '떠오르는 것'], TF: ['T', 'F', '따져 보기', '마음 쓰기'], JP: ['J', 'P', '정해 두기', '열어 두기'] };
@@ -127,7 +127,7 @@ function showDetail(app) {
     const sajuHead = `<section class="pg named">${heroPic ? `<div class="hero-pic"><img src="${heroPic}" alt="${esc(dayItem ? `태어난 날의 물건, ${dayItem.item.name}` : '')}"></div>` : (dayItem ? `<div class="hero-pic han" aria-hidden="true">${esc(dayItem.char)}</div>` : '')}<p class="kick">${esc(STORY.dawn.name)}</p><h2>${twoLines(F.title).map(esc).join('<br>')}</h2>${(RD && RD.headline) ? `<p class="one">${esc(RD.headline)}</p>` : ''}${dayItem ? `<p class="itm">${chip('saju', `태어난 날의 물건 · ${dayItem.item.name}`)}</p>${tUnk ? '<p class="fine maybe">낮에 태어난 것으로 고른 물건입니다.</p>' : ''}` : ''}<p class="lead">보따리에 든 것과 오늘 밤 고른 길을 엮어 지은 이야기 속 이름입니다. 사람의 됨됨이나 앞날을 정하는 말이 아닙니다.</p></section>`;
     const tabs = [['me', '성향 자세히', me + path], ['saju', '사주가 맞았나', sajuHead + match + sj + year], ['temper', '기질과 성품', temper + grainSec(['temperament', 'character'], '기질과 성품의 결', '일곱 갈래를 결마다 나누어 본 것입니다.', 'nature')]];
     root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="cards">카드</button><button type="button" class="tb" data-a="trail">발자취</button><button type="button" class="tb" data-a="share">공유</button><button type="button" class="tb" data-a="again">${app.viewPast ? '닫기' : '처음부터'}</button></header>
-      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 기기에도 다른 곳에도 남기지 않습니다.</p></div>`).join('')}</div>
+      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 내가 보낸 그림과 엽서만 받은 사람에게 남습니다.</p></div>`).join('')}</div>
       <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
     document.getElementById('ui').append(root); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
     const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true });
@@ -164,13 +164,14 @@ function paras(text) { const ss = String(text || '').match(/[^.!?。]+[.!?。]+[
 // 태어난 날의 물건을 작은 그림으로 그린다(WebGL이 없으면 글자로 대신한다)
 function itemPicture(entry) { let r = null; try { const W = 420; r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, W); r.setPixelRatio(1); const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 10); cam.position.set(.5, .42, 1.15); cam.lookAt(0, .03, 0); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x8a7460, 1.5)); const d = new THREE.DirectionalLight(0xffe2b0, 2.2); d.position.set(1.2, 2, 1.5); sc.add(d); const it = makeItem(entry); it.scale.setScalar(2.6); it.rotation.y = -.5; sc.add(it); const box = new THREE.Box3().setFromObject(it), c = box.getCenter(new THREE.Vector3()); it.position.sub(c); const size = box.getSize(new THREE.Vector3()).length(); cam.position.setLength(Math.max(.9, size * 2.15)); cam.lookAt(0, 0, 0); r.render(sc, cam); return r.domElement.toDataURL('image/png'); } catch (_) { return null; } finally { if (r) { try { r.dispose(); r.forceContextLoss(); } catch (_) {} } } }
 function shareSheet(app, type) {
+  const link = linkText(app); /* 엽서로 보낼 수 있는 판이면 엽서 단추, 아니면 게임 주소만 보내는 단추(글은 story.js) */
   app.ui.sheet((sh, close) => {
-    sh.innerHTML = `<h3>공유하기</h3><p class="d">${esc(STORY.dawn.name)}을 그림 한 장으로 만듭니다. 태어난 날짜와 시각은 그림에 넣지 않습니다.</p><div class="f"><label for="nick">별명 (적지 않아도 됩니다)</label><input id="nick" maxlength="12" autocomplete="off"></div><div class="f-row" style="margin-top:14px"><label class="ck"><input type="checkbox" id="with8"> 여덟 글자도 넣기 <small>(여덟 글자로 태어난 때를 짐작할 수 있습니다)</small></label></div><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button><button type="button" class="btn" data-x="s">그림 저장</button></div><div class="linkrow"><button type="button" class="btn sub" data-x="l">${LINK_LABEL}</button><small>${esc(LINK_NOTE)}</small></div>`;
+    sh.innerHTML = `<h3>공유하기</h3><p class="d">${esc(STORY.dawn.name)}을 그림 한 장으로 만듭니다. 태어난 날짜와 시각은 그림에 넣지 않습니다.</p><div class="f"><label for="nick">별명 (적지 않아도 됩니다)</label><input id="nick" maxlength="12" autocomplete="off"></div><div class="f-row" style="margin-top:14px"><label class="ck"><input type="checkbox" id="with8"> 여덟 글자도 넣기 <small>(여덟 글자로 태어난 때를 짐작할 수 있습니다)</small></label></div><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button><button type="button" class="btn" data-x="s">그림 저장</button></div><div class="linkrow"><button type="button" class="btn sub" data-x="l">${esc(link.label)}</button><small>${esc(link.note)}</small></div>`;
     const nick = sh.querySelector('#nick'), w8 = sh.querySelector('#with8'), saver = imageSaver(sh, close, { draw: () => drawShare(app, nick.value.trim(), w8.checked), name: () => 'bottari.png' }); /* 휴대폰은 공유 창으로, 안 되면 화면에 띄워 길게 눌러 저장(share.js) */
     nick.oninput = w8.onchange = () => saver.prep(); saver.prep();
     sh.querySelector('[data-x=c]').onclick = () => close(null);
     sh.querySelector('[data-x=s]').onclick = () => saver.save();
-    sh.querySelector('[data-x=l]').onclick = () => shareLink(app);
+    sh.querySelector('[data-x=l]').onclick = () => openNoteSheet(app);
   });
 }
 export function drawShare(app, nick, with8) {

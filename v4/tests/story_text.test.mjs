@@ -61,7 +61,8 @@ const sweepText = [
 
 const place = [...REGIONS, ENDING].flatMap((r) => [[`${r.id} 이름`, r.title], [`${r.id} 때`, r.stageTitle]]);
 const buttons = flat(STORY.answer, 'answer');
-const fresh = [...story.filter(([p]) => !/^(name\.hello|name\.pool|memory\.|coach|leave|preview|disclaimer)/.test(p)), ...flat(NEXT, 'NEXT'), ...closing, ...names, ...sweepText, ...place, ['BLANKS.witness', BLANKS.witness[0]]];
+// note.fun(받은 엽서의 「정식 검사가 아닙니다」)은 disclaimer와 같은 안내라 「검사」 낱말의 선에서 뺀다
+const fresh = [...story.filter(([p]) => !/^(name\.hello|name\.pool|memory\.|coach|leave|preview|disclaimer|note\.fun)/.test(p)), ...flat(NEXT, 'NEXT'), ...closing, ...names, ...sweepText, ...place, ['BLANKS.witness', BLANKS.witness[0]]];
 const none = (list, re, why) => { const hit = list.filter(([, t]) => re.test(t)).map(([p, t]) => `${p}: ${t}`); assert.deepEqual(hit, [], why); };
 
 test('옛 말투가 없다: 자네, ~일세, ~구먼, ~하게, ~겠나, 허허, ~느냐, ~마, 단추의 ~시오와 ~이오', () => {
@@ -110,7 +111,7 @@ test('말풍선과 자막의 길이가 고치기 전의 기준을 넘지 않는�
 
 test('별은 정해 둔 자리에만 나온다: 첫 화면 한 줄, 길 고르기의 꼬리, 쉬는 자리, 별 뜨는 고개', () => {
   const ok = /^(subtitle|road\.ask|road\.ask3|rest\.passed|regions\.starpass\.name)/;
-  for (const [p, t] of story) if (/별/.test(t.replace(/별일|별명|별호/g, ''))) assert.match(p, ok, `${p}: ${t}`);
+  for (const [p, t] of story) if (/별/.test(t.replace(/별일|별명|별호|성별/g, ''))) assert.match(p, ok, `${p}: ${t}`); // 「성별」은 엽서에 적지 않는 것을 늘어놓는 안내(note.omit)에 나온다
   for (const [p, t] of closing) assert.ok(!/별/.test(t), `${p}: ${t}`);
 });
 

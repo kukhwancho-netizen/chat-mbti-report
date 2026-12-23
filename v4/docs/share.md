@@ -27,7 +27,7 @@
 | 뒤로 가기 | `game/phone.js` | 멈춰 있던 화면이 그대로 깨어나면 크기·그림판·소리를 다시 살핀다 |
 | 소리 | `game/phone.js` | 소리는 처음에 꺼져 있고, 멈춤 창에서 손으로 켠다(첫 손길 뒤라 막히지 않는다). 다른 앱에 다녀오면 다시 깨운다 |
 | 그림 저장 | `game/share.js` | 휴대폰은 기기의 공유 창으로 그림 파일을 넘긴다. 공유 창이 없거나, 막히거나, 그냥 닫으면 그림을 화면에 띄워 길게 눌러 저장하게 한다(앱 안 창이 아니면 내려받기 단추도 둔다. 앱 안 창에는 「다른 브라우저로 열기」 안내를 붙인다). 컴퓨터는 바로 내려받는다. 그림에는 태어난 날짜와 시각을 넣지 않는다 |
-| 링크 보내기 | `game/share.js` | 보낼 주소는 `shareUrl()` 한 곳에서 만든다. 지금은 게임 첫 화면 주소뿐이다(물음표 뒤와 # 뒤는 뗀다). 공유 창이 없으면 주소를 복사하고 알린다. 복사도 막힌 곳에서는 주소를 보여 준다 |
+| 링크 보내기 | `game/share.js` | 보낼 주소는 `shareUrl()` 한 곳에서 만든다. 결과 엽서(첫 화면 주소 + # 뒤의 번호)와 게임 주소만 보내기 두 가지다(내 주소의 물음표 뒤와 # 뒤는 뗀다). 엽서의 꼴과 싣는 칸은 `engine/persona-cards-note.js` 머리말, 받는 쪽은 `game/boot.js`와 `game/note.js`. 엽서를 만들 수 없는 판(카드 글 고르기 값이 없는 판, 다 걷지 않은 판, 지난 여정을 다시 보는 화면)에서는 게임 주소만 보낸다. 공유 창이 없으면 주소를 복사하고 알린다. 복사도 막힌 곳에서는 주소를 보여 준다 |
 | 단추 자리 | `game/cards.js`, `game/result.js` | 결과 카드 마지막 장(공유 그림)과 풀이 위쪽 줄의 「공유」 양쪽에서 그림 저장과 링크 보내기를 쓴다 |
 | 미리보기·아이콘 | `index.html`, `manifest.webmanifest`, `assets/share/` | og·twitter 표, 파비콘, 홈 화면 아이콘(180), 매니페스트(192·512). 홈 화면에 넣어도 브라우저로 열린다(`display: browser`). 설치 안내가 뜨지 않게, 시험하지 않은 전체 화면 방식은 켜지 않았다 |
 | 다시 온 사람 | `sw.js` | 서비스 워커가 파일을 받을 때 늘 서버에 바뀌었는지 묻는다. 새 판이 올라오면 새로 고치지 않아도 새 판을 본다 |
@@ -47,7 +47,7 @@
 ## 시험
 
 - 엔진 고르기: `python3 v4/tests/game_e2e.py --engine webkit --only <이름>` (아이폰 사파리와 같은 엔진, 390x844, 배율 3, 손가락).
-- 링크로 받은 사람 쪽: `python3 v4/tests/share_e2e.py --only touch|sizes|turn|lost|back|savepic|link|subpath|update|slow [--engine webkit]`.
+- 링크로 받은 사람 쪽: `python3 v4/tests/share_e2e.py --only touch|sizes|turn|lost|back|savepic|link|note_send|note_get|note_edge|subpath|update|slow [--engine webkit]`(쉼표로 이으면 차례로 돈다).
 - 글자로 보는 것: `node --test v4/tests/share_meta.test.mjs`.
 - 미리보기 그림 다시 그리기: `python3 v4/tests/make_share_art.py`.
 

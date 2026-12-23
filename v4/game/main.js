@@ -7,6 +7,7 @@ import { changedSlots, recallCompare, cleanName } from './labels.js';
 import { Save } from './save.js';
 import { setLook, bornLooks, sideOf } from './cast.js';
 import { showResult } from './result.js';
+import { faceFor } from './cards.js';
 import { openTrail, pastSheet, keepPast, wipePast } from './trail.js';
 import { guardPhone } from './phone.js';
 import { gateQuery, isLocalHost, drawRound, roadSeed } from './round.js';
@@ -14,7 +15,7 @@ import { gateQuery, isLocalHost, drawRound, roadSeed } from './round.js';
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
 const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
 
-export async function start({ gl, query, progress }) {
+export async function start({ gl, query, progress, notes = null }) {
   query = gateQuery(query, location.hostname); /* 시험용 주소 값(at, plan, round …)은 이 기기에서 띄운 주소에서만 읽는다. 공개 주소에서는 nogl·rm·nosw만 남는다 */
   const reduced = query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) document.body.classList.add('rm');
@@ -25,6 +26,8 @@ export async function start({ gl, query, progress }) {
   app.ui = new UI(document.getElementById('ui'), { reduced });
   app.hudItems = ({ skip } = {}) => [{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, ...(app.past.length && !app.walking ? [{ text: '지난 여정', label: `지난 여정 ${app.past.length}개 보기`, on: () => pastSheet(app) }] : []), 'sp', skip ? { icon: 'skip', text: '건너뛰기', label: '이 대목 건너뛰기', on: skip } : 'sp'];
   app.pauseMenu = () => pauseMenu(app);
+  // 받은 엽서(boot.js가 띄운다): 엽서를 보는 동안에는 첫 인사를 시작하지 않고 기다린다. 길을 걷는 중에 온 엽서는 덮지 않는다. 엽서의 내용은 app에 들이지 않는다
+  app.noteGate = () => (notes ? notes.gate() : Promise.resolve()); if (notes) notes.busy = () => !!app.walking;
   const pq = query.get('plan'); if (engines.plans[pq]) { app.planName = pq; app.plan = engines.plans[pq]; app.planFixed = true; } // 시험용: 길을 주소로 정한다
   else if (query.get('at')) { app.planName = 'first'; app.plan = engines.plans.first; app.planFixed = true; }
   app.marks = []; app.mark = (name) => { app.marks.push([name, Math.round(performance.now())]); }; app.mark('start'); // 구간별 걸린 시간을 잰다(기기 안에서만 쓴다)
@@ -34,6 +37,7 @@ export async function start({ gl, query, progress }) {
     try { app.stage = new Stage(document.getElementById('stage'), { reduced, lockQuality: query.get('q') }); } catch (e) { gl = app.gl = false; }
   }
   if (!gl) document.body.classList.add('nogl');
+  if (gl && notes) notes.setPainter(faceFor); /* 엽서에 그린 동물의 얼굴: 3D가 되는 기기에서만, 준비된 뒤에 올라온다 */
   guardPhone(app); /* 휴대폰에서 흔한 탈: 돌린 화면, 다른 앱에 다녀온 뒤, 뒤로 가기로 돌아왔을 때 */
   if (gl) {
     const [{ Intake }, { Journey }] = await Promise.all([import('./intake.js'), import('./journey.js')]);
@@ -79,6 +83,7 @@ async function loop3d(app) {
     } else {
       const it = new app.Intake(app); it.build(); app.intake = it; // 시험용 손잡이
       const base = app.stage.frame.bind(app.stage); app.stage.frame = (dt, raw) => { it.tick(dt); base(dt, raw); };
+      await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
       try { await it.run(); } finally { app.stage.frame = base; it.destroy(); app.intake = null; }
       app.seed = roadSeed(app.round, app.answers);
       out = await journey.run();
@@ -117,7 +122,7 @@ function pauseMenu(app) {
   const st = app.stage; if (st) st.paused = true;
   const open = () => app.ui.sheet((sh, close) => {
     const off = { none: '아직 준비되지 않았습니다', loading: '파일을 내려받는 중입니다', ready: '준비됐습니다. 인터넷이 끊겨도 열립니다', unsupported: '이 브라우저에서는 쓸 수 없습니다' }[app.offline], n = app.past.length;
-    sh.innerHTML = `<h3>잠깐 멈춤</h3><p class="d">태어난 때와 이름, 고른 길은 이 창 안에서만 쓰입니다. 기기에도 다른 곳에도 남기지 않아, 창을 닫으면 사라집니다.</p><div class="menu"><button type="button" data-a="go">이어 가기<span></span></button>${app.session ? '<button type="button" data-a="trail">발자취 보기<span></span></button>' : ''}${app.saju ? `<button type="button" data-a="name">${esc(STORY.name.change)}<span>${esc(app.name || '없음')}</span></button>` : ''}<button type="button" data-a="snd">소리<span>${app.audio.on ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="rm">움직임 줄이기<span>${app.reduced ? '켜짐' : '꺼짐'}</span></button>${n ? `<button type="button" data-a="past">지난 여정<span>${n}개</span></button>` : ''}<button type="button" data-a="home">처음으로 돌아가기<span></span></button><button type="button" data-a="wipe">모두 지우기<span></span></button></div><p class="d" style="margin-top:16px">인터넷 없이 쓰기: ${off} (게임 파일만 받아 둡니다)</p>`;
+    sh.innerHTML = `<h3>잠깐 멈춤</h3><p class="d">태어난 때와 이름, 고른 길은 이 창 안에서만 쓰입니다. 기기에 남기지 않아, 창을 닫으면 사라집니다. 밖으로 나가는 것은 내가 직접 보내는 결과 그림과 엽서뿐입니다.</p><div class="menu"><button type="button" data-a="go">이어 가기<span></span></button>${app.session ? '<button type="button" data-a="trail">발자취 보기<span></span></button>' : ''}${app.saju ? `<button type="button" data-a="name">${esc(STORY.name.change)}<span>${esc(app.name || '없음')}</span></button>` : ''}<button type="button" data-a="snd">소리<span>${app.audio.on ? '켜짐' : '꺼짐'}</span></button><button type="button" data-a="rm">움직임 줄이기<span>${app.reduced ? '켜짐' : '꺼짐'}</span></button>${n ? `<button type="button" data-a="past">지난 여정<span>${n}개</span></button>` : ''}<button type="button" data-a="home">처음으로 돌아가기<span></span></button><button type="button" data-a="wipe">모두 지우기<span></span></button></div><p class="d" style="margin-top:16px">인터넷 없이 쓰기: ${off} (게임 파일만 받아 둡니다)</p>`;
     for (const k of ['go', 'trail', 'name', 'past', 'home', 'wipe']) { const b = sh.querySelector(`[data-a=${k}]`); if (b) b.onclick = () => close(k); }
     sh.querySelector('[data-a=snd]').onclick = (e) => { app.audio.enable(!app.audio.on); e.currentTarget.querySelector('span').textContent = app.audio.on ? '켜짐' : '꺼짐'; };
     sh.querySelector('[data-a=rm]').onclick = (e) => { app.reduced = !app.reduced; document.body.classList.toggle('rm', app.reduced); app.ui.reduced = app.reduced; if (st) { st.reduced = app.reduced; st.tweens.speed = app.reduced ? 100 : 1; } e.currentTarget.querySelector('span').textContent = app.reduced ? '켜짐' : '꺼짐'; };
