@@ -8,6 +8,7 @@ import { Save } from './save.js';
 import { setLook, bornLooks, sideOf } from './cast.js';
 import { showResult } from './result.js';
 import { openTrail, pastSheet, keepPast, wipePast } from './trail.js';
+import { guardPhone } from './phone.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
 const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
@@ -31,13 +32,14 @@ export async function start({ gl, query, progress }) {
     try { app.stage = new Stage(document.getElementById('stage'), { reduced, lockQuality: query.get('q') }); } catch (e) { gl = app.gl = false; }
   }
   if (!gl) document.body.classList.add('nogl');
-  registerSW(app);
+  guardPhone(app); /* 휴대폰에서 흔한 탈: 돌린 화면, 다른 앱에 다녀온 뒤, 뒤로 가기로 돌아왔을 때 */
   if (gl) {
     const [{ Intake }, { Journey }] = await Promise.all([import('./intake.js'), import('./journey.js')]);
     app.Intake = Intake; app.Journey = Journey; app.stage.start();
     progress(96, '');
     loop3d(app);
   } else { const { runFlat } = await import('./flat.js'); runFlat(app); }
+  setTimeout(() => registerSW(app), 2500); /* 인터넷 없이 열리게 하는 준비는 첫 화면이 뜬 뒤에 한다. 느린 통신에서 화면이 쓸 파일과 다투지 않게 */
 }
 
 function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계를 건너뛴다(주소에는 단계 이름만 들어간다)

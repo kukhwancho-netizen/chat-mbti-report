@@ -1,0 +1,49 @@
+/* 휴대폰에서 받은 링크로 열었을 때의 탈을 막는 곳. app.css 뒤에 읽힌다(같은 이름의 규칙은 여기 것이 이긴다). */
+
+/* 손길: 두 번 눌러도 커지지 않고(꼬집어 키우기는 그대로), 길게 눌러도 글이 잡히거나 메뉴가 뜨지 않는다. 글 칸과 풀이 글은 그대로 잡힌다 */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+html{touch-action:manipulation}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,select,.res .panel,.dtl-body{-webkit-user-select:text;user-select:text}
+.peek,.hero-pic img{-webkit-user-drag:none}
+
+/* 글 칸: 글씨가 16px보다 작으면 아이폰이 누를 때 화면을 키운다. 따로 정하지 않은 글 칸도 16px로 둔다(정해 둔 칸은 그 값이 이긴다) */
+input,select,textarea{font-size:16px}
+
+/* 당겨서 새로 고침·바깥으로 번지는 밀림을 막는다 */
+.sheet,.panel,.dtl-body,.letter{overscroll-behavior:contain}
+
+/* 주소창이 드나들며 바뀌는 높이: 보이는 높이로 잰다(모르는 브라우저는 app.css의 값 그대로) */
+.sheet{max-height:88dvh}
+.letter{max-height:78dvh}
+
+/* 옆으로 눕힌 휴대폰의 패인 자리 */
+.hud{left:calc(12px + var(--sl));right:calc(12px + var(--sr))}
+.bar{padding-left:calc(14px + var(--sl));padding-right:calc(14px + var(--sr))}
+.res,.cards{padding-left:var(--sl);padding-right:var(--sr)}
+
+/* 다른 앱에 다녀온 뒤 새로 깐 3D 그림판(phone.js). 손길은 처음 그림판이 그대로 받는다 */
+.stage2{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+body.nogl .stage2{display:none}
+
+/* 짧게 알리는 말(주소를 복사했을 때 등) */
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 92px);transform:translate(-50%,12px);max-width:min(88vw,420px);background:rgba(28,22,20,.94);color:#fff6e2;font:600 15px/1.5 var(--sans);padding:12px 18px;border-radius:14px;z-index:90;opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-align:center;word-break:keep-all;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 그림 저장: 화면에 띄운 그림은 길게 눌러 저장할 수 있어야 한다 */
+.shot-img{display:block;width:auto;height:auto;max-width:100%;max-height:44vh;max-height:44dvh;margin:0 auto 6px;border-radius:14px;box-shadow:0 6px 18px rgba(40,24,10,.22);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.sheet .linkrow{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sheet .linkrow .btn{width:100%}
+.sheet .linkrow small,.sheet .urlbox+small{display:block;margin-top:8px;font-size:12.5px;line-height:1.55;color:var(--ink3);word-break:keep-all}
+.sheet .urlbox{width:100%;height:52px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf8;font:600 16px/1 var(--sans);padding:0 12px;color:var(--ink)}
+.pcard .linkb{margin-top:12px}
+.pcard .lk{text-align:center}
+
+/* 기다리는 화면: 받는 동안 막대 위로 빛이 흘러 멈춘 것처럼 보이지 않게 한다 */
+.ld-bar{position:relative;height:3px;border-radius:2px}
+.ld-bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,250,235,.85),transparent);transform:translateX(-100%);animation:ldflow 1.3s linear infinite}
+@keyframes ldflow{to{transform:translateX(100%)}}
+.ld-slow{font-size:12.5px;line-height:1.5;margin:10px 0 0;opacity:.78;word-break:keep-all}
+@media (prefers-reduced-motion:reduce){.ld-bar::after{animation:none}}
+/* 기다리는 화면은 굵은 글꼴 하나로만 쓴다. 가는 글꼴(177KB)은 첫 화면이 뜬 뒤에 받는다 */
+.ld-sub{font-weight:700;opacity:.8}
