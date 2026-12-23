@@ -99,7 +99,7 @@ function driftStars(n, { x0, x1, z0, z1, y, size, seed }) {
 }
 const HULL = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).toNonIndexed();
 function ferry(c) {
-  c.S.center_near.x += .55; // 가운데 앞자리가 주인공 머리 바로 위에 걸려, 숨쉬는 키에 따라 가려졌다 말았다 했다. 옆으로 비켜 여유를 준다
+  c.S.center_near.x += 1.1; // 가운데 앞자리가 주인공 머리 바로 위에 걸려, 숨쉬는 키에 따라 가려졌다 말았다 했다. 옆으로 비켜 여유를 준다
   const { S } = c, tall = S.home.z < 2, N = S.left_near, F = S.left_far, CF = S.center_far, fx = Math.abs(F.x), r = rng(7);
   const zs = N.z - 2.3, WY = -.07; c.hooks.mood = FERRY_MOOD; setPropAccent(0xf79a8a, 0x9fb6f6);
   const boatL = kindsAt(c, 'left_far').includes('boat'), boatR = kindsAt(c, 'right_far').includes('boat'), boatC = kindsAt(c, 'center_far').includes('boat');
