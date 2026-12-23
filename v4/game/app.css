@@ -411,3 +411,5 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 /* 물음마다 바뀌는 컷: 넘어갈 때 잠깐 덮는 막(움직임 줄이기에서는 쓰지 않는다) */
 .cinecut{position:absolute;inset:0;background:#fff8ea;opacity:0;pointer-events:none;transition:opacity .2s ease}.cinecut.on{opacity:1;transition:opacity .1s ease}.cinecut.dive{background:radial-gradient(circle at 50% 46%,#eaf6ff 0,#bfe3ff 55%,#9fd0f6 100%)}
 .recall .rq.fit{min-height:0}/* 짧은 물음의 판은 글 길이만큼만: 그림 자리를 넓힌다 */
+/* 자세한 풀이도 카드와 같은 따뜻한 바탕 */
+.res{--paper:#fff4de;--paper2:#ffeccb;--paper3:#f6dfb8;--line:#ecd3a8;background:linear-gradient(180deg,#ffe3ad 0,#fff4de 190px)}

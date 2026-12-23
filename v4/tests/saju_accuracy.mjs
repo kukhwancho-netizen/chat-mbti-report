@@ -252,6 +252,13 @@ test('세운·월운 간지', () => {
   assert.equal(monthLuck(r, 2026).map(m => m.name).join(' '), '경인 신묘 임진 계사 갑오 을미 병신 정유 무술 기해 경자 신축');
 });
 
+test('대운이 시작되는 날이 해가 바뀌는 언저리면 알린다(만세력마다 한 해 갈릴 수 있다)', () => {
+  const near = S({ ...kst(1950, 6, 9, 10, 20), gender: 'M' }).luck, far = S({ ...kst(1990, 5, 15, 14, 30), gender: 'M' }).luck;
+  assert.equal(near.startDate, '1960-01-02'); assert.equal(near.yearEdge, true); assert.equal(near.yearSure, true);
+  assert.equal(S({ ...kst(1950, 7, 27, 10, 20), gender: 'F' }).luck.yearEdge, true); // 1956-12-31
+  assert.equal(far.yearEdge, false);
+});
+
 console.log('입력과 튼튼함');
 test('실패 구분 네 가지', () => {
   const c = o => computeSaju(o).code;

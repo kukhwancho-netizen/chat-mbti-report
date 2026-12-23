@@ -263,7 +263,7 @@ export function computeSaju(raw) {
     const text = (noHour ? `대운이 시작되는 때는 정오에 태어난 것으로 셈했습니다. 시각에 따라 ${about(own)}입니다.` : days <= 1 ? '적은 시각이 1분쯤 달라도 대운이 시작되는 날은 하루 안팎만 움직입니다.' : `시계를 되돌리던 밤이라 대운이 시작되는 날이 ${days}일쯤 움직일 수 있습니다.`) + (jump ? ` ${jump.term} 절입 ${jump.side}에 태어났다면 ${about(jump)}입니다.` : '');
     luck = {
       direction: fwd ? 'forward' : 'backward', directionKo: fwd ? '순행' : '역행', startAge, startAgeExact: Math.round(years * 100) / 100, startDate: cal.isoDate(s0), towardTerm: { name: term.name, kst: cal.isoMinute(term.utc + 32400) },
-      approx: noHour || !!jump || days > 1, yearSure: sure, range: { days, ...own, jump, text },
+      approx: noHour || !!jump || days > 1, yearSure: sure, /* 1년을 360일로 세는 만세력과는 시작일이 나흘까지 다르다. 해가 바뀌는 언저리면 시작하는 해도 갈린다 */ yearEdge: Math.min(...[0, 1].map(k => Math.abs(cal.jdn(s0.year + k, 1, 1) - s0.jdn))) <= 4, range: { days, ...own, jump, text },
       cycles: Array.from({ length: 10 }, (_, n) => ({ index: n + 1, age: startAge + n * 10, endAge: startAge + n * 10 + 9, startYear: s0.year + n * 10, ...ch.describe(ch.mod(idx.month + (fwd ? n + 1 : -n - 1), 60), dayStem) }))
     };
     if (noHour) doubt('hour_unknown_luck', text);
