@@ -5,8 +5,8 @@ let shown = 0;
 const set = (p, t) => { shown = Math.max(shown, p); fill.style.width = shown + '%'; bar.setAttribute('aria-valuenow', String(Math.round(shown))); if (t) step.textContent = t; };
 const q = new URLSearchParams(location.search);
 // 받은 파일 수만큼 막대를 민다. 느린 통신에서도 멈춘 것처럼 보이지 않게 한다
-const LABEL = [[0, '글씨를 꺼내는 중'], [.3, '붓과 물감을 챙기는 중'], [.62, '마당을 쓰는 중']], need = document.querySelectorAll('link[rel=modulepreload]').length + 4;
-let got = 0, counting = true;
+const LABEL = [[0, '글씨를 꺼내는 중'], [.3, '붓과 물감을 챙기는 중'], [.62, '마당을 쓰는 중']];
+let got = 0, counting = true, need = 60;
 const seen = (n) => { if (!counting) return; got += n; const k = Math.min(1, got / need); set(8 + 76 * k, LABEL.filter((l) => k >= l[0]).pop()[1]); };
 try { new PerformanceObserver((l) => seen(l.getEntries().length)).observe({ type: 'resource', buffered: true }); } catch (_) { /* 셀 수 없는 브라우저에서는 단계마다 민다 */ }
 const slow = setTimeout(() => { const p = document.createElement('p'); p.className = 'ld-slow'; p.textContent = '통신이 느리면 조금 더 걸립니다. 그대로 두면 열립니다.'; step.after(p); }, 7000);
@@ -17,6 +17,9 @@ const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).
     let gl = false;
     if (q.get('nogl') !== '1') { try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (_) {} }
     if (!gl) LABEL[1][1] = '그림책을 펴는 중';
+    // 3D 장면에만 쓰는 모듈은 3D가 되는 기기에서만 미리 받는다(목록은 index.html의 meta preload-3d)
+    else for (const f of ((document.querySelector('meta[name=preload-3d]') || {}).content || '').split(' ').filter(Boolean)) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f; document.head.append(l); }
+    need = document.querySelectorAll('link[rel=modulepreload]').length + 4;
     // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 굵은 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
     const fonts = Promise.race([Promise.all([face('700 20px "Nanum Myeongjo Sub"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
     const [m] = await Promise.all([import('./main.js'), gl ? import('../vendor/three-0.170.0.module.min.js') : null, fonts]);

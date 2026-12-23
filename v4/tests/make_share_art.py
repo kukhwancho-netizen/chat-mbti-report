@@ -68,7 +68,8 @@ ICON = """async ({ px, face }) => {
   const i = await new Promise((res, rej) => { const m = new Image(); m.onload = () => res(m); m.onerror = rej; m.src = face; });
   const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, px); bg.addColorStop(0, '#ffdfa8'); bg.addColorStop(1, '#f7b98a'); g.fillStyle = bg; g.fillRect(0, 0, px, px);
   g.fillStyle = 'rgba(255,246,226,.55)'; g.beginPath(); g.arc(px / 2, px * .52, px * .37, 0, 7); g.fill();
-  const s = px * .78; g.drawImage(i, (px - s) / 2, (px - s) / 2 + px * .01, s, s); return cv.toDataURL('image/png');
+  // 얼굴은 둥근 바탕 안에만 그린다(아래에서 잘린 몸이 둥글게 마무리된다)
+  g.save(); g.beginPath(); g.arc(px / 2, px * .52, px * .37, 0, 7); g.clip(); const s = px * .78; g.drawImage(i, (px - s) / 2, (px - s) / 2 + px * .01, s, s); g.restore(); return cv.toDataURL('image/png');
 }"""
 
 

@@ -9,25 +9,33 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const START = '<!-- preload:start 고치지 말고 node v4/tests/sw_stamp.mjs --write 로 찍는다 -->', END = '<!-- preload:end -->';
-const SKIP = new Set(['game/flat.js']); // 3D가 안 되는 기기에서만 쓰는 글자 화면은 그때 받는다
+// 처음부터 꼭 쓰는 모듈(main.js가 글머리에서 불러오는 것 모두)은 index.html에 적어 곧바로 받는다.
+// 3D 장면에만 쓰는 모듈은 따로 적어 두고(meta preload-3d), boot.js가 3D가 되는 기기에서만 받기 시작한다. 글자 화면만 쓰는 기기가 헛받지 않게 한다.
+const GL = ['game/stage.js', 'game/intake.js', 'game/journey.js'];
 
-/** boot.js에서 시작해 불러오는 모듈을 차례대로 모은다(글로 적힌 뒤늦은 불러오기 포함). 3D 묶음과 본체를 앞에 둔다. */
-export function modules() {
-  const seen = [], todo = ['vendor/three-0.170.0.module.min.js', 'game/main.js', 'game/boot.js'];
+/** 글머리의 불러오기(import ... from, export ... from, import '...')만 따라가며 모은다. 뒤늦게 부르는 import()는 따라가지 않는다. */
+function closure(starts) {
+  const seen = [], todo = [...starts];
   while (todo.length) {
-    const f = todo.shift(); if (seen.includes(f) || SKIP.has(f)) continue; seen.push(f);
+    const f = todo.shift(); if (seen.includes(f)) continue; seen.push(f);
     if (f.startsWith('vendor/')) continue;
     const src = readFileSync(join(root, f), 'utf8');
-    for (const m of src.matchAll(/(?:from\s*|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) todo.push(normalize(join(dirname(f), m[1])).replace(/\\/g, '/'));
+    for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) todo.push(normalize(join(dirname(f), m[1])).replace(/\\/g, '/'));
   }
-  return seen.filter((f) => f !== 'game/boot.js'); // boot.js는 script로 바로 부른다
+  return seen;
+}
+/** { common: 곧바로 받을 것(3D 묶음과 본체가 앞), gl: 3D가 되는 기기에서만 받을 것 } */
+export function modules() {
+  const THREE = 'vendor/three-0.170.0.module.min.js', all = closure(['game/main.js']), common = [THREE, ...all.filter((f) => f !== THREE)];
+  return { common, gl: closure(GL).filter((f) => !common.includes(f)) };
 }
 export function stampPreload(write = false) {
   const file = join(root, 'index.html'), html = readFileSync(file, 'utf8'), a = html.indexOf(START), b = html.indexOf(END);
   if (a < 0 || b < a) throw new Error('index.html에 preload:start / preload:end 자리가 없다');
-  const want = html.slice(0, a) + START + '\n' + modules().map((f) => `<link rel="modulepreload" href="${f}">`).join('\n') + '\n' + html.slice(b);
+  const { common, gl } = modules();
+  const want = html.slice(0, a) + START + '\n' + common.map((f) => `<link rel="modulepreload" href="${f}">`).join('\n') + `\n<meta name="preload-3d" content="${gl.join(' ')}">\n` + html.slice(b);
   if (write && want !== html) writeFileSync(file, want);
-  return { same: want === html, count: modules().length };
+  return { same: want === html, count: common.length + gl.length };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const w = process.argv.includes('--write'), { same, count } = stampPreload(w);

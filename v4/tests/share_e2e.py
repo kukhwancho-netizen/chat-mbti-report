@@ -3,7 +3,7 @@
 
 쓰는 법:  python3 v4/tests/share_e2e.py --only <이름> [--engine chromium|webkit] [--shots 폴더]
   touch    손길과 글 칸: 두 번 눌러 확대·길게 눌러 고르기 막기, 글 칸 글씨 16px 이상, 높이 단위
-  sizes    320x568, 430x932, 768x1024, 눕힌 844x390에서 첫 화면·길·카드·풀이가 화면 안에 드는지
+  sizes    320x568, 430x932, 768x1024에서 첫 화면·길·카드·풀이가 화면 안에 드는지, 눕힌 844x390에서는 세로로 돌리라는 안내가 뜨고 세우면 이어지는지
   turn     길 위에서 화면을 돌렸다가 되돌린다
   lost     3D 그림판을 잃었다가 되찾는다(저절로 돌아올 때, 안 돌아와 새로 깔 때)
   back     다른 쪽에 갔다가 뒤로 가기로 돌아온다
@@ -33,6 +33,9 @@ Object.defineProperty(navigator, 'share', { value: (d) => { if (window.__shareFa
   const rec = { keys: Object.keys(d).sort(), url: d.url || null, title: d.title || null, text: d.text || null, files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })) }; window.__shared.push(rec);
   return Promise.all((d.files || []).map((f) => createImageBitmap(f).then((b) => { rec.dims = [b.width, b.height]; }))).then(() => undefined); }, configurable: true });"""
 NOSHARE = "Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });"
+# 눕힌 휴대폰에 뜨는 「세로로 돌려 주세요」: 떠야 하는 화면인지(TURNQ)와 실제로 화면을 덮었는지(TURN)
+TURNQ = "matchMedia('(orientation:landscape) and (max-height:480px) and (min-width:560px) and (pointer:coarse)').matches"
+TURN = "(() => { const e = document.getElementById('turn'), r = e.getBoundingClientRect(), t = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { shown: getComputedStyle(e).display !== 'none', covers: r.width >= innerWidth && r.height >= innerHeight, top: t ? (t.closest('#turn') ? 'turn' : t.id || String(t.className)) : null }; })()"
 INVIEW = """(sels) => { const bad = [], W = innerWidth, H = innerHeight; for (const sel of sels) for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
   if (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5) bad.push(sel + ' «' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 14) + '» ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); } return bad; }"""
 
@@ -117,7 +120,7 @@ def t_touch(br, base, shots, out):
     assert 'viewport-fit=cover' in css['viewport'] and 'user-scalable' not in css['viewport'] and 'maximum-scale' not in css['viewport'], f"꼬집어 키우기는 막지 않는다: {css['viewport']}"
     assert abs(float(css['htmlH'].replace('px', '')) - css['inner']) < 1, f"화면 높이를 100vh로 잡고 있다: {css}"
     # 글 칸: 16px보다 작으면 아이폰이 화면을 키운다. 화면에 나오는 모든 종류의 글 칸을 세워 놓고 잰다
-    FONT = """(() => { const host = document.createElement('div'); host.innerHTML = '<div class="pk-in"><input></div><div class="f"><input><select><option>가</option></select></div><div class="sheet"><div class="f"><input></div><input class="urlbox"></div><input><input type="text"><textarea></textarea><select></select>'; document.body.append(host);
+    FONT = """(() => { const host = document.createElement('div'); host.innerHTML = '<div class="pk-in"><input></div><div class="f"><input><select><option>가</option></select></div><div class="sheet"><div class="f"><input></div><input class="urlbox"></div><input><input type="text"><textarea></textarea>'; document.body.append(host);
       const v = [...host.querySelectorAll('input,select,textarea')].map((e) => parseFloat(getComputedStyle(e).fontSize)); host.remove(); return v; })()"""
     kinds = rep['field_px_by_kind'] = pg.evaluate(FONT); assert min(kinds) >= 16, f'16px보다 작은 글 칸이 있다: {kinds}'
     r.until(lambda p: '이날이오' in p['go']); time.sleep(.6)
@@ -155,6 +158,15 @@ def t_sizes(br, base, shots, out, only=None):
     for w, h in [(320, 568), (430, 932), (768, 1024), (844, 390)]:
         if only and f'{w}x{h}' != only: continue
         nm = f's{w}x{h}'; one = rep[nm] = {}
+        if w > h:  # 눕힌 휴대폰: 세로로 돌리라는 안내가 화면을 덮고, 세우면 하던 데서 이어진다
+            r = G.Run(br, base, nm, (w, h), 'q=high&nosw=1&rm=1', shots, offline_ctx=touch_ctx(br, (w, h))); pg = r.pg; pg.goto(r.url); wait_ready(pg); time.sleep(.8)
+            want = pg.evaluate(TURNQ); seen = one['turn_prompt'] = pg.evaluate(TURN); one['asked_by_media'] = want; r.shot('lying')
+            assert seen['shown'] == want, f'[{nm}] 세로로 돌리라는 안내: {seen}, 떠야 하는가 {want}'
+            assert want or G.PHONE['engine'] != 'chromium', f'[{nm}] 눕힌 휴대폰인데 안내가 뜰 조건이 아니다'
+            if want: bad = pg.evaluate(INVIEW, ['#turn p', '#turn i']); assert seen['covers'] and seen['top'] == 'turn' and not bad, f'[{nm}] 안내가 화면을 덮지 않거나 글이 화면 밖: {seen} {bad}'
+            pg.set_viewport_size({'width': h, 'height': w}); time.sleep(.9); assert not pg.evaluate(TURN)['shown'], f'[{nm}] 세웠는데 안내가 남아 있다'
+            r.until(lambda p: '이날이오' in p['go']); time.sleep(.6); one['plays_upright'] = True; r.shot('upright'); quiet_errors(r); r.close(); r.ctx.close()
+            print(nm, json.dumps(one, ensure_ascii=False), flush=True); continue
         # 첫 화면과 날짜 고르기
         r = G.Run(br, base, nm, (w, h), 'q=high&nosw=1&rm=1', shots, offline_ctx=touch_ctx(br, (w, h))); pg = r.pg; pg.goto(r.url); wait_ready(pg)
         r.until(lambda p: p['bubble'], timeout=30, advance=False); time.sleep(1.0); r.shot('first')
@@ -213,6 +225,8 @@ def t_turn(br, base, shots, out):
         f = rep[label] = pg.evaluate(FIT); assert f['css'] == f['stage'] == f['win'] == list(size), f'[{label}] 3D 그림이 화면 크기를 따라오지 않았다: {f}'
         assert abs(f['ratio'] - size[0] / size[1]) < .02 and abs(f['aspect'] - size[0] / size[1]) < .02, f'[{label}] 그림이 찌그러진다: {f}'
         bad = pg.evaluate(INVIEW, ['.hud button', '.cap p']); assert not bad, f'[{label}] 화면 밖: {bad}'
+        tp = pg.evaluate(TURN); f['turn_prompt'] = tp['shown']; assert tp['shown'] == pg.evaluate(TURNQ) and (label == 'lying' or not tp['shown']), f'[{label}] 세로로 돌리라는 안내가 잘못 떴다: {tp}'
+        if label == 'lying': assert tp['shown'] or G.PHONE['engine'] != 'chromium', '눕혔는데 안내가 뜨지 않았다'
         pts = pg.evaluate("[...document.querySelectorAll('.tgt')].map((e) => { const q = e.getBoundingClientRect(); return [Math.round(q.left + q.width / 2), Math.round(q.top + q.height / 2)]; })")
         assert pts and all(0 <= x <= size[0] and 0 <= y <= size[1] for x, y in pts), f'[{label}] 고를 자리가 화면 밖: {pts}'
         r.shot(label)
@@ -473,11 +487,13 @@ WATCH = """(() => { const T = window.__t = { samples: [] }; const tick = () => {
   if (!T.wait || now < (T.wait + 200)) requestAnimationFrame(tick); }; requestAnimationFrame(tick); })();"""
 
 
-def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False):
-    """깃허브 페이지처럼 보내는 서버(HTTP/2, gzip)에 크롬 개발자 도구의 「느린 4G」를 걸고 처음 연다. 서비스 워커도 켠 채로 잰다.
-    link=True면 브라우저 대신 서버 쪽에서 막는다(요청마다 150ms, 모두 합쳐 1.44Mbps). 서비스 워커가 받는 것까지 같은 줄을 나눠 쓴다."""
-    rep = out['slow'] = {'net': '서버에서 막음(요청마다 150ms, 화면과 서비스 워커가 1.44Mbps를 나눠 씀), HTTP/2, gzip' if link else 'Chromium 느린 4G(내려받기 1.44Mbps, 올리기 675kbps, 요청마다 지연 562ms), HTTP/2, gzip', 'site': str(root or V4), 'runs': []}
-    site = tmp / 'slow'; copy_site(site / 'v4', root); proc, base = node_server(site, tls=make_cert(tmp), **({'rtt': 150, 'kbps': 1440} if link else {})); home = base + 'v4/'
+def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False, nosw=False):
+    """깃허브 페이지처럼 보내는 서버(HTTP/2, gzip)에 크롬 개발자 도구의 「느린 4G」를 걸고 처음 연다.
+    - 크롬의 흉내는 화면이 보내는 요청만 막는다. 서비스 워커가 받는 것은 막히지 않고, 서비스 워커가 자리를 잡은 뒤에는 화면의 요청도 그쪽으로 빠져나간다.
+      그래서 서비스 워커를 곧바로 켜는 옛 판은 nosw=True(주소에 nosw=1)로 재야 흉내가 끝까지 걸린다(실제보다 좋게 나온다).
+    - link=True면 브라우저 대신 서버 쪽에서 막는다(요청마다 562ms, 모두 합쳐 1.44Mbps). 화면과 서비스 워커가 같은 줄을 나눠 쓰므로 실제에 가깝다."""
+    rep = out['slow'] = {'net': '서버에서 막음(요청마다 562ms, 화면과 서비스 워커가 1.44Mbps를 나눠 씀), HTTP/2, gzip' if link else 'Chromium 느린 4G(내려받기 1.44Mbps, 올리기 675kbps, 요청마다 지연 562ms), HTTP/2, gzip', 'site': str(root or V4), 'service_worker': not nosw, 'runs': []}
+    site = tmp / 'slow'; copy_site(site / 'v4', root); proc, base = node_server(site, tls=make_cert(tmp), **({'rtt': 562, 'kbps': 1440} if link else {})); home = base + 'v4/' + ('?nosw=1' if nosw else '')
     br = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--ignore-certificate-errors'])
     try:
         for i in range(rounds):
@@ -500,13 +516,13 @@ def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', required=True); ap.add_argument('--shots'); ap.add_argument('--engine', default='chromium', choices=['chromium', 'webkit']); ap.add_argument('--size'); ap.add_argument('--rounds', type=int, default=3); ap.add_argument('--site', help='slow·update: 이 폴더(v4)를 올린 것으로 보고 잰다. 고치기 전 판과 견줄 때 쓴다'); ap.add_argument('--link', action='store_true', help='slow: 서버 쪽에서 막는다'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', required=True); ap.add_argument('--shots'); ap.add_argument('--engine', default='chromium', choices=['chromium', 'webkit']); ap.add_argument('--size'); ap.add_argument('--rounds', type=int, default=3); ap.add_argument('--site', help='slow·update: 이 폴더(v4)를 올린 것으로 보고 잰다. 고치기 전 판과 견줄 때 쓴다'); ap.add_argument('--link', action='store_true', help='slow: 서버 쪽에서 막는다'); ap.add_argument('--nosw', action='store_true', help='slow: 서비스 워커 없이 잰다'); a = ap.parse_args()
     if a.shots: os.makedirs(a.shots, exist_ok=True)
     if a.engine == 'webkit': G.PHONE.update(engine='webkit', dpr=3, ua=G.IPHONE_UA)
     out = {}; tmp = Path(tempfile.mkdtemp(prefix='v4share_')); srv = None
     try:
         with sync_playwright() as p:
-            if a.only == 'slow': t_slow(p, tmp, a.shots, out, a.rounds, a.site, a.link)
+            if a.only == 'slow': t_slow(p, tmp, a.shots, out, a.rounds, a.site, a.link, a.nosw)
             else:
                 br = p.webkit.launch(headless=True) if a.engine == 'webkit' else p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
                 try:

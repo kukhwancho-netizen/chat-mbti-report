@@ -75,10 +75,12 @@ test('미리보기 글: 검사 이름이 없고, 맞힌다거나 진단한다고
 test('미리 받기 목록은 지금 불러오는 모듈과 같다', async () => {
   const { stampPreload, modules } = await import('./preload_stamp.mjs');
   assert.ok(stampPreload(false).same, 'index.html의 미리 받기 목록이 다르다. node v4/tests/sw_stamp.mjs --write 를 돌린다');
-  const list = modules();
-  assert.ok(list.includes('vendor/three-0.170.0.module.min.js') && list.includes('game/main.js') && list.includes('game/cards.js'));
-  assert.ok(!list.includes('game/flat.js') && !list.includes('game/boot.js'), '글자 화면과 boot.js는 미리 받지 않는다');
-  for (const f of list) assert.ok(listed.has(f), `미리 받는 파일이 서비스 워커 저장 목록에 없다: ${f}`);
+  const { common, gl } = modules();
+  assert.equal(common[0], 'vendor/three-0.170.0.module.min.js'); assert.ok(common.includes('game/main.js') && common.includes('game/cards.js') && common.includes('engine/saju.js'));
+  assert.ok(!common.includes('game/flat.js') && !common.includes('game/boot.js') && !common.includes('game/stage.js'), '글자 화면, boot.js, 3D 장면 모듈은 곧바로 받는 목록에 없다');
+  assert.ok(gl.includes('game/stage.js') && gl.includes('game/intake.js') && gl.includes('game/journey.js') && gl.includes('game/places.js'), '3D 장면 모듈 목록이 비었다');
+  assert.equal(head.match(/<meta name="preload-3d" content="([^"]*)"/)[1], gl.join(' '));
+  for (const f of [...common, ...gl]) assert.ok(listed.has(f), `미리 받는 파일이 서비스 워커 저장 목록에 없다: ${f}`);
 });
 
 test('서비스 워커는 받을 때마다 서버에 새 판을 묻는다', () => {

@@ -17,6 +17,16 @@ input,select,textarea{font-size:16px}
 .sheet{max-height:88dvh}
 .letter{max-height:78dvh}
 
+/* 눕힌 휴대폰(높이가 낮은 손가락 화면): 세로에 맞춘 화면이라 말풍선과 단추가 겹친다. 세로로 돌리라고 알리고, 돌리면 하던 데서 이어진다.
+   너비 560px 이상을 함께 보는 까닭: 세로로 든 휴대폰에서 자판이 올라와 높이가 줄어든 것을 눕힌 것으로 잘못 보지 않으려고 */
+#turn{display:none}
+@media (orientation:landscape) and (max-height:480px) and (min-width:560px) and (pointer:coarse){
+  #turn{position:fixed;inset:0;z-index:95;display:grid;place-items:center;text-align:center;background:linear-gradient(#ffdfa8,#f7b98a);color:var(--ck);font-family:var(--round);padding:12px calc(24px + var(--sr)) 12px calc(24px + var(--sl))}
+  #turn i{display:block;width:40px;height:66px;margin:0 auto 14px;border:4px solid var(--ck);border-radius:10px;background:var(--cp);box-shadow:0 4px 0 var(--ck)}
+  #turn .t1{margin:0 0 8px;font-size:24px;line-height:1.3}
+  #turn .t2{margin:0;font:600 15px/1.55 var(--gothic);max-width:420px;word-break:keep-all}
+}
+
 /* 옆으로 눕힌 휴대폰의 패인 자리 */
 .hud{left:calc(12px + var(--sl));right:calc(12px + var(--sr))}
 .bar{padding-left:calc(14px + var(--sl));padding-right:calc(14px + var(--sr))}
