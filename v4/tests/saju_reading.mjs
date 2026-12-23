@@ -6,11 +6,10 @@ import { BUNDLE_CHARS } from '../engine/saju-bundle.js';
 import * as T from '../engine/data/saju-text.js';
 let seed = 11; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
 const make = noHour => computeSaju({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: noHour ? null : rnd(24), minute: rnd(60), gender: 'MF'[rnd(2)], longitude: 127 });
-const NOW = { year: 2026, month: 12 };
+const NOW = { year: 2026, month: 12 }, LINKED = /^(다만|또|특히|그리고|대신|그래서|그러니|그래도|그중|그런데|하지만|반대로|그러다|그 덕에|그만큼) /; let links = 0, sentences = 0;
 
-// 문장 → 결. 앞머리의 이음말은 앞 문장에 따라 빠지거나 바뀌므로 떼고 센다
-const LINK = /^(또|다만|특히) /;
-const tag = new Map(), all = []; const walk = v => { if (typeof v === 'string') { const p = parseLine(v), t = p.text.replace(LINK, ''); all.push(t); if (p.axes.length) tag.set(t, p.axes); } else for (const k in v) walk(v[k]); }; { const { MONTH_NAME, WHO, MONTH, GROUPS, LIFE, CYCLE, IMAGE, ...rest } = T; walk(rest); }
+// 문장 → 결
+const tag = new Map(), all = []; const walk = v => { if (typeof v === 'string') { const p = parseLine(v), t = p.text; all.push(t); if (p.axes.length) tag.set(t, p.axes); } else for (const k in v) walk(v[k]); }; { const { MONTH_NAME, WHO, MONTH, GROUPS, LIFE, CYCLE, IMAGE, ...rest } = T; walk(rest); }
 
 // 1. 쓰지 말아야 할 말
 const BAN = /과학적으로|입증|증명|진단|질병|암\b|사망|죽|이혼|파산|단명|흉|액운|저주|재앙|반드시|틀림없이|무조건|100%|운명입니다|될 것입니다|하게 됩니다|에 있어서|으로 하여금|가지고 있습니다|MBTI|성격검사/;
@@ -25,6 +24,8 @@ for (let i = 0; i < N; i++) {
   assert.deepEqual(read.sections.map(s => s.id), ['nature', 'work', 'relation', 'money', 'rest', 'flow']);
   const text = read.sections.map(s => s.text).join('\n'); assert.ok(!/undefined|null|NaN|사람와|연와|%과|%에게|\|/.test(text), text); chars += text.length; min = Math.min(min, text.length); max = Math.max(max, text.length);
   for (const s of read.sections) { assert.ok(s.text.length >= 60, s.id + s.text); assert.ok(s.basis.length && s.basis.every(b => typeof b === 'string' && !/undefined/.test(b)), s.id); (bySection[s.id] ??= new Map()).set(s.text, (bySection[s.id].get(s.text) ?? 0) + 1); }
+  // 이음말은 한 갈래에 한 번까지
+  for (const s of read.sections) { const n = s.text.split(/(?<=[.?!]) /).filter(l => LINKED.test(l)).length; links += n; sentences += s.text.split(/(?<=[.?!]) /).length; assert.ok(n <= 1, s.text); }
   if (!r.pillars.hour) assert.ok(read.sections.every(s => s.basis.every(b => !/시간 |시지 /.test(b))), '시각 미상인데 시주 근거');
   const seen = {}; for (const [line, axes] of tag) if (text.includes(line)) for (const [a, s] of axes) { if (seen[a] && seen[a] !== s) conflicts++; seen[a] = s; }
   const who = Object.values(r.pillars).map(p => p?.name).join() + r.input.gender; if (owner.has(text) && owner.get(text) !== who) clash++; owner.set(text, who);
@@ -38,6 +39,7 @@ for (const k in bySection) console.log(`  ${k}: 서로 다른 글 ${bySection[k]
 const top = [...bySentence].sort((a, b) => b[1] - a[1]).slice(0, 5); for (const [l, n] of top) console.log(`  자주 나온 문장 ${(n / N * 100).toFixed(1)}% ${l}`);
 console.log(`  명식이 다른데 풀이 전체가 같은 경우 ${clash}건(명식과 성별이 다른 사람 ${new Set(owner.values()).size}명)`); assert.ok(clash <= N / 1000); assert.ok(top[0][1] / N < 0.3, '한 문장이 너무 자주 나온다');
 const unused = all.filter(l => l.length > 12 && !T.HEAD.flat().includes(l) && !bySentence.has(l) && !l.includes('%'));
+console.log(`  이음말로 시작하는 문장 ${(links / sentences * 100).toFixed(1)}%, 한 사람에 ${(links / N).toFixed(2)}개`);
 console.log(`  글자 수 ${min}~${max}, 평균 ${Math.round(chars / N)}`);
 console.log(`  쓰인 적 없는 문장 ${unused.length}개 ${unused.join(' / ')}`);
 

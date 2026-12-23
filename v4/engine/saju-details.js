@@ -2,10 +2,14 @@
 // 점검표와 출처는 v4/docs/saju-coverage.md, 문장은 data/saju-detail-text.js. 현재 시각을 읽지 않는다.
 import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
-import * as T from './data/saju-detail-text.js';
+import * as TEXT from './data/saju-detail-text.js';
+import { DAY } from './data/saju-days.js';
+import { turnNotice } from './saju-reading.js';
 
 const { STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, PILLARS, PILLAR_KO, ELEMENTS, ELEMENT_KO, HIDDEN, TEN_GOD_GROUP, mod, tenGod, mainStem, gzKo } = ch;
 const GROUPS = ['비겁', '식상', '재성', '관성', '인성'];
+export const YOUNG_AGE = 18; // 이 나이까지는 직업·재물·배우자를 전제한 말 대신 공부·용돈·친구의 말을 쓴다
+const YOUNG_TEXT = Object.fromEntries(Object.entries(TEXT).map(([k, v]) => [k, TEXT.YOUNG[k] ? { ...v, ...TEXT.YOUNG[k] } : v]));
 const groupOf = (day, stem) => TEN_GOD_GROUP[tenGod(day, stem)];
 const stemName = s => `${STEMS_KO[s]}(${STEMS[s]})`, branchName = b => `${BRANCHES_KO[b]}(${BRANCHES[b]})`;
 const elName = e => `${ELEMENT_KO[e]}(${{ wood: '木', fire: '火', earth: '土', metal: '金', water: '水' }[e]})`;
@@ -15,7 +19,7 @@ const josa = (w, a, b) => w + (final(w) ? a : b);
 const next = (e, n) => ELEMENTS[(ELEMENTS.indexOf(e) + n) % 5];
 
 // ── 규칙(시험에서 따로 부른다) ──
-export const soundOf = idx => { const [name, element, image] = T.NAYIN[idx >> 1]; return { name, element, image }; };
+export const soundOf = idx => { const [name, element, image] = TEXT.NAYIN[idx >> 1]; return { name, element, image }; };
 // 왕상휴수사: 달을 다스리는 오행이 왕, 왕이 낳는 것이 상, 왕을 낳은 것이 휴, 왕을 누르는 것이 수, 왕이 누르는 것이 사
 export const phaseOf = (monthBranch, element) => ['왕', '상', '사', '수', '휴'][mod(ELEMENTS.indexOf(element) - ELEMENTS.indexOf(ch.branchEl(monthBranch)), 5)];
 const TRIO_START = { 0: 8, 1: 5, 2: 2, 3: 11 };
@@ -58,6 +62,32 @@ export function frameOf(idx) {
   const god = tenGod(day, stem);
   return { name: god === '겁재' && day % 2 === 0 && [3, 6, 9, 0].includes(mb) ? '양인격' : FRAME_OF[god] ?? god + '격', god, stem, how, others: out.filter(s => s !== stem).map(s => tenGod(day, s)) };
 }
+// 격의 상신과 성패. 격마다 반기는 것(friends, 앞에 적은 것부터)과 꺼리는 것(foes)은 삼명통회 권5의 표제(喜·忌·引)와 본문을 따른다.
+// [무엇, 그것을 해치는 것, 해치는 것을 막아 주는 것]. 건록격은 견줄 원문을 찾지 못한 널리 알려진 셈이다.
+const PATTERN = {
+  정관: { friends: [['재성'], ['인성']], foes: [['상관', ['인성', '재성']], ['편관', ['식신']]] }, 편관: { friends: [['식신', '인성', ['재성']], ['인성', '재성', ['비겁']], ['겁재']], foes: [['정관', ['식상']]] },
+  정재: { friends: [['식상'], ['관성']], foes: [['비겁', ['식상', '관성']]] }, 편재: { friends: [['식상'], ['관성']], foes: [['비겁', ['식상', '관성']]] },
+  정인: { friends: [['관성']], foes: [['재성', ['비겁']]] }, 편인: { friends: [['관성']], foes: [['재성', ['비겁']]] },
+  식신: { friends: [['재성']], foes: [['편인', ['재성']]] }, 상관: { friends: [['재성'], ['인성', '재성', ['비겁']]], foes: [['정관', ['인성', '재성']]] },
+  겁재: { friends: [['관성', '식상', ['인성', '재성']], ['식상']], foes: [] }, 비견: { friends: [['관성', '상관', ['인성']], ['식상'], ['재성']], foes: [] }
+};
+export function outcomeOf(idx, god, label) {
+  const day = idx.day % 10, ps = PILLARS.filter(p => idx[p] != null), gods = [...ps.filter(p => p !== 'day').map(p => tenGod(day, idx[p] % 10)), ...ps.map(p => tenGod(day, mainStem(idx[p] % 12)))];
+  const has = x => gods.some(g => g === x || TEN_GOD_GROUP[g] === x), { friends, foes } = PATTERN[god], friend = friends.find(f => has(f[0]));
+  const threats = [...foes, ...(friend?.[1] ? [[friend[1], friend[2]]] : [])].filter(([x]) => has(x)).map(([x, cures]) => ({ god: x, cure: cures.find(has) ?? null }));
+  // 일간이 많이 약하면 격을 감당하기 어렵다고 본다(나를 돕는 인성이 상신이거나 인수격이면 따지지 않음)
+  const weak = label === '태약' && friend?.[0] !== '인성' && TEN_GOD_GROUP[god] !== '인성', open = threats.filter(t => !t.cure);
+  return { friend: friend?.[0] ?? null, wanted: friends.map(f => f[0]), threats, weak, state: open.length || weak ? 'shaken' : !friend ? 'open' : threats.length ? 'saved' : 'set' };
+}
+// 합과 충이 겹칠 때의 차례(우리가 택한 기준): 세 글자가 다 모인 방합·삼합 → 나란히 붙은 육합 → 나란히 붙은 반합 → 떨어진 육합.
+// 앞의 둘은 떨어진 충을 풀고, 붙은 충은 방합·삼합만 푼다. 나머지는 누그러뜨리며, 떨어진 육합은 붙은 충을 건드리지 못한다.
+export function clashRelief(list) {
+  const rank = r => r.type === '방합' || r.type === '삼합' ? 0 : r.type === '육합' && r.adjacent ? 1 : r.type === '반합' && r.adjacent ? 2 : r.type === '육합' ? 3 : 9;
+  return list.filter(r => r.type === '육충').map(clash => {
+    const by = list.filter(r => rank(r) < 9 && r.members.some(m => clash.members.some(n => n.pillar === m.pillar))).sort((a, b) => rank(a) - rank(b))[0] ?? null, k = by ? rank(by) : 9;
+    return { clash, by, effect: k === 0 || k === 1 && !clash.adjacent ? 'free' : k <= 2 || k === 3 && !clash.adjacent ? 'soft' : 'stay' };
+  });
+}
 // 외격 후보. 일행득기는 적천수천미의 조건(방·국이 갖춰지고 누르는 글자가 없음), 화격은 위 합화 조건, 종격은 아래 우리 기준
 // (따르는 기운이 30% 이상이고 하늘 글자로 드러나거나 땅에서 방합·삼합을 이루며, 땅의 글자 정기 가운데 비겁·인성이 없을 때).
 const FULL = { wood: [[2, 3, 4], [11, 3, 7]], fire: [[5, 6, 7], [2, 6, 10]], metal: [[8, 9, 10], [5, 9, 1]], water: [[11, 0, 1], [8, 0, 4]] };
@@ -97,7 +127,9 @@ export function excessOf(el) { const e = ELEMENTS.reduce((a, b) => el[b] > el[a]
 
 // 신살(본문 starsOf에 없는 것). [이름, 기둥, 근거]
 const LU = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0], CHARM = [6, 6, 2, 7, 4, 4, 10, 9, 0, 8], SECRET = [11, 10, 8, 7, 8, 7, 5, 4, 2, 1], LETTERS = [11, 0, 2, 3, 2, 3, 5, 6, 8, 9];
+const LEARN = { wood: 11, fire: 2, earth: 8, metal: 5, water: 8 }; // 오행이 새로 돋는(장생) 자리. 토는 수와 같이(삼명통회 권3 官貴學)
 const POLE = [[0, 6], [0, 6], [3, 9], [3, 9], [1, 4, 7, 10], [1, 4, 7, 10], [2, 11], [2, 11], [5, 8], [5, 8]];
+const OFFICER = day => [7, 6, 9, 8, 1, 0, 3, 2, 5, 4][day]; // 정관이 되는 천간
 const LONE = { 0: [2, 10], 1: [5, 1], 2: [8, 4], 3: [11, 7] }, MOON_SKY = [2, 0, 8, 6];
 const isDay = (idx, list) => list.split(' ').includes(STEMS[idx.day % 10] + BRANCHES[idx.day % 12]);
 export const GHOST = { 0: 9, 9: 0, 1: 6, 6: 1, 2: 7, 7: 2, 3: 8, 8: 3, 4: 11, 11: 4, 5: 10, 10: 5 };
@@ -109,6 +141,8 @@ export function moreStars(idx) {
     if (ch.lifeStage(day, b) === '장생') add('학당귀인', p, me);
     if (LETTERS[day] === b) add('문곡귀인', p, me);
     if (POLE[day].includes(b)) add('태극귀인', p, me);
+    if (LU[OFFICER(day)] === b) add('천복귀인', p, me);
+    if (LEARN[ch.stemEl(OFFICER(day))] === b) add('관귀학관', p, me);
     if (SECRET[day] === b) add('암록', p, me);
     if (CHARM[day] === b) add('홍염', p, me);
     if (s === MOON_SKY[mod(mb, 4)]) add('월공', p, `월지 ${branchName(mb)}`);
@@ -136,8 +170,11 @@ const HIDDEN_PACT = [[2, 6], [0, 5], [5, 9], [3, 8], [6, 11]];
 export function hiddenPacts(idx) { const ps = PILLARS.filter(p => idx[p] != null), out = []; ps.forEach((p, i) => ps.slice(i + 1).forEach(q => { const k = [idx[p] % 12, idx[q] % 12].sort((a, b) => a - b); if (HIDDEN_PACT.some(h => h[0] === k[0] && h[1] === k[1])) out.push({ pillars: [p, q], branches: k }); })); return out; }
 
 // ── 펼치기 ──
-export function details(result, { year = null, month = null, day = null } = {}) {
+// year·month·day: 풀이하는 날(세운·월운·일진). age 또는 untilAge: 올해 나이(올해 연도 - 태어난 해). 안 주면 year로 센다.
+export function details(result, options) {
   if (!result?.ok) return [];
+  const { year = null, month = null, day = null, age = null, untilAge = null } = options ?? {};
+  const old = age ?? untilAge ?? (Number.isInteger(year) ? year - result.solarDate.year : null), young = old !== null && old >= 0 && old <= YOUNG_AGE, T = young ? YOUNG_TEXT : TEXT;
   const idx = Object.fromEntries(PILLARS.map(p => [p, result.pillars[p] ? ch.gz(STEMS.indexOf(result.pillars[p].stem), BRANCHES.indexOf(result.pillars[p].branch)) : null]));
   const ps = PILLARS.filter(p => idx[p] !== null), dayStem = idx.day % 10, me = ch.stemEl(dayStem), mb = idx.month % 12, G = result.tenGods, E = result.elements, noHour = idx.hour === null, gender = result.input.gender;
   const groups = [], open = name => { const g = { group: name, items: [] }; groups.push(g); return (n, value, meaning, ...basis) => g.items.push({ name: n, value: String(value), meaning, basis: basis.flat().filter(Boolean) }); };
@@ -169,7 +206,7 @@ export function details(result, { year = null, month = null, day = null } = {}) 
     add(place(p, 'stem'), stemName(s), T.STEM[s], `${s % 2 ? '음' : '양'}의 ${elName(ch.stemEl(s))}`);
     add(place(p, 'branch'), branchName(b), T.BRANCH[b][1], `${T.BRANCH[b][0]}, ${b % 2 ? '음' : '양'}의 ${elName(ch.branchEl(b))}`);
   }
-  { const b = idx.day % 12, g = tenGod(dayStem, mainStem(b)), s = ch.lifeStage(dayStem, b); add('일주', gzName(idx.day), `${josa(T.SCENE.stem[dayStem], '이', '가')} ${T.SCENE.branch[b]} 위에 놓인 모습입니다. ${T.PARTNER_SEAT[TEN_GOD_GROUP[g]]}`, `앉은 자리의 십성 ${g}`, `십이운성 ${s}`); }
+  { const b = idx.day % 12, g = tenGod(dayStem, mainStem(b)), s = ch.lifeStage(dayStem, b); add('일주', gzName(idx.day), DAY[idx.day], `앉은 자리의 십성 ${g}`, `십이운성 ${s}`); }
   for (const p of ps) { const n = soundOf(idx[p]); add(`${PILLAR_KO[p]}주 납음`, n.name, `두 글자를 묶어 소리로 붙인 별명으로, ${n.image}에 견줍니다. 요즘 풀이에서는 참고로만 씁니다.`, `${gzBasis(p)}, 소리 오행 ${elName(n.element)}`); }
   for (const p of ps) add(`${PILLAR_KO[p]}지 지장간`, HIDDEN[idx[p] % 12].map(([s, d, r]) => `${r} ${STEMS_KO[s]} ${d}일`).join(', '), '땅의 글자 속에 숨은 하늘 글자입니다. 여기는 앞 달에서 넘어온 기운, 중기는 사이의 기운, 정기는 그 글자의 본래 기운입니다.', `${place(p, 'branch')} ${branchName(idx[p] % 12)}`, HIDDEN[idx[p] % 12].map(h => `${STEMS_KO[h[0]]} ${tenGod(dayStem, h[0])}`));
   add('월률분야(사령)', `${S.commanderKo}(${S.commander})`, '태어난 날에 그 달을 맡고 있던 숨은 글자입니다. 절기에서 며칠 지났는지로 정합니다.', monthBasis, `${S.term} ${S.termKst.slice(0, 10)}`);
@@ -190,7 +227,7 @@ export function details(result, { year = null, month = null, day = null } = {}) 
   const seat = {}, hid = {}; for (const p of ps) { if (p !== 'day') (seat[tenGod(dayStem, idx[p] % 10)] ??= []).push(place(p, 'stem')); (seat[tenGod(dayStem, mainStem(idx[p] % 12))] ??= []).push(place(p, 'branch')); for (const [s, , r] of HIDDEN[idx[p] % 12]) if (r !== '정기') (hid[tenGod(dayStem, s)] ??= []).push(place(p, 'branch')); }
   for (const g of Object.keys(T.GOD)) { const w = result.tenGodDetail[g] ?? 0, [mean, much, none] = T.GOD[g]; add(g, seat[g] ? `${seat[g].join('·')} (${w}점)` : hid[g] ? `숨어 있음 (${w}점)` : noHour ? '여섯 글자에는 없음' : '없음', `${mean} ${w >= 25 ? much : seat[g] ? '알맞게 있어 필요할 때 꺼내 쓰는 힘으로 봅니다.' : hid[g] ? T.GOD_HIDDEN : noHour ? '태어난 시각을 알면 시주에서 나타날 수도 있습니다.' : none}`, meBasis, seat[g] ?? (hid[g] ? [...new Set(hid[g])].map(x => x + ' 지장간') : []), blind); }
   for (const p of ps) { const s = p === 'day' ? null : tenGod(dayStem, idx[p] % 10), b = tenGod(dayStem, mainStem(idx[p] % 12)), key = TEN_GOD_GROUP[p === 'month' || p === 'day' ? b : s]; add(`${PILLAR_KO[p]}주의 십성`, s ? `${s} / ${b}` : `나 / ${b}`, `${T.PLACE[p][0]} ${T.PLACE[p][1][key]}`, gzBasis(p)); }
-  for (const g of GROUPS) { const w = G[g], shown = Object.keys(seat).some(x => TEN_GOD_GROUP[x] === g); add(`육친: ${g}`, T.KIN[g][gender] ?? T.KIN[g].any, `${T.KIN_AMOUNT[w >= 30 ? 'rich' : w >= 10 ? 'mid' : shown || w > 0 ? 'thin' : 'none']}${g === '관성' || g === '재성' ? ' ' + T.KIN_NOTE : ''}`, `${g} ${w}%`, gender ? null : '성별을 몰라 함께 적음', blind); }
+  for (const g of GROUPS) { const w = G[g], shown = Object.keys(seat).some(x => TEN_GOD_GROUP[x] === g); add(`육친: ${g}`, T.KIN[g][gender] ?? T.KIN[g].any, `${T.KIN_AMOUNT[w >= 30 ? 'rich' : w >= 10 ? 'mid' : shown || w > 0 ? 'thin' : 'none']}${!young && (g === '관성' || g === '재성') ? ' ' + T.KIN_NOTE : ''}`, `${g} ${w}%`, gender || young ? null : '성별을 몰라 함께 적음', blind); }
 
   // 5. 힘
   add = open('힘의 세기');
@@ -205,11 +242,12 @@ export function details(result, { year = null, month = null, day = null } = {}) 
 
   // 6. 글자 사이
   add = open('글자 사이의 관계');
-  const at = m => m.map(x => place(x.pillar, x.part)).join('·');
+  const reliefs = clashRelief(result.interactions);
   for (const r of result.interactions) {
-    const where = r.members.map(m => place(m.pillar, r.part)), eased = r.type === '육충' && result.interactions.some(x => ['육합', '삼합', '반합'].includes(x.type) && x.members.some(m => r.members.some(n => n.pillar === m.pillar)));
-    add(r.type, `${r.charsKo}(${r.chars})`, `${r.text}${r.element && r.type !== '천간합' ? ` ${ELEMENT_KO[r.element]}의 기운 쪽으로 모인다고 봅니다.` : ''}${eased ? ' 같은 글자가 다른 글자와 합을 이루고 있어 부딪침이 누그러진다고 봅니다.' : ''}${r.type === '형' && r.members[0].char === r.members[1].char ? ' 같은 글자끼리 만난 자형입니다.' : ''}`, where.join('·'), r.members.length === 2 ? (r.adjacent ? '나란히 붙어 있음' : '떨어져 있어 약하게 봄') : null);
+    const where = r.members.map(m => place(m.pillar, r.part)), eased = reliefs.find(x => x.clash === r);
+    add(r.type, `${r.charsKo}(${r.chars})`, `${r.text}${r.element && r.type !== '천간합' ? ` ${ELEMENT_KO[r.element]}의 기운 쪽으로 모인다고 봅니다.` : ''}${eased?.by ? ' ' + T.RELIEF[eased.effect] : ''}${r.type === '형' && r.members[0].char === r.members[1].char ? ' 같은 글자끼리 만난 자형입니다.' : ''}`, where.join('·'), r.members.length === 2 ? (r.adjacent ? '나란히 붙어 있음' : '떨어져 있어 약하게 봄') : null);
   }
+  for (const x of reliefs) if (x.by) add('합과 충의 차례', { free: '합이 충을 풂', soft: '합이 충을 누그러뜨림', stay: '충이 먼저' }[x.effect], T.RELIEF_NOTE, `육충 ${x.clash.charsKo} (${x.clash.adjacent ? '붙음' : '떨어짐'})`, `${x.by.type} ${x.by.charsKo}${x.by.members.length === 2 ? ` (${x.by.adjacent ? '붙음' : '떨어짐'})` : ''}`);
   for (const [name, set] of [['인사신 삼형', [2, 5, 8]], ['축술미 삼형', [1, 10, 7]]]) if (set.every(b => ps.some(p => idx[p] % 12 === b))) add('삼형', name, '서로 다듬으려는 세 글자가 모두 모였습니다. 일을 고치고 바로잡는 데 힘을 쓰게 된다고 봅니다.', set.map(branchName));
   for (const f of fusionsOf(idx)) { const why = [!f.near && '떨어져 있고', !f.month && '태어난 달이 돕지 않고', f.rival && '짝을 두고 겨루는 글자가 있고', f.blocked && '끼어드는 글자가 있고'].filter(Boolean); add('합화', f.ok ? `${elName(f.element)}로 바뀜` : '묶이기만 함', f.ok ? '두 하늘 글자가 묶여 새 기운으로 바뀌는 조건을 갖추었다고 봅니다.' : `두 하늘 글자가 묶이지만 새 기운으로 바뀌지는 않는다고 봅니다. ${why.join(', ').replace(/고$/, '기')} 때문입니다.`, `${f.stems.map(stemName).join('·')}`, f.pillars.map(p => place(p, 'stem')).join('·'), monthBasis); }
   if (seatPact(idx.day)) add('자좌합', gzName(idx.day), '나와 내가 앉은 자리의 속 글자가 합을 이룹니다. 가까운 사람에게 마음이 자연스레 기운다고 봅니다.', `일지 속 ${stemName(mainStem(idx.day % 12))}`);
@@ -223,10 +261,14 @@ export function details(result, { year = null, month = null, day = null } = {}) 
   const bal = ch.balance(idx), fr = frameOf(idx), sp = specialOf(idx, bal, st);
   add('격국', fr.name, `태어난 달을 바탕으로 정한 사주의 기본 틀입니다. ${T.FRAME[fr.name]}`, monthBasis, `${stemName(fr.stem)} ${fr.god}`, fr.how === '정기' ? '월지의 본래 기운으로 정함' : '하늘 글자로 드러난 기운으로 정함', blind);
   if (fr.others.length) add('다르게 볼 수 있는 격', [...new Set(fr.others)].map(g => g + '격').join(', '), '태어난 달에서 드러난 글자가 하나 더 있어, 책에 따라 이 틀로 읽기도 합니다.', monthBasis);
+  const oc = outcomeOf(idx, fr.god, st.certain ? st.label : null), later = noHour ? ' 태어난 시각을 알면 달라질 수 있습니다.' : '';
+  add('상신', oc.friend ?? '드러나지 않음', `${oc.friend ? `격을 살려 주는 글자를 상신이라 합니다. 이 틀에서는 ${T.FRIEND[TEN_GOD_GROUP[oc.friend] ?? oc.friend]} 그 일을 한다고 봅니다.` : '격을 살려 주는 글자를 상신이라 합니다. 이 틀이 반기는 글자가 겉으로 드러나지 않아, 운에서 오는 때를 살핀다고 봅니다.'}${later}`, `${fr.name}이 반기는 것: ${oc.wanted.join(', ')}`, blind);
+  add('격의 성패', { set: '갖추어짐(성격)', saved: '흔들리다 바로 섬(구응)', shaken: '흔들림(파격)', open: '아직 채울 것이 있음' }[oc.state], `${T.OUTCOME[oc.state]}${later}`, oc.threats.map(t => t.cure ? `${josa(t.god, '을', '를')} ${josa(t.cure, '이', '가')} 막아 줌` : `꺼리는 ${t.god} 드러남`), oc.weak ? '일간의 힘이 많이 모자람' : null, `상신 ${oc.friend ?? '없음'}`, T.OUTCOME_VIEW, blind);
   if (sp.length) for (const x of sp) add('외격 후보', x.name === '화격' ? `화격(${elName(x.element)})` : x.name, `${T.SPECIAL[x.name]} ${T.SPECIAL_NOTE}`, x.basis, blind); else add('외격', '해당 없음', T.SPECIAL_NONE, meBasis, blind);
   const fv = result.favorable, main = fv[0], WORDS = { 억부: '넘치는 것은 덜고 모자란 것은 채우는 방법', 조후: '춥고 더운 계절을 고르게 하는 방법', 균형: '가장 옅은 것을 채우는 방법' };
   fv.forEach((f, i) => add(i ? '함께 보는 기운(희신)' : '도움 되는 기운(용신)', `${elName(f.element)} ${f.group}`, f.reason, `${f.method}: ${f.method.split('·').map(m => WORDS[m]).join(', ')}`, st.certain ? null : '시각에 따라 달라질 수 있음'));
   const against = next(main.element, 3); add('덜어 낼 기운(기신)', elName(against), `도움 되는 ${josa(ELEMENT_KO[main.element], '을', '를')} 누르는 기운입니다. 나쁜 기운이 아니라 쓸 때를 골라 쓰라는 뜻으로 봅니다.`, `용신 ${elName(main.element)}`);
+  const told = new Set([...fv.map(f => f.element), against]), helper = next(against, 4); for (const e of [helper, ...ELEMENTS.filter(x => x !== helper)]) if (!told.has(e)) add(e === helper ? '기신을 키우는 기운(구신)' : '덤덤한 기운(한신)', elName(e), e === helper ? `덜어 낼 기운인 ${josa(ELEMENT_KO[against], '을', '를')} 낳는 기운입니다. 멀리하라는 뜻이 아니라 한꺼번에 몰리지 않게 살피라는 뜻으로 봅니다.` : '돕지도 막지도 않는 기운입니다. 있는 그대로 두어도 되는 쪽으로 봅니다.', `기신 ${elName(against)}`);
   const cl = climateOf(dayStem, mb), seen = cl.map(s => ps.some(p => p !== 'day' && idx[p] % 10 === s) ? '드러남' : ps.some(p => HIDDEN[idx[p] % 12].some(h => h[0] === s)) ? '속에 있음' : '없음');
   add('조후용신', cl.map(stemName).join(', '), `태어난 계절의 춥고 더움, 마르고 젖음을 고르게 해 주는 글자입니다. ${seen[0] === '없음' ? '이 명식에는 먼저 찾는 글자가 없어, 생활에서 채워 주면 좋다고 봅니다.' : '이 명식에 먼저 찾는 글자가 있어 계절의 치우침을 덜어 준다고 봅니다.'}`, meBasis, monthBasis, cl.map((s, i) => `${STEMS_KO[s]} ${seen[i]}`), blind);
   const br = bridgeOf(E), ex = excessOf(E);
@@ -258,17 +300,15 @@ export function details(result, { year = null, month = null, day = null } = {}) 
     for (const c of L.cycles) { const i = ch.gz(STEMS.indexOf(c.stem), BRANCHES.indexOf(c.branch)); flow(`대운 ${c.index}`, i, `${c.age}~${c.endAge}살 ${gzName(i)}`, `${c.startYear}년부터`); }
     if (!noHour) add('소운', Array.from({ length: Math.min(L.startAge, 10) }, (_, n) => `${n + 1}세 ${gzKo(childLuck(idx.hour, forward, n + 1))}`).join(', '), '첫 대운이 오기 전 어린 시절에 한 해씩 짚는 작은 운입니다. 태어난 해를 한 살로 셉니다.', gzBasis('hour'), L.directionKo);
   }
-  const Y = Number.isInteger(year), KST = 32400; let yi = null;
-  if (Y) {
-    const M = Number.isInteger(month) && month >= 1 && month <= 12, D = M && Number.isInteger(day) && day >= 1 && day <= cal.daysInMonth(year, month);
-    if (D && cal.surroundingJeol(cal.wall(year, month, day, 12) - KST)) {
-      const near = cal.surroundingJeol(cal.wall(year, month, day, 12) - KST), sy = cal.wall(year, month, day, 12) - KST >= cal.termUtc(year, 2) ? year : year - 1, mi = ch.monthGz(ch.yearGz(sy) % 10, (near.prev.index / 2 + 1) % 12), di = mod(cal.jdn(year, month, day) + 49, 60);
-      yi = ch.yearGz(sy); flow('세운', yi, `${sy}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지'); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, `${near.prev.name}부터`); flow('일진', di, `${year}년 ${month}월 ${day}일 ${gzName(di)}`, '정오 기준');
-    } else {
-      const sy = M && month === 1 ? year - 1 : year; // 1월은 아직 입춘 전이라 앞 해에 든다
-      yi = ch.yearGz(sy); flow('세운', yi, `${sy}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
-      if (M) { const mi = ch.monthGz(yi % 10, month % 12); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, '그 달의 절기부터'); }
-    }
+  // 해와 달은 readSaju와 같은 규칙(입춘·절기)으로 정한다
+  let yi = null;
+  if (Number.isInteger(year)) {
+    const now = cal.sajuTime(year, month, day), dated = now.month !== null; yi = ch.yearGz(now.year);
+    if (now.before) add('해가 바뀌는 때', `${now.spring} 입춘`, turnNotice({ year, month, day }, now), '사주의 한 해는 입춘부터 셈');
+    flow('세운', yi, `${now.year}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
+    if (now.before) flow('다가오는 세운', ch.yearGz(now.year + 1), `${now.year + 1}년 ${gzName(ch.yearGz(now.year + 1))}`, `${now.spring} 입춘부터`);
+    if (dated) { const mi = ch.monthGz(yi % 10, now.month); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, now.term ? `${now.term}부터` : '그 달의 절기부터'); }
+    if (now.day) { const di = mod(cal.jdn(year, month, day) + 49, 60); flow('일진', di, `${year}년 ${month}월 ${day}일 ${gzName(di)}`, '정오 기준'); }
   }
   const sj = samjaeBranches(idx.year % 12), now = yi === null ? -1 : sj.indexOf(yi % 12);
   add('삼재', sj.map(b => BRANCHES_KO[b]).join('·') + '년', `띠를 기준으로 열두 해마다 세 해를 조심하던 풍습입니다. ${now < 0 ? '사주 풀이의 근거로 삼지는 않습니다.' : `올해는 그 ${['첫', '둘째', '셋째'][now]} 해(${['들', '눌', '날'][now]}삼재)이지만 사주 풀이의 근거로 삼지는 않습니다.`}`, `년지 ${branchName(idx.year % 12)}`);
@@ -278,10 +318,10 @@ export function details(result, { year = null, month = null, day = null } = {}) 
   const top = GROUPS.reduce((a, b) => G[b] > G[a] ? b : a), mg = TEN_GOD_GROUP[tenGod(dayStem, mainStem(mb))], fg = TEN_GOD_GROUP[fr.god], power = ['태약', '신약'].includes(st.label) ? 'weak' : ['신강', '태강'].includes(st.label) ? 'strong' : 'mid', learn = ['인성', '식상', '관성'].reduce((a, b) => G[b] > G[a] ? b : a);
   add('성격', `${stemName(dayStem)}, ${top} 중심`, `${T.STEM[dayStem].split('. ')[1]} 가장 짙은 것은 ${josa(top, '이라', '라')} ${josa(T.TASK[top], '을', '를')} 할 때 제 모습이 잘 드러난다고 읽습니다.`, meBasis, `${top} ${G[top]}%`, blind);
   add('공부', learn, T.STUDY[G[learn] > 5 ? learn : top], `${learn} ${G[learn]}%`, blind);
-  add('일과 직업', fg, `${josa(T.TASK[fg], '이', '가')} 어울리는 틀입니다. ${T.ELEMENT[main.element].field}도 힘이 된다고 읽습니다.`, `격국 ${fr.name}`, `도움 되는 기운 ${elName(main.element)}`, blind);
+  add(young ? '잘 맞는 활동' : '일과 직업', fg, `${josa(T.TASK[fg], '이', '가')} 어울리는 틀입니다. ${(young ? T.FIELD[main.element] : T.ELEMENT[main.element].field)}도 힘이 된다고 읽습니다.`, `격국 ${fr.name}`, `도움 되는 기운 ${elName(main.element)}`, blind);
   const w = ['편재', '정재'].filter(g => seat[g]), wk = w.length === 2 ? '둘다' : w[0] ?? (hid.편재 || hid.정재 ? '속' : '없음');
-  add('재물', w.length ? w.join('·') : wk === '속' ? '속에 있음' : '드러나지 않음', `${T.WEALTH[wk]} ${T.WEALTH_POWER[power]}`, `재성 ${G.재성}%`, `강약 ${st.possible.join('·')}`, blind);
-  const dg = tenGod(dayStem, mainStem(idx.day % 12)); add('관계와 배우자', dg, `${T.PARTNER[dg]} ${result.interactions.some(r => r.type === '육충' && r.members.some(m => m.pillar === 'day')) ? '서로 다른 생활 습관을 맞추는 이야기를 자주 나누면 좋습니다.' : result.interactions.some(r => r.type === '육합' && r.members.some(m => m.pillar === 'day')) ? '맞춰 가는 일을 크게 힘들어하지 않는 편으로 읽습니다.' : ''}`.trim(), `일지 ${branchName(idx.day % 12)}`);
+  add(young ? '용돈' : '재물', w.length ? w.join('·') : wk === '속' ? '속에 있음' : '드러나지 않음', `${T.WEALTH[wk]} ${T.WEALTH_POWER[power]}`, `재성 ${G.재성}%`, `강약 ${st.possible.join('·')}`, blind);
+  const dg = tenGod(dayStem, mainStem(idx.day % 12)); add(young ? '친구 사이' : '관계와 배우자', dg, `${T.PARTNER[dg]} ${result.interactions.some(r => r.type === '육충' && r.members.some(m => m.pillar === 'day')) ? '서로 다른 생활 습관을 맞추는 이야기를 자주 나누면 좋습니다.' : result.interactions.some(r => r.type === '육합' && r.members.some(m => m.pillar === 'day')) ? '맞춰 가는 일을 크게 힘들어하지 않는 편으로 읽습니다.' : ''}`.trim(), `일지 ${branchName(idx.day % 12)}`);
   add('가족', mg, `${T.HOME[mg]} 태어난 달의 글자가 보여 주는 모습일 뿐, 실제 집안 형편을 말하는 것은 아닙니다.`, monthBasis);
   const heavy = ELEMENTS.reduce((a, b) => E[b] > E[a] ? b : a), light = ELEMENTS.reduce((a, b) => E[b] < E[a] ? b : a);
   add('건강을 돌보는 습관', `${josa(ELEMENT_KO[light], '을', '를')} 채우는 습관`, `가장 옅은 기운을 채운다는 뜻으로 고른 습관입니다. ${T.ELEMENT[light].habit} 몸의 이상을 알려 주는 말은 아닙니다.`, `${elName(light)} ${E[light]}%`, `${elName(heavy)} ${E[heavy]}%`, blind);
