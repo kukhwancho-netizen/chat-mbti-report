@@ -15,6 +15,7 @@ const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day
 export async function start({ gl, query, progress }) {
   const reduced = query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) document.body.classList.add('rm');
+  document.title = `${STORY.title} — ${STORY.subtitle}`; /* 창 제목도 story.js의 title에서 읽는다 */
   const app = { gl, query, reduced, engines, audio: new Audio(), answers: fresh(), seed: 1, offline: 'none', resumed: false, past: [], walking: false };
   Save.purgeOld(); /* 옛 판이 기기에 남긴 것은 읽지 않고 지운다. 이 판은 기기에 아무것도 남기지 않는다 */
   addEventListener('beforeunload', (e) => { if (app.walking) { e.preventDefault(); e.returnValue = ''; } }); /* 길을 걷는 중에만 묻는다. 첫 화면과 결과를 본 뒤에는 묻지 않는다 */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -25,6 +25,11 @@ def wait_js(pg, expr, timeout=20, step=.05):
 
 # 기기에 남을 수 있는 자리 모두: 값이 0이 아니면 무언가 남은 것이다(서비스 워커의 파일 보관함은 nosw로 끄고 본다)
 STORES = """(async () => ({ local: localStorage.length, session: sessionStorage.length, cookie: document.cookie.length, idb: (indexedDB.databases ? (await indexedDB.databases()).length : 0), caches: (self.caches ? (await caches.keys()).length : 0), url: (location.hash.length > 1 ? 1 : 0) + [...new URLSearchParams(location.search).keys()].filter(k => !['q', 'nosw', 'rm', 'plan', 'at', 'pick', 'n', 'nogl', 'name', 'animal', 'color'].includes(k)).length }))()"""
+
+# 글씨와 바탕의 밝기 차이(4.5 이상이어야 읽힌다). 바탕은 글자를 감싼 가장 가까운 불투명 바탕을 쓴다. 바탕이 없으면(그림 위의 글) 재지 않는다.
+CONTRAST = """(sels) => { const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number), f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return { L: .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]), a: m[3] == null ? 1 : m[3] }; };
+  const out = []; for (const sel of sels) for (const e of document.querySelectorAll(sel)) { if (!e.textContent.trim() || !e.getBoundingClientRect().width) continue; const fg = lum(getComputedStyle(e).color); let bg = null; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const b = lum(getComputedStyle(n).backgroundColor); if (b.a > .8) { bg = b; break; } }
+    if (!bg) continue; const r = (Math.max(fg.L, bg.L) + .05) / (Math.min(fg.L, bg.L) + .05); out.push({ sel, text: e.textContent.trim().slice(0, 16), ratio: Math.round(r * 10) / 10 }); } return out; }"""
 
 PROBE = """() => {
   const vis = (s) => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0; };
@@ -357,15 +362,22 @@ class Run:
 
     def result(self):
         pg = self.pg; time.sleep(.9); self.result_seen()
-        tabs = pg.locator('.tabs [role=tab]'); assert tabs.count() == 4
+        tabs = pg.locator('.tabs [role=tab]'); assert tabs.count() == 3
         body = pg.inner_text('.res')
         for must in ['고개에서 받은 이름', '정식 성격검사 결과가 아닙니다', '맛보기', '저장하지 않았습니다']:
             assert must in body, f'결과에 「{must}」가 없다'
         self.must_see(['.panel:not([hidden]) .pg.hero h1', '.panel:not([hidden]) .pg.hero .one', '.tabs button'], need=['.pg.hero h1'])
         self.shot('result_me')
         pg.evaluate("document.querySelector('.panel:not([hidden])').scrollTo(0, document.querySelector('.panel:not([hidden]) .pg:nth-of-type(2)').offsetTop)"); time.sleep(.4); self.shot('result_me_letters')
-        for i, lab in enumerate(['saju', 'path', 'year'], start=1):
+        assert pg.locator('#panel-me .sc').count() == 4, '네 갈래의 눈금 줄이 넷이 아니다'
+        for i, lab in enumerate(['saju', 'temper'], start=1):
             tabs.nth(i).click(); time.sleep(.5); self.shot(f'result_{lab}')
+            if lab == 'temper':  # 눈금 줄: 기질 넷과 성품 셋, 누르면 왜 그런지 열린다. 화면 밖으로 넘치지 않는다
+                n = pg.locator('#panel-temper .sc').count(); assert n == 7, f'기질·성품 눈금 줄이 {n}개다'
+                pg.locator('#panel-temper .sc summary').first.click(); time.sleep(.3); self.must_see(['#panel-temper .sc[open] .sc-why p'])
+                wide = pg.evaluate("[...document.querySelectorAll('#panel-temper .sc')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + .5; }).length"); assert wide == 0, '눈금 줄이 화면 옆으로 넘친다'
+                small = pg.evaluate("[...document.querySelectorAll('#panel-temper .sc summary')].filter(e => e.getBoundingClientRect().height < 44).length"); assert small == 0, '눈금 줄이 44px보다 낮다'
+                self.shot('result_temper_open')
             if lab == 'saju':
                 txt = pg.inner_text('#panel-saju')
                 pg.locator('#panel-saju [data-dt]').first.scroll_into_view_if_needed(); pg.locator('#panel-saju [data-dt]').first.click(); pg.wait_for_selector('.dtl'); pg.locator('.dtl summary').first.click(); time.sleep(.3); self.shot('result_saju_detail')
@@ -419,6 +431,8 @@ class Run:
         rep = []; shot = set(); bad = []
         for it in ids:
             r = pg.evaluate("([id, cap]) => __app.sweepBuild(id, cap)", [it['id'], caps.get(it['id'])]); rep.append(r)
+            for q in pg.evaluate(CONTRAST, ['.cap p', '.cap .more', '.where', '.tgt .hint', '.hud .dots.num b', '.hud .dots.num small', '.tag']):  # 글씨와 바탕의 밝기 차이
+                if q['ratio'] < 4.5: bad.append(f"{r['id']}: 글씨가 바탕에 묻힘 {q}")
             c = r.get('cap')  # 가장 긴 자막(뒤에 바뀌어 나오는 글 포함)이 화면 안에 있고, 누르는 자리·이름표·머리 줄을 덮지 않는다
             if c:
                 if c[0] < 0 or c[2] > r['w'] or c[1] < 0 or c[3] > r['h']: bad.append(f"{r['id']}: 자막이 화면 밖 {c}")
@@ -486,7 +500,7 @@ class Run:
         assert self.probe()['res'], '결과까지 가지 못했다'
         time.sleep(.9); self.result_seen(); got = ans('결과')
         pg.locator('.tabs [role=tab]').nth(1).click(); time.sleep(.5)
-        fine = pg.inner_text('#panel-saju .fine'); year = pg.evaluate("__app.saju.pillars.year.stem + __app.saju.pillars.year.branch"); self.shot('leap_result_saju')
+        fine = pg.inner_text('#panel-saju .pg.eight .fine'); year = pg.evaluate("__app.saju.pillars.year.stem + __app.saju.pillars.year.branch"); self.shot('leap_result_saju')
         self.leap.update({'footer': fine, 'year_pillar': year})
         assert '음력 1987. 6. 3. 윤달' in chip, f'확인 쪽지: {chip!r}'
         assert (want['year'], want['month'], want['day'], want['calendar'], want['leap'], want['hour'], want['minute'], want['gender'], want['place']) == (1987, 6, 3, 'lunar', True, 5, 30, 'F', None), want
@@ -532,10 +546,10 @@ class Run:
         time.sleep(.9); self.result_seen(); self.shot('unknown_result_me'); pg.locator('.tabs [role=tab]').nth(1).click(); time.sleep(.6)
         self.must_see(['#panel-saju .pil.blank span', '#panel-saju .sure .lead', '#panel-saju .sure .alt summary'], need=['#panel-saju .sure .lead'])
         rep['hour_cell'] = pg.inner_text('#panel-saju .pil.blank span'); rep['lead'] = pg.inner_text('#panel-saju .sure .lead'); rep['alts'] = [e.inner_text() for e in pg.locator('#panel-saju .sure .alt summary').all()]
-        rep['luck'] = [e.inner_text() for e in pg.locator('#panel-saju .sure > .fine').all()]; rep['marked_sections'] = pg.locator('#panel-saju .fine.maybe').count(); rep['footer'] = pg.inner_text('#panel-saju .pg .fine >> nth=0') if False else pg.evaluate("[...document.querySelectorAll('#panel-saju .pg:first-of-type .fine')].pop().textContent")
+        rep['luck'] = [e.inner_text() for e in pg.locator('#panel-saju .sure > .fine').all()]; rep['marked_sections'] = pg.locator('#panel-saju .fine.maybe').count(); rep['footer'] = pg.inner_text('#panel-saju .pg .fine >> nth=0') if False else pg.evaluate("[...document.querySelectorAll('#panel-saju .pg.eight .fine')].pop().textContent")
         self.shot('unknown_result_saju'); pg.locator('#panel-saju .sure .alt summary').first.click(); time.sleep(.3)
         rep['reason'] = pg.inner_text('#panel-saju .sure .alt p >> nth=0'); self.shot('unknown_result_saju_reason')
-        pg.locator('.tabs [role=tab]').nth(3).click(); time.sleep(.5); rep['year_tab_note'] = pg.locator('#panel-year .fine.maybe').count(); self.shot('unknown_result_year')
+        rep['year_tab_note'] = pg.locator('#panel-saju .fine.maybe').count(); self.shot('unknown_result_year')
         m = pg.evaluate('__app.marks'); t = dict((k, v) for k, v in m); seg = {}
         seg['여는 데(주소를 연 뒤 첫 화면까지)'] = t.get('loaded'); seg['사주 셈'] = t.get('calc-end', 0) - t.get('calc-start', 0); seg['보따리 싸는 연출'] = t.get('pack-end', 0) - t.get('pack-start', 0)
         builds = [(k[6:], t['built:' + k[6:]] - v, t.get('ready:' + k[6:], 0) - t['built:' + k[6:]]) for k, v in m if k.startswith('build:') and ('built:' + k[6:]) in t]
@@ -733,7 +747,37 @@ def main():
                     assert pg.evaluate("!('animal' in __app.answers) && !('look' in __app.answers)"), '고른 동물이 얼린 답에 섞였다'
                     r.keep_pick = False; r.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=60); time.sleep(.8)
                     d['hero'] = pg.evaluate("({ kind: __app.stage.player.kind, color: __app.stage.player.color, hero: !!__app.stage.player.hero, cast: __app.stage.actors.filter(a => a.spec).map(a => a.spec.role + ':' + a.kind) })"); assert d['hero']['kind'] == 'tiger' and d['hero']['color'] == 'black', d
+                    cq = pg.evaluate(CONTRAST, ['.cap p', '.cap .more', '.where', '.bubble .tx', '.bubble .who', '.go', '.chip']); low = [q for q in cq if q['ratio'] < 4.5]; assert not low, f'글씨가 바탕에 묻힌다 {low}'; rep[nm + '_coach'] = [q for q in cq if q['sel'] == '.cap p']
                     r.shot('pick_walk'); r.checks(); r.close(); r.ctx.close()
+                print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('cards'):  # 결과 카드가 첫 화면이다: 두 휴대폰 크기에서 한 장씩 넘겨 보고, 「자세한 풀이」의 세 갈래와 눈금 줄까지 본다
+                rep = out['cards'] = {}
+                for nm, size in [('phone', (390, 844)), ('small', (360, 640))]:
+                    r = Run(br, base, 'cards_' + nm, size, 'q=high&nosw=1&rm=1&plan=short&at=result&name=' + urllib.parse.quote('보름'), a.shots); r.keep_cards = True; pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                    wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
+                    assert pg.locator('.res').count() == 0, '카드보다 풀이가 먼저 나왔다'; assert pg.title().startswith('나를 찾아가는 여행'), pg.title()
+                    rep[nm + '_brand'] = pg.inner_text('.cards .brand'); assert '보름' in rep[nm + '_brand'] and '나를 찾아가는 여행' in rep[nm + '_brand']
+                    seen = []
+                    for i in range(12):
+                        t = pg.evaluate("(() => { const c = document.querySelector('.cards .pcard'), r = c.getBoundingClientRect(), bad = [...document.querySelectorAll('.cards button')].filter(b => { const q = b.getBoundingClientRect(); return q.width && (q.height < 43.5 || q.left < 0 || q.right > innerWidth + .5); }).map(b => b.textContent.trim().slice(0, 12)); return { title: (c.querySelector('h2,.rib') || c).textContent.trim().slice(0, 20), left: r.left, right: r.right, w: innerWidth, sw: document.querySelector('.cards').scrollWidth, bad }; })()")
+                        assert t['left'] >= 0 and t['right'] <= t['w'] + .5 and t['sw'] <= t['w'] + 1, f"카드가 옆으로 넘친다 {t}"; assert not t['bad'], f"작거나 넘친 단추 {t['bad']}"
+                        if t['title'] in seen: break
+                        seen.append(t['title']); r.shot(f'card_{i + 1}')
+                        if pg.locator('.cards .pcard details').count(): pg.locator('.cards .pcard details summary').first.click(); time.sleep(.3); r.shot(f'card_{i + 1}_open')
+                        pg.locator('.cards [data-a=next]').click(); time.sleep(.6)
+                        if pg.locator('.cards').count() == 0: break
+                    rep[nm + '_cards'] = seen; assert len(seen) >= 6, seen
+                    if pg.locator('.cards').count(): pg.locator('.cards [data-a=detail]').click()
+                    wait_js(pg, "!!document.querySelector('.res.on .tabs [role=tab]')", 20); time.sleep(.8)
+                    tabs = [e.inner_text().strip() for e in pg.locator('.tabs [role=tab]').all()]; rep[nm + '_tabs'] = tabs; assert tabs == ['성향 자세히', '사주가 맞았나', '기질과 성품'], tabs
+                    over = pg.evaluate("[...document.querySelectorAll('.tabs [role=tab], .res-top button')].filter(b => { const q = b.getBoundingClientRect(); return q.height < 43.5 || q.left < 0 || q.right > innerWidth + .5; }).length"); assert over == 0, '결과 머리 줄·갈래 단추가 넘치거나 작다'
+                    r.shot('detail_me'); pg.evaluate("document.querySelector('#panel-me .scs').scrollIntoView()"); time.sleep(.3); r.shot('detail_me_scale')
+                    pg.locator('.tabs [role=tab]').nth(1).click(); time.sleep(.5); wait_js(pg, "!!document.querySelector('#panel-saju h2')", 10); pg.evaluate("document.querySelector('.res').scrollTop = 0"); txt = pg.inner_text('#panel-saju'); r.shot('detail_match')  # 제목은 여럿이고 아래쪽 것은 화면 밖이라 글로 확인한다
+                    for must in ['사주가 나와 맞았나', '겹친 곳', '빗나간 곳', '닮은 것', '다른 것', '아직 모름']: assert must in txt, f'「{must}」가 없다'
+                    sizes = pg.evaluate("[...document.querySelectorAll('#panel-saju .tri b')].map(b => getComputedStyle(b).fontSize)"); assert len(set(sizes)) == 1, f'맞음과 빗나감의 글자 크기가 다르다 {sizes}'
+                    pg.locator('.tabs [role=tab]').nth(2).click(); time.sleep(.5); n = pg.locator('#panel-temper .sc').count(); assert n == 7, n; pg.locator('#panel-temper .sc summary').first.click(); time.sleep(.3); r.must_see(['#panel-temper .sc[open] .sc-why p']); r.shot('detail_temper')
+                    wide = pg.evaluate("[...document.querySelectorAll('#panel-temper .sc')].filter(e => { const q = e.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth + .5; }).length"); assert wide == 0
+                    pg.locator('.res-top [data-a=cards]').click(); wait_js(pg, "!!document.querySelector('.cards .pcard')", 10); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('name'):  # 이름 짓기: 꺾쇠·따옴표·그림 글자를 넣어도 화면이 깨지지 않고, 여덟 글자까지, 받침에 맞는 토씨, 얼린 답과 따로
                 rep = out['name'] = {}

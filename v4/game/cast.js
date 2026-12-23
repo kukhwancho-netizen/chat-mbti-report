@@ -49,10 +49,10 @@ function rushable(P) {
 /** 동행이 설 옆자리: 주인공이 화면 한쪽에 있으면 가운데 쪽 옆에, 둘째는 그 바깥에 선다. 주인공 앞을 막지 않는다. */
 export const sideOf = (x, i = 0) => (x > -.2 ? -1 : 1) * (.9 + i * .7);
 // 앞에서 만난 이가 백발이 되어 다시 나오는 장면. 장면 자료의 역할은 그냥 「노인」이라, 여기서 처음 만났을 때의 동물로 바꾸고 old를 켠다.
-// 별 고개의 「백발 손님」은 비 오는 처마 밑에서 우산을 받아 간 이(수달), 「묻는 이」는 스무 살 무렵의 그 사람(수달)이다.
+// 별 고개의 「백발 손님」은 비 오는 처마 밑에서 우산을 받아 간 이(수달), 「묻는 이」와 물이 든 마을의 「지붕 이웃」은 스무 살 무렵의 그 사람(수달)이다.
 const AGAIN = { 'star_umbrella:stranger': 'friend', 'star_question:mate': 'friend' };
 /** 장면의 한 사람을 짓는다. 다시 나오는 이는 같은 동물의 백발로. */
-export function castOf(sceneId, c) { const r = AGAIN[`${sceneId}:${c.id}`]; const a = r ? npc(r, { pose: c.pose, old: true }) : npc(c.role, { pose: c.pose }); a.tag = r ? `${r}:old` : c.role; return a; }
+export function castOf(sceneId, c) { const r = AGAIN[`${sceneId}:${c.id}`] || (c.role === 'elder' ? 'friend' : null); /* 길에서 사람 모습은 쓰지 않는다. 할아버지는 들머리와 고개에만 있다 */ const a = r ? npc(r, { pose: c.pose, old: true }) : npc(c.role, { pose: c.pose }); a.tag = r ? `${r}:old` : c.role; return a; }
 /** 주인공. 고르기 전이면 기본 모습으로 짓는다. opt: { age, pose } */
 export function hero(opt = {}) { return rushable(makeHero(LOOK.animal || DEFAULT.animal, LOOK.color || DEFAULT.color, opt)); }
 /** 길에서 만나는 이. 표(NPC)에 없는 역할은 옛 모습(makeCharacter)으로 둔다. opt: { pose, old } */

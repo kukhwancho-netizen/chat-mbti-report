@@ -138,6 +138,7 @@ export class Journey {
   // 고장마다 입히는 판타지
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
+    if (scene.place === 'bridge') for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
       const black = new THREE.MeshBasicMaterial({ color: 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);

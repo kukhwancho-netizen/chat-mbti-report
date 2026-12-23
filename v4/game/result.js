@@ -23,8 +23,8 @@ function range(v, left, right) {
 // 결과는 카드부터 본다. 「자세한 풀이」를 누르면 네 갈래 풀이로 가고, 거기서 다시 카드로 돌아올 수 있다.
 export async function showResult(app) {
   for (;;) {
-    if (!app.cardsSeen) { const { showCards } = await import('./cards.js'); const r = await showCards(app); if (r === 'more') return 'more'; app.cardsSeen = true; }
-    const r = await showDetail(app); if (r === 'cards') { app.cardsSeen = false; continue; } if (r === 'more') app.cardsSeen = false; return r;
+    if (!app.cardsSeen) { const { showCards } = await import('./cards.js'); const r = await showCards(app); app.cardsSeen = true; if (r === 'more') return 'more'; }
+    const r = await showDetail(app); if (r === 'cards') { app.cardsSeen = false; continue; } return r; /* 더 걷고 돌아오면 달라진 자리를 알리는 풀이부터 보인다 */
   }
 }
 function showDetail(app) {
@@ -66,7 +66,8 @@ function showDetail(app) {
       ${MORE ? `<section class="pg"><p class="kick">${chip('recall')}</p><h2>조금 더 걷기</h2><p class="lead">아직 모르는 자리가 있습니다. 우물로 돌아가 ${MORE.count}가지를 더 떠올리면 그 자리가 조금 더 드러날 수 있습니다. 걷지 않아도 됩니다.</p><button type="button" class="btn wide" data-a="more">우물로 돌아가 더 떠올리기</button></section>` : ''}
       ${wellBlock}
       <section class="pg"><p class="kick">${chip('recall')} ${chip('choice')}</p><h2>말로 떠올린 나, 길에서 고른 나</h2>${cmpRows ? `<ul class="cmp">${cmpRows}</ul>` : '<div class="card empty"><p>아직 둘을 견줄 만큼 쌓이지 않았습니다. 같은 갈래를 말로도 떠올리고 길에서도 골라야 견줄 수 있습니다.</p></div>'}<p class="fine">어린 날의 기억과 오늘 밤의 선택이 어긋나도 어느 쪽이 틀린 것은 아닙니다. 그 사이에 달라졌을 수 있습니다.</p></section>
-      ${fuseBlock('닮은 대목', F.sameness, dayNote)}${fuseBlock('다른 대목', F.difference, list(F.sameness).length ? '' : dayNote)}${fuseBlock('길 위에서 써 볼 것', F.advice)}`;
+      ${fuseBlock('길 위에서 써 볼 것', F.advice)}
+      ${scaleSec('choice', '네 갈래의 눈금', '길에서 고른 것과 우물에서 떠올린 말이 어느 쪽으로 얼마나 기울었는지입니다.', Object.keys(AXIS).map(k => ({ ...(P.axes && P.axes[k]), minus: AXIS[k][2], plus: AXIS[k][3] })))}`;
     // ── 사주 ──
     const secs = list(RD && RD.sections);
     const cols = ['hour', 'day', 'month', 'year'].map(k => { const p = S.pillars[k], nm = { hour: '시', day: '일', month: '월', year: '년' }[k]; if (!p) return `<div class="pil blank"><small>${nm}</small><b></b><b></b><span>모름</span></div>`; const it = (B || []).filter(b => b.pillar === k); const be = p.branchElement || (it[1] && it[1].element); return `<div class="pil"><small>${nm}</small><b style="color:${EL_COLOR[p.element] || '#221d18'}">${esc(p.stem)}</b><b style="color:${EL_COLOR[be] || '#221d18'}">${esc(p.branch)}</b><span>${esc(p.stemKo || '')}${esc(p.branchKo || '')}</span></div>`; }).join('');
@@ -88,10 +89,9 @@ function showDetail(app) {
     const dst = dstLine(a, S);
     const moved = new Map(); for (const x of alts) for (const f of list(x.affects)) if (!moved.has(f.id)) moved.set(f.id, x.label);
     const sj = `
-      <section class="pg"><p class="kick">${chip('saju')}</p><h2>보따리에 든 여덟 글자</h2><div class="pils">${cols}</div>${sureBlock}<p class="body">${esc((RD && RD.headline) || '')}</p><p class="fine">${esc(sm.date)} · ${esc(sm.time)} · ${esc(sm.place)}${dst ? `<br>${esc(dst)}` : ''}</p></section>
+      <section class="pg eight"><p class="kick">${chip('saju')}</p><h2>보따리에 든 여덟 글자</h2><div class="pils">${cols}</div>${sureBlock}<p class="body">${esc((RD && RD.headline) || '')}</p><p class="fine">${esc(sm.date)} · ${esc(sm.time)} · ${esc(sm.place)}${dst ? `<br>${esc(dst)}` : ''}</p></section>
       <section class="pg"><p class="kick">${chip('saju')}</p><h2>다섯 기운</h2><div class="els">${els}</div><p class="fine">여덟 글자를 다섯 기운으로 나누어 센 것입니다. 많고 적음에 좋고 나쁨은 없습니다.</p></section>
       ${mainSecs.map(secHtml).join('')}
-      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p><p class="fine">${chanceTxt} 기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
       ${detailList(DT, 'saju', '사주를 아는 분을 위한 자리입니다. 갈래를 누르면 항목마다 이름, 값, 쉬운 뜻이 나옵니다. 열어 보지 않아도 됩니다.')}
       <section class="pg"><p class="kick">${chip('saju')}</p><h2>어떤 기준으로 계산했나</h2><ul class="plain">${list(S.method && S.method.lines).map(l => `<li>${esc(l)}</li>`).join('')}${list(S.usedClock && S.usedClock.notes).map(l => `<li>${esc(txt(l))}</li>`).join('')}</ul>${list(S.uncertainty).length ? `<h3>확실하지 않은 것</h3><ul class="plain">${list(S.uncertainty).map(l => `<li>${esc(txt(l))}</li>`).join('')}</ul>` : ''}${stub.saju ? '<p class="fine warn">지금은 임시 계산 자료로 보여 드리고 있습니다. 정확하지 않을 수 있습니다.</p>' : ''}</section>`;
     // ── 고른 길 ──
@@ -102,7 +102,17 @@ function showDetail(app) {
     // ── 올해 ──
     const yr = new Date().getFullYear(), yinfo = list(S.years).find(y => y.year === yr) || list(S.years)[0];
     const year = `<section class="pg"><p class="kick">${chip('saju')}</p><h2>${yr}년</h2>${yinfo && (yinfo.stem || yinfo.ganzhi) ? `<p class="big-gz">${esc(yinfo.ganzhi || (yinfo.stem + yinfo.branch))}<span>${esc(yinfo.name || '')}</span></p>` : ''}${yearSecs.length ? yearSecs.map(s => `<div class="card long"><h3>${esc(s.title)}</h3>${moved.has(s.id) ? `<p class="fine maybe">${unk ? '낮에 태어난 것으로 읽은 글입니다. ' : ''}${esc(moved.get(s.id))} 이 글은 달라집니다.</p>` : ''}${luckNote}${paras(s.text)}<div class="bs">${list(s.basis).map(b => chip('saju', txt(b))).join('')}</div></div>`).join('') : '<div class="card empty"><p>올해 흐름은 아직 준비되지 않았습니다.</p></div>'}<p class="fine">${esc(STORY.disclaimer)}</p></section>`;
-    const tabs = [['me', '나', me], ['saju', '사주', sj], ['path', '고른 길', path], ['year', '올해', year]];
+    // ── 사주가 나와 맞았나: ① 미리 짚은 시기와 내 기억 ② 사주가 말한 성향과 내가 고른 성향 ③ 우연으로도 이만큼 겹칠 확률. 빗나간 것도 같은 크기로 보인다.
+    const sameN = list(F.sameness).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, diffN = list(F.difference).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, openN = LT.filter(l => l.tier === 'open').length;
+    const match = `<section class="pg"><p class="kick">${chip('both')}</p><h2>사주가 나와 맞았나</h2><p class="lead">맞은 것과 빗나간 것을 같은 크기로 적습니다. 억지로 맞추지 않았습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p><p class="chance">${chanceTxt}</p><p class="fine">기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('saju')} ${chip('choice')}</p><h2>사주가 말한 성향과 내가 고른 성향</h2><div class="tri"><div><b>${sameN}</b><span>닮은 것</span></div><div><b>${diffN}</b><span>다른 것</span></div><div><b>${openN}</b><span>아직 모름</span></div></div><p class="fine">「아직 모름」은 네 글자 가운데 어느 쪽인지 정하지 못한 자리의 수입니다.</p></section>
+      ${fuseBlock('닮은 대목', F.sameness, dayNote)}${fuseBlock('다른 대목', F.difference, list(F.sameness).length ? '' : dayNote)}`;
+    const TMP = P && P.temperament, CHR = P && P.character, rowsOf = (g) => list(g && g.items).map(it => ({ ...it, minus: (TR(it.dim) || {}).minus, plus: (TR(it.dim) || {}).plus }));
+    const temper = `<section class="pg"><p class="kick">${chip('choice')} ${chip('recall')}</p><h2>기질과 성품</h2><p class="lead">타고난 바탕 넷과 살며 기른 힘 셋을 따로 봅니다. 물은 만큼만 말합니다.</p></section>
+      ${scaleSec('choice', (TMP && TMP.title) || '타고난 기질', (TMP && TMP.about) || '', rowsOf(TMP))}${TMP && TMP.mix && TMP.mix.text ? `<section class="pg"><div class="card"><h3>${esc(TMP.mix.name || '넷을 겹쳐 읽으면')}</h3><p>${esc(TMP.mix.text)}</p></div></section>` : ''}
+      ${scaleSec('choice', (CHR && CHR.title) || '살며 기른 성품', (CHR && CHR.about) || '', rowsOf(CHR))}${CHR && CHR.mix && CHR.mix.text ? `<section class="pg"><div class="card"><h3>${esc(CHR.mix.name || '셋을 겹쳐 읽으면')}</h3><p>${esc(CHR.mix.text)}</p></div></section>` : ''}`;
+    const tabs = [['me', '성향 자세히', me + path], ['saju', '사주가 맞았나', match + sj + year], ['temper', '기질과 성품', temper]];
     root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="cards">카드</button><button type="button" class="tb" data-a="trail">발자취</button><button type="button" class="tb" data-a="share">그림 저장</button><button type="button" class="tb" data-a="again">${app.viewPast ? '닫기' : '처음부터'}</button></header>
       <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 기기에도 다른 곳에도 남기지 않습니다.</p></div>`).join('')}</div>
       <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
@@ -110,7 +120,7 @@ function showDetail(app) {
     const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true });
     root.querySelectorAll('[data-dt]').forEach(bn => bn.onclick = () => openDetail(root, DETAILS[bn.dataset.kind], +bn.dataset.dt, bn));
     const tabEls = [...root.querySelectorAll('[role=tab]')], sel = (i, focus) => { tabEls.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; root.querySelector('#' + t.getAttribute('aria-controls')).hidden = i !== j; }); if (focus) tabEls[i].focus(); root.querySelector('.res-body').scrollTop = 0; const pn = root.querySelector('#' + tabEls[i].getAttribute('aria-controls')); pn.scrollTop = 0; };
-    tabEls.forEach((t, i) => { t.onclick = () => sel(i); t.onkeydown = (e) => { if (e.key === 'ArrowRight') sel((i + 1) % 4, true); if (e.key === 'ArrowLeft') sel((i + 3) % 4, true); }; });
+    tabEls.forEach((t, i) => { t.onclick = () => sel(i); t.onkeydown = (e) => { if (e.key === 'ArrowRight') sel((i + 1) % tabEls.length, true); if (e.key === 'ArrowLeft') sel((i + tabEls.length - 1) % tabEls.length, true); }; });
     const mb = root.querySelector('[data-a=more]'); if (mb) mb.onclick = () => { root.remove(); resolve('more'); };
     root.querySelectorAll('[data-well]').forEach(bn => bn.onclick = () => { app.moreOpt = { well: bn.dataset.well }; root.remove(); resolve('more'); });
     root.querySelectorAll('[data-focus]').forEach(bn => bn.onclick = () => { app.moreOpt = { focus: [bn.dataset.focus] }; root.remove(); resolve('more'); });
@@ -124,6 +134,12 @@ function showDetail(app) {
 
 // 공유 이미지: 별명은 여기서만, 원할 때만 적는다. 기기에 저장되는 것은 사용자가 내려받는 그림 한 장뿐이다.
 // 자세히 보기(사주·성향 공용): 갈래 목록 → 갈래 하나 → 항목(이름·값·쉬운 뜻). groups: [{ group, sum, items:[{ name, value, meaning, basis[] }] }]
+// 눈금 줄 하나: 양쪽 이름, 가운데에서 어느 쪽으로 얼마나(점), 답이 흩어진 너비(띠), 뚜렷·조금·모름, 누르면 왜 그런지. 줄이 스무 개 넘게 늘어서도 휴대폰에서 읽히게 한 줄을 낮게 잡는다.
+// row: { name, minus, plus, lean(-1~1, +가 plus 쪽), low, high, tier, text, basis[] }
+const pct = (v) => Math.round((Math.max(-1, Math.min(1, +v || 0)) * .5 + .5) * 1000) / 10;
+export function scaleRow(r) { const tier = TIER_KO[r.tier] ? r.tier : 'open', lean = +r.lean || 0, side = tier === 'open' ? '' : lean >= 0 ? r.plus : r.minus, lo = pct(r.low ?? lean), hi = pct(r.high ?? lean);
+  return `<details class="sc t-${tier}"><summary aria-label="${esc(`${r.name}: ${side ? `${side} 쪽으로 ${TIER_KO[tier]}` : '아직 모름'}`)}"><span class="sc-h"><b>${esc(r.name || '')}</b><i class="sc-t">${esc(TIER_KO[tier])}</i></span><span class="sc-bar" aria-hidden="true"><i class="sc-mid"></i><i class="sc-rng" style="left:${lo}%;width:${Math.max(0, hi - lo)}%"></i><i class="sc-dot" style="left:${pct(lean)}%"></i></span><span class="sc-ends" aria-hidden="true"><em${tier !== 'open' && lean < 0 ? ' class="on"' : ''}>${esc(r.minus || '')}</em><em${tier !== 'open' && lean >= 0 ? ' class="on"' : ''}>${esc(r.plus || '')}</em></span></summary><div class="sc-why"><p>${esc(r.text || '아직 물은 것이 적어 비워 둡니다.')}</p>${list(r.basis).length ? `<ul>${list(r.basis).map(b => `<li>${esc(b.moment || txt(b))}${b.toward ? ` → ${esc(b.toward)}` : ''}</li>`).join('')}</ul>` : ''}</div></details>`; }
+function scaleSec(kind, title, lead, rows) { rows = list(rows).filter(r => r && r.name); return rows.length ? `<section class="pg"><p class="kick">${chip(kind)}</p><h2>${esc(title)}</h2>${lead ? `<p class="lead">${esc(lead)}</p>` : ''}<div class="scs">${rows.map(scaleRow).join('')}</div><p class="fine">눈금은 내 답 안에서의 기울기입니다. 다른 사람과 견준 값이 아닙니다. 옅은 띠는 답이 흩어진 너비이고, 줄을 누르면 어느 걸음에서 나왔는지 보입니다.</p></section>` : ''; }
 function detailList(groups, kind, lead) { return groups.length ? `<section class="pg"><p class="kick">${chip(kind)}</p><h2>자세히 보기</h2><p class="lead">${esc(lead)}</p><ul class="dl">${groups.map((g, i) => `<li><button type="button" data-dt="${i}" data-kind="${kind}"><b>${esc(g.group)}</b><span>${esc(g.sum)}</span><em>${g.items.length}</em></button></li>`).join('')}</ul></section>` : ''; }
 function openDetail(root, groups, i, from) { const g = groups[i], kind = from.dataset.kind, v = $('div', 'dtl'); v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', `자세히 보기, ${g.group}`);
   v.innerHTML = `<header><button type="button" class="tb" data-x="back">‹ 갈래 목록</button><span class="sp"></span><small>${i + 1} / ${groups.length}</small></header><div class="dtl-body"><p class="kick">${chip(kind)}</p><h2 tabindex="-1">${esc(g.group)}</h2><p class="lead">${esc(g.sum)}</p>${g.items.map(it => `<details><summary><b>${esc(it.name)}</b><span>${esc(txt(it.value) || TIER_KO[it.tier] || '')}</span></summary><p>${esc(it.meaning || '')}</p><div class="bs">${list(it.basis).map(b => chip(kind, txt(b))).join('')}</div></details>`).join('')}</div>`;
@@ -150,7 +166,7 @@ export function drawShare(app, nick, with8) {
   let y = H * .62 + 150; g.fillStyle = '#221d18';
   if (with8 && app.saju) { const ks = ['hour', 'day', 'month', 'year'], x0 = W / 2 - 270; ks.forEach((k, i) => { const p = app.saju.pillars[k], x = x0 + i * 180; g.font = `700 88px ${F}`; g.fillStyle = p ? '#221d18' : '#c9bfad'; g.fillText(p ? p.stem : '·', x, y); g.fillText(p ? p.branch : '·', x, y + 112); }); y += 200; }
   g.fillStyle = '#5e564c'; g.font = `400 32px ${F}`; g.fillText(`길에서 드러난 글자  ${type4(app)}`, W / 2, y + 30);
-  g.fillStyle = '#8c8376'; g.font = `400 26px ${F}`; g.fillText('보따리 · 재미로 보는 이야기입니다', W / 2, H - 70);
+  g.fillStyle = '#8c8376'; g.font = `400 26px ${F}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 70);
   return c;
 }
 const type4 = (app) => { const L = (app.persona && app.persona.letters) || []; return L.length ? L.map(l => l.tier === 'clear' ? l.letter : l.tier === 'leaning' ? `(${l.letter})` : '○').join(' ') : [...String((app.persona && app.persona.type) || '????')].map(t => t === '?' ? '○' : t).join(' '); };

@@ -245,6 +245,10 @@ function stoneStairs(c) {
     const lg = new THREE.SphereGeometry(.39, 10, 6).toNonIndexed(); lg.translate(0, -.39, 0); const lid = new Part().add(lg, TS.skinD).mesh({ lift: .2, shadow: false }); lid.position.set(ex, eyy + .4, ez); lids.push(lid); head.add(lid); }
   head.add(hd.mesh({ lift: .22 }), ey.mesh({ lift: .5, shadow: false }));
   const nk = new Part(); for (let i = 0; i < 5; i++) nk.add(G.ball(12), i % 2 ? TS.skin : TS.skinD, hx + .5 + i * .95, 2.2 - i * .85 - i * i * .05, hz - 1.3 - i * 1.15, 1.15 + i * .16, 1 + i * .12, 1.2); live(c, nk.mesh({ lift: .22 })); // 목
+  { const sh = new Part(), cx = hx + 2.9, cz = hz - 4.4; // 머리 뒤로 보이는 둥근 등딱지: 테두리와 여섯 조각 무늬
+    sh.add(G.ball(18), TS.shell[1], cx, .4, cz, 3.5, 2.7, 3.3).add(G.ball(16), TS.belly, cx, -.35, cz, 3.75, 1.0, 3.55);
+    for (const [dx, dy, dz, r] of [[0, 2.5, .3, 1.25], [-1.5, 1.95, 1.3, 1.0], [1.4, 2.0, 1.2, 1.0], [-1.9, 1.7, -.6, .95], [1.8, 1.75, -.7, .95], [0, 1.75, 2.2, .9], [-.2, 2.2, -1.5, 1.0]]) sh.add(G.ball(8), TS.shell[2], cx + dx, dy + .4 - 1.0, cz + dz, r, .42, r);
+    live(c, sh.mesh({ lift: .22 })); }
   head.position.set(hx, 2.7, hz); head.rotation.set(.12, -.42, 0); head.scale.setScalar(1.15);
   head.userData.tick = (t) => { head.rotation.y = -.42 + Math.sin(t * .23) * .34; head.rotation.x = .12 + Math.sin(t * .85) * .025; head.position.y = 2.7 + Math.sin(t * .85) * .05; const q = t % 5.6, k = q < .34 ? Math.sin(q / .34 * Math.PI) : 0; for (const l of lids) l.scale.y = .3 + k * .78; }; c.live(head);
   // 길가의 둥근 불빛, 돌, 등딱지 가장자리의 나무와 꽃
@@ -296,7 +300,7 @@ function market(c) {
   live(c, bg.mesh({ lift: .2 }));
   for (const [k, x, y, z, ry, sc] of [['cart', S.left_near.x - .6, 0, S.left_near.z + 2.6, .6, 1], ['basket', S.right_near.x + .2 * b, 0, S.right_near.z + 1.6, 0, 1], ['box', S.left_far.x + 1.6 * b, 0, S.left_far.z - .6, 0, b]]) { const o = makeProp(k); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); c.live(o); }
   // 하늘에 뜬 연 다섯(옛 물고기 등 자리)
-  for (let i = 0; i < 5; i++) { const f = M2.kite([0xf79a8a, 0xfbd978, 0x9adcc0, 0x8fc4ee, 0xc9b3ea][i]); f.scale.setScalar(b * .8); f.userData.tick = (t) => { const a = t * (.12 + i * .017) + i * 1.3, rad = 3.2 + i * .9; f.position.set(Math.cos(a) * rad, (4.2 + Math.sin(t * .5 + i) * .35 + i * .28) * b, -3 + Math.sin(a) * rad * .6); f.rotation.y = -a - Math.PI / 2; f.rotation.z = Math.sin(t * 2 + i) * .1; }; c.live(f); }
+  for (let i = 0; i < 5; i++) { const f = M2.kite([0xf79a8a, 0xfbd978, 0x9adcc0, 0x8fc4ee, 0xc9b3ea][i]); f.scale.setScalar(b * .8); f.userData.tick = (t) => { const a = t * (.12 + i * .017) + i * 1.3, rad = .7 + i * .22; f.position.set(1.6 + i * .75 + Math.cos(a) * rad, (3.5 + Math.sin(t * .5 + i) * .3 + i * .3) * b, -10 - i * 1.3 + Math.sin(a) * rad * .6); /* 가까이서 크게 돌면 위쪽 단추를 덮는다. 멀리 오른쪽 하늘에서 작게 돈다 */ f.rotation.y = -a - Math.PI / 2; f.rotation.z = Math.sin(t * 2 + i) * .1; }; c.live(f); }
 }
 
 // ---------- 깊은 우물: 푸르스름한 풀밭 한가운데 ----------

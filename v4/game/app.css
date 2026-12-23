@@ -371,7 +371,7 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 /* ── 새 모습: 밝은 고장 위의 글과 단추 ── */
 #ui>.cap,.cap{background:none;color:var(--ck);padding:16px 14px calc(var(--sb) + 16px);font:600 16px/1.58 var(--gothic)}
 .cap p{background:#fffaf0;border:3px solid var(--ck);border-radius:20px;box-shadow:0 5px 0 var(--ck);padding:11px 16px 12px;max-width:520px}
-.cap .coach{color:#fffaf0;opacity:1;text-shadow:0 1px 0 var(--ck),0 0 6px rgba(40,26,20,.9);font-weight:600}.cap .more{background:var(--ck);color:#fffaf0;border-radius:999px;padding:7px 12px;opacity:1}
+.cap p.coach{color:var(--ck);opacity:1;text-shadow:none;font:600 13.5px/1.5 var(--gothic);margin-top:8px;border-width:2px;box-shadow:0 3px 0 var(--ck);padding:8px 14px;background:#fff1c9}.cap .more{background:var(--ck);color:#fffaf0;border-radius:999px;padding:7px 12px;opacity:1}
 .ib{background:#fffaf0;color:var(--ck);border:2.5px solid var(--ck);box-shadow:0 3px 0 var(--ck);font-family:var(--round);font-size:15px}
 .where{color:var(--ck);background:#fffaf0;border:2.5px solid var(--ck);border-radius:999px;padding:8px 13px 7px;text-shadow:none;font:400 15px/1 var(--round);letter-spacing:0;box-shadow:0 3px 0 var(--ck)}
 .hud .dots.num{background:#fffaf0;border:2.5px solid var(--ck);border-radius:999px;padding:6px 11px;box-shadow:0 3px 0 var(--ck);color:var(--ck);text-shadow:none}.hud .dots.num b,.hud .dots.num small{color:var(--ck);text-shadow:none;opacity:1;font-family:var(--round)}
@@ -383,3 +383,14 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 .chip[aria-pressed=false]{background:rgba(255,250,240,.86);color:var(--ck);border-color:var(--ck);font-weight:400}.chip[aria-pressed=true]{background:var(--cy);color:var(--ck);border-color:var(--ck);box-shadow:0 3px 0 var(--ck);font-weight:400}
 .tgt .hint{background:#fffaf0;color:var(--ck);border:2.5px solid var(--ck);border-radius:999px;font-family:var(--round);font-weight:400;opacity:.96;box-shadow:0 3px 0 var(--ck)}
 .bar .readout.leave{background:rgba(255,250,240,.92);color:var(--ck);text-shadow:none;border-radius:12px;padding:7px 12px;font-weight:600}
+/* 눈금 줄 */
+.scs{display:flex;flex-direction:column;gap:6px}.sc{background:#fffaf0;border:1.5px solid var(--line);border-radius:14px;padding:0}.sc summary{list-style:none;cursor:pointer;display:block;padding:10px 14px 9px;min-height:44px}.sc summary::-webkit-details-marker{display:none}
+.sc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.sc-h b{font:700 14.5px/1.3 var(--sans);color:var(--ink);word-break:keep-all}.sc-t{font:700 11.5px/1 var(--sans);font-style:normal;padding:4px 8px;border-radius:9px;background:var(--paper3);color:var(--ink2);flex:none}
+.sc.t-clear .sc-t{background:var(--seal);color:#fff8ec}.sc.t-leaning .sc-t{background:#f3d9a8;color:#5a3d12}
+.sc-bar{display:block;position:relative;height:14px;margin:9px 7px 5px;border-radius:7px;background:var(--paper2)}.sc-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--ink3);opacity:.55}
+.sc-rng{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--seal);opacity:.25}.sc-dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--seal);border:2.5px solid #fffaf0;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sc.t-open .sc-dot{background:#fffaf0;border-color:var(--ink3)}.sc.t-open .sc-rng{background:var(--ink3)}
+.sc-ends{display:flex;justify-content:space-between;gap:10px}.sc-ends em{font:500 12px/1.35 var(--sans);font-style:normal;color:var(--ink3);max-width:48%;word-break:keep-all}.sc-ends em:last-child{text-align:right}.sc-ends em.on{color:var(--ink);font-weight:700}
+.sc-why{padding:2px 14px 12px;border-top:1px dashed var(--line)}.sc-why p{font-size:14px;line-height:1.6;margin:10px 0 6px;word-break:keep-all}.sc-why ul{margin:0;padding-left:16px;font-size:12.5px;color:var(--ink2);line-height:1.55}
+.chance{font:600 14.5px/1.55 var(--sans);background:var(--paper2);border-radius:12px;padding:12px 14px;margin:12px 0 8px;word-break:keep-all}
+@media (max-width:520px){.res-top .brand{display:none}}.tabs button{word-break:keep-all;line-height:1.2}
