@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|keeps|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -155,6 +155,8 @@ class Run:
                 self.pg.evaluate("document.querySelector('.bubble').click()")
             elif advance and p['capMore']:
                 self.pg.mouse.click(self.pg.viewport_size['width'] / 2, self.pg.viewport_size['height'] * .45)
+            elif advance and p['title']:  # 문패는 눌러 넘긴다(맨 위 가장자리: 문패가 걷힌 뒤에 눌려도 아무것도 누르지 않는 자리)
+                self.pg.mouse.click(self.pg.viewport_size['width'] / 2, 3)
             time.sleep(step)
         raise AssertionError(f'[{self.name}] 기다리다 멈춤: {json.dumps(self.probe(), ensure_ascii=False)[:500]}')
 
@@ -291,7 +293,7 @@ class Run:
         pg.wait_for_selector('.sheet', state='detached')
 
     # ---------- 여정 → 고개 → 결과 ----------
-    def journey(self, flat=False, stop_at_rest=False, limit=420, quick=False):
+    def journey(self, flat=False, stop_at_rest=False, limit=420, quick=False, stop_at_name=False):
         nap = (lambda t: time.sleep(max(.15, t * .22))) if quick else time.sleep; self.mute = quick; regions_seen = set()
         pg = self.pg; seen_recall = 0; undone = False; k = 0; rests = 0
         t0 = time.time()
@@ -309,6 +311,7 @@ class Run:
             if p['letter']:
                 nap(.5); self.shot('envelope_opened'); self.click_text('접어 넣는다', '.letter .btn'); nap(.5); continue
             if p['name'] or any('이야기 펼쳐 보기' in g for g in p['go']):
+                if stop_at_name: return 'name'
                 nap(1.5); self.shot('name_at_dawn'); self.click_text('이야기 펼쳐 보기'); nap(1); continue
             if p['tgt'] and not p['fade']:
                 nap(1.2); k += 1; self.scenes.append(p['where'])
@@ -374,6 +377,8 @@ class Run:
                 pg.mouse.click(pg.viewport_size['width'] / 2, pg.viewport_size['height'] * .45)
             elif p['title'] and not getattr(self, '_title', False):
                 self._title = True; nap(1.1); self.shot('region_title')
+            elif p['title']:  # 첫 문패만 끝까지 보고, 그 뒤의 문패는 눌러 넘긴다(맨 위 가장자리)
+                pg.mouse.click(pg.viewport_size['width'] / 2, 3)
             nap(.3)
         assert self.probe()['res'], f'[{self.name}] 결과까지 가지 못했다: {json.dumps(self.probe(), ensure_ascii=False)[:400]}'
 
@@ -882,6 +887,96 @@ def main():
             if want('deepwalk'):  # 깊은 길 한 도막을 처음부터 결과까지 화면으로 걷는다
                 r = Run(br, base, 'deepwalk', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); r.journey(limit=175, quick=True); r.mute = False
                 assert r.probe()['res'], f'결과까지 가지 못했다: {len(r.scenes)}장면'; out['deepwalk'] = pg.evaluate("({ acts: __app.persona.arc.length, asked: __app.persona.grains.asked, told: __app.persona.grains.told })"); r.result_seen(); r.checks(); r.close(); r.ctx.close()
+            if want('keeps'):  # 겹의 표시와 길에서 생긴 것: 문패의 겹과 등불 점, 쉬는 자리의 쪽지, 발자취의 두 줄, 고개의 두 줄, 결과 머리 한 줄, 지난 여정, 저장소와 주소에 이름이 없음
+                rep = out['keeps'] = {}
+                SEEN = """window.__seen = { caps: [], says: [], pop: 0, plates: [] };
+                  new MutationObserver(() => { const S = window.__seen, c = document.querySelector('.cap p'), b = document.querySelector('.bubble .tx'), p = document.querySelector('.title-card');
+                    if (c) { const t = c.textContent.trim(); if (t && S.caps[S.caps.length - 1] !== t) S.caps.push(t); }
+                    if (b) { const t = b.textContent.trim(), last = S.says[S.says.length - 1] || ''; if (t && t.startsWith(last) && last) S.says[S.says.length - 1] = t; else if (t && !last.startsWith(t)) S.says.push(t); }
+                    if (document.querySelector('.keep-pop')) S.pop++;
+                    if (p) { const t = [...p.querySelectorAll('small,h2,p')].map(e => e.textContent.trim()).join(' | '); if (S.plates[S.plates.length - 1] !== t) S.plates.push(t); } }).observe(document, { childList: true, subtree: true, characterData: true });"""
+                BOX = "(sels) => sels.map(s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }))"
+                KEEPS = "import('./game/keeps.js').then(m => m.keepsOf(__app.session.history))"
+                PLATE = "(() => { const c = document.querySelector('.title-card'), t = (s) => (c.querySelector(s) || { textContent: '' }).textContent.trim(); return { layer: t('small'), lamps: c.querySelectorAll('.lamps i').length, on: c.querySelectorAll('.lamps i.on').length, name: t('h2'), line: t('.ln') }; })()"
+                apart = lambda x, y: x[2] <= y[0] or y[2] <= x[0] or x[3] <= y[1] or y[3] <= x[1]
+                def laid(pg, size, sels, free=()):  # 고른 것들이 화면 안에 있고 서로 겹치지 않는다
+                    w, h = size; bs = pg.evaluate(BOX, list(sels)); flat_ = [(sels[i], b) for i, g in enumerate(bs) for b in g]
+                    for sel, b in flat_: assert b[0] >= 0 and b[1] >= 0 and b[2] <= w and b[3] <= h, f'{sel}가 화면 밖이다 {b} ({w}×{h})'
+                    for i, (sa, x) in enumerate(flat_):
+                        for sb, y in flat_[i + 1:]:
+                            if sa == sb or (sa, sb) in free or (sb, sa) in free: continue
+                            assert apart(x, y), f'{sa}와 {sb}가 겹친다 {x} {y}'
+                    return {s_: g for s_, g in zip(sels, bs)}
+                # ① 390px: 맛보기 길을 첫 문패부터 결과와 지난 여정까지
+                ctx = phone_ctx(br, (390, 844)); ctx.add_init_script(SEEN); r = Run(br, base, 'keeps', (390, 844), 'q=high&nosw=1&rm=1&plan=first&at=journey', a.shots, offline_ctx=ctx); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                pg.wait_for_selector('.title-card.on', timeout=40000); time.sleep(.5); pl = rep['plate'] = pg.evaluate(PLATE)
+                assert pl == {'layer': '첫째 겹', 'lamps': 7, 'on': 1, 'name': '불 켜진 장터', 'line': '불빛이 먼저 보인다. 뭐든 나보다 크다.'}, pl
+                laid(pg, (390, 844), ['.title-card small', '.title-card .lamps', '.title-card h2', '.title-card p']); bad = pg.evaluate(VISIBLE, ['.title-card small', '.title-card h2', '.title-card .ln']); assert not bad, bad; r.shot('plate')
+                assert pg.evaluate("!!document.querySelector('.title-card.on')"), '문패가 글을 읽기 전에 걷혔다(움직임을 줄인 화면에서도 머물러야 한다)'
+                t0 = time.time(); pg.mouse.click(195, 420); wait_js(pg, "!document.querySelector('.title-card.on')", 3); rep['plate_tap_s'] = round(time.time() - t0, 2); assert rep['plate_tap_s'] < .8, f"문패를 눌러도 넘어가지 않는다: {rep['plate_tap_s']}초"
+                r.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=60); time.sleep(.6)
+                assert pg.evaluate("__app.keepHold") == 'market', '걷는 고장의 것을 미리 보이지 않게 잡아 두지 않았다'
+                hud = pg.evaluate("({ n: document.querySelectorAll('.hud .lamps i').length, on: document.querySelectorAll('.hud .lamps i.on').length, label: document.querySelector('.hud .lamps').getAttribute('aria-label') })"); assert hud == {'n': 7, 'on': 1, 'label': '일곱 겹 가운데 첫째 겹'}, hud
+                laid(pg, (390, 844), ['.hud .ib', '.hud .where', '.hud .lamps', '.hud .dots', '.cap p'], free=[('.hud .where', '.hud .lamps')]); r.shot('hud')
+                assert r.journey(stop_at_rest=1, limit=120, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'; r.mute = False; time.sleep(.5)
+                keeps = pg.evaluate(KEEPS); assert [k['region'] for k in keeps] == ['market'] and keeps[0]['name'], keeps
+                NOTE = "(() => { const n = document.querySelector('.bar .keep-note'); return n ? { tag: n.tagName, small: n.querySelector('small').textContent, name: n.querySelector('b').textContent, icon: n.querySelectorAll('.kp svg').length, label: n.getAttribute('aria-label') } : null; })()"
+                note = rep['note'] = pg.evaluate(NOTE); assert note and note['tag'] == 'BUTTON' and note['small'] == keeps[0]['from'] + ' · 소리 한 병' and note['name'] == keeps[0]['name'] and note['icon'] == 1, note
+                bx = laid(pg, (390, 844), ['.bar .keep-note', '.bar .go', '.bar .chip', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); assert bx['.bar .keep-note'][0][3] <= bx['.bar .go'][0][1], '쪽지가 단추 위에 있지 않다'
+                seen = pg.evaluate('__seen'); assert '등 뒤에서 장터 소리가 한 겹 멀어진다. 모닥불 위 하늘에 별 하나가 켜질까 말까 한다.' in seen['caps'], seen['caps']; assert '보따리 겉주머니에 뭐가 들어 있다. 작은 병이다.' in seen['caps'], seen['caps']
+                assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 1 and pg.evaluate("__app.keepHold") is None; r.must_see(['.bar .keep-note small', '.bar .keep-note b']); r.shot('rest')
+                ROWS = "(() => { const s = document.querySelector('.sheet.on'), k = s.querySelector('.kr'); return { rows: s.querySelectorAll('.kr-row').length, labels: [...s.querySelectorAll('.kr-k')].map(e => e.textContent), kt: s.querySelectorAll('.kt').length, kp: s.querySelectorAll('.kr-v .kp').length, names: [...s.querySelectorAll('.kr-n li')].map(e => e.textContent), first: !!(k.compareDocumentPosition(s.querySelector('.tr, p.d + p.d') || s.querySelector('.acts')) & 4), wide: s.scrollWidth <= s.clientWidth + 1 }; })()"
+                pg.locator('.bar .keep-note').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.5); tr = rep['trail'] = pg.evaluate(ROWS)
+                assert tr == {'rows': 2, 'labels': ['올 때부터 들고 있던 것', '길에서 생긴 것'], 'kt': 8, 'kp': 1, 'names': [keeps[0]['text']], 'first': True, 'wide': True}, tr
+                r.must_see(['.sheet .kr-k', '.sheet .kr-n li']); r.shot('trail'); r.click_text('닫기', '.sheet .btn'); pg.wait_for_selector('.sheet', state='detached')
+                hid = pg.evaluate("import('./game/trail.js').then(m => { __app.keepHold = 'market'; const h = m.keepRows(__app); __app.keepHold = null; return h; })"); assert 'data-keeps="0"' in hid and 'data-keep=' not in hid, '걷는 고장의 것이 발자취에 미리 보인다'
+                assert r.journey(stop_at_rest=2, limit=120, quick=True) == 'rest', '둘째 쉬는 자리에 닿지 못했다'; r.mute = False; time.sleep(.5)
+                keeps = pg.evaluate(KEEPS); note2 = pg.evaluate(NOTE); seen = pg.evaluate('__seen'); assert [k['region'] for k in keeps] == ['market', 'bridge'] and note2['small'] == keeps[1]['from'] + ' · 널 한 쪽' and note2['name'] == keeps[1]['name'], (keeps, note2)
+                assert '돌아보니 내가 디딘 데만 다리가 되어 있다. 모닥불 위 하늘에 별 하나가 켜질까 말까 한다.' in seen['caps'] and any(c.startswith('겉주머니에 또 뭐가 들어 있다.') for c in seen['caps']), seen['caps']; assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 2; r.shot('rest2')
+                assert r.journey(stop_at_name=True, limit=150, quick=True) == 'name', '이름 카드에 닿지 못했다'; r.mute = False; r.until(lambda p: p['name'], timeout=20, advance=False); time.sleep(1.2)
+                keeps = pg.evaluate(KEEPS); assert [k['region'] for k in keeps] == ['market', 'bridge', 'inn'] and all(k['name'] for k in keeps), keeps
+                nc = rep['name_card'] = pg.evaluate("(() => { const c = document.querySelector('.name-card'); return { rows: c.querySelectorAll('.kr-row').length, labels: [...c.querySelectorAll('.kr-k')].map(e => e.textContent), kt: c.querySelectorAll('.kt').length, kp: [...c.querySelectorAll('.kp')].map(e => e.dataset.keep), fresh: [...c.querySelectorAll('.kp.new')].map(e => e.dataset.keep), above: !!(c.querySelector('.kr').compareDocumentPosition(c.querySelector('h2')) & 4), names: c.querySelectorAll('.kr-n').length }; })()")
+                assert nc == {'rows': 2, 'labels': ['올 때부터 들고 있던 것', '길에서 생긴 것'], 'kt': 8, 'kp': ['market', 'bridge', 'inn'], 'fresh': ['inn'], 'above': True, 'names': 0}, nc
+                laid(pg, (390, 844), ['.name-card .kr', '.name-card h2', '.bar .go', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); r.must_see(['.name-card h2', '.name-card .kr-k']); r.shot('dawn')
+                seen = rep['seen'] = pg.evaluate('__seen'); assert any('그 물건들, 어디에 쓰는지 알아냈니?' in t for t in seen['says']), seen['says']; assert '아직 모른다. 대신 주머니가 불룩하다.' in seen['caps'], seen['caps']
+                heads = [t.split(' | ')[0] for t in seen['plates']]; assert heads == ['첫째 겹', '둘째 겹', '셋째 겹', '동트는 고개'], seen['plates']; assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 3
+                r.click_text('이야기 펼쳐 보기'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen()
+                kept = rep['result_head'] = pg.evaluate("[...document.querySelectorAll('.res.on [data-note=kept]')].map(e => e.textContent)"); assert kept == ['궁금해서 나섰다가 셋을 주워 왔습니다.'], kept; r.must_see(['.res.on [data-note=kept]']); r.shot('result')
+                assert pg.evaluate("document.querySelectorAll('.cards [data-note=kept], .pcard [data-keep], .pcard .kp').length") == 0, '결과 카드에 길에서 생긴 것이 실렸다'
+                dump = r.checks(privacy=True); blob = json.dumps(dump, ensure_ascii=False) + ' '.join(r.logs) + ' '.join(u for u in r.requests if not u.startswith(('blob:', 'data:'))); blob += ' ' + urllib.parse.unquote(blob)
+                for word in [k['name'] for k in keeps] + [k['from'] for k in keeps] + ['소리 한 병', '널 한 쪽', '접은 그림자', '겉주머니', '길에서 생긴 것', '주워 왔습니다']: assert word not in blob, f'길에서 생긴 것 「{word}」가 저장소나 주소에 남았다'
+                assert '#' not in dump['url'] and 'keep' not in dump['url']; rep['stores'] = pg.evaluate(STORES); assert not any(rep['stores'].values()), rep['stores']
+                pg.locator('.res [data-a=again]').click(); r.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False)
+                past = rep['past'] = pg.evaluate("({ n: __app.past.length, keys: Object.keys(__app.past[0].data).filter(k => /keep/i.test(k)), hold: __app.keepHold === null, session: __app.session })"); assert past == {'n': 1, 'keys': [], 'hold': True, 'session': None}, past
+                pg.evaluate("import('./game/trail.js').then(m => { m.pastSheet(__app); })"); pg.wait_for_selector('.sheet.on'); time.sleep(.5)
+                pv = pg.evaluate("(() => { const li = document.querySelector('.sheet .past li'), v = li.querySelector('.kr-v.sm'); return { kp: [...v.querySelectorAll('.kp')].map(e => e.dataset.keep), label: v.getAttribute('aria-label') }; })()")
+                assert pv['kp'] == ['market', 'bridge', 'inn'] and pv['label'] == '길에서 생긴 것: ' + ', '.join(k['name'] for k in keeps), pv; laid(pg, (390, 844), ['.sheet .past .kr-v.sm', '.sheet .past .btn']); r.shot('past')
+                pg.locator('.sheet [data-open]').first.click(); time.sleep(1.2); pg.evaluate("(() => { const b = document.querySelector('.cards [data-a=detail]'); if (b) b.click(); })()"); time.sleep(1.0)
+                assert pg.evaluate("[...document.querySelectorAll('.res')].pop().querySelector('[data-note=kept]').textContent") == '궁금해서 나섰다가 셋을 주워 왔습니다.', '지난 여정의 결과에 그 길의 수가 없다'
+                assert not r.errors, r.errors[:5]; r.close(); ctx.close()
+                # ② 320px, 움직임 그대로: 쉬는 자리의 나오는 순간과 쪽지, 발자취, 다음 고장의 문패와 머리 줄
+                ctx = phone_ctx(br, (320, 568)); ctx.add_init_script(SEEN); r = Run(br, base, 'keeps320', (320, 568), 'q=high&nosw=1&plan=first&at=rest&n=2', a.shots, offline_ctx=ctx); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); t0 = time.time()
+                r.until(lambda p: any('이어 걷는다' in g for g in p['go']), timeout=60); rep['rest_s'] = round(time.time() - t0, 1); time.sleep(.6)
+                seen = pg.evaluate('__seen'); assert seen['pop'] > 0, '나오는 순간이 보이지 않았다'; assert pg.evaluate("document.querySelectorAll('.keep-pop').length") == 0, '나오는 순간이 치워지지 않았다'
+                note = pg.evaluate(NOTE); assert note and note['icon'] == 1 and note['name'], note
+                bx = laid(pg, (320, 568), ['.bar .keep-note', '.bar .go', '.bar .chip', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); assert bx['.bar .keep-note'][0][3] <= bx['.bar .go'][0][1]; r.must_see(['.bar .keep-note small', '.bar .keep-note b']); r.shot('rest')
+                pg.locator('.bar .keep-note').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.5); tr = pg.evaluate(ROWS); assert tr['rows'] == 2 and tr['kt'] == 8 and tr['kp'] == len(tr['names']) >= 1 and tr['wide'], tr
+                laid(pg, (320, 568), ['.sheet .kr-k']); r.shot('trail'); r.click_text('닫기', '.sheet .btn'); pg.wait_for_selector('.sheet', state='detached')
+                r.click_text('이어 걷는다', '.bar .go'); pg.wait_for_selector('.title-card.on', timeout=30000); t1 = time.time(); time.sleep(.8); pl = pg.evaluate(PLATE); assert pl['lamps'] == 7 and pl['on'] >= 2 and pl['layer'] and pl['line'], pl
+                laid(pg, (320, 568), ['.title-card small', '.title-card .lamps', '.title-card h2', '.title-card p']); bad = pg.evaluate(VISIBLE, ['.title-card small', '.title-card h2', '.title-card .ln']); assert not bad, bad; r.shot('plate')
+                wait_js(pg, "!document.querySelector('.title-card.on')", 8); rep['plate_hold_s'] = round(time.time() - t1, 2); rep['plate_320'] = pl; assert 2.0 <= rep['plate_hold_s'] <= 3.6, f"문패가 머문 시간: {rep['plate_hold_s']}초"
+                r.until(lambda p: (p['tgt'] > 0 or p['slipsOn'] or p['stones'] > 0) and not p['fade'], timeout=60); time.sleep(.8)
+                laid(pg, (320, 568), ['.hud .ib', '.hud .where', '.hud .lamps', '.hud .dots'], free=[('.hud .where', '.hud .lamps')]); r.shot('hud'); assert not r.errors, r.errors[:5]; r.close(); ctx.close()
+                # ③ 320px: 동트는 고개의 두 줄과 결과 머리 한 줄, 결과에서 여는 발자취
+                r = Run(br, base, 'keeps320d', (320, 568), 'q=high&nosw=1&rm=1&plan=first&at=dawn', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                assert r.journey(stop_at_name=True, limit=90, quick=True) == 'name'; r.mute = False; r.until(lambda p: p['name'], timeout=20, advance=False); time.sleep(1.2)
+                assert pg.evaluate("document.querySelectorAll('.name-card .kr-row').length") == 2 and pg.evaluate("document.querySelectorAll('.name-card .kp').length") == 3 and pg.evaluate("document.querySelectorAll('.name-card .kp.new').length") == 0
+                laid(pg, (320, 568), ['.name-card .kr', '.name-card h2', '.bar .go', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); r.must_see(['.name-card h2', '.name-card .kr-k']); r.shot('dawn')
+                r.click_text('이야기 펼쳐 보기'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen(); time.sleep(.3)
+                assert pg.evaluate("document.querySelector('.res.on [data-note=kept]').textContent") == '궁금해서 나섰다가 셋을 주워 왔습니다.'; laid(pg, (320, 568), ['.res.on .panel:not([hidden]) .pg.hero h1', '.res.on [data-note=kept]']); r.shot('result')
+                pg.locator('.res.on [data-a=trail]').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.5); tr = pg.evaluate(ROWS); assert tr['rows'] == 2 and tr['kt'] == 8 and tr['kp'] == 3 and len(tr['names']) == 3 and tr['wide'], tr; r.shot('trail')
+                r.checks(privacy=True); r.close(); r.ctx.close()
+                print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('cinema'):  # 물음마다 컷이 바뀐다: 눈·보는 곳·때 가운데 둘 넘게 달라지고, 담은 것이 가려지지 않고, 0.6초 안에 바뀐다
                 CINE_GO = """async ([plan, kind]) => { const app = __app, P = app.engines.persona; let s = window.__recDone ? app.session : P.createSession({ seed: 7, plan: app.engines.plans[plan], untilAge: 80 }), sc, n = 0; window.__recDone = false;
                   while ((sc = P.nextScene(s))) { if (sc.kind === 'recall') { let it = P.nextItem(s, sc.id); if (it && !it.memory && (kind === 'quick') === !!it.quick) break; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? 'skip' : it.answers[n++ % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[n++ % sc.choices.length].id); }

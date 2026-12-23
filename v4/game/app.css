@@ -73,10 +73,10 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .cap .coach{font:400 13px/1.5 var(--sans);opacity:.78;margin-top:10px}
 .cap .more{display:inline-block;margin-top:14px;font:600 13px/1 var(--sans);letter-spacing:.06em;opacity:.8}
 .title-card{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff6e2;pointer-events:none;opacity:0;transition:opacity .6s ease;z-index:42}
-.title-card.on{opacity:1}
+.title-card.on{opacity:1;pointer-events:auto;cursor:pointer}
 .title-card h2{font:700 32px/1.3 var(--serif);letter-spacing:.14em;margin:0;text-indent:.14em}
 .title-card p{font:400 15px/1.5 var(--serif);letter-spacing:.2em;margin:14px 0 0;opacity:.8}
-.title-card i{display:block;width:1px;height:42px;background:rgba(255,246,226,.5);margin:0 auto 18px}
+.title-card i.rule{display:block;width:1px;height:42px;background:rgba(255,246,226,.5);margin:0 auto 18px}
 
 /* 갈림길의 누르는 자리 */
 .tgt{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;z-index:8;touch-action:none}.tgt.focus{z-index:9}
@@ -452,3 +452,52 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 .notesheet .nt-bad,.notesheet .nt-warn,.notesheet .nt-fail{margin:8px 0 0;font:700 13.5px/1.55 var(--sans);color:var(--seal);word-break:keep-all}
 .notesheet .nt-omit{margin:0 0 10px}.notesheet .nt-same{margin:0}
 .notesheet .btn:disabled{opacity:.4}
+/* ── 겹과 길에서 생긴 것(layers.js, keeps.js, keeps-art.js). 그림 방향이 정해지면 이 묶음만 다시 입힌다 ── */
+/* 등불 점 일곱: 지난 만큼 켜진다. 문패에서는 크게, 머리 줄에서는 고장 이름 바로 아래에 작게(옆으로 늘지 않는다) */
+.lamps{display:inline-flex;gap:5px;align-items:center;justify-content:center}
+.lamps i{display:block;flex:none;width:7px;height:7px;border-radius:50%;box-sizing:border-box;background:rgba(255,250,240,.62);border:1.5px solid var(--ck)}
+.lamps i.on{background:#ffcf5a}
+.hud .wh{position:relative;display:inline-flex;min-width:0}
+.hud .wh .lamps{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);pointer-events:none}
+/* 문패: 작은 글(겹), 등불 점, 고장 이름, 때, 들어설 때의 한 줄. 어두운 바탕은 그대로다 */
+.title-card small{display:block;font:700 14.5px/1 var(--serif);letter-spacing:.32em;text-indent:.32em;margin:0 0 14px;color:#ffe2a4}
+.title-card .lamps{display:flex;gap:10px;margin:0 0 22px}
+.title-card .lamps i{width:9px;height:9px;background:transparent;border:1.5px solid rgba(255,246,226,.7)}
+.title-card .lamps i.on{background:#ffd76a;border-color:#ffd76a;box-shadow:0 0 9px rgba(255,215,106,.85)}
+#fade.plate::after{animation:none!important;opacity:0}
+.title-card p.ln{font:400 16px/1.7 var(--serif);letter-spacing:.02em;margin:24px 24px 0;opacity:.96;word-break:keep-all}
+/* 꼴 그림(일곱 가지 모두 같은 크기, 같은 바탕) */
+.kp{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;box-sizing:border-box;background:#fff4d6;border:2px solid var(--ck)}
+.kp svg{display:block;width:20px;height:20px}
+/* 쉬는 자리의 쪽지: 그림 + 어느 장면에서 왔는지 · 꼴 + 이름. 누르면 발자취가 열린다 */
+.keep-note{display:flex;align-items:center;gap:10px;max-width:min(100%,430px);min-height:48px;box-sizing:border-box;padding:7px 15px 7px 8px;background:#fffaf0;color:var(--ck);border:2.5px solid var(--ck);border-radius:18px;box-shadow:0 3px 0 var(--ck);text-align:left;font-family:var(--gothic)}
+button.keep-note{cursor:pointer}button.keep-note:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ck)}
+.keep-note .kp{width:40px;height:40px}.keep-note .kp svg{width:28px;height:28px}
+.keep-note .kn{display:flex;flex-direction:column;gap:3px;min-width:0}
+.keep-note small{font:600 12px/1.35 var(--gothic);color:#6b574c;word-break:keep-all}
+.keep-note b{font:400 15.5px/1.35 var(--round);word-break:keep-all}
+/* 나오는 순간: 걷는 이 쪽에서 톡 나와 한 바퀴 돈다(0.9초). 일곱 가지 모두 같은 움직임 */
+.keep-pop{position:absolute;width:0;height:0;pointer-events:none;z-index:13}
+.keep-pop .kp{position:absolute;left:-23px;top:-23px;width:46px;height:46px;animation:keep-pop .9s cubic-bezier(.2,.9,.3,1) both}.keep-pop .kp svg{width:32px;height:32px}
+@keyframes keep-pop{0%{transform:translateY(0) scale(.2) rotate(0);opacity:0}16%{opacity:1}58%{transform:translateY(-78px) scale(1.25) rotate(360deg);opacity:1}82%{transform:translateY(-70px) scale(1.15) rotate(360deg);opacity:1}100%{transform:translateY(-70px) scale(1.15) rotate(360deg);opacity:0}}
+/* 두 줄: 올 때부터 들고 있던 것 / 길에서 생긴 것. 가진 것만 놓고 빈 칸은 그리지 않는다 */
+.kr{display:flex;flex-direction:column;gap:8px;margin:0 0 18px}
+.kr-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}
+.kr-k{flex:none;font:700 12px/1.25 var(--sans);letter-spacing:.01em;color:var(--ink2)}
+.kr-v{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.kt{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;box-sizing:border-box;background:#fffaf0;border:2px solid var(--c,var(--ck));font:700 13px/1 var(--serif);font-style:normal;color:var(--ink)}
+.kr .kp{width:26px;height:26px;border-width:1.5px}.kr .kp svg{width:18px;height:18px}
+.kr-n{list-style:none;margin:0;padding:0}.kr-n li{font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all;padding:1px 0}
+.sheet .kr{padding:12px 14px;background:var(--paper2);border-radius:14px}
+.kr-v.sm{display:flex;margin-top:5px;gap:3px}.kr-v.sm .kp{width:22px;height:22px;border-width:1.5px}.kr-v.sm .kp svg{width:15px;height:15px}
+/* 동트는 고개의 이름 카드 위: 밝은 하늘에서도 읽히게 옅은 종이 바탕을 깐다. 일곱째 것은 카드가 뜰 때 여기서 처음 나온다 */
+.name-card .kr,.kr-wrap .kr{display:inline-flex;align-items:center;margin:0 0 16px;padding:9px 14px 10px;background:rgba(255,250,240,.86);border-radius:16px;max-width:100%;box-sizing:border-box}
+.name-card .kr-row,.kr-wrap .kr-row{justify-content:center}
+.name-card .kr-k,.kr-wrap .kr-k{color:var(--ck)}
+.kr-wrap{display:flex;justify-content:center;width:100%}.kr-wrap .kr{margin:0}
+.name-card.on .kp.new{animation:keep-new .8s .7s cubic-bezier(.2,.9,.3,1) both}
+@keyframes keep-new{0%{transform:scale(.2) rotate(-200deg);opacity:0}70%{transform:scale(1.3) rotate(0);opacity:1}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.keep-pop .kp,.name-card.on .kp.new{animation:none}}
+/* 결과 머리의 한 줄 */
+.res .kept{margin:10px 0 16px;font:600 15px/1.6 var(--gothic);color:var(--ink2);word-break:keep-all}
+@media (max-width:340px){.title-card p.ln{margin:20px 16px 0;font-size:15px}.keep-note b{font-size:14.5px}.kt,.kr .kp{width:24px;height:24px}.kr-v{gap:3px}}
