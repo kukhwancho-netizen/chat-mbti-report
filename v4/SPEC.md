@@ -100,6 +100,8 @@ SajuResult = { ok, input, method:{ termSource, termErrorSec, dayBoundary, trueSo
 readSaju(result, {year, month}) → { headline, sections:[{id,title,text,basis[]}] }
 packBundle(result) → [{ pillar:'year'|'month'|'day'|'hour', part:'stem'|'branch', char, charKo, element, item:{ key, name, shape, color }, line }]
 ```
+details(result) → [{ group, items:[{ name, value, meaning, basis[] }] }]. 형님 말씀 「엔진은 책에 있는 내용은 다 있어야 해」(2026-12-23): 만세력 책과 명리 기본서가 공통으로 다루는 항목을 빠짐없이 갖추고 v4/docs/saju-coverage.md 점검표로 관리한다. 기본 풀이는 짧게, 전체는 「자세히 보기」에서 보여 준다. 책의 문장은 옮기지 않는다.
+
 packBundle: 여덟 글자를 여덟 물건으로 바꾼다. 천간 10·지지 12마다 물건 하나(모두 22가지), line은 할아버지가 싸 주며 하는 한마디(40자 안팎). 태어난 시각을 모르면 시주 두 물건은 빼고 여섯 개만 준다. shape는 E3가 작은 3D 물건으로 그릴 수 있게 짧은 영어 낱말로 적는다.
 
 절입 직전·직후처럼 갈리는 경우 거부하지 않고 두 후보를 alternatives로 준다.
