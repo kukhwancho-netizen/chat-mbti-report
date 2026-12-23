@@ -360,3 +360,11 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 .pk-in input{flex:1;min-width:0;height:52px;box-sizing:border-box;border:4px solid var(--ck);border-radius:16px;background:#fff;font:400 21px/1 var(--round);padding:0 14px;color:var(--ck);box-shadow:0 5px 0 var(--ck)}
 .pk-in input:focus{outline:4px solid #fff;outline-offset:2px}
 .pk-note{word-break:keep-all}
+/* 발자취와 지난 여정 */
+.sheet .tr{margin:0 0 14px}.sheet .tr h4{font:700 16px/1.4 var(--serif);margin:0 0 6px;display:flex;gap:8px;align-items:baseline}.sheet .tr h4 small{font:500 12px/1 var(--sans);color:var(--ink3)}
+.sheet .tr ul{list-style:none;margin:0;padding:0}.sheet .tr li{padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.55;word-break:keep-all}.sheet .tr li b{display:block;font-weight:600;color:var(--ink2);font-size:12.5px}
+.sheet .tr-k{font:600 12px/1 var(--sans);color:var(--seal);margin:10px 0 2px}
+.sheet .past{list-style:none;margin:0;padding:0}.sheet .past li{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.sheet .past li div{flex:1;min-width:0}.sheet .past b{display:block;font:700 15px/1.4 var(--serif);word-break:keep-all}.sheet .past span{font-size:12px;color:var(--ink3)}.sheet .past .btn{flex:none;min-height:44px;padding:0 12px}
+.bar .readout.leave{font:400 13px/1.5 var(--sans);color:#fff6e2;text-shadow:0 1px 3px rgba(0,0,0,.8);text-align:center;word-break:keep-all;max-width:420px}
+.res-top .tb{padding:0 8px;white-space:nowrap}.res-top{padding-left:16px}
+.sheet .tr li b{font-size:14.5px;color:var(--ink)}.sheet .tr li em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:2px}

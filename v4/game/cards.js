@@ -3,6 +3,7 @@
 import { $, esc } from './ui.js';
 import { STORY } from './story.js';
 
+import { cleanName } from './labels.js';
 const list = (v) => (Array.isArray(v) ? v : []);
 const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
 const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
@@ -50,10 +51,10 @@ function cardHtml(c, asks, askable) {
 /** 카드를 한 장씩 넘겨 본다. 끝나면 'detail'(자세한 풀이), 우물로 가면 'more'(app.moreOpt에 무엇을 물을지 담는다). */
 export function showCards(app) {
   const cards = buildCards(app); if (!cards.length) return Promise.resolve('detail');
-  const P = app.persona, askable = !!(P && P.more && P.more.left > 0 && app.engines.persona.extendSession);
+  const P = app.persona, askable = !app.viewPast && !!(P && P.more && P.more.left > 0 && app.engines.persona.extendSession); /* 지난 여정을 다시 볼 때는 더 묻지 않는다 */
   return new Promise((resolve) => {
     const root = $('div', 'cards'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', '결과 카드');
-    root.innerHTML = `<header class="cd-top"><span class="brand">${esc(STORY.title)}</span><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm b2" data-a="detail">자세한 풀이</button></header><div class="cd-stage"></div><nav class="cd-bar" aria-label="카드 넘기기"><button type="button" class="cbtn b2" data-a="prev">앞 장</button><button type="button" class="cbtn" data-a="next">다음 장</button></nav>`;
+    root.innerHTML = `<header class="cd-top"><span class="brand">${esc(cleanName(app.name) ? `${cleanName(app.name)}의 ${STORY.title}` : STORY.title)}</span><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm b2" data-a="detail">자세한 풀이</button></header><div class="cd-stage"></div><nav class="cd-bar" aria-label="카드 넘기기"><button type="button" class="cbtn b2" data-a="prev">앞 장</button><button type="button" class="cbtn" data-a="next">다음 장</button></nav>`;
     const stage = root.querySelector('.cd-stage'), num = root.querySelector('.cd-n'), prev = root.querySelector('[data-a=prev]'), next = root.querySelector('[data-a=next]');
     let at = 0, asks = [], gone = false;
     const done = (v) => { if (gone) return; gone = true; removeEventListener('keydown', key); root.remove(); resolve(v); };

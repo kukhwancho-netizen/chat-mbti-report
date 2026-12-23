@@ -9,7 +9,6 @@ import { makeItem, makeEnvelope } from './props.js';
 import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
-import { Save } from './save.js';
 import { makeProp } from './props.js';
 
 const LABEL_PX = 31; // 지도 이름: 휴대폰에서 11px 넘게 보이는 크기
@@ -196,18 +195,6 @@ export class Intake {
       await ui.fade(false, { ms: 900 });
       st.camTo(st.rig('yard'), app.reduced ? 0 : 3.6, ease.io);
       await ui.sleep(1300); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
-      // 쉬었다 간 사람은 할아버지가 알아본다
-      const sv = Save.read();
-      if (sv) {
-        const RN = (STORY.regions[sv.next] || {}).name || '길'; e.feel('surprise', 1.2);
-        await ui.say(STORY.resume.hello(RN), { actor: e, hold: true }); e.feel('smile', 3);
-        const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.resume.go, on: () => res('go') }], [{ kind: 'ghost', text: STORY.resume.wipe, on: () => res('wipe') }]], {})); ui.setBar(null);
-        if (pick === 'go') {
-          Object.assign(this.answers, sv.answers); const ses = safe(() => app.engines.persona.restoreSession(sv.session), null);
-          if (ses && this.calc()) { this.seal(); app.look = setLook(sv.look) || setLook(bornLooks(app.saju)[0] || null); app.session = ses; app.planName = sv.plan; app.plan = app.engines.plans[sv.plan] || app.engines.plan; e.nod(2); await ui.say(STORY.resume.going, { actor: e }); ui.hush(); return 'resume'; }
-          Save.clear(); Object.assign(this.answers, { year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null, calendar: 'solar', leap: false }); await ui.say(STORY.resume.broken, { actor: e });
-        } else { Save.clear(); e.nod(1); await ui.say(STORY.resume.wiped, { actor: e }); }
-      }
       await ui.say(STORY.intro, { actor: e });
     } else { st.setCam(st.rig('yard')); await ui.fade(false); }
     e.lookAt(st.camera.position);
@@ -298,7 +285,7 @@ export class Intake {
   // 다시 고칠 때만 새 사본으로 푼다
   thaw() { const a = this.answers; this.answers = this.app.answers = { ...a, place: a.place ? { ...a.place } : null }; if (!this.unbind) this.bindPointer(); }
   async compute() {
-    const { app, ui } = this; app.mark && app.mark('calc-start'); if (!this.calc()) return { jump: 'date' }; app.mark && app.mark('calc-end'); this.seal(); const r = app.saju; app.look = setLook(bornLooks(r)[0] || null); /* 고르기 전의 모습: 태어난 해의 동물 */
+    const { app, ui } = this; app.mark && app.mark('calc-start'); if (!this.calc()) return { jump: 'date' }; app.mark && app.mark('calc-end'); this.seal(); app.walking = true; /* 여기부터 결과를 볼 때까지는 창을 닫으려 하면 한 번 묻는다 */ const r = app.saju; app.look = setLook(bornLooks(r)[0] || null); /* 고르기 전의 모습: 태어난 해의 동물 */
     ui.setBar(null); await this.show(null);
     // 보따리 싸는 연출은 화면 아무 데나 누르면 하던 움직임을 바로 끝낸다(말은 ui.say가 따로 넘긴다)
     const cv = this.stage.canvas, hurry = () => { const T = this.stage.tweens; if (T.flush && !document.querySelector('.bubble.wait')) T.flush(); }; cv.addEventListener('pointerdown', hurry);
@@ -312,10 +299,10 @@ export class Intake {
     const { app, ui, stage: st } = this, e = this.elder, born = bornLooks(app.saju), q = app.query;
     if (q.get('animal')) { app.look = setLook({ animal: q.get('animal'), color: q.get('color') }) || setLook(born[0] || null); return; } /* 시험용: 주소로 정해 두면 묻지 않는다 */
     if (!born.length) { app.look = setLook(null); return; }
-    const P0 = st.portrait, at = P0 ? [.62, 0, .35] : [1.05, 0, .9], nm = (k) => SPECIES[k].name, last = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
-    let cur = { animal: born[0].animal, color: born[0].color }, h = null, pics = null, other = false;
+    const P0 = st.portrait, at = [0, 0, 1.5], T = st.tweens, nm = (k) => SPECIES[k].name, last = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+    let cur = { animal: born[0].animal, color: born[0].color }, h = null, pics = null, other = false, camAt = null, vy = 0, size = null;
     const drop = (a) => { const i = st.actors.indexOf(a); if (i >= 0) st.actors.splice(i, 1); st.world.remove(a.root); a.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
-    const stand = (quiet) => { if (h) drop(h); setLook(cur); h = hero({}); h.root.position.set(at[0], at[1], at[2]); h.face(st.camera.position.x, st.camera.position.z); st.addActor(h); if (!quiet) { h.hop && h.hop(1); h.feel && h.feel('smile', 1.2); } e.lookAt(new THREE.Vector3(at[0], .9, at[2])); };
+    const stand = (quiet) => { if (h) drop(h); setLook(cur); h = hero({}); h.root.position.set(at[0], at[1], at[2]); { const bx = new THREE.Box3().setFromObject(h.root), mh = Math.max(1, bx.max.y) * 1.08, mw = Math.max(.8, bx.max.x - bx.min.x, bx.max.z - bx.min.z) * 1.08; if (!size) size = { h: mh, w: mw }; else if (mh > size.h + .01 || mw > size.w + .01) { size = { h: Math.max(size.h, mh), w: Math.max(size.w, mw) }; if (camAt) aim(); } } /* 더 큰 동물을 고르면 그만큼 물러나 다시 잡는다 */ /* 귀가 긴 동물도 들어오게 조금 넉넉히 잡는다 */ if (camAt) h.face(camAt.x, camAt.z); st.addActor(h); if (!quiet) { h.hop && h.hop(1); h.feel && h.feel('smile', 1.2); } e.lookAt(new THREE.Vector3(at[0], .9, at[2])); };
     const box = $('div', 'pick'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', '어떤 모습으로 길을 나설지');
     box.innerHTML = `<div class="pk-born">${born.map((o, i) => `<button type="button" class="pk-b" data-i="${i}"><em>${esc(o.tag)}</em>${esc(lookName(o))}</button>`).join('')}</div>
       <div class="kinds" hidden>${ZODIAC.map(k => `<button type="button" class="kind" data-k="${k}"><img alt="" data-k="${k}"><span>${esc(nm(k))}</span></button>`).join('')}</div>
@@ -326,7 +313,21 @@ export class Intake {
     const mark = () => { const set = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)); };
       box.querySelectorAll('.pk-b').forEach(b => { const o = born[+b.dataset.i]; set(b, !other && o.animal === cur.animal && o.color === cur.color); });
       box.querySelectorAll('.kind').forEach(b => set(b, b.dataset.k === cur.animal)); box.querySelectorAll('.sw').forEach(b => set(b, b.dataset.c === cur.color)); ui.announce(`${lookName(cur)} 고름`); };
-    const aim = () => { const r = st.rig('yard'); if (P0) { r.pos.z += 1.5; r.pos.y += .15; if (other) { r.pos.set(0, 2.3, 5.9); r.look.set(.3, -1.85, 0); } } st.camTo(r, app.reduced ? 0 : .6); }; /* 다른 동물을 고를 때는 그림판 위쪽에 모습이 보이게 내려다본다 */
+    // 여기는 내 동물이 주인공이다: 말풍선(또는 머리 줄) 아래부터 고르기 판 위까지의 빈 자리 한가운데에, 발끝부터 귀 끝까지 다 보이게 세운다. 할아버지는 비스듬히 뒤에 둔다.
+    const hull = () => { const out = [], R = size.w / 2; for (let i = 0; i < 8; i++) for (const Y of [0, size.h]) out.push([at[0] + Math.cos(i * Math.PI / 4) * R, Y, at[2] + Math.sin(i * Math.PI / 4) * R]); return out; };
+    let live = true; /* 고르기가 끝난 뒤에는 늦게 온 부름이 눈을 다시 밀지 못하게 한다 */
+    const aim = () => { if (!live || !h) return; const r = st.rig('yard'), bb = ui.bubble.getBoundingClientRect(), shown = ui.bubble.classList.contains('on') && bb.height > 0 && bb.bottom < st.h * .45;
+      const y0 = (other ? 60 : Math.max(shown ? bb.bottom : 0, st.h * .29)) + 10, y1 = box.getBoundingClientRect().top - 10, F = Math.max(120, y1 - y0), px = Math.min(F * .92, st.w * .7 * size.h / size.w), tan = Math.tan(r.fov * Math.PI / 360);
+      const d = size.h * st.h / (px * 2 * tan), dir = new THREE.Vector3(.5, .14, 1).normalize(), mid = new THREE.Vector3(at[0], size.h / 2.2, at[2]);
+      // 어림으로 잡은 거리와 밀기를, 몸의 여덟 모서리를 실제로 비춰 보며 다듬는다(귀·꼬리·깊이까지 빈 자리 안에 들게)
+      let dist = d, v1 = st.h / 2 - (y0 + y1) / 2; const tc = new THREE.PerspectiveCamera(r.fov, st.w / st.h, .1, 400), q = new THREE.Vector3();
+      for (let i = 0; i < 12; i++) { tc.position.copy(mid).addScaledVector(dir, dist); tc.lookAt(mid); tc.setViewOffset(st.w, st.h, 0, v1, st.w, st.h); tc.updateMatrixWorld(true); tc.updateProjectionMatrix();
+        let l = 1e9, t = 1e9, rt = -1e9, bt = -1e9; for (const [X, Y, Z] of hull()) { q.set(X, Y, Z).project(tc); const sx = (q.x * .5 + .5) * st.w, sy = (-q.y * .5 + .5) * st.h; l = Math.min(l, sx); rt = Math.max(rt, sx); t = Math.min(t, sy); bt = Math.max(bt, sy); }
+        const big = (bt - t) > F * .94 || (rt - l) > st.w * .8, off = (t + bt) / 2 - (y0 + y1) / 2; if (!big && Math.abs(off) < 3) break; if (big) dist *= 1.07; v1 += off; }
+      r.look.copy(mid); r.pos.copy(mid).addScaledVector(dir, dist); camAt = r.pos.clone(); if (h) h.face(camAt.x, camAt.z);
+      const v0 = vy, c = st.camera; T.run(app.reduced ? 0 : .6, k => { if (!live) return; vy = lerp(v0, v1, k); c.setViewOffset(st.w, st.h, 0, vy, st.w, st.h); }); /* 화면 가운데가 아니라 빈 자리 가운데에 오게 그림을 위아래로 민다 */
+      st.camTo(r, app.reduced ? 0 : .6); };
+    this.pickRect = () => { if (!h) return null; const o = {}, v = new THREE.Vector3(); let l = 1e9, t = 1e9, rr = -1e9, bt = -1e9; for (const [X, Y, Z] of hull()) { v.set(X, Y, Z); st.project(v, o); l = Math.min(l, o.x); rr = Math.max(rr, o.x); t = Math.min(t, o.y); bt = Math.max(bt, o.y); } return { l, t, r: rr, b: bt, top: (ui.bubble.classList.contains('on') ? ui.bubble.getBoundingClientRect().bottom : 0), bottom: box.getBoundingClientRect().top, w: st.w }; }; /* 시험용: 내 동물이 화면에서 차지한 네모 */
     const note = () => { box.querySelector('.pk-note').textContent = other ? `${lookName(cur)} · 풀이에는 쓰지 않는 겉모습입니다.` : '길에서 보이는 모습만 고릅니다. 풀이에는 쓰지 않습니다.'; };
     const line = () => { note(); if (other && P0) { ui.hush(); ui.announce(`${lookName(cur)}${last(nm(cur.animal)) ? '이라' : '라'}. 그것도 자네답구먼.`); return; } ui.say(other ? `${lookName(cur)}${last(nm(cur.animal)) ? '이라' : '라'}. 그것도 자네답구먼.` : born.length > 1 ? `자네 난 해는 ${nm(born[0].animal)}, 난 달은 ${nm(born[1].animal)}일세. 어느 모습으로 길을 나서겠나?` : `자네는 난 해도 난 달도 ${nm(born[0].animal)}일세. 이 모습으로 길을 나서겠나?`, { actor: e, hold: true }); };
     box.querySelectorAll('.pk-b').forEach(b => { b.onclick = () => { const o = born[+b.dataset.i]; cur = { animal: o.animal, color: o.color }; stand(); mark(); }; });
@@ -334,9 +335,9 @@ export class Intake {
     box.querySelectorAll('.sw').forEach(b => { b.onclick = () => { cur.color = b.dataset.c; stand(); mark(); line(); }; });
     more.onclick = () => { other = !other; kinds.hidden = sws.hidden = !other; bornRow.hidden = other; more.textContent = other ? '해·달의 동물' : '다른 동물';
       if (other && !pics) { pics = safe(() => facePics(ZODIAC), {}); kinds.querySelectorAll('img').forEach(im => { if (pics[im.dataset.k]) im.src = pics[im.dataset.k]; }); }
-      if (!other) cur = { animal: born[0].animal, color: born[0].color }; stand(true); mark(); aim(); line(); };
-    try { ui.setHud(app.hudItems()); ui.layer.append(box); aim(); stand(); mark(); line(); await new Promise(res => { box.querySelector('[data-a=go]').onclick = res; }); }
-    finally { box.remove(); if (h) drop(h); setLook(cur); } /* 도중에 무슨 일이 나도 고르기 창과 세워 둔 모습은 치운다 */
+      if (!other) cur = { animal: born[0].animal, color: born[0].color }; stand(true); mark(); line(); requestAnimationFrame(aim); setTimeout(() => { if (box.isConnected) aim(); }, 1200); };
+    try { ui.setHud(app.hudItems()); ui.layer.append(box); stand(); mark(); line(); aim(); addEventListener('resize', aim); for (const ms of [900, 2200]) setTimeout(() => { if (box.isConnected) aim(); }, ms); /* 말풍선 글이 다 나오면 그 높이에 맞춰 다시 잡는다 */ await new Promise(res => { box.querySelector('[data-a=go]').onclick = res; }); }
+    finally { live = false; removeEventListener('resize', aim); this.pickRect = null; st.camera.clearViewOffset(); box.remove(); if (h) drop(h); setLook(cur); } /* 도중에 무슨 일이 나도 고르기 창과 세워 둔 모습은 치운다 */
     app.look = setLook(cur); ui.hush(); e.nod(2); e.feel && e.feel('smile', 2); e.lookAt(st.camera.position); st.camTo(st.rig('pack'), app.reduced ? 0 : .6);
   }
   // ---------- 길에서 부를 이름: 짓지 않아도 되고, 추천 이름을 굴려 볼 수 있다. 창 안에서만 쓴다 ----------
@@ -427,7 +428,7 @@ export class Intake {
     await ui.say(app.name ? STORY.name.depart(app.name, josa(app.name, '아/야')) : STORY.depart, { actor: e }); e.reach = 0;
     this.bundleMesh = bm; ui.fast = false; T.speed = app.reduced ? 100 : 1;
     // 떠나기 전에 고칠 수 있다
-    const choice = await new Promise(res => { ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], {}); });
+    const choice = await new Promise(res => { const rf = ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], { readout: '' }); if (rf.readout) { rf.readout.classList.add('leave'); rf.readout.textContent = STORY.leave; } });
     ui.setBar(null);
     if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); st.moodTo(moodFor('dusk'), .8); const r2 = await this.reedit(); return r2; }
     await this.pickAnimal(); await this.pickName();

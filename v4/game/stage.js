@@ -2,7 +2,7 @@
 import { THREE, SKIES, ELEMENT_TINT, makeSky, makeStars, makeRidges, makeMotes, makeFall, makeMist, Tweens, bake, dispose, glow, mat, cyl, at, sc, lerp, clamp, ease, rng, grp } from './kit.js';
 import { ground, recipeFor, pathStrip } from './places.js';
 import { makeProp } from './props.js';
-import { hero, npc } from './cast.js';
+import { hero, npc, castOf, sideOf } from './cast.js';
 
 const SLOT_NDC = {
   portrait: { left_near: [-.6, -.3], center_near: [0, -.24], right_near: [.6, -.3], left_far: [-.58, .02], center_far: [0, .1], right_far: [.58, .02], home: [0, -.56] },
@@ -161,7 +161,7 @@ export class Stage {
     const used = {}, propsBySlot = {}, objs = {};
     for (const p of spec.props || []) (propsBySlot[p.slot] = propsBySlot[p.slot] || []).push(p);
     for (const c of spec.cast || []) {
-      const a = npc(c.role, { pose: c.pose }); const p = this.slotPos(c.slot).clone(); used[c.slot] = (used[c.slot] || 0) + 1;
+      const a = castOf(spec.id, c); const p = this.slotPos(c.slot).clone(); used[c.slot] = (used[c.slot] || 0) + 1;
       if (c.pose === 'sit' && hooks.seatY[c.slot] == null && this.hooks.platform && this.hooks.platform[c.slot]) hooks.seatY[c.slot] = this.hooks.platform[c.slot];
       a.root.position.set(p.x, (c.pose === 'sit' || c.pose === 'sleep') ? (hooks.seatY[c.slot] || 0) : 0, p.z);
       a.face(0, S.home.z); this.addActor(a); a.spec = c; objs['cast:' + c.id] = a; this.applyLook(a.root, c.look, a);
@@ -179,7 +179,7 @@ export class Stage {
     const pl = hero({ age }); /* 주인공은 cast.js의 hero() 하나로 짓는다 */ const home = playerAt || S.home; pl.root.position.set(home.x, 0, home.z); pl.root.rotation.y = Math.PI; this.addActor(pl); this.player = pl; pl.items = [];
     this.dressPlayer(st.items);
     this.companions = [];
-    (st.companions || []).forEach((cmp, i) => { const role = typeof cmp === 'string' ? cmp : (cmp.role || 'friend'); const a = npc(role, {}); a.root.position.set(home.x + (i % 2 ? .9 : -.9), 0, home.z + .5 + i * .3); a.root.rotation.y = Math.PI; this.addActor(a); this.companions.push(a); });
+    (st.companions || []).forEach((cmp, i) => { const role = typeof cmp === 'string' ? cmp : (cmp.role || 'friend'); const a = npc(role, {}); a.root.position.set(home.x + sideOf(home.x, i), 0, home.z + .5 + i * .3); a.root.rotation.y = Math.PI; this.addActor(a); this.companions.push(a); });
     // 선택 대상의 자리
     const targets = new Map();
     for (const ch of spec.choices || []) {

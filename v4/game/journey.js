@@ -1,11 +1,11 @@
 // 여정: 갈림길에서 행동으로 고르고, 우물에서 어린 날을 떠올리고, 동트는 고개에서 이름을 받는다.
 import { THREE, glow, lerp, clamp, ease, canvasTex, FONT_SERIF, at, sc } from './kit.js';
 import { moodFor, mixMood } from './stage.js';
-import { hero } from './cast.js';
+import { hero, sideOf } from './cast.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
 import { twoLines, recallCompare, josa } from './labels.js';
-import { Save } from './save.js';
+import { openTrail } from './trail.js';
 import { $, esc } from './ui.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -65,13 +65,9 @@ export class Journey {
       np.root.position.copy(pl.root.position); np.root.rotation.y = pl.root.rotation.y; pl.root.visible = false; const ix = st.actors.indexOf(pl); if (ix >= 0) st.actors.splice(ix, 1); st.world.remove(pl.root); st.addActor(np); st.player = np; np.items = []; st.dressPlayer(app.session.state.items);
       np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(app.name ? STORY.name.grown(app.name, josa(app.name, '은/는'), B.stage) : RS.grown(B.stage)); }
     const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(same ? 900 : 2200); ui.caption('');
-    const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.stay, on: () => res('stay') }]], {}));
-    ui.setBar(null);
-    let out = 'go';
-    if (pick === 'stay') {
-      const yes = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(RS.title)}</h3><p class="d">${esc(RS.note)}</p><div class="acts"><button type="button" class="btn sub" data-x="n">${esc(RS.nosave)}</button><button type="button" class="btn" data-x="y">${esc(RS.save)}</button></div>`; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); });
-      if (yes) { const ok = Save.write(app, nextId); if (ok) { if (me.setPose) me.setPose('sit'); await ui.captionWait(RS.saved, 2600); out = 'home'; } else await ui.captionWait((RS.failedWhy && RS.failedWhy[Save.why]) || RS.failed, 3200); }
-    }
+    // 쉼터: 이어 걷거나 발자취를 읽는다. 기기에는 아무것도 남기지 않는다.
+    for (;;) { const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.trail, on: () => res('trail') }]], {})); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); }
+    const out = 'go';
     ui.caption(''); st.world.remove(sky); return out;
   }
 
@@ -83,7 +79,7 @@ export class Journey {
     this.dress(scene, b);
     this.clearView(scene, b); const stopHurry = this.hurryWalks(); app.lastBuild = b; // 시험용 손잡이
     const pl = st.player, home = b.S.home; pl.root.position.set(home.x, 0, home.z + 2.6);
-    st.companions.forEach((c, i) => { c.root.position.z += 2.6; c.walkTo(home.x + (i % 2 ? .9 : -.9), home.z + .6 + i * .3, { speed: 1.5 }); });
+    st.companions.forEach((c, i) => { c.root.position.z += 2.6; c.walkTo(home.x + sideOf(home.x, i), home.z + .6 + i * .3, { speed: 1.5 }); });
     let undo = null; const picked = new Promise(res => { undo = () => res({ undo: true }); this._pick = res; });
     this.hud(scene, R, { onUndo: app.session.state.step > 0 ? undo : null });
     ui.fade(false); await pl.walkTo(home.x, home.z, { speed: 1.6 });
@@ -105,7 +101,7 @@ export class Journey {
   }
   // 걷는 도중 아무 데나 누르면 바로 도착한다. 두 번 눌러 골랐으면(quick) 첫 걸음을 건너뛴다. 연기와 결과 글은 그대로 나온다.
   hurryWalks() { const st = this.stage, pl = st.player, walk0 = pl.walkTo; let walking = false; this.quick = false;
-    pl.walkTo = async (x, z, o) => { const from = pl.root.position.clone(), p = walk0(x, z, o); walking = true; if (this.quick) { this.quick = false; pl.rush = true; } await p; walking = false; if (pl.rush) { pl.rush = false; st.companions.forEach(c => { c.rush = false; }); this.whoosh(from, pl.root.position.clone()); } };
+    pl.walkTo = async (x, z, o) => { x = this.keepIn(x, z); /* 주인공이 화면 옆으로 잘리는 자리까지는 가지 않는다 */ const from = pl.root.position.clone(), p = walk0(x, z, o); walking = true; if (this.quick) { this.quick = false; pl.rush = true; } await p; walking = false; if (pl.rush) { pl.rush = false; st.companions.forEach(c => { c.rush = false; }); this.whoosh(from, pl.root.position.clone()); } };
     const hit = (e) => { if (!walking || (e.target && e.target.closest && e.target.closest('.hud,.sheet,.sheet-bg'))) return; pl.rush = true; st.companions.forEach(c => { c.rush = true; }); };
     const key = (e) => { if (e.key === 'Enter' && e.shiftKey) hit(e); };
     addEventListener('pointerdown', hit); addEventListener('keydown', key);
@@ -120,12 +116,25 @@ export class Journey {
     for (const [id, t] of b.targets) { if (t.type === 'self' || (t.actor && seen.has(t.actor))) continue; add('target:' + id, t.pos, Math.min(1, t.h * .5), 'target'); }
     return out; }
   // 나그네가 설 자리(x)에서 가려지는 것들
-  hiddenBy(b, x) { const st = this.stage, pl = st.player, k = pl.body.scale.y, hz = b.S.home.z, v = V(0, 0, 0), pr = (X, Y) => { v.set(X, Y, hz); return st.project(v, {}); };
-    const top = pr(x, 1.78 * k), bot = pr(x, 0), half = Math.abs(pr(x + .36 * k, .9 * k).x - pr(x, .9 * k).x) + 6;
-    return this.viewPoints(b).filter(p => p.z < hz - .3 && Math.abs(p.x - top.x) < half && p.y > top.y - 8 && p.y < bot.y); }
-  clearView(scene, b) { const home = b.S.home, x0 = home.x; let best = x0, n = Infinity;
-    for (const dx of [0, .45, -.45, .85, -.85, 1.1, -1.1, 1.4, -1.4, 1.95, -1.95, 2.4, -2.4]) { const h = this.hiddenBy(b, x0 + dx).length + Math.abs(dx) * .01; if (h < n) { n = h; best = x0 + dx; } if (h < .5) break; }
-    if (best !== x0) { b.S.home = home.clone(); b.S.home.x = best; } return n; }
+  // 주인공 몸 전체의 크기(귀·보따리까지)와, 그 몸이 (x, z)에 섰을 때 화면에서 차지하는 네모
+  // 숨쉬기로 키가 조금씩 흔들리니, 설 자리를 고를 때는 넉넉히(pad) 잡아 나중에 재도 같은 답이 나오게 한다
+  heroSize(pad = 1) { const pl = this.stage.player, p = pl.root.position, bx = new THREE.Box3().setFromObject(pl.root); return { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x, .3) * pad, h: Math.max(bx.max.y - p.y, .6) * pad }; }
+  // 장면의 기본 자리에서 본 눈(가까이 당겨 찍는 중에도 설 자리는 이 눈으로 잰다)
+  viewCam() { const st = this.stage, R = st.baseRig || { pos: st.cam.pos, look: st.cam.look, fov: st.cam.fov }, c = this._vc || (this._vc = new THREE.PerspectiveCamera()); c.fov = R.fov || st.cam.fov; c.aspect = st.w / st.h; c.position.copy(R.pos); c.lookAt(R.look); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c; }
+  heroRect(x, z, sz = this.heroSize(), cam = this.viewCam()) { const st = this.stage, v = V(0, 0, 0); let l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
+    for (const [X, Y] of [[x - sz.hw, 0], [x + sz.hw, 0], [x - sz.hw, sz.h], [x + sz.hw, sz.h]]) { v.set(X, Y, z).project(cam); const ox = (v.x * .5 + .5) * st.w, oy = (-v.y * .5 + .5) * st.h; l = Math.min(l, ox); r = Math.max(r, ox); t = Math.min(t, oy); bt = Math.max(bt, oy); }
+    return { l, t, r, b: bt }; }
+  rectOf(a) { const p = a.root.position, bx = new THREE.Box3().setFromObject(a.root); return this.heroRect(p.x, p.z, { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x), h: bx.max.y - p.y }); }
+  inView(x, z, sz, m = 6) { const R = this.heroRect(x, z, sz), st = this.stage; return R.l >= m && R.r <= st.w - m && R.t >= 0 && R.b <= st.h; }
+  /** 화면 옆으로 잘리지 않는 가장 가까운 x */
+  keepIn(x, z) { const st = this.stage, sz = this.heroSize(), cam = this.viewCam(); for (let i = 0; i < 40; i++) { const R = this.heroRect(x, z, sz, cam); if (R.l >= 6 && R.r <= st.w - 6) break; x += (R.l < 6 ? 1 : -1) * .08; } return x; }
+  // 나그네가 설 자리(x)에서 가려지는 것들. 머리만이 아니라 몸 전체의 네모로 본다
+  hiddenBy(b, x, sz = this.heroSize(), hz = b.S.home.z, m = 6) { const R = this.heroRect(x, hz, sz);
+    return this.viewPoints(b).filter(p => p.z < hz - .3 && p.x > R.l - m && p.x < R.r + m && p.y > R.t - m - 2 && p.y < R.b); }
+  // 설 자리를 고른다: 화면에서 잘리지 않고, 고를 것과 사람을 가리지 않는 가장 가까운 곳. 옆으로 비켜도 가려지면 한두 걸음 앞으로(화면 아래로) 나온다.
+  clearView(scene, b) { this.stage.camera.updateMatrixWorld(true); /* 방금 놓은 눈으로 잰다(그리기 전이라 앞 장면의 눈이 남아 있을 수 있다) */ const home = b.S.home, sz = this.heroSize(1.08), x0 = this.keepIn(home.x, home.z); let best = [x0, home.z], n = Infinity;
+    out: for (const dz of [0, .5, 1]) for (const dx of [0, .3, -.3, .45, -.45, .65, -.65, .85, -.85, 1.1, -1.1, 1.4, -1.4, 1.95, -1.95, 2.4, -2.4]) { const x = x0 + dx, z = home.z + dz; if (!this.inView(x, z, sz)) continue; const h = this.hiddenBy(b, x, sz, z, 18).length + Math.abs(dx) * .01 + dz * .05; /* 눈이 살짝 흔들려도 가리지 않게 틈을 넉넉히 둔다 */ if (h < n) { n = h; best = [x, z]; } if (h < .5) break out; }
+    if (best[0] !== home.x || best[1] !== home.z) { b.S.home = home.clone(); b.S.home.x = best[0]; b.S.home.z = best[1]; } return n; }
   // 고장마다 입히는 판타지
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
@@ -206,7 +215,7 @@ export class Journey {
     const kind = this.actKind(ch, t), o = t.obj, a = t.actor, Sc = pl.body.scale.y, cast = [...st.actors].filter(x => x !== pl && x.root.visible && !st.companions.includes(x));
     pl.lookAt(null);
     const dir = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z); dir.normalize();
-    const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + (i % 2 ? .8 : -.8), z + 1.1 + i * .3, { speed: 1.4 }));
+    const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + sideOf(x, i), z + 1.1 + i * .3, { speed: 1.4 }));
     const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
     // 그 순간 가까이 들어갔다가 나오는 카메라
     const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(pl.root.position.x > 0 ? -sd : sd); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d)).add(side).setY(Math.max(1.05, h * Sc + .55)), look: focus.clone().setY(Math.max(.55, focus.y)), fov: R0.fov * .86 }, 1.2, ease.io); };

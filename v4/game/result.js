@@ -20,7 +20,14 @@ function range(v, left, right) {
   return `<div class="rng${v.decided ? ' dec' : ''}${none ? ' none' : ''}"><div class="trk"><i class="band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></i>${none ? '' : `<i class="dot" style="left:${at}%"></i>`}<i class="mid"></i></div><div class="ends"><span>${esc(left)}</span><em>${none ? '아직 모름' : (v.tier ? v.tier === 'clear' : v.decided) ? '' : v.tier === 'leaning' ? '조금 기움' : '아직 정하지 않음'}</em><span>${esc(right)}</span></div></div>`;
 }
 
-export function showResult(app) {
+// 결과는 카드부터 본다. 「자세한 풀이」를 누르면 네 갈래 풀이로 가고, 거기서 다시 카드로 돌아올 수 있다.
+export async function showResult(app) {
+  for (;;) {
+    if (!app.cardsSeen) { const { showCards } = await import('./cards.js'); const r = await showCards(app); if (r === 'more') return 'more'; app.cardsSeen = true; }
+    const r = await showDetail(app); if (r === 'cards') { app.cardsSeen = false; continue; } if (r === 'more') app.cardsSeen = false; return r;
+  }
+}
+function showDetail(app) {
   app.mark && app.mark('result-start');
   return new Promise((resolve) => {
     const { saju: S, persona: P, fusion: F, reading: RD, compare: C, bundle: B } = app, a = app.answers, sm = summarize(a);
@@ -29,7 +36,7 @@ export function showResult(app) {
     const now = new Date(), DT = list((() => { try { return app.engines.saju.details ? app.engines.saju.details(S, { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(), age: app.untilAge, untilAge: app.untilAge }) : []; } catch (_) { return []; } })()).filter(g => g && list(g.items).length).map(g => ({ ...g, sum: g.summary || (g.items.slice(0, 3).map(x => x.name).join(' · ') + (g.items.length > 3 ? ` 외 ${g.items.length - 3}가지` : '')) }));
     const fold = (gs) => list(gs).filter(g => g && list(g.items).length).map(g => ({ ...g, sum: g.summary || (g.items.slice(0, 3).map(x => x.name).join(' · ') + (g.items.length > 3 ? ` 외 ${g.items.length - 3}가지` : '')) }));
     const PD = fold((() => { try { const f = app.engines.persona.personaDetails; return f ? f(P) : []; } catch (_) { return []; } })()), DETAILS = { saju: DT, choice: PD };
-    const HL = list(P && P.highlights).slice(0, 3), MORE = (P && P.more && app.engines.persona.extendSession) ? P.more : null;
+    const HL = list(P && P.highlights).slice(0, 3), MORE = (!app.viewPast && P && P.more && app.engines.persona.extendSession) ? P.more : null;
     const stub = app.engines.usingStub, picks = list(P && P.arc).length, recalls = list(P && P.recallArc).length;
     const type = [...String((P && P.type) || '????')].slice(0, 4);
     // ── 나 ──
@@ -38,7 +45,7 @@ export function showResult(app) {
     const failNote = app.moreFail ? '<p class="chg" role="status">우물을 열지 못했습니다. 지금까지 답한 것은 그대로입니다. 한 번 더 눌러 보세요.</p>' : ''; app.moreFail = false;
     const CH = list(app.changed), chg = (k) => CH.some(c => c.key === k) ? '<i class="new">달라짐</i>' : '';
     const LT = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const l = list(P && P.letters).find(x => x.dim === k), v = (P && P.axes && P.axes[k]) || {}, tier = (l && l.tier) || v.tier || (type[i] && type[i] !== '?' ? 'clear' : 'open'), lt = l ? l.letter : (type[i] || '?'), ch = tier === 'open' || !lt || lt === '?' ? '' : lt; return { k, tier: ch ? tier : 'open', ch }; });
-    const canAsk = !!(P && P.more && P.more.left > 0); // 모르는 칸은 누르면 그쪽을 더 묻는다
+    const canAsk = !app.viewPast && !!(P && P.more && P.more.left > 0); // 모르는 칸은 누르면 그쪽을 더 묻는다
     const letters = LT.map(l => l.ch || !canAsk ? `<div class="ltr${l.ch ? (l.tier === 'leaning' ? ' lean' : '') : ' blank'}"><b>${esc(l.ch)}</b><span>${l.ch ? (l.tier === 'leaning' ? '조금 기움' : '뚜렷함') : '아직 모름'}</span>${chg(l.k)}</div>` : `<button type="button" class="ltr blank ask" data-focus="${l.k}" aria-label="아직 모르는 자리. 눌러서 이쪽을 더 묻기"><b></b><span>아직 모름</span><em>눌러서 더 묻기</em></button>`).join(''), lettersSay = LT.map(l => l.ch ? `${l.ch} ${TIER_KO[l.tier]}` : '모름').join(', ');
     const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}${chg(k)}</h4>${range(v, (v && v.plus) || AXIS[k][1], (v && v.minus) || AXIS[k][0])}</div>`; }).join('');
     const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.plus) || TRAIT[k][2], (v && v.minus) || TRAIT[k][1])}</div>`; }).join('');
@@ -48,7 +55,7 @@ export function showResult(app) {
     const fuseBlock = (title, arr, note = '') => list(arr).length ? `<section class="pg"><p class="kick">${chip('both')}</p><h2>${title}</h2>${note ? `<p class="fine maybe">${note}</p>` : ''}${list(arr).map(x => `<div class="card"><p>${esc(txt(x))}</p><div class="bs">${basis(x, 'saju', 'saju')}${basis(x, 'choices', 'choice')}${basis(x, 'sajuBasis', 'saju')}${basis(x, 'choiceBasis', 'choice')}</div></div>`).join('')}</section>` : '';
     const notes = list(P && P.notes).filter(n => !/정식|성격검사|심리검사/.test(String(n))); // 같은 안내를 두 번 하지 않는다
     // 깊은 우물: 길을 다 걸은 뒤 주제 하나를 골라 열두 가지를 더 답한다. 연 우물은 아래에 결과를 적는다.
-    const WL = list(app.engines.persona.WELLS), opened = list(P && P.wells), openIds = new Set(opened.map(w => w.id)), canWell = WL.length && app.planName !== 'first';
+    const WL = list(app.engines.persona.WELLS), opened = list(P && P.wells), openIds = new Set(opened.map(w => w.id)), canWell = WL.length && app.planName !== 'first' && !app.viewPast;
     const wellDone = opened.map(w => `<div class="card long"><h3>${esc(w.title)}</h3>${w.pair ? `<p class="body">${esc(txt(w.pair))}</p>` : ''}${list(w.sides).map(sd => `<p class="hk">${esc(sd.name)} · ${esc(TIER_KO[sd.tier] || '')}${sd.value ? ` · ${esc(sd.value)}` : ''}</p><p>${esc(sd.text || '')}</p>${sd.tip ? `<p class="fine">${esc(sd.tip)}</p>` : ''}`).join('')}</div>`).join('');
     const wellBlock = canWell || wellDone ? `<section class="pg"><p class="kick">${chip('recall')}</p><h2>깊은 우물</h2><p class="lead">알고 싶은 주제만 골라 열두 가지를 더 떠올립니다. 열지 않아도 됩니다.</p>${wellDone}${canWell ? `<div class="wells">${WL.filter(w => !openIds.has(w.id)).map(w => `<button type="button" class="well" data-well="${esc(w.id)}"><b>${esc(w.title)}</b><span>${esc(w.about)}</span><em>${w.count}가지</em></button>`).join('')}</div>` : ''}</section>` : '';
     const me = `
@@ -96,8 +103,8 @@ export function showResult(app) {
     const yr = new Date().getFullYear(), yinfo = list(S.years).find(y => y.year === yr) || list(S.years)[0];
     const year = `<section class="pg"><p class="kick">${chip('saju')}</p><h2>${yr}년</h2>${yinfo && (yinfo.stem || yinfo.ganzhi) ? `<p class="big-gz">${esc(yinfo.ganzhi || (yinfo.stem + yinfo.branch))}<span>${esc(yinfo.name || '')}</span></p>` : ''}${yearSecs.length ? yearSecs.map(s => `<div class="card long"><h3>${esc(s.title)}</h3>${moved.has(s.id) ? `<p class="fine maybe">${unk ? '낮에 태어난 것으로 읽은 글입니다. ' : ''}${esc(moved.get(s.id))} 이 글은 달라집니다.</p>` : ''}${luckNote}${paras(s.text)}<div class="bs">${list(s.basis).map(b => chip('saju', txt(b))).join('')}</div></div>`).join('') : '<div class="card empty"><p>올해 흐름은 아직 준비되지 않았습니다.</p></div>'}<p class="fine">${esc(STORY.disclaimer)}</p></section>`;
     const tabs = [['me', '나', me], ['saju', '사주', sj], ['path', '고른 길', path], ['year', '올해', year]];
-    root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="share">이미지로 저장</button><button type="button" class="tb" data-a="again">처음부터</button></header>
-      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다.</p></div>`).join('')}</div>
+    root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="cards">카드</button><button type="button" class="tb" data-a="trail">발자취</button><button type="button" class="tb" data-a="share">그림 저장</button><button type="button" class="tb" data-a="again">${app.viewPast ? '닫기' : '처음부터'}</button></header>
+      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 기기에도 다른 곳에도 남기지 않습니다.</p></div>`).join('')}</div>
       <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
     document.getElementById('ui').append(root); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
     const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true });
@@ -108,6 +115,8 @@ export function showResult(app) {
     root.querySelectorAll('[data-well]').forEach(bn => bn.onclick = () => { app.moreOpt = { well: bn.dataset.well }; root.remove(); resolve('more'); });
     root.querySelectorAll('[data-focus]').forEach(bn => bn.onclick = () => { app.moreOpt = { focus: [bn.dataset.focus] }; root.remove(); resolve('more'); });
     root.querySelector('[data-a=again]').onclick = () => { root.remove(); resolve('again'); };
+    root.querySelector('[data-a=cards]').onclick = () => { root.remove(); resolve('cards'); };
+    root.querySelector('[data-a=trail]').onclick = async () => { const { openTrail } = await import('./trail.js'); openTrail(app); };
     root.querySelector('[data-a=share]').onclick = () => shareSheet(app, type);
     requestAnimationFrame(() => { root.classList.add('on'); app.mark && app.mark('result-shown'); });
   });

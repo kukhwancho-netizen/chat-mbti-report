@@ -3,7 +3,7 @@ import { STORY, CITIES, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { summarize, changedSlots, sajuInput, altKind, roadNote } from './labels.js';
 import { showResult } from './result.js';
-import { Save } from './save.js';
+import { openTrail } from './trail.js';
 import { seedOf } from './main.js';
 
 const SKY = { yard: 'linear-gradient(#2b3a66,#c47a72 55%,#f8bd72 70%,#8a6a50 70%)', market: 'linear-gradient(#0b1226,#2a3c68 55%,#c98a50 62%,#5a4030 62%)', bridge: 'linear-gradient(#16213d,#4a6a94 60%,#2c4a5a 60%)', inn: 'linear-gradient(#0b1226,#3a2c40 55%,#d99a58 62%,#5a4030 62%)', well: 'linear-gradient(#0b1226,#1d3c5c 60%,#3d4c4c 60%)', dawn: 'linear-gradient(#3c5388,#f0a98c 50%,#ffe2a4 66%,#a08a6a 66%)' };
@@ -15,11 +15,7 @@ export async function runFlat(app) {
   const scene = (key, title) => { still.style.background = SKY[key] || SKY.market; art.textContent = title || ''; };
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
   ui.setHud(app.hudItems()); scene('yard', '해 질 녘 초가 마당'); await ui.fade(false);
-  // 쉬었다 간 사람은 할아버지가 알아본다
-  let resumed = null; const sv = Save.read();
-  if (sv) { await ui.say(STORY.resume.hello((STORY.regions[sv.next] || {}).name || '길'), { hold: true }); const pick = await ask([[{ kind: 'go', text: STORY.resume.go, v: 'go' }], [{ kind: 'ghost', text: STORY.resume.wipe, v: 'wipe' }]]); ui.setBar(null);
-    if (pick === 'go') { let ses = null; try { ses = E.persona.restoreSession(sv.session); } catch (_) {} if (ses) { Object.assign(a, sv.answers); resumed = ses; app.planName = sv.plan; app.plan = E.plans[sv.plan] || E.plan; await ui.say(STORY.resume.going); } else { Save.clear(); await ui.say(STORY.resume.broken); } }
-    else { Save.clear(); await ui.say(STORY.resume.wiped); } }
+  const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
   if (!resumed) await ui.say(STORY.intro);
   // 태어난 때: 칸에 적는다
   for (;;) {
@@ -50,14 +46,12 @@ export async function runFlat(app) {
     if (!app.planFixed) { await ui.say(STORY.road.ask, { hold: true }); const k = await ask([['full', 'short'].map(k => ({ text: `${STORY.road[k].name} · ${roadNote(E.plans[k])}`, v: k }))]); ui.setBar(null); app.planName = k; app.plan = E.plans[k] || E.plan; await ui.say(STORY.road.picked[k]); } }
   ui.hush();
   // 여정: 자막과 단추
-  const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null;
+  app.walking = true; const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null;
   const walk = async () => {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };
     if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prev = STORY.regions[doneRegion] || { name: '' }; doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems()); await ui.say([STORY.rest.passed(prev.name), STORY.rest.grown(R.stage)], { who: '모닥불', hold: true });
-      const pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.stay, v: 'stay' }]]); ui.setBar(null);
-      if (pick === 'stay') { const yes = await ui.sheet((sh, close) => { sh.innerHTML = `<h3>${esc(STORY.rest.title)}</h3><p class="d">${esc(STORY.rest.note)}</p><div class="acts"><button type="button" class="btn sub" data-x="n">${esc(STORY.rest.nosave)}</button><button type="button" class="btn" data-x="y">${esc(STORY.rest.save)}</button></div>`; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); });
-        if (yes) { if (Save.write(app, sc.region)) { await ui.say(STORY.rest.saved, { who: '모닥불' }); location.reload(); return 'home'; } await ui.say((STORY.rest.failedWhy && STORY.rest.failedWhy[Save.why]) || STORY.rest.failed, { who: '모닥불' }); } } }
+      for (;;) { const pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.trail, v: 'trail' }]]); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); } }
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !(app.session.history || []).length, on: () => app._flatUndo && app._flatUndo() }, 'sp', { where: R.name }, 'sp']);
     if (sc.kind === 'recall') {
       scene('well', '기억의 우물'); let it, left = false;
@@ -85,11 +79,11 @@ export async function runFlat(app) {
   if ((await walk()) === 'home') return;
   // 동트는 고개
   scene('dawn', '동트는 고개'); ui.setHud(app.hudItems()); ui.hush();
-  const { finish } = await import('./main.js'); finish(app); Save.clear();
+  const { finish } = await import('./main.js'); finish(app);
   await ui.say([STORY.dawn.openLine, app.compare.text, ...(app.fusion.elderLines || [])]);
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
-  ui.clear(); app.changed = null; app.walkedMore = false; app.wellDone = null;
+  ui.clear(); app.changed = null; app.walkedMore = false; app.wellDone = null; app.walking = false;
   for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona, keep = app.session, mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? P.openWell(app.session, mo.well) : P.extendSession(app.session, mo); } catch (_) { app.session = keep; app.moreFail = true; continue; } scene('well', mo && mo.well ? '깊은 우물' : '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; ui.clear(); }
   location.reload();
 }

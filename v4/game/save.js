@@ -1,11 +1,4 @@
-// 쉬었다 가기: 사용자가 고를 때만 이 기기(localStorage)에 남긴다. 다른 곳으로 보내지 않는다.
-// 남는 것: 태어난 때(날·시·성별·곳), 고른 길과 떠올린 말(성향 엔진의 세션), 어느 길(긴 길·지름길)인지, 고른 동물과 빛깔, 남긴 때.
-const KEY = 'bottari.v4.rest';
-export const Save = {
-  read() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && j.v === 1 && j.session && j.answers ? j : null; } catch (_) { return null; } },
-  // 실패하면 Save.why에 까닭을 남긴다: blocked(브라우저가 저장을 막음), full(자리가 없음. 옛 사생활 보호 창도 이렇게 알린다), unknown
-  why: '',
-  write(app, next) { Save.why = ''; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), plan: app.planName || 'full', next, answers: app.answers, session: app.session, look: app.look || null })); if (Save.read()) return true; Save.why = 'unknown'; return false; }
-    catch (e) { Save.why = e && e.name === 'SecurityError' ? 'blocked' : e && (e.name === 'QuotaExceededError' || e.code === 22) ? 'full' : 'unknown'; return false; } },
-  clear() { try { localStorage.removeItem(KEY); } catch (_) {} },
-};
+// 이 게임은 태어난 때, 이름, 고른 것, 결과를 기기에 남기지 않는다. 창이 열려 있는 동안 메모리에만 둔다.
+// localStorage·sessionStorage·IndexedDB·쿠키·주소 어디에도 쓰지 않는다. 옛 판이 남긴 것은 읽지 않고 지운다.
+const OLD = ['bottari.v4.rest'];
+export const Save = { purgeOld() { for (const k of OLD) { try { localStorage.removeItem(k); } catch (_) { /* 저장소를 막아 둔 브라우저에서는 지울 것도 없다 */ } } } };
