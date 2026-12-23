@@ -187,6 +187,7 @@ export class MemoryCine extends Cine {
   pick(item, wkey) { let cut = this.memo.get(item.id); if (cut) return cut; const h = hash(item.id), key = STAGE_OF[wkey] || 'alley', prev = this.prev; let shot = h % MEMO_SHOTS.length; if (prev && prev.shot === shot) shot = (shot + 1 + (h >>> 4) % (MEMO_SHOTS.length - 1)) % MEMO_SHOTS.length;
     const [who, , how, feel] = castOf(item); cut = { key, shot, spot: key, sign: h & 2 ? 1 : -1, phase: MEMO_MOOD[wkey] || 'afternoon', side: h & 4 ? 1 : -1, mood: feel, act: how, role: who && who !== 'empty' ? (who.includes('friend') || who === 'traveler' ? 'child' : who.replace('far:', '')) : null }; this.memo.set(item.id, cut); return cut; }
   show(item, box, wkey) {
+    this.on = true; // 무엇이든 바꾸기 전에 표시해 두어, 도중에 어긋나도 leave()가 되돌린다
     const st = this.st, cut = this.pick(item, wkey), s = this.ensure(cut.key), F = freeRect(st, box, cut.side), sh = MEMO_SHOTS[cut.shot], info = s.info;
     if (!this.kid) { this.kid = hero({ age: 8 }); st.addActor(this.kid); this.skip = new Set([this.kid.root]); }
     for (const x of this.stages.values()) x.g.visible = x === s; if (this.mates) for (const a of this.mates.values()) a.root.visible = false; const kid = this.kid; kid.root.visible = true; if (st.player) st.player.root.visible = false;
