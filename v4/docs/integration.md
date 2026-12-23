@@ -11,13 +11,15 @@
 | 사주 계산·풀이·보따리·미리 짚기·견주기 | `engine/saju.js` | `computeSaju`는 `options: { dayBoundary: '23', trueSolarTime: 곳을 골랐을 때만 }`으로 부른다 |
 | 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 첫 완성본은 `PLANS.first`(장터 1장면 + 회상 6문, 다리 1, 주막 1) |
 | 회상 이야기 `nextItem` / `answerItem` | `engine/persona.js`, `engine/scenes-recall.js` | 마지막 물음(있었던 일)은 돌로 놓는다. 「별일 없었다」는 돌을 하나도 놓지 않았을 때만 고를 수 있다(엔진 규칙) |
+| 사주 「자세히 보기」 | `engine/saju-details.js`의 `details(result, {year, month, day})` | 갈래 목록(한 줄 요약) → 갈래 하나 → 항목(이름·값·쉬운 뜻·근거). 엔진이 갈래 요약(`summary`)을 주지 않아 화면이 앞 세 항목 이름으로 요약을 만든다 |
+| 성향 「자세히 보기」 | `engine/persona-details.js`의 `personaDetails(result)` | 사주와 같은 화면 틀(`detailList`·`openDetail`)을 쓴다. 값이 빈 항목은 「아직 모름」 같은 단계 이름을 대신 보인다. 항목의 `ask`(주제별로 더 묻기)는 아직 쓰지 않는다 |
 | 고개에서 받는 이름·닮은 대목·다른 대목 `fuse` | `engine/fusion.js` | |
 
 ## 화면이 정한 것 / 엔진 쪽에 전하는 것
 
 1. 회상 물음마다 우물에 비치는 그림은 화면이 물음 id로 고른다(`game/journey.js`의 `WM` 표, 어린 시절 11문). 다른 고장의 회상은 아직 그림 짝이 없어 돌려 쓴다. 장면 자료에 그림 열쇠(`scene`)가 생기면 그것을 먼저 쓴다.
 2. 장면 자료의 `look`(giant·tiny·floating·glowing·shadow)는 화면이 읽어 그린다. 소품·물건 이름이 화면에 없으면 비슷한 것으로 바꿔 그린다(`game/props.js`의 별칭 표).
-3. 축·갈래의 `tier`(clear / leaning / open)가 오면 네 글자를 진하게 / 옅게 / 빈칸으로 그린다. 아직 없으면 `type`의 글자가 있는지로 가른다. `highlights`와 「조금 더 걷기」 자리는 아직 만들지 않았다.
+3. 네 글자는 `result.letters`의 `tier`로 그린다: `clear` 진하게, `leaning` 옅게(「조금 기움」이라는 말과 함께), `open` 빈칸. 갈래는 `highlights`(많아야 셋)를 앞세우고 일곱 갈래 전체는 접어 둔다. `result.more`가 있으면 「조금 더 걷기」를 권하고, 누르면 `extendSession` → 우물(`more_recall`) → 결과로 돌아와 달라진 자리(「달라짐」 표시와 한 줄 알림)를 보인다. 「그때의 나라면」과 시절 이름은 장면이 아니라 질문의 `imagined`·`stageTitle`을 쓴다.
 4. 사주 엔진의 실패 코드(`invalid_date`, `invalid_leap_month`, `out_of_range`, `data_missing`)마다 할아버지 말이 다르다(`game/story.js`의 `errors`). 새 코드가 생기면 `unknown` 문장이 나온다.
 5. 태어난 해: 화면은 양력 1950~2020, 음력 1949~2020까지 고를 수 있게 하고, 마지막 판정은 엔진의 `out_of_range`를 따른다.
 6. 고장 이름·나이·안내 글은 `game/story.js`에 따로 있다. 엔진의 `REGIONS`와 어긋나면 엔진 쪽 이름(`regionTitle`, `stageTitle`)을 결과 화면이 먼저 쓴다.
@@ -27,3 +29,7 @@
 - 기본값은 저장 안 함. 태어난 때·고른 길·기억은 메모리에만 있고 창을 닫으면 사라진다.
 - 서비스 워커는 화면 파일만 모아 둔다(주소 꼬리표는 떼고 저장). 시험: `tests/game_e2e.py`의 privacy·offline.
 - `window.__app`은 시험용 손잡이다. 값은 기기 밖으로 나가지 않는다.
+
+## 인터넷 없이 열기
+
+`sw.js`의 저장 목록에서 빠진 파일은 `node --test v4/tests/sw_files.test.mjs`가 잡는다(index.html에서 시작해 실제로 불러오는 js·css·글꼴을 따라가 목록과 견준다). 엔진에 파일이 늘면 이 시험이 먼저 깨진다.

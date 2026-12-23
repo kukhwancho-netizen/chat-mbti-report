@@ -4,6 +4,7 @@ import { moodFor, mixMood } from './stage.js';
 import { makePerson } from './people.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
+import { twoLines } from './labels.js';
 import { $, esc } from './ui.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -143,7 +144,7 @@ export class Journey {
       await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: kind === 'hold' ? .75 : 1.1 });
       const ah = (a.body ? a.body.scale.y : 1) * 1.3 + a.root.position.y, mid = pl.root.position.clone().lerp(a.root.position, .5).setY(Math.max(.9, (1.25 * Sc + ah) / 2));
       a.face && a.face(pl.root.position.x, pl.root.position.z); a.lookAt(pl.root.position.clone().setY(1.3 * Sc)); pl.lookAt(a.root.position.clone().setY(ah)); if (a.feel) a.feel('surprise', .9);
-      near(mid, 1.9, 1.25, 2.5); await ui.sleep(500); showCap(); // 두 사람이 다 보이게 옆에서 잡는다
+      { const d2 = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z).normalize(); let pp = V(-d2.z, 0, d2.x); if (pp.z < 0) pp.multiplyScalar(-1); pp.lerp(V(0, 0, 1), .35).normalize(); st.camTo({ pos: mid.clone().add(pp.multiplyScalar(st.portrait ? 4.4 : 4.2)).setY(1.2 * Sc + .35), look: mid.clone().setY(.82 * Sc), fov: R0.fov * (st.portrait ? .9 : .8) }, 1.2, ease.io); } await ui.sleep(500); showCap(); // 두 사람이 다 보이게 옆에서 잡는다
       if (kind === 'talk') { pl.bow = .35; await ui.sleep(400); pl.bow = 0; pl.say(true); pl.gesture = 1; await ui.sleep(900); pl.say(false); pl.gesture = 0; if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); a.say(true); if ('gesture' in a) a.gesture = 1; await ui.sleep(1100); a.say(false); if ('gesture' in a) a.gesture = 0; pl.nod(1); }
       else if (kind === 'hold') { pl.offer = 1; await ui.sleep(500); if ('offer' in a) a.offer = 1; if (a.feel) a.feel('smile', 3); await spark(mid.clone().setY(.95 * Sc), 0xffe2b0, .9); a.nod && a.nod(1); await ui.sleep(500); pl.offer = 0; if ('offer' in a) a.offer = 0; }
       else if (kind === 'give') { pl.offer = 1; await ui.sleep(450); const it = makeItem({ item: { shape: 'pouch' } }); it.scale.setScalar(.9); it.position.copy(pl.root.position).setY(1.0 * Sc); st.world.add(it); const p0 = it.position.clone(), p1 = a.root.position.clone().setY(Math.min(ah - .25, 1.05)); if ('offer' in a) a.offer = 1; await T.run(.7, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .18; }, ease.io); if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); await ui.sleep(600); st.world.remove(it); pl.offer = 0; if ('offer' in a) a.offer = 0; }
@@ -220,7 +221,7 @@ export class Journey {
       const ans = await new Promise(async (res) => {
         hudFor(() => res({ undo: true }));
         if (item.memory) return this.memoryItem(scene, item, b, box, wp, paint, ripple, res);
-        box.innerHTML = `<div class="rq"><p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
+        box.innerHTML = `<div class="rq">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
         await this.type(rt, item.text, box);
@@ -228,7 +229,7 @@ export class Journey {
         requestAnimationFrame(() => sl.classList.add('on'));
       });
       if (this._memClean) { this._memClean(); this._memClean = null; }
-      if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; result = 'undo'; break; } continue; }
+      if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; if (scene.recall && scene.recall.more) continue; result = 'undo'; break; } continue; }
       box.querySelectorAll('button').forEach(bn => { bn.disabled = true; });
       app.session = P.answerItem(app.session, scene.id, item.id, ans.answer);
       await ripple(); if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
@@ -299,7 +300,7 @@ export class Journey {
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
     st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
-    const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${esc(app.fusion.title)}</h2>`); ui.root.append(card);
+    const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
     if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
     await ui.sleep(400); card.classList.add('on'); ui.announce(`${D.name}: ${app.fusion.title}`);
     ui.fast = false; T.speed = app.reduced ? 100 : 1;

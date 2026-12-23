@@ -2,7 +2,7 @@
 // 실행: node --test v4/tests/sw_files.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,4 +30,12 @@ test('화면이 불러오는 파일은 모두 저장 목록에 있다', () => {
 test('저장 목록의 파일은 모두 실제로 있다', () => {
   const gone = [...listed].filter(f => !existsSync(join(root, f)));
   assert.deepEqual(gone, [], `없는 파일: ${gone.join(', ')}`);
+});
+
+// 글에서 따라가지 못하는 불러오기(이름을 이어 붙여 부르는 경우 등)에 대비해, 실행에 쓰는 폴더의 파일을 통째로 견준다
+test('game·engine·vendor·assets 폴더의 실행 파일은 모두 저장 목록에 있다', () => {
+  const walk = (d) => readdirSync(join(root, d)).flatMap(n => statSync(join(root, d, n)).isDirectory() ? walk(`${d}/${n}`) : [`${d}/${n}`]);
+  const need = ['game', 'engine', 'vendor', 'assets'].flatMap(walk).filter(f => /\.(js|css|woff2|png|jpg|svg|json|mp3|ogg)$/.test(f));
+  const missing = need.filter(f => !listed.has(f));
+  assert.deepEqual(missing, [], `sw.js 저장 목록에 빠진 파일: ${missing.join(', ')}`);
 });

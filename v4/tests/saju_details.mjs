@@ -5,11 +5,14 @@ import { computeSaju, readSaju, details } from '../engine/saju.js';
 import * as ch from '../engine/saju-chart.js';
 import * as D from '../engine/saju-details.js';
 import * as T from '../engine/data/saju-detail-text.js';
+import { DAY } from '../engine/data/saju-days.js';
 const B = JSON.parse(readFileSync(new URL('./saju_fixtures/books.json', import.meta.url))), S = c => ch.STEMS.indexOf(c), Z = c => ch.BRANCHES.indexOf(c), gz = t => ch.gz(S(t[0]), Z(t[1])), name = i => ch.STEMS[i % 10] + ch.BRANCHES[i % 12];
 const chart = t => Object.fromEntries(t.split(' ').map((x, i) => [ch.PILLARS[i], gz(x)]));
 let checks = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
 // 명식을 가리지 않고 규칙만 볼 때 쓰는 여덟 글자. 간지의 음양이 맞는 짝을 만들어 넣는다.
 const any = b => b % 2 ? ch.gz(1, b) : ch.gz(0, b);
+
+let seed = 11; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return Math.floor(((x ^ x >>> 14) >>> 0) / 4294967296 * n); };
 
 // 1. 표
 const t = B.tables;
@@ -24,6 +27,7 @@ for (let d = 0; d < 10; d++) for (let b = 0; b < 12; b++) {
   eq(at(i, '문창귀인', 'hour'), t['문창귀인'][1][d] === ch.BRANCHES[b]); eq(at(i, '암록', 'hour'), t['암록귀인'][1][d] === ch.BRANCHES[b]); eq(at(i, '천을귀인', 'hour'), t['천을귀인'].slice(1).some(r => r[d] === ch.BRANCHES[b]));
   eq(at(i, '태극귀인', 'hour'), B['태극귀인'].cases.some(([s, z]) => s.includes(ch.STEMS[d]) && z.includes(ch.BRANCHES[b])));
   eq(at(i, '양인', 'hour'), [...t['양인살'][0]].some((x, k) => S(x) === d && t['양인살'][1][k] === ch.BRANCHES[b])); eq(at(i, '금여', 'hour'), (t['십이운성'][d].indexOf('건록') + 2) % 12 === b);
+  for (const [s, z] of B['천복귀인'].cases) if (S(s) === d) eq(at(i, '천복귀인', 'hour'), z === ch.BRANCHES[b]); eq(at(i, '관귀학관', 'hour'), B['관귀학관'].cases.some(([s, z]) => s.includes(ch.STEMS[d]) && z === ch.BRANCHES[b]));
   const c = B['홍염'].cases.find(x => x[0] === ch.STEMS[d]); if (c) eq(at(i, '홍염', 'hour'), c[1] === ch.BRANCHES[b]);
   const h = B['학당'].cases.find(x => x[0] === ch.STEMS[d]); if (h) eq(at(i, '학당귀인', 'hour'), h[1] === ch.BRANCHES[b]);
 }
@@ -55,6 +59,37 @@ const L = B['대운'], r = computeSaju(L.input); eq(ch.PILLARS.map(p => r.pillar
 // 2020년 경자년은 2월 4일 저녁 입춘부터이고, 1월은 앞 해 기해년의 열두째 달(기해년 월두법으로 정축)이다.
 const luckOf = o => Object.fromEntries(details(r, o).find(g => g.group === '운의 흐름').items.filter(i => /^(세운|월운|일진)$/.test(i.name)).map(i => [i.name, i.value.match(/([가-힣]{2})\(/)[1]]));
 eq(luckOf({ year: 2020, month: 1 }), { 세운: '기해', 월운: '정축' }); eq(luckOf({ year: 2020, month: 1, day: 25 }), { 세운: '기해', 월운: '정축', 일진: '정묘' }); eq(luckOf({ year: 2020, month: 2, day: 4 }).세운, '기해'); eq(luckOf({ year: 2020, month: 2, day: 5 }), { 세운: '경자', 월운: '무인', 일진: '무인' }); eq(luckOf({ year: 2020 }), { 세운: '경자' }); eq(luckOf({}), {});
+// 두 풀이가 같은 해·달을 말하는가. 기대값은 천문연구원 입춘 시각(2004~2017년)으로 시험이 따로 센다: 그날 정오가 입춘 전이면 앞 해, 달만 주면 1월은 앞 해.
+const NAME = y => '갑을병정무기경신임계'[(y - 4) % 10] + '자축인묘진사오미신유술해'[(y - 4) % 12], SPRING = JSON.parse(readFileSync(new URL('./saju_fixtures/kasi_terms.json', import.meta.url), 'utf8')).rows.map(([y, list]) => [y, list.find(t => t[0] === 2)]);
+const told = o => { const f = readSaju(r, o).sections.at(-1), l = luckOf(o); return { read: f.basis.filter(b => /^세운 [가-힣]{2}\(/.test(b)).map(b => b.slice(3, 5)), month: f.basis.find(b => b.startsWith('월운'))?.slice(3, 5), text: f.text, l }; };
+let days = 0;
+for (const [y, [, sd, sh, sm]] of SPRING) for (let m = 1; m <= 12; m++) for (const d of [null, ...Array.from({ length: m < 3 ? 28 : 3 }, (_, i) => m < 3 ? i + 1 : 1 + i * 13)]) {
+  const before = d === null ? m === 1 : m === 1 || m === 2 && d * 1440 + 720 < sd * 1440 + sh * 60 + sm, o = d === null ? { year: y, month: m } : { year: y, month: m, day: d }, t = told(o); days++;
+  eq(t.l.세운, NAME(before ? y - 1 : y), JSON.stringify(o)); eq(t.read, before ? [NAME(y - 1), NAME(y)] : [NAME(y)], JSON.stringify(o)); eq(t.month, t.l.월운, JSON.stringify(o));
+  const notice = `은 아직 ${NAME(y - 1)}년의 끝자락이고, 2월 ${sd}일 입춘부터 ${NAME(y)}년으로 봅니다.`; eq(t.text.includes(notice), before); eq(details(r, o).find(g => g.group === '운의 흐름').items.some(i => i.name === '해가 바뀌는 때' && i.meaning.includes(notice)), before);
+}
+eq(told({ year: 2027, month: 1 }).read, ['병오', '정미']);
+// 잘못되거나 빈 인자, 절기 표가 끝난 뒤의 해에도 예외가 없고 없는 날짜를 지어내지 않는다
+for (const o of [null, undefined, {}, { year: null }, { year: 2027, month: 13 }, { year: 2027, month: 2, day: 31 }, { year: '2027' }, { month: 1 }, { year: 1800, month: 1 }, { year: 9999, month: 1, day: 1 }, { age: -1 }]) { assert.equal(details(r, o).length, 11); assert.ok(readSaju(r, o).sections.length >= 5); }
+{ const late = computeSaju({ year: 2015, month: 6, day: 1, hour: 9, gender: 'M' }); for (let y = 2098; y <= 2115; y++) for (const o of [{ year: y, month: 1 }, { year: y, month: 1, day: 20 }, { year: y, month: 2, day: 10 }, { year: y, month: 12, day: 31 }]) { const text = JSON.stringify([readSaju(late, o), details(late, o)]); assert.ok(!/undefined|NaN|null|1월 1일 입춘/.test(text), JSON.stringify(o)); eq(text.includes('끝자락이고, 2월'), o.month === 1); eq(readSaju(late, o).sections.at(-1).basis.filter(b => /^세운 [가-힣]{2}\(/.test(b)).map(b => b.slice(3, 5)), o.month === 1 ? [NAME(y - 1), NAME(y)] : [NAME(y)]); } }
+// 격의 상신과 성패: 격의 글자와 표제가 먼저 찾는 것(引)만 있으면 갖춤, 격의 글자와 꺼리는 것(忌)만 있으면 흔들림. 명식은 출처의 십성 표로 고른다.
+const PB = B['격의 성패'], within2 = (g, xs) => xs.some(x => g === x || ch.TEN_GOD_GROUP[g] === x);
+for (const [god, wants, hates] of PB.rules) for (const [other, state] of [[wants, 'set'], [hates, 'shaken']]) { let n = 0;
+  for (let d = 0; d < 60; d++) { const gs = t['십성 천간'][d % 10], gb = t['십성 지지'][d % 10], fit = Array.from({ length: 60 }, (_, k) => k).filter(k => within2(gs[k % 10], [god, other]) && within2(gb[k % 12], [god, other])); if (!within2(gb[d % 12], [god, other])) continue;
+    for (const y of fit) for (const m of fit) { if (![gs[y % 10], gs[m % 10], gb[y % 12], gb[m % 12], gb[d % 12]].some(g => within2(g, [other]))) continue; const o = D.outcomeOf({ year: y, month: m, day: d, hour: null }, god, '중화'); assert.equal(o.state, state, god + other); assert.equal(o.friend, state === 'set' ? wants : null); n++; } }
+  assert.ok(n > 0, god + other); checks++; }
+let agree = 0; for (const [c, god, good, why] of PB.cases) { const i = chart(c), st = ch.strengthOf(i, ch.balance(i)), ok = ['set', 'saved'].includes(D.outcomeOf(i, god, st.label).state); if (ok === good) agree++; else { assert.ok(why, c); console.log(`논문과 다르게 나오는 예: ${c} ${god}격 논문 ${good ? '성격' : '패격'}, 엔진 ${ok ? '성격' : '파격'} (${why})`); } }
+assert.equal(agree, 6); console.log(`격의 성패: 논문 사례 ${PB.cases.length}건 가운데 ${agree}건 같음`);
+// 합과 충의 차례는 우리가 택한 기준이라 규칙대로 도는지만 본다
+const relief = (...z) => D.clashRelief(rel(z.map(x => any(ch.BRANCHES.indexOf(x))))).map(x => [x.clash.charsKo, x.by?.type ?? null, x.effect]);
+assert.deepEqual(relief('子', '午'), [['자오', null, 'stay']]); assert.deepEqual(relief('子', '午', '未'), [['자오', '육합', 'soft']]); assert.deepEqual(relief('子', '酉', '午', '未'), [['자오', '육합', 'free']]); assert.deepEqual(relief('子', '午', '寅', '戌'), [['자오', '삼합', 'free']]); assert.deepEqual(relief('子', '午', '酉', '未'), [['자오', '육합', 'stay']]);
+// 어린 이용자: 어른의 직업·재물·배우자를 전제한 말이 없다. 나이는 age·untilAge·year 어느 쪽으로도 받는다
+const ADULT = /직업|직장|일터|조직|배우자|대출|사업|재물|살림|결혼|동료|자녀|후배|통장|벌어|굴리|투자|월급|남편|(^|[^가-힣])아내(?!고)|(?<!용)돈(?![다을해아])/;
+for (let k = 0; k < 3000; k++) { const y = 2008 + rnd(13), q = computeSaju({ year: y, month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(5) ? rnd(24) : null, gender: ['M', 'F', null][rnd(3)] }); for (const g of details(q, { year: 2026, month: 1 + rnd(12), day: 1 + rnd(28) })) for (const i of g.items) for (const s of [i.name, i.value, i.meaning, ...i.basis]) assert.ok(!ADULT.test(s), s); }
+{ const q = computeSaju({ year: 2008, month: 5, day: 5, hour: 9, gender: 'F' }), names = o => details(q, o).at(-1).items.map(i => i.name), kid = ['잘 맞는 활동', '용돈', '친구 사이'], old = ['일과 직업', '재물', '관계와 배우자'];
+  for (const [o, want] of [[{ year: 2026 }, kid], [{ year: 2027 }, old], [{ age: 18 }, kid], [{ untilAge: 6 }, kid], [{ age: 19 }, old], [{ untilAge: 40 }, old], [{}, old], [{ year: 2026, age: 30 }, old]]) assert.ok(want.every(n => names(o).includes(n)), JSON.stringify(o)); }
+// 일주 60가지: 저마다 다른 두세 문장
+assert.equal(DAY.length, 60); assert.equal(new Set(DAY.flatMap(t => t.split(/(?<=다\.) /))).size, DAY.reduce((n, t) => n + t.split(/(?<=다\.) /).length, 0)); for (const t of DAY) { const n = t.split(/(?<=다\.) /).length; assert.ok(n >= 2 && n <= 3 && !ADULT.test(t), t); }
 for (const [c, f] of B['격국'].cases) eq(D.frameOf(chart(c)).name, f);
 for (const [y, m, h, g] of B['명궁'].cases) { const p = D.palaceOf(S(y), m, h); eq(name(p.life), g); eq((p.life % 12 + 6) % 12, p.body % 12); }
 for (const [m, g] of B['태원'].cases) eq(name(D.conceptionOf(gz(m))), g);
@@ -67,7 +102,6 @@ console.log(`출처와 견준 ${checks}가지 모두 같음, 다르게 나오는
 // 3. 짜임새, 말, 속도
 const BAN = /과학적으로|입증|증명|진단|질병|암\b|사망|죽|이혼|파산|단명|흉|액운|저주|재앙|반드시|틀림없이|무조건|100%|운명입니다|될 것입니다|하게 됩니다|에 있어서|으로 하여금|가지고 있습니다|MBTI|성격검사|수명|사고가|수술/;
 const flat = v => typeof v === 'string' ? [v] : Object.values(v).flatMap(flat); for (const x of flat({ ...T })) assert.ok(!BAN.test(x), x);
-let seed = 11; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return Math.floor(((x ^ x >>> 14) >>> 0) / 4294967296 * n); };
 // 다른 일로 바쁜 컴퓨터에서는 기다린 시간까지 재어져 가끔 튄다. 한도를 넘긴 생일은 다섯 번 다시 재고, 그 가운데 값도 넘으면 느린 것으로 본다. 처음 잰 값은 그대로 적는다.
 let again = 0; const clock = f => { const t0 = performance.now(); f(); return performance.now() - t0; };
 const within = (f, first, what) => { if (first > 50) { again++; assert.ok([1, 2, 3, 4, 5].map(() => clock(f)).sort((a, b) => a - b)[2] <= 50, '느림 ' + JSON.stringify(what)); } return first; };
