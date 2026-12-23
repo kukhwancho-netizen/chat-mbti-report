@@ -34,7 +34,7 @@ export class Intake {
     this.makeScroll(); this.makeDial(); this.makeMap();
     this.bindPointer();
   }
-  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.03, .78], map: [-.015, .7] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
+  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
   destroy() { this.unbind && this.unbind(); this.stage.camera.remove(this.hand); this.stage.onResize = null; }
 
   // ---------- 달력 두루마리 ----------
@@ -214,13 +214,13 @@ export class Intake {
           refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [{ kind: 'ghost', text: '‹ 10년', label: '10년 앞으로', on: () => { a.year = Math.max(yearMin(a), a.year - 10); this.settle(0, true); render(); } }, quick, { kind: 'ghost', text: '10년 ›', label: '10년 뒤로', on: () => { a.year = Math.min(YEAR_MAX, a.year + 10); this.settle(0, true); render(); } }], [{ kind: 'go', text: '이날이오', label: `${s.date} 이날이오`, on: () => { this.done.date = true; fin('next'); } }], tags], {});
         } else if (name === 'time') {
           refs = ui.setBar([[{ text: '시각을 모른다', pressed: a.timeUnknown, on: () => { a.timeUnknown = !a.timeUnknown; this.setDial(); if (a.timeUnknown) ui.say(STORY.timeUnknown, { hold: true, actor: e }); else ui.say(STORY.ask.time, { hold: true }); render(); } }, quick], [{ kind: 'go', text: a.timeUnknown ? '모르는 대로 두오' : '이때요', on: () => { this.done.time = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))} · 해시계 둘레를 따라 돌린다</small>`;
+          refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))}</small>`;
         } else if (name === 'gender') {
           refs = ui.setBar([[{ text: '여자', pressed: a.gender === 'F', on: () => { a.gender = 'F'; this.done.gender = true; fin('next'); } }, { text: '남자', pressed: a.gender === 'M', on: () => { a.gender = 'M'; this.done.gender = true; fin('next'); } }], tags], { readout: '', inBubble: true });
           refs.readout.innerHTML = '<small>큰 운(대운)이 흐르는 방향을 셈하는 데만 씁니다</small>';
         } else if (name === 'place') {
           refs = ui.setBar([[{ text: '모른다 · 나라 밖', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, quick], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.place ? `${esc(a.place.name)}<small>동경 ${a.place.lon.toFixed(1)}° · 지도를 짚거나 끌어 옮긴다</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
+          refs.readout.innerHTML = a.place ? `${esc(a.place.name)}<small>동경 ${a.place.lon.toFixed(1)}°</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
         } else if (name === 'confirm') {
           refs = ui.setBar([this.tagsRow(null), [{ kind: 'go', text: '보따리를 싸 주시오', on: () => fin('compute') }]], {});
         }

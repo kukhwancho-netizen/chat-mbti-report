@@ -121,7 +121,7 @@ export class Journey {
     const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + (i % 2 ? .8 : -.8), z + 1.1 + i * .3, { speed: 1.4 }));
     const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
     // 그 순간 가까이 들어갔다가 나오는 카메라
-    const near = (focus, d = 3.1, h = 1.25) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(pl.root.position.x > 0 ? -1.15 : 1.15); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d)).add(side).setY(Math.max(1.05, h * Sc + .55)), look: focus.clone().setY(Math.max(.55, focus.y)), fov: R0.fov * .86 }, 1.2, ease.io); };
+    const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(pl.root.position.x > 0 ? -sd : sd); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d)).add(side).setY(Math.max(1.05, h * Sc + .55)), look: focus.clone().setY(Math.max(.55, focus.y)), fov: R0.fov * .86 }, 1.2, ease.io); };
     const away = () => st.camTo({ pos: R0.pos.clone().lerp(V(pl.root.position.x * .6, R0.pos.y * .7, pl.root.position.z + 5.2), .5), look: R0.look.clone().lerp(pl.root.position.clone().setY(.9), .7), fov: R0.fov }, 1.4, ease.io);
     const spark = async (at2, col = 0xfff0cc, size = 1.6) => { const g = glow(col, size, 0); g.position.copy(at2); st.world.add(g); await T.run(.8, k => { g.material.opacity = Math.sin(k * Math.PI) * .75; g.scale.setScalar(size * (.6 + k * .7)); }); st.world.remove(g); };
     st.camTo({ pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .7, tp.z + 5.6), .4), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov }, 2.2, ease.io);
@@ -143,10 +143,10 @@ export class Journey {
       await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: kind === 'hold' ? .75 : 1.1 });
       const ah = (a.body ? a.body.scale.y : 1) * 1.3 + a.root.position.y, mid = pl.root.position.clone().lerp(a.root.position, .5).setY(Math.max(.9, (1.25 * Sc + ah) / 2));
       a.face && a.face(pl.root.position.x, pl.root.position.z); a.lookAt(pl.root.position.clone().setY(1.3 * Sc)); pl.lookAt(a.root.position.clone().setY(ah)); if (a.feel) a.feel('surprise', .9);
-      near(mid, 3.0); await ui.sleep(500); showCap();
+      near(mid, 1.9, 1.25, 2.5); await ui.sleep(500); showCap(); // 두 사람이 다 보이게 옆에서 잡는다
       if (kind === 'talk') { pl.bow = .35; await ui.sleep(400); pl.bow = 0; pl.say(true); pl.gesture = 1; await ui.sleep(900); pl.say(false); pl.gesture = 0; if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); a.say(true); if ('gesture' in a) a.gesture = 1; await ui.sleep(1100); a.say(false); if ('gesture' in a) a.gesture = 0; pl.nod(1); }
       else if (kind === 'hold') { pl.offer = 1; await ui.sleep(500); if ('offer' in a) a.offer = 1; if (a.feel) a.feel('smile', 3); await spark(mid.clone().setY(.95 * Sc), 0xffe2b0, .9); a.nod && a.nod(1); await ui.sleep(500); pl.offer = 0; if ('offer' in a) a.offer = 0; }
-      else if (kind === 'give') { pl.offer = 1; await ui.sleep(450); const it = makeItem({ shape: 'pouch' }); it.scale.setScalar(.9); it.position.copy(pl.root.position).setY(1.0 * Sc); st.world.add(it); const p0 = it.position.clone(), p1 = a.root.position.clone().setY(Math.min(ah - .25, 1.05)); if ('offer' in a) a.offer = 1; await T.run(.7, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .18; }, ease.io); if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); await ui.sleep(600); st.world.remove(it); pl.offer = 0; if ('offer' in a) a.offer = 0; }
+      else if (kind === 'give') { pl.offer = 1; await ui.sleep(450); const it = makeItem({ item: { shape: 'pouch' } }); it.scale.setScalar(.9); it.position.copy(pl.root.position).setY(1.0 * Sc); st.world.add(it); const p0 = it.position.clone(), p1 = a.root.position.clone().setY(Math.min(ah - .25, 1.05)); if ('offer' in a) a.offer = 1; await T.run(.7, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .18; }, ease.io); if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); await ui.sleep(600); st.world.remove(it); pl.offer = 0; if ('offer' in a) a.offer = 0; }
       else { pl.wave = 1; if ('wave' in a) a.wave = 1; await ui.sleep(900); const out = V(a.root.position.x + (a.root.position.x > 0 ? 6 : -6), 0, a.root.position.z - 5); a.lookAt(null); a.setPose && a.setPose('stand'); a.walkTo(out.x, out.z, { speed: 1.2 }); await ui.sleep(1500); pl.wave = 0; }
       if (sets.companion && a.setPose && kind !== 'farewell') { a.setPose('stand'); a.root.position.y = 0; a.look = null; st.companions.push(a); }
     } else if (kind === 'wait') { // 기다리기: 그 자리에 앉아 때가 바뀌기를 본다
@@ -173,7 +173,7 @@ export class Journey {
       } else if (kind === 'sit') { // 앉기
         pl.root.rotation.y = 0; pl.setPose('sit'); pl.root.position.y = (o && /bench|table/.test(o.userData.kind || '')) ? .34 * (o.scale.y || 1) : 0; watch(); await ui.sleep(1200); cast.forEach(c => { if (c.nod) c.nod(1); if (c.feel) c.feel('smile', 2.5); }); await ui.sleep(900);
       } else if (kind === 'give') { // 건네기·놓아두기: 가진 것을 내려놓는다. 물건은 그 자리에 남는다.
-        pl.crouch = .45; pl.offer = 1; await ui.sleep(500); const it = makeItem({ shape: 'pouch' }); it.scale.setScalar(.8); const p0 = pl.root.position.clone().setY(.8 * Sc), p1 = V(tp.x, oh + .12, tp.z); it.position.copy(p0); st.world.add(it);
+        pl.crouch = .45; pl.offer = 1; await ui.sleep(500); const it = makeItem({ item: { shape: 'pouch' } }); it.scale.setScalar(.8); const p0 = pl.root.position.clone().setY(.8 * Sc), p1 = V(tp.x, oh + .12, tp.z); it.position.copy(p0); st.world.add(it);
         await T.run(.6, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .15; }, ease.io); app.audio.drop(); watch('smile'); cast.forEach(c => c.nod && c.nod(2)); pl.offer = 0; pl.crouch = 0; await ui.sleep(800);
       } else if (kind === 'pick') { // 줍기: 손에 들어 보고 보따리에 넣는다
         pl.crouch = .55; pl.reach = 1; await ui.sleep(650);

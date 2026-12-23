@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|offline|privacy|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -24,6 +24,14 @@ PROBE = """() => {
     letter: vis('.letter.on'), name: vis('.name-card.on'), res: vis('.res.on'), capMore: vis('.cap.on .more'), cap: txt('.cap p'), sheet: vis('.sheet.on'), title: vis('.title-card.on'),
     where: txt('.hud .where'), fade: document.getElementById('fade').classList.contains('on') };
 }"""
+
+
+# 글이 「있는지」가 아니라 「보이는지」를 본다: 조상까지 곱한 투명도, 화면 안 위치, 크기
+VISIBLE = """(sels) => { const bad = [];
+  for (const sel of sels) for (const e of document.querySelectorAll(sel)) { if (!e.textContent.trim()) continue; let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') o = 0; o *= parseFloat(cs.opacity); }
+    const r = e.getBoundingClientRect(), inside = r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    if (o < .6 || !inside) bad.push(sel + ' «' + e.textContent.trim().slice(0, 24) + '» 투명도 ' + o.toFixed(2) + (inside ? '' : ' 화면 밖')); }
+  return bad; }"""
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -66,6 +74,13 @@ class Run:
             im = im.resize((585, int(im.height * 585 / im.width)), Image.LANCZOS)
         im.save(Path(self.shots) / f'{self.name}_{self.n:02d}_{label}.jpg', quality=78, optimize=True)
         tmp.unlink()
+
+    def must_see(self, sels, need=None):
+        time.sleep(.75)  # 나타나는 움직임이 끝난 뒤에 본다
+        bad = self.pg.evaluate(VISIBLE, sels)
+        assert not bad, f'[{self.name}] 글이 보이지 않는다: {bad[:4]}'
+        for sel in (need or []):
+            assert self.pg.evaluate("(s) => { const e = document.querySelector(s); return !!e && e.textContent.trim().length > 3; }", sel), f'[{self.name}] {sel} 글이 없다'
 
     def probe(self):
         return self.pg.evaluate(PROBE)
@@ -166,6 +181,28 @@ class Run:
         assert str(a['year']) == BIRTH['year'] and a['place']['name'] == BIRTH['city'], a
         self.click_text('길을 떠난다')
 
+    def fast_answers(self):
+        """할아버지가 말하는 도중에 바로바로 답해도 말이 섞이지 않아야 한다."""
+        pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        asks = pg.evaluate("import('./game/story.js').then(m => m.STORY.ask)")
+        def wait_btn(sel, text):
+            t0 = time.time()
+            while time.time() - t0 < 30:
+                loc = pg.locator(sel, has_text=text)
+                if loc.count() and loc.first.is_visible(): return loc.first
+                p = self.probe()
+                if p['wait']: pg.evaluate("document.querySelector('.bubble').click()")
+                time.sleep(.05)
+            raise AssertionError('단추를 기다리다 멈춤: ' + text)
+        wait_btn('.bar .go', '이날이오').click(); wait_btn('.bar .go', '이때요').click(); wait_btn('.bar .chip', '여자').click()
+        seen = set()
+        for _ in range(40):
+            seen.add(pg.evaluate("document.querySelector('.bubble .tx').textContent")); time.sleep(.1)
+        final = pg.evaluate("document.querySelector('.bubble .tx').textContent")
+        assert final == asks['place'], f'말이 섞였다: {final!r}'
+        for t in seen:  # 찍히는 동안에도 늘 한 문장의 앞부분이어야 한다
+            assert any(a.startswith(t) for a in asks.values()), f'찍히는 도중 말이 섞였다: {t!r}'
+
     def intake_flat(self):
         pg = self.pg
         self.until(lambda p: p['sheet'])
@@ -196,6 +233,7 @@ class Run:
                         d = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
                         assert d >= 60, f'[{self.name}] 선택 대상이 너무 가깝다 {d:.0f}px: {a[2]} / {b[2]}'
                     assert all(v and len(v) > 3 for v in [a[2]]), '선택 대상에 읽을 이름이 없다'
+                self.must_see(['.cap p', '.where', '.tgt .hint'], need=['.cap p'])  # 상황 자막과 대상 이름이 실제로 보여야 한다
                 self.shot(f'scene{k}_idle')
                 if k == 2 and not undone:  # 되돌리기: 앞 장면으로 돌아간다
                     undone = True; pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.5); k -= 1; self.scenes.pop(); continue
@@ -205,8 +243,10 @@ class Run:
                     self.shot(f'scene{k}_preview'); pg.touchscreen.tap(pick[0], pick[1])
                 else:  # 키보드로 고른다
                     pg.evaluate(f"document.querySelectorAll('.tgt')[{boxes.index(pick)}].focus()"); time.sleep(.6); self.shot(f'scene{k}_preview'); pg.keyboard.press('Enter')
-                time.sleep(2.6); self.shot(f'scene{k}_acting')
-                self.until(lambda q: q['capMore'] or q['fade'], timeout=40, advance=False); time.sleep(.3); self.shot(f'scene{k}_result')
+                time.sleep(3.4); self.shot(f'scene{k}_acting')
+                self.until(lambda q: q['capMore'] or q['fade'], timeout=40, advance=False)
+                if self.probe()['capMore']: self.must_see(['.cap p'], need=['.cap p'])  # 결과 자막
+                self.shot(f'scene{k}_result')
                 continue
             if flat and p['chips'] and not p['wait']:
                 labels = p['chips']
@@ -220,7 +260,7 @@ class Run:
                 time.sleep(.5); continue
             if p['slipsOn'] and p['slips']:
                 seen_recall += 1; time.sleep(.5)
-                if seen_recall == 1: self.shot('recall_question')
+                if seen_recall == 1: self.must_see(['.rt', '.slip', '.rsmall button'], need=['.rt']); self.shot('recall_question')
                 if seen_recall == 2:  # 한 단계 되돌리기
                     pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.2); seen_recall += 1; continue
                 if seen_recall == 4:
@@ -250,13 +290,16 @@ class Run:
         body = pg.inner_text('.res')
         for must in ['고개에서 받은 이름', '정식 성격검사 결과가 아닙니다', '맛보기', '저장하지 않았습니다']:
             assert must in body, f'결과에 「{must}」가 없다'
+        self.must_see(['.panel:not([hidden]) .pg.hero h1', '.panel:not([hidden]) .pg.hero .one', '.tabs button'], need=['.pg.hero h1'])
         self.shot('result_me')
         pg.evaluate("document.querySelector('.panel:not([hidden])').scrollTo(0, document.querySelector('.panel:not([hidden]) .pg:nth-of-type(2)').offsetTop)"); time.sleep(.4); self.shot('result_me_letters')
         for i, lab in enumerate(['saju', 'path', 'year'], start=1):
             tabs.nth(i).click(); time.sleep(.5); self.shot(f'result_{lab}')
             if lab == 'saju':
                 txt = pg.inner_text('#panel-saju')
-                for must in ['어떤 기준으로 계산했나', '겹친 곳', '빗나간 곳', '짚지 못한 일', '맞다거나 틀리다고 가릴 수는 없습니다']:
+                pg.locator('[data-dt]').first.scroll_into_view_if_needed(); pg.locator('[data-dt]').first.click(); pg.wait_for_selector('.dtl'); pg.locator('.dtl summary').first.click(); time.sleep(.3); self.shot('result_saju_detail')
+                assert pg.locator('.dtl details').count() >= 5; pg.keyboard.press('Escape'); pg.wait_for_selector('.dtl', state='detached')
+                for must in ['자세히 보기', '어떤 기준으로 계산했나', '겹친 곳', '빗나간 곳', '짚지 못한 일', '맞다거나 틀리다고 가릴 수는 없습니다']:
                     assert must in txt, f'사주 탭에 「{must}」가 없다'
                 pg.evaluate("(() => { const p = document.querySelector('#panel-saju'), t = [...p.querySelectorAll('h2')].find(h => h.textContent.includes('미리 짚은')); p.scrollTo(0, t.closest('.pg').offsetTop); })()"); time.sleep(.4); self.shot('result_saju_compare')
         # 공유 이미지
@@ -302,6 +345,8 @@ def main():
                 r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
                 r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+            if want('fast'):
+                r = Run(br, base, 'fast', (390, 844), 'q=high&nosw=1', None); r.fast_answers(); r.checks(); out['fast'] = 'ok'; r.close(); r.ctx.close()
             if want('offline'):  # 파일을 다 갖춘 뒤 인터넷을 끊고 다시 열어 완주
                 r = Run(br, base, 'offline', (390, 844), 'rm=1', None); r.pg.goto(r.url); t0 = time.time()
                 while r.pg.evaluate("document.documentElement.dataset.offline") != 'ready':

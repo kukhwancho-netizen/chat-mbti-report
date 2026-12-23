@@ -98,7 +98,7 @@ export class Stage {
   rig(kind, { big = 1 } = {}) {
     const p = this.portrait; let r;
     if (kind === 'yard') r = p ? { pos: [0, 1.52, 3.15], look: [0, .9, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [0, .98, -.2], fov: 34 };
-    else if (kind === 'yardAsk') r = p ? { pos: [0, 1.5, 3.15], look: [0, .62, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [.25, .95, -.2], fov: 34 };
+    else if (kind === 'yardAsk') r = p ? { pos: [0, 1.5, 3.15], look: [0, .8, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [.25, .95, -.2], fov: 34 };
     else if (kind === 'yardWide') r = p ? { pos: [1.2, 2.9, 8.6], look: [0, 1.5, -1.5], fov: 50 } : { pos: [1.8, 2.5, 9.5], look: [0, 1.4, -1.5], fov: 34 };
     else if (kind === 'pack') r = p ? { pos: [0, 1.7, 2.75], look: [0, .98, .1], fov: 50 } : { pos: [0, 1.6, 3.1], look: [0, .8, .1], fov: 34 };
     else if (kind === 'inn') r = p ? { pos: [0, 2.25, 6.5], look: [0, 1.2, -2.5], fov: 58 } : { pos: [0, 2.1, 8.4], look: [0, 1.25, -2], fov: 38 }; // 처마 밑에서 본다
@@ -186,7 +186,7 @@ export class Stage {
       const tg = ch.target || { type: 'self' }; let pos, actor = null, obj = null;
       if (tg.type === 'cast' && objs['cast:' + tg.id]) { actor = objs['cast:' + tg.id]; pos = actor.root.position.clone(); }
       else if (tg.type === 'prop' && objs['prop:' + tg.id]) { obj = objs['prop:' + tg.id]; pos = obj.position.clone(); }
-      else if (tg.type === 'self') pos = new THREE.Vector3(home.x, 0, home.z);
+      else if (tg.type === 'self') pos = new THREE.Vector3(home.x + (this.portrait ? 1.05 : 1.5), 0, home.z - .35); // 나그네에게 가려지지 않게 곁에 둔다
       else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
       pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
     }
