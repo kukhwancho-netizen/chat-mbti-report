@@ -97,11 +97,14 @@ export function newMoonJde(k) {
   for (const [a, w] of A) c += w * 1e-6 * s(a * RAD);
   return 2451550.09766 + 29.530588861 * k + 0.00015437 * T2 - 0.000000150 * T3 + 0.00000000073 * T4 + c;
 }
-// UTC 초 → UTC+9 날짜의 율리우스일(정오 기준 정수)
-export const kstDay = unix => Math.floor((unix + 32400) / 86400) + 2440588;
+// UTC 초 → 표준시 날짜의 율리우스일(정오 기준 정수)
+export const localDay = (unix, offset) => Math.floor((unix + offset) / 86400) + 2440588;
+// 한국 음력이 기준으로 삼은 자정. 천문연구원 자료와 맞춰 보면 1911년까지는 UTC+8, 1912년부터는 UTC+9에서 어긋남이 없다.
+export const koreanMidnight = unix => unix < -1830384000 ? 28800 : 32400;
 
-// 천문 계산만으로 음력 달을 만든다(무중치윤, UTC+9 자정 기준).
-export function computeMonths(terms, fromYear, toYear) {
+// 천문 계산만으로 음력 달을 만든다(무중치윤). offsetOf: 자정을 정하는 표준시
+export function computeMonths(terms, fromYear, toYear, offsetOf = koreanMidnight) {
+  const kstDay = unix => localDay(unix, offsetOf(unix));
   const day = (y, i) => kstDay(terms(y, i));
   const moons = [];
   const k0 = Math.floor((fromYear - 1 - 2000) * 12.3685) - 2, k1 = Math.ceil((toYear + 2 - 2000) * 12.3685) + 2;

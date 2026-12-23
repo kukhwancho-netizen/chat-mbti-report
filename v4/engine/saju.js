@@ -4,13 +4,16 @@ import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
 export { readSaju } from './saju-reading.js';
 export { packBundle } from './saju-bundle.js';
+export { forecastPeriods, comparePeriods } from './saju-life.js';
 
-// 절입 시각의 최대 오차(초). 실측 근거는 v4/docs/saju-accuracy.md.
-export const TERM_ERROR_SEC = 60;
+// 절입 시각의 최대 오차(초). 2035년까지는 천문연구원 발표 시각과 견준 실측(최대 39초, 발표값의 분 반올림 포함)이고,
+// 그 뒤는 지구 자전이 얼마나 늦어질지 알 수 없어 넉넉히 잡은 추정이다. 근거는 v4/docs/saju-accuracy.md.
+export const TERM_ERROR = [{ to: 2035, sec: 40 }, { to: 2100, sec: 90 }];
+export const termErrorSec = year => TERM_ERROR.find(e => year <= e.to)?.sec ?? TERM_ERROR.at(-1).sec;
 // 태어난 시각은 분까지만 적으므로 그만큼의 오차가 있다.
 export const INPUT_ERROR_SEC = 60;
 // 절입 시각과 이보다 가까우면 앞뒤 두 후보를 함께 준다.
-export const TERM_MARGIN_SEC = TERM_ERROR_SEC + INPUT_ERROR_SEC;
+export const termMarginSec = year => termErrorSec(year) + INPUT_ERROR_SEC;
 // 후보까지는 아니어도 「기억한 시각이 조금만 달라도 바뀐다」고 알려 주는 폭
 export const TERM_NOTICE_SEC = 1800;
 export const SEOUL_LONGITUDE = 126.98;
@@ -58,6 +61,8 @@ export function computeSaju(raw) {
   if (![year, month, day].every(Number.isInteger) || month < 1 || month > 12 || day < 1 || day > 31) return fail('invalid_date', '없는 날짜입니다. 연·월·일을 다시 살펴봐 주세요.');
   if (hour !== null && (!Number.isInteger(hour) || hour < 0 || hour > 23) || !Number.isInteger(minute) || minute < 0 || minute > 59) return fail('invalid_date', '태어난 시각을 다시 살펴봐 주세요.');
   if (longitude !== null && (typeof longitude !== 'number' || !(longitude >= -180 && longitude <= 180))) return fail('invalid_date', '태어난 곳의 경도를 다시 살펴봐 주세요.');
+  if (typeof leapMonth !== 'boolean') return fail('invalid_date', '윤달인지 아닌지 다시 골라 주세요.');
+  if (gender !== null && gender !== 'M' && gender !== 'F') return fail('invalid_date', '성별을 다시 골라 주세요.');
   if (!['23', '00'].includes(opt.dayBoundary) || typeof opt.trueSolarTime !== 'boolean') return fail('invalid_date', '계산 방식 선택을 다시 살펴봐 주세요.');
   const rangeText = '1900년 1월 1일부터 2100년 12월 31일(양력)까지 계산할 수 있습니다.';
   const first = cal.jdn(cal.MIN_YEAR, 1, 1), last = cal.jdn(cal.MAX_YEAR, 12, 31), uncertainty = [];
@@ -65,7 +70,7 @@ export function computeSaju(raw) {
   let j;
   if (calendar === 'lunar') {
     if (year < cal.MIN_YEAR - 1 || year > cal.MAX_YEAR) return fail('out_of_range', rangeText);
-    const r = cal.lunarToJdn(year, month, day, leapMonth === true);
+    const r = cal.lunarToJdn(year, month, day, leapMonth);
     if (r.error === 'invalid_leap_month') return fail(r.error, r.leapMonth ? `음력 ${year}년에는 윤${month}월이 없습니다. 그해 윤달은 윤${r.leapMonth}월입니다.` : `음력 ${year}년에는 윤달이 없습니다.`);
     if (r.error === 'data_missing') return fail(r.error, '그해의 음력 자료가 없습니다.');
     if (r.error) return fail(r.error, r.days ? `음력 ${year}년 ${leapMonth ? '윤' : ''}${month}월은 ${r.days}일까지 있습니다.` : '없는 날짜입니다.');
@@ -80,7 +85,7 @@ export function computeSaju(raw) {
   if (!lunar) return fail('data_missing', '그날의 음력 자료가 없습니다.');
 
   // ── 2. 시계 ──
-  const noHour = hour === null;
+  const noHour = hour === null, termError = termErrorSec(solar.year), margin = termMarginSec(solar.year);
   const res = cal.resolveWall(cal.wall(solar.year, solar.month, solar.day, noHour ? 12 : hour, minute), timeZone);
   if (!res) return fail('data_missing', `시간대 「${timeZone}」의 자료를 이 기기에서 찾지 못했습니다.`);
   const t = res.list[0], clock = clockOf(t, opt), corrected = clock.sec !== t.utc + t.std;
@@ -122,9 +127,9 @@ export function computeSaju(raw) {
     doubt('hour_unknown_luck', '대운이 시작되는 때는 정오에 태어난 것으로 셈해 두 달쯤 앞뒤로 움직일 수 있습니다.');
   } else {
     if (res.list[1]) offer('clock_repeat', cast(res.list[1], opt, false), '시계를 되돌린 뒤의 시각이라면', '서머타임이 끝나던 밤이라 같은 시각이 두 번 지나갔습니다.');
-    if (gap <= TERM_MARGIN_SEC) {
+    if (gap <= margin) {
       const o = yearMonth(near === ym.prev ? near.utc - 1 : near.utc);
-      offer('term', { ...idx, year: o.year, month: o.month }, `${near.name} 절입 ${near === ym.prev ? '전' : '뒤'}이라면`, `${near.name}이 드는 ${termKst}(지금 표준시)과 ${TERM_MARGIN_SEC / 60}분 안쪽으로 붙어 있어 어느 쪽인지 확정할 수 없습니다.`);
+      offer('term', { ...idx, year: o.year, month: o.month }, `${near.name} 절입 ${near === ym.prev ? '전' : '뒤'}이라면`, `${near.name}이 드는 ${termKst}(지금 표준시)과 ${margin}초 안쪽으로 붙어 있어 어느 쪽인지 확정할 수 없습니다.`);
     }
     if (gap <= TERM_NOTICE_SEC) doubt('near_term', `${near.name}이 드는 ${termKst}(지금 표준시)과 ${Math.max(1, Math.round(gap / 60))}분 차이입니다. 기억한 시각이 조금만 달라도 월주${near.index === 2 ? '와 년주' : ''}가 바뀌고 대운이 시작되는 나이도 크게 달라집니다.`);
     offer('day_boundary', cast(t, { ...opt, dayBoundary: opt.dayBoundary === '23' ? '00' : '23' }, false), opt.dayBoundary === '23' ? '자정에 날이 바뀐다고 보면' : '밤 11시에 날이 바뀐다고 보면', '밤 11시에서 자정 사이는 날이 바뀌는 때를 어디로 보느냐에 따라 일주가 갈립니다.');
@@ -144,7 +149,7 @@ export function computeSaju(raw) {
 
   // 대운: 양년 남자·음년 여자는 순행. 절입까지 사흘을 한 해로 센다.
   let luck = { direction: null, directionKo: null, startAge: null, startDate: null, cycles: [] };
-  if (gender === 'M' || gender === 'F') {
+  if (gender) {
     const fwd = (idx.year % 2 === 0) === (gender === 'M'), span = fwd ? ym.next.utc - t.utc : t.utc - ym.prev.utc;
     const years = span / 86400 / 3, startAge = Math.max(1, Math.round(years)), startUtc = t.utc + years * 365.2425 * 86400;
     const s0 = cal.unwall(startUtc + 32400);
@@ -158,7 +163,7 @@ export function computeSaju(raw) {
   // ── 5. 어떤 기준으로 셈했나 ──
   const zone = timeZone === 'Asia/Seoul' ? '한국' : timeZone;
   const lines = [
-    `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, 오차는 ${TERM_ERROR_SEC < 60 ? TERM_ERROR_SEC + '초' : TERM_ERROR_SEC / 60 + '분'} 안쪽입니다.`,
+    `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, ${solar.year <= TERM_ERROR[0].to ? `한국천문연구원 발표 시각과 견주어 ${termError}초 안쪽으로 맞습니다.` : `먼 앞날이라 ${termError}초쯤 어긋날 수 있다고 봅니다.`}`,
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
     opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.',
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
@@ -167,8 +172,8 @@ export function computeSaju(raw) {
   ];
   return {
     ok: true,
-    input: { calendar, leapMonth: calendar === 'lunar' && !!leapMonth, year, month, day, hour, minute: noHour ? null : minute, gender: gender === 'M' || gender === 'F' ? gender : null, longitude, timeZone, options: { dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime } },
-    method: { termSource: TERM_SOURCE, termErrorSec: TERM_ERROR_SEC, termMarginSec: TERM_MARGIN_SEC, dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, longitude, timeZone, utcOffset: t.std / 60, dst: t.dst > 0, lines },
+    input: { calendar, leapMonth: calendar === 'lunar' && leapMonth, year, month, day, hour, minute: noHour ? null : minute, gender, longitude, timeZone, options: { dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime } },
+    method: { termSource: TERM_SOURCE, termErrorSec: termError, termMarginSec: margin, dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, longitude, timeZone, utcOffset: t.std / 60, dst: t.dst > 0, lines },
     solarDate: { ...solar, iso: cal.isoDate(solar) }, lunarDate: { ...lunar, label: `음력 ${lunar.year}년 ${lunar.leap ? '윤' : ''}${lunar.month}월 ${lunar.day}일` },
     usedClock: { kst: noHour ? null : cal.isoMinute(t.utc + 32400), corrected: noHour ? null : cal.isoMinute(clock.sec), notes },
     pillars: full(idx), elements: bal.elements, elementCount: bal.count, tenGods: bal.groups, dayMaster: { stem: ch.STEMS[dayStem], stemKo: ch.STEMS_KO[dayStem], element: ch.stemEl(dayStem), elementKo: ch.ELEMENT_KO[ch.stemEl(dayStem)], yinYang: dayStem % 2 ? '음' : '양' },
