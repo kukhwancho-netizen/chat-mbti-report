@@ -31,7 +31,8 @@ export function bornLooks(saju) {
 function rushable(P) {
   const up = P.update;
   P.update = (dt, t, still) => {
-    if (P.rush && P.goal) { const g = P.goal, r = P.root.position, dx = g.x - r.x, dz = g.z - r.z, d = Math.hypot(dx, dz); if (d > g.stop + .03) { const k = (d - g.stop) / d; r.x += dx * k; r.z += dz * k; P.root.rotation.y = Math.atan2(dx, dz); } }
+    if (P.rush && P.goal && P.hurry) P.hurry(); /* 새 몸은 네 발로 달려 바로 닿는다 */
+    else if (P.rush && P.goal) { const g = P.goal, r = P.root.position, dx = g.x - r.x, dz = g.z - r.z, d = Math.hypot(dx, dz); if (d > g.stop + .03) { const k = (d - g.stop) / d; r.x += dx * k; r.z += dz * k; P.root.rotation.y = Math.atan2(dx, dz); } }
     return up(dt, t, still);
   };
   return P;

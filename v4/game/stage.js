@@ -151,11 +151,11 @@ export class Stage {
     const baked = bake(staticG); this.world.add(baked); this.registerTicks(baked);
     // 하늘·날씨
     const weather = spec.weather || st.weather || 'clear', time = spec.time || st.time || 'night';
-    this.applyMood(moodFor(time, weather));
+    const own = hooks.mood; this.applyMood(own ? { ...moodFor('day', weather), ...own } : moodFor(time, weather)); // 밝게 다시 지은 고장은 제 하늘빛을 가져온다
     if (!this.reduced) {
       if (weather === 'rain' || weather === 'snow') { const f = makeFall(weather, this.tier >= 3 ? 220 : 520); this.world.add(f); this.tickers.push(f.userData.tick); }
-      if (weather === 'mist') { const m = makeMist(this.tier >= 3 ? 5 : 9, time === 'night' ? 0x9fb8dc : 0xe8ecf0, { opacity: .2 }); this.world.add(m); this.tickers.push(m.userData.tick); }
-      const motes = makeMotes(this.tier >= 3 ? 16 : 34, { area: [12, 3.2, 12], center: [0, 1.6, -1], color: time === 'night' ? (weather === 'mist' ? 0xbfd8ff : 0xffdf9a) : 0xfff0c8, size: .08 }); this.world.add(motes); this.tickers.push(motes.userData.tick);
+      if (weather === 'mist') { const m = makeMist(this.tier >= 3 ? 5 : 9, (!own && time === 'night') ? 0x9fb8dc : 0xe8ecf0, { opacity: .2 }); this.world.add(m); this.tickers.push(m.userData.tick); }
+      const motes = makeMotes(this.tier >= 3 ? 16 : 34, { area: [12, 3.2, 12], center: [0, 1.6, -1], color: (!own && time === 'night') ? (weather === 'mist' ? 0xbfd8ff : 0xffdf9a) : 0xfff0c8, size: .08 }); this.world.add(motes); this.tickers.push(motes.userData.tick);
     }
     // 인물과 소품
     const used = {}, propsBySlot = {}, objs = {};

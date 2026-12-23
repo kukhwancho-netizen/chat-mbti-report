@@ -1,6 +1,8 @@
 // 장소 조립 부품과 장소별 조립법. 조립법은 slot 자리(S)를 받아 그 둘레에 풍경을 놓는다.
 import { THREE, mat, box, cyl, cone, ball, lathe, plane, at, sc, grp, jitter, glow, rng, canvasTex, textTex } from './kit.js';
 import { hangingLantern, makeProp } from './props.js';
+import { setPropAccent } from './props-bright.js';
+import { BRIGHT, brightPath } from './places-bright.js'; // 밝은 동화 마을 모습으로 다시 지은 고장(같은 이름을 덮어쓴다)
 import { LATE } from './places-late.js'; // 뒤쪽 네 고장(돌계단·나루·물이 든 마을·별 뜨는 고개)
 
 const WOOD = 0x7a5638, WOOD_D = 0x4e3628, WOOD_L = 0xa98058, STRAW = 0xc9a560, STRAW_D = 0xa5823f, WALL = 0xe9dcc0, STONE = 0x8d8a84, STONE_D = 0x66646a, PINE = 0x3d6e58, PINE_D = 0x2f5a4a, LEAF = 0x5d8a5c, RED = 0xb5493a, INDIGO = 0x2f4468;
@@ -19,7 +21,10 @@ export function ground(color, { r = 70, patch = null, seed = 2 } = {}) {
   return grp(far, m);
 }
 // 두 점을 잇는 흙길
-export function pathStrip(a, b, w = 1.1, color = 0xc7b08a, seed = 1) {
+// 길: 밝게 다시 지은 고장에서는 납작한 둥근 판을 이어 놓는다(밝은 모랫빛). 아직 옛 모습인 고장은 옛 길 그대로.
+let brightNow = false;
+export function pathStrip(a, b, w = 1.1, color = 0xc7b08a, seed = 1) { return brightNow ? brightPath(a, b, w, seed) : oldPathStrip(a, b, w, color, seed); }
+function oldPathStrip(a, b, w = 1.1, color = 0xc7b08a, seed = 1) {
   const g = new THREE.Group(), d = new THREE.Vector3(b.x - a.x, 0, b.z - a.z), len = d.length(), n = Math.max(2, Math.round(len / .9)), r = rng(seed);
   for (let i = 0; i < n; i++) { const t = (i + .5) / n; const s = at(sc(cyl(w * (.46 + r() * .12), w * (.46 + r() * .12), .02, color, 7), 1, 1, .8 + r() * .3), a.x + d.x * t + (r() - .5) * .15, .015 + i * .0004, a.z + d.z * t + (r() - .5) * .15, 0, r() * 3, 0); s.castShadow = false; g.add(s); }
   return g;
@@ -235,7 +240,9 @@ R.eaves = villageFamily();
 R.feast = villageFamily(c => { const { S } = c; c.add(at(pyeongsang(2.6, 1.7, .36), 0, 0, S.center_far.z - .4)); c.liveGroup(lanternString([S.left_far.x - 2, 3, S.left_far.z - 1], [S.right_far.x + 2, 3, S.right_far.z - 1], 8)); });
 R.workshop = villageFamily(c => { const { S } = c; c.add(at(makeProp('loom'), S.left_far.x - 1.5, 0, S.left_far.z - .6, 0, .4, 0)); });
 R.riverside = waterFamily();
-Object.assign(R, LATE);
+Object.assign(R, LATE, BRIGHT);
 export const RECIPES = R;
 const FALLBACK = { yard: 'village', pass: 'mountain_path' };
-export function recipeFor(place) { return R[place] || R[FALLBACK[place]] || (/(pass|path|stair|hill|mount)/.test(place) ? R.mountain_path : /(river|sea|ferry|water|flood|lake)/.test(place) ? R.riverside : R.village); }
+function recipeOf(place) { return R[place] || R[FALLBACK[place]] || (/(pass|path|stair|hill|mount)/.test(place) ? R.mountain_path : /(river|sea|ferry|water|flood|lake)/.test(place) ? R.riverside : R.village); }
+// 고장을 지을 때마다 소품의 색을 처음으로 돌린다(밝게 다시 지은 고장은 제 색을 다시 정한다)
+export function recipeFor(place) { const f = recipeOf(place); return (c) => { setPropAccent(); brightNow = f === BRIGHT[place]; return f(c); }; }

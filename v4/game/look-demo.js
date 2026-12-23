@@ -33,7 +33,7 @@ const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
 const BORN = [{ kind: 'horse', color: 'white', tag: '태어난 해' }, { kind: 'snake', color: 'white', tag: '절기로 본 달' }];
 async function pick() {
   reset(); st.setCam(lookRig(st.portrait, 'pick')); yard(ctx);
-  const elder = actor(makeHero('human', 'white', { outfit: 'elder', role: 'elder', scale: .9 }), 0, -1.0);
+  const elder = actor(makeHero('human', 'white', { outfit: 'elder', role: 'elder', scale: .9 }), st.portrait ? 1.05 : 2.0, -1.0, -.35);
   let row = [], tags = [], sel = 0, other = null; const xs = st.portrait ? [-.56, .56] : [-.9, .9], Z = .75;
   const stand = (list) => { row.forEach(dropActor); row = []; tags.forEach(t => t.remove()); tags = [];
     list.forEach((o, i) => { const x = list.length === 1 ? 0 : xs[i], h = actor(makeHero(o.kind, o.color, { age: me.age }), x, Z); row.push(h);
@@ -163,6 +163,21 @@ async function lineup() { reset(); const P = st.portrait, cols = P ? 4 : 7, cam 
   L.forEach(([r, old], i) => { const x = ((i % cols) - (cols - 1) / 2) * (P ? .95 : 1.25), z = (Math.floor(i / cols) - (P ? 1.5 : .5)) * (P ? 2.3 : 2.9) - .6, h = actor(makeNpc(r, { old }), x, z); h.lookAt(cam.pos); if (h.prop) h.gesture = 1;
     const n = add($('div', 'nametag under', NAMES[r] + (old ? '(백발)' : ''))); follow(n, () => V(x, -.04, z + .42)); });
   await new Promise(() => {}); }
+// 다시 지은 고장을 실제 장면 데이터로 세워 본다(?step=place&id=bridge_step). 주인공과 만나는 이들만 새 동물로 바꿔 세운다.
+async function place() { reset(); const { SCENE_BY_ID } = await import('../engine/scenes.js'), pl = q.get('place'), spec = pl ? { place: pl, time: 'night', weather: 'clear', cast: pl === 'dawn_pass' ? [{ id: 'elder', role: 'elder', slot: 'center_far', pose: 'stand' }] : [], props: [], choices: [] } : SCENE_BY_ID[q.get('id') || 'bridge_step']; st.ridges.visible = true;
+  st.buildScene(spec, {}, { rig: pl === 'yard' ? 'yardWide' : 'journey', age: me.age }); const old = st.actors.slice();
+  for (const a of old) { const h = a === st.player ? makeHero(me.kind, me.color, { age: me.age }) : (a.spec ? makeNpc(a.spec.role, { pose: a.spec.pose }) : null); if (!h) continue; h.root.position.copy(a.root.position); if (a.spec && a.spec.look === 'giant') h.root.scale.multiplyScalar(2.3); h.root.rotation.y = a.root.rotation.y; a.root.visible = false; st.addActor(h); }
+  st.shadowDirty(); await new Promise(() => {}); }
+// 소품을 모두 늘어놓는다(?step=props)
+async function props() { reset(); const { makeProp, PROP_KINDS } = await import('./props.js'), P = st.portrait, cols = P ? 5 : 8, cam = P ? { pos: V(0, 13, 15), look: V(0, 0, -1.2), fov: 40 } : { pos: V(0, 9, 15), look: V(0, .3, -1), fov: 30 }; st.setCam(cam); ground(ctx, { yard: [0, -1, P ? 4 : 7.5, P ? 8 : 4.6] });
+  PROP_KINDS.forEach((k, i) => { const o = makeProp(k), x = ((i % cols) - (cols - 1) / 2) * (P ? 1.35 : 1.7), z = (Math.floor(i / cols) - (P ? 3 : 1.5)) * (P ? 2.1 : 2.2) - 1; o.position.set(x, 0, z); o.rotation.y = -.35; ctx.live(o); });
+  st.shadowDirty(); await new Promise(() => {}); }
+// 동물 넷의 생김새와 움직임을 본다(?step=shape&view=front|back|side&do=idle|walk|run|smile|surprise|sad)
+async function shape() { reset(); const view = q.get('view') || 'front', act = q.get('do') || 'idle', P = st.portrait, game = view === 'game', cam = game ? { pos: V(0, 4.3, -10.5), look: V(0, .5, 1.5), fov: 40 } : P ? { pos: V(0, 2.6, 9.6), look: V(0, .55, 0), fov: 36 } : { pos: V(0, 1.9, 7.2), look: V(0, .62, 0), fov: 26 }; st.setCam(cam); ground(ctx, { yard: [0, 0, P ? 3 : 5, 3] }); skyline(ctx);
+  const SETS = { four: [['horse', 'white'], ['rabbit', 'red'], ['tiger', 'yellow'], ['snake', 'blue']], a: [['rat', 'blue'], ['ox', 'yellow'], ['dragon', 'blue'], ['sheep', 'white']], b: [['monkey', 'yellow'], ['rooster', 'red'], ['dog', 'white'], ['pig', 'red']] }, set = SETS[q.get('set')] || SETS.four;
+  set.forEach(([k, col], i) => { const x = (i - 1.5) * (P ? .95 : 1.45) * (game ? -1 : 1), h = actor(makeHero(k, col, { age: 30 }), x, 0, view === 'back' || game ? Math.PI : view === 'side' ? Math.PI / 2 : view === 'q' ? .9 : 0); h.glance = null;
+    if (view === 'front') h.lookAt(cam.pos); if (game) h.root.rotation.y = 0; if (act === 'walk') h.tread = 1; if (act === 'run') { h.tread = 1.6; h.fours = 1; } if (/smile|surprise|sad/.test(act)) h.feel(act, 999); });
+  st.shadowDirty(); await new Promise(() => {}); }
 // 띠 동물 열둘을 한 화면에
 async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam = P ? { pos: V(0, 10.4, 12.6), look: V(0, 0, -.7), fov: 40 } : { pos: V(0, 6.2, 10), look: V(0, .35, -.7), fov: 28 }; st.setCam(cam); ground(ctx, { yard: [0, -.6, P ? 2.8 : 5.4, P ? 6 : 3.4] }); skyline(ctx);
   const CS = ['black', 'white', 'yellow', 'red', 'blue', 'white', 'white', 'yellow', 'red', 'white', 'yellow', 'red'];
@@ -171,6 +186,6 @@ async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam 
   await new Promise(() => {}); }
 window.__lookStage = st;
 const step = q.get("step"); st.start(); document.title = 'ready';
-if (step === 'twelve') await twelve(); if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
+if (step === 'place') await place(); if (step === 'shape') await shape(); if (step === 'props') await props(); if (step === 'twelve') await twelve(); if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
 const FLOW = { pick, market: async () => { while (await market() === 'again'); }, well: wellStep, card1: cardName, card2: cardGukbap }, ORDER = Object.keys(FLOW);
 for (let i = Math.max(0, ORDER.indexOf(step)); ; i = (i + 1) % ORDER.length) await FLOW[ORDER[i]]();
