@@ -173,7 +173,7 @@ export function fuse(saju, persona) {
 
   const cards = [{ id: 'name', title: '고개에서 받은 이름', text: `「${title}」. ${thing ? `태어난 날의 물건인 ${thing}` : '이야기 속 보따리'}에 길에서 고른 걸음을 엮어 지었습니다.`, saju: dayBasis, choices: nameChoices }];
   if (ok) {
-    const lacks = [saju.pillars.hour ? '' : '태어난 시각을 몰라 여섯 글자로만 보았습니다.', doubtOf(saju)].filter(Boolean).join(' ');
+    const lacks = doubtOf(saju);
     cards.push({ id: 'bundle', title: '타고난 바탕', text: `보따리에서 가장 많은 것은 ${topElement(saju)} 기운입니다.${lacks ? ` ${lacks}` : ''}`, saju: [...dayBasis, `다섯 기운: ${ELEMENTS.map(([k, ko]) => `${ko} ${num(saju.elements[k])}`).join(', ')}`], choices: [] });
   }
   const at = (tier) => Object.keys(GAIT).filter((d) => readingOf(persona, d)?.tier === tier)
@@ -197,14 +197,32 @@ export function fuse(saju, persona) {
   return { title, sameness, difference, advice, cards, elderLines };
 }
 
-// 다른 읽기가 실제로 바꾸는 기둥만 말한다. 시만 갈리면 시만, 해나 달이 갈리면 그것까지.
+// 다른 읽기(saju.alternatives)를 한 번만 말한다. 후보가 여럿이어도 한 문장으로 모으고, 까닭은 kinds, 바뀌는 글자는 changed, 함께 달라지는 풀이는 differs에 있는 것만 적는다.
 const PILLAR_NAMES = [['year', '해'], ['month', '달'], ['day', '날'], ['hour', '시']];
+const CAUSES = [
+  ['태어난 곳', ['place_unknown', 'place_edge']],
+  ['시각의 작은 차이', ['minute_edge', 'term', 'clock_repeat']],
+  ['보는 방법', ['day_boundary', 'mean_time', 'true_solar', 'no_correction', 'correction']],
+];
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')}${final(names.at(-2)) ? '과' : '와'} ${names.at(-1)}` : names[0]);
 function doubtOf(saju) {
-  const changed = new Set((saju.alternatives ?? []).flatMap((a) => a.changed ?? []));
-  const names = PILLAR_NAMES.filter(([k]) => changed.has(k)).map(([, name]) => name);
-  if (!names.length) return '';
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')}${final(names.at(-2)) ? '과' : '와'} ${names.at(-1)}` : names[0];
-  return `보는 방법에 따라 태어난 ${list}의 글자가 달라질 수 있습니다.`;
+  const others = (saju.alternatives ?? []).filter((a) => a.changed?.length);
+  const kinds = new Set(others.flatMap((a) => a.kinds ?? []));
+  const noHour = !saju.pillars.hour;
+  const said = [];
+  if (noHour) said.push('태어난 시각을 몰라 여섯 글자로만 보았습니다.');
+  if (!others.length) return said.join(' ');
+  const changed = new Set(others.flatMap((a) => a.changed));
+  const letters = listed(PILLAR_NAMES.filter(([k]) => changed.has(k)).map(([, name]) => name));
+  const causes = noHour
+    // 시각을 모르면 일주 후보가 늘 있다. 하루가 바뀌는 밤이었는지, 절기가 드는 날이었는지만 가른다
+    ? [kinds.has('next_day') && '밤늦게', kinds.has('prev_day') && '자정을 막 넘겨', kinds.has('term_day') && '절기가 바뀌는 때를 사이에 두고 다른 쪽에'].filter(Boolean)
+    : CAUSES.filter(([, list]) => list.some((k) => kinds.has(k))).map(([name]) => name);
+  said.push(noHour ? `${causes.length ? `${causes.join(' 태어났거나 ')} 태어났다면` : '시각에 따라'} ${letters}의 글자가 달라집니다.` : `${causes.length ? listed(causes) : '보는 방법'}에 따라 태어난 ${letters}의 글자가 달라질 수 있습니다.`);
+  // 날의 글자(일간)가 바뀌는 것은 위에서 말했으니 나머지만
+  const differs = ['강약', '가장 짙은 기운', '도움 되는 기운'].filter((name) => others.some((a) => a.differs?.some((d) => d.name === name)));
+  if (differs.length) said.push(`그때는 ${listed(differs)}도 함께 바뀝니다.`);
+  return said.join(' ');
 }
 
 const ELEMENTS = [['wood', '목'], ['fire', '화'], ['earth', '토'], ['metal', '금'], ['water', '수']];

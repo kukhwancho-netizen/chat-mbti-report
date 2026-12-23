@@ -6,7 +6,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeSaju } from '../engine/saju.js';
-import { sajuInput, altKind, dstLine } from '../game/labels.js';
+import { sajuInput, altKind, dstLine, askedRange, recallCompare, roadSteps, roadNote } from '../game/labels.js';
+import * as SAJU from '../engine/saju.js';
+import * as PERSONA from '../engine/persona.js';
+import { PLANS } from '../engine/scenes.js';
 import { STORY, ABROAD } from '../game/story.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,4 +49,31 @@ test('1990-05-15 15:20 부산은 경도만 보정하면 14:56, 미시다', () =>
   const r = computeSaju({ calendar: 'solar', leapMonth: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, gender: 'F', longitude: lon, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: false } });
   assert.equal(r.usedClock.corrected.slice(11), '14:56');
   assert.equal(r.pillars.hour.branchKo, '미'); // 13시~15시는 미시
+});
+
+test('서머타임으로 한 시간을 빼서 날이 넘어가면 「전날」이라고 적는다', () => {
+  const dst = { method: { dst: true } };
+  assert.equal(dstLine({ hour: 0, minute: 30 }, dst), '서머타임이 있던 때라 오전 12시 30분을 전날 오후 11시 30분으로 읽었습니다.');
+  assert.equal(dstLine({ hour: 1, minute: 0 }, dst), '서머타임이 있던 때라 오전 1시를 오전 12시로 읽었습니다.');
+});
+
+test('기억을 물은 나이의 끝은 한 곳에서 세고, 13세 이후의 기억 대조가 다시 셈해도 남는다', () => {
+  // 손으로 센 값: 지름길의 우물은 3~12, 13~19, 20~29, 30~39(서른아홉 살이면 넷째에서 끝)
+  let s = PERSONA.createSession({ seed: 3, plan: PLANS.short, untilAge: 39 }), sc;
+  while ((sc = PERSONA.nextScene(s))) { if (sc.kind === 'recall') { let it; while ((it = PERSONA.nextItem(s, sc.id))) s = PERSONA.answerItem(s, sc.id, it.id, it.memory ? (it.memory.ages[0] === 20 ? [{ kind: 'turn', ageFrom: 21, ageTo: 22 }] : 'skip') : it.answers[0].id); } else s = PERSONA.applyChoice(s, sc.id, sc.choices[0].id); }
+  const mem = PERSONA.memories(s); assert.deepEqual(askedRange(mem), { from: 3, to: 39 }); assert.deepEqual(askedRange([]), { from: 3, to: 12 }); assert.deepEqual(askedRange(null), { from: 3, to: 12 });
+  const saju = computeSaju(sajuInput({ calendar: 'solar', leap: false, year: 1987, month: 7, day: 28, hour: 5, minute: 30, timeUnknown: false, gender: 'F', place: null })); assert.equal(saju.ok, true);
+  const fc = SAJU.forecastPeriods(saju, { untilAge: 39 }), c = recallCompare({ saju: SAJU }, fc, mem, 39);
+  assert.equal(c.asked.to, 39); assert.equal(c.answered, true); assert.equal(c.later.length, fc.filter((f) => f.ageFrom > 39).length);
+  assert.ok(c.items.some((i) => i.ageFrom > 12), '13세 이후 대목이 없다'); assert.ok(c.items.some((i) => (i.memories || []).some((m) => m.ageFrom === 21)), '스물한 살 기억이 대조에 없다');
+  // 우물을 하나 연 뒤에도 같다
+  const s2 = PERSONA.openWell(s, PERSONA.WELLS[0].id), c2 = recallCompare({ saju: SAJU }, fc, PERSONA.memories(s2), 39); assert.deepEqual(c2.asked, c.asked); assert.equal(c2.items.length, c.items.length);
+  // 견주기가 실패해도 빈 틀을 돌려준다
+  const c3 = recallCompare({ saju: { comparePeriods() { throw new Error('x'); } } }, fc, mem, 39); assert.equal(c3.items.length, 0); assert.equal(c3.asked.to, 39);
+});
+
+test('길 고르기의 걸음 수는 진행 표시와 같은 기준으로 plan에서 센다', () => {
+  for (const k of ['full', 'short', 'first']) { const s = PERSONA.createSession({ seed: 1, plan: PLANS[k], untilAge: 80 }); assert.equal(roadSteps(PLANS[k]), PERSONA.nextScene(s).total, k); }
+  assert.equal(roadSteps(PLANS.full), 28); assert.equal(roadSteps(PLANS.short), 21); // 손으로 센 값: 고장 일곱에 (셋+우물), (둘+우물)
+  assert.match(roadNote(PLANS.short), /^21걸음 · \d+분쯤$/); assert.ok(!('note' in STORY.road.full) && !('note' in STORY.road.short));
 });

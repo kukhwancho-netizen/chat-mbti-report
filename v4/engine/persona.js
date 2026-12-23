@@ -24,8 +24,9 @@ export const CONFIG = Object.freeze({
   minRegions: 2, // 그 장면들이 걸친 고장 수
   minAnswers: 12, // 행동과 회상을 합쳐 이보다 적게 답한 판은 아무것도 정하지 않는다
   then: 2, // 어린 때와 그 뒤를 견주려면 양쪽에 근거가 저마다 이만큼은 있어야 한다
-  thenSame: 0.2, // 양쪽 평균이 저마다 이만큼은 같은 쪽이고 지금 읽은 쪽과도 맞아야 「그대로」라고 한다
-  thenGap: 0.35, // 서로 반대쪽으로 이만큼은 갈려야 「달라짐」이라고 한다
+  spread: 0.45, // 한 시절 안에서 답 하나하나가 평균에서 벗어나는 폭(가상 사용자에서 잰 값)
+  thenSame: 1.5, // 두 시절이 저마다 답의 퍼짐에 견주어 이만큼은 같은 쪽이고 지금 읽은 쪽과도 맞아야 「그대로」라고 한다
+  thenGap: 3, // 두 시절이 반대쪽이고 그 차이가 답의 퍼짐에 견주어 이만큼은 되어야 「달라짐」이라고 한다 (docs/persona.md의 측정)
   minAlone: 8, // 행동만, 회상만 따로 볼 때의 최소 수
   clash: 0.75, // 행동과 회상이 서로 반대쪽일 가능성이 저마다 이 이상이면 어긋났다고 본다
   band: 1.2816, // 80% 구간
@@ -609,12 +610,14 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       if (tiers.includes('leaning')) notes.push('옅은 글자는 조금 기울어 보이는 정도입니다. 다시 걸으면 바뀔 수 있습니다.');
       if (tiers.includes('open')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
     }
-    const since = Object.fromEntries(TRAIT_KEYS.map((d) => [d, sinceOf(d, readings[d], evidence, session, enough)]));
+    const since = Object.fromEntries(DIMS.map((d) => [d, sinceOf(d, readings[d], evidence, session, enough)]));
     const left = session.state.step === session.state.total ? unasked(session).length : 0;
     return {
       axes, type, letters, traits,
       // 일곱 갈래를 타고난 기질 넷과 살며 기른 성품 셋으로 묶은 것. 점수는 traits와 같고 새로 셈하지 않는다
       temperament: pillarOf('temperament', traits, since), character: pillarOf('character', traits, since),
+      // 네 글자와 일곱 갈래 모두의 어린 때와 그 뒤
+      since,
       highlights: enough ? highlightsOf(traits, evidence) : [], evidence, sources,
       // 「조금 더 걷기」를 권할 수 있는가
       more: left ? { count: Math.min(config.more, left), left, focus: aimsOf({ axes, traits }) } : null,
@@ -725,7 +728,10 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     if (session.untilAge < REGIONS[2].ages[0]) return none('unknown', '아직 자라는 중이라 견줄 뒷이야기가 없습니다.');
     if (!enough || Math.min(before.length, after.length) < config.then) return none('unknown', '어린 때나 그 뒤의 답이 모자라 견주지 않았습니다.');
     const same = x * y > 0;
-    if (Math.min(Math.abs(x), Math.abs(y)) < (same ? config.thenSame : config.thenGap) || (same && (r.tier === 'open' || r.lean * y < 0))) return none('mixed', '어린 때와 그 뒤의 답이 저마다 섞여 있어 한마디로 하지 않습니다.');
+    // 답 하나하나의 퍼짐(config.spread)에 견주어, 두 시절의 차이가 우연히 벌어질 만한 폭을 넘는가
+    const gap = Math.abs(y - x) / (config.spread * Math.sqrt(1 / before.length + 1 / after.length));
+    const hold = Math.min(Math.abs(x) * Math.sqrt(before.length), Math.abs(y) * Math.sqrt(after.length)) / config.spread;
+    if (same ? hold < config.thenSame || r.tier === 'open' || r.lean * y < 0 : gap < config.thenGap) return none('mixed', '달라졌다고도 그대로라고도 할 만큼 답이 모이지 않아 한마디로 하지 않습니다.');
     const pick = (list, m) => strongest(list.filter((e) => e.pull * m > 0));
     const [from, to] = [pick(before, x), pick(after, y)];
     const agree = (list, m) => list.filter((e) => e.pull * m > 0).length / list.length;
@@ -733,7 +739,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const tier = Math.min(before.length, after.length) > config.then && told(before) && told(after) && agree(before, x) >= 0.75 && agree(after, y) >= 0.75 ? 'clear' : 'leaning';
     const [a, b] = [sideName(d, x > 0), sideName(d, y > 0)];
     return {
-      kind: same ? 'always' : 'changed', tier,
+      kind: same ? 'always' : 'changed', tier, size: round(same ? hold : gap),
       from: { side: x > 0 ? 'plus' : 'minus', label: a, count: before.length, basis: { ...ref(from), text: from.text } },
       to: { side: y > 0 ? 'plus' : 'minus', label: b, count: after.length, basis: { ...ref(to), text: to.text } },
       text: `${same ? `어린 때도 그 뒤에도 「${b}」에 가까운 답이 많았습니다.` : `어린 때는 「${a}」, 그 뒤로는 「${b}」에 가까운 답이 많았습니다.`} 그 시절을 떠올리며 고른 것이라 실제와 다를 수 있습니다.`,

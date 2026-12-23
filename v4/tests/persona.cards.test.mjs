@@ -33,7 +33,7 @@ test('카드 글의 양', () => {
   const daily = Object.values(T.DAILY).flatMap((d) => d.lines);
   assert.ok(daily.length >= 80);
   assert.equal(new Set(daily.map((x) => x.text[0])).size, daily.length);
-  // 네 글자의 여덟 쪽과 일곱 갈래의 열네 쪽 모두에 홀로 쓰는 글이 있어, 하나만 알아도 말할 것이 있다
+  // 네 글자의 여덟 쪽과 기질·성품의 쪽마다 홀로 쓰는 글이 있어, 하나만 알아도 말할 것이 있다
   for (const [name, lines] of [['별호', T.NICKNAMES], ['길동무', T.MATES], ...Object.values(T.DAILY).map((d) => [d.title, d.lines])]) {
     for (const code of 'EISNTFJPAaRrWwDdHhGg') assert.ok(lines.some((x) => x.codes === code), `${name} ${code}`);
     for (const x of lines) assert.match(x.codes, /^[EISNTFJPAaRrWwDdHhGgBb]{1,2}$/);
@@ -49,6 +49,7 @@ test('증언은 고를 수 있는 행동마다 하나', () => {
   assert.equal(n, 154);
   assert.equal(Object.keys(WITNESSES).length, choice.length);
   assert.equal(new Set(Object.values(WITNESSES).flatMap((w) => Object.values(w.lines))).size, 154);
+  for (const [id, w] of Object.entries(WITNESSES)) for (const c of w.front) assert.ok(w.lines[c], `${id} ${c}`);
 });
 
 test('카드 글의 금지어', () => {
@@ -58,15 +59,19 @@ test('카드 글의 금지어', () => {
   for (const t of ALL_TEXT) assert.doesNotMatch(t, /때로는|누구나 그렇|가끔은 외롭|사람에 따라/, t);
 });
 
-test('카드 여덟 장과 모양, 같은 결과면 같은 카드', () => {
+test('카드의 차례와 모양, 같은 결과면 같은 카드', () => {
   for (const p of people) {
-    assert.deepEqual(p.cards.map((c) => c.id), ['nickname', 'gukbap', 'witness', 'daily', 'mates', 'grown', 'saju', 'share']);
+    assert.deepEqual(p.cards.map((c) => c.id), ['nickname', 'gukbap', 'witness', 'daily', 'mates', ...(p.r.complete && card(p, 'grown') ? ['grown'] : []), 'saju', 'share']);
     assert.deepEqual(resultCards(result(p.s), { animal: 'horse', color: 'white', saju, age: p.age }), p.cards);
     assert.deepEqual(JSON.parse(JSON.stringify(p.cards)), p.cards);
     assert.doesNotMatch(JSON.stringify(p.cards), /undefined|NaN|\[object/);
     for (const c of p.cards) {
       assert.ok(['clear', 'leaning', 'open'].includes(c.tier));
       assert.equal(typeof c.title, 'string');
+      // 먼저 보이는 글은 카드마다 하나, 「이럴 때 나는」만 많아야 둘. 큰 글 하나에 작은 글 하나
+      assert.ok(c.front.length === 1 || (c.id === 'daily' && c.front.length === 2), c.id);
+      for (const f of c.front) { assert.ok(f.big.length > 1); assert.equal(typeof f.small, 'string'); assert.ok(['clear', 'leaning', 'open'].includes(f.tier)); }
+      if (c.items?.length && c.id !== 'gukbap') assert.equal(c.items.filter((x) => !x.folded).length, c.id === 'daily' ? 2 : 1, c.id);
       for (const x of cellsOf(c)) { assert.ok(['clear', 'leaning', 'open'].includes(x.tier)); assert.equal(typeof x.text, 'string'); assert.ok(Array.isArray(x.why)); }
     }
   }
@@ -85,6 +90,15 @@ test('「왜?」는 실제로 고른 장면과 글', () => {
       assert.ok(w.text.length > 5);
     }
     assert.ok(seen >= 3);
+    // 「몇 번 골랐습니다」는 실제로 센 수
+    for (const x of cards.flatMap((c) => [c, ...(c.items ?? [])]).filter((x) => x.because)) {
+      const list = Array.isArray(x.value) ? x.value : [{ dim: x.dim, side: r.traits[x.dim].lean > 0 ? 'plus' : 'minus' }];
+      list.forEach(({ dim, side }, i) => {
+        const own = r.evidence.filter((e) => e.dim === dim);
+        assert.deepEqual(x.counts[i], [own.filter((e) => (e.pull > 0) === (side === 'plus')).length, own.length]);
+        assert.ok(x.because.includes(`${x.counts[i][0]}번`) && x.counts[i][0] > 0);
+      });
+    }
     for (const x of cards.find((c) => c.id === 'witness').items) assert.equal(x.text, WITNESSES[x.why[0].sceneId].lines[x.why[0].choiceId]);
   }
 });
@@ -100,9 +114,15 @@ test('모르는 갈래로는 말하지 않고, 조금 기운 것은 세게 말�
       // 받쳐 주는 갈래마다 실제로 고른 것이 하나는 있다
       assert.ok(x.why.length >= 1);
       assert.equal(x.tier, now.every((v) => v.tier === 'clear') ? 'clear' : 'leaning');
-      assert.equal(T.HEDGES.some((h) => x.text.endsWith(`(${h})`)), x.tier === 'leaning', x.text);
+      // 토를 괄호로 달지 않는다. 별호만 농담 하나를 더한다
+      if (id === 'nickname') assert.equal(T.SOMETIMES.some((h) => x.text.endsWith(h)), x.tier === 'leaning', x.text);
+      if (id === 'daily') assert.equal(x.title.endsWith('어떤 날은'), x.tier === 'leaning');
     }
-    for (const x of cards.find((c) => c.id === 'gukbap').items) {
+    const pot = cards.find((c) => c.id === 'gukbap').items;
+    const shut = Object.keys(r.traits).filter((d) => ['newness', 'risk', 'warmth', 'endure'].includes(d) && read[d].tier === 'open');
+    assert.equal(pot.length, shut.length < 2 ? 4 : 5 - shut.length);
+    for (const x of pot) {
+      if (x.dims) { assert.deepEqual([x.dims, x.ask.focus, x.name, x.text], [shut, shut, `아직 뚜껑 못 연 단지 ${shut.length}개`, '우물에서 열기']); continue; }
       assert.equal(x.tier, read[x.dim].tier);
       if (x.tier === 'open') assert.deepEqual([x.amount, x.value, x.ask.focus], ['?', null, [x.dim]]);
       else {
@@ -160,7 +180,7 @@ test('띠 동물과 색, 모를 때', () => {
 
 test('아무것도 고르지 않아도 카드는 비어서 나온다', () => {
   const cards = resultCards(result(engine.createSession({ seed: 'blank' })), {});
-  assert.equal(cards.length, 8);
+  assert.deepEqual(cards.map((c) => c.id), ['nickname', 'gukbap', 'witness', 'daily', 'mates', 'saju', 'share']);
   for (const c of cards) assert.equal(c.tier, 'open', c.id);
 });
 
@@ -190,17 +210,28 @@ test('기질 넷과 성품 셋으로 묶기', () => {
 
 test('어린 때와 지금의 견줌', () => {
   for (const { r, age } of people) {
-    for (const x of [...r.temperament.items, ...r.character.items]) {
-      const { since } = x;
+    assert.deepEqual(Object.keys(r.since), [...Object.keys(AXES), ...Object.keys(TRAITS)]);
+    for (const x of [...r.temperament.items, ...r.character.items]) assert.deepEqual(x.since, r.since[x.dim]);
+    for (const since of Object.values(r.since)) {
       assert.ok(['always', 'changed', 'mixed', 'unknown'].includes(since.kind));
       if (age === null || age < 20) assert.equal(since.kind, 'unknown');
       if (since.kind === 'always') assert.equal(since.from.side, since.to.side);
       if (since.kind === 'changed') assert.notEqual(since.from.side, since.to.side);
     }
   }
-  const grown = people.map((p) => card(p, 'grown'));
-  for (const c of grown.filter((x) => x.tier !== 'open')) { assert.equal(c.why.length, 2); assert.ok(c.then.why.length && c.now.why.length); }
-  for (const d of Object.keys(TRAITS)) assert.deepEqual(Object.keys(T.GROWN[d]).sort(), ['++', '+-', '-+', '--']);
+  let shown = 0;
+  for (const p of people) {
+    const c = card(p, 'grown');
+    const told = Object.values(p.r.since).filter((x) => x.from);
+    // 견줄 만한 것이 없으면 카드가 없다. 있으면 달라진 것이 먼저
+    assert.equal(Boolean(c), told.length > 0);
+    if (!c) continue;
+    shown++;
+    assert.equal(c.change, told.some((x) => x.kind === 'changed') ? 'changed' : 'always');
+    assert.equal(c.why.length, 2); assert.ok(c.then.why.length && c.now.why.length);
+  }
+  assert.ok(shown >= 4, `${shown}`);
+  for (const d of [...Object.keys(AXES), ...Object.keys(TRAITS)]) assert.deepEqual(Object.keys(T.GROWN[d]).sort(), ['++', '+-', '-+', '--']);
   assert.equal(REGIONS.length, 7);
   assert.equal(Object.keys(AXES).length, 4);
 });
@@ -211,7 +242,7 @@ test('우물을 열지 않은 옛 저장본도 그대로 열리고 새 우물을
   assert.deepEqual(extra ?? [], []);
   const back = engine.restoreSession(old);
   assert.deepEqual(result(back), result(s));
-  assert.equal(resultCards(result(back)).length, 8);
+  assert.equal(resultCards(result(back)).at(-1).id, 'share');
   for (const id of ['born', 'raised']) {
     const open = engine.openWell(back, id);
     assert.equal(engine.nextItem(open, 'well').count, 12);

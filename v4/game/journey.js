@@ -4,7 +4,7 @@ import { moodFor, mixMood } from './stage.js';
 import { makePerson } from './people.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
-import { twoLines } from './labels.js';
+import { twoLines, recallCompare } from './labels.js';
 import { Save } from './save.js';
 import { $, esc } from './ui.js';
 
@@ -368,18 +368,19 @@ export class Journey {
     await ui.fade(true); ui.clear(); await ui.titleCard(R.name, R.stage);
     const b = st.buildScene(spec, app.session.state, { age: R.age, seed: app.seed + 9 });
     const elder = st.objs['cast:elder'], pl = st.player, home = b.S.home; elder.root.rotation.y = 0;
+    // 건너뛰기: 걷기까지 넘긴다. rush가 남으면 다음 판에서 순간 이동하니 걷기가 끝나면, 그리고 이 장면이 어떻게 끝나든 끈다.
+    let skipped = false, walked = false; const rushAll = (on) => { pl.rush = on; st.companions.forEach(c => { c.rush = on; }); };
+    try {
     st.applyMood(mixMood(moodFor('night'), moodFor('dawn'), .25)); pl.root.position.set(home.x, 0, home.z + 2.5);
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }]);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); } }]);
     ui.fade(false, { ms: 1200 }); st.moodTo(moodFor('dawn'), app.reduced ? 0 : 7);
     ui.caption(D.caption);
     const ep = elder.root.position; elder.lookAt(V(home.x, 1.3, home.z)); elder.wave = 1;
     st.camTo({ pos: V(ep.x + 1.5, 1.9, ep.z + 5.4), look: V(ep.x - .25, 1.3, ep.z), fov: st.baseRig.fov }, 5);
     st.companions.forEach((c, i) => c.walkTo(ep.x + (i % 2 ? 1.6 : -1.6), ep.z + 2.6, { speed: 1 }));
-    await pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
+    const walk = pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); if (skipped) rushAll(true); await walk; walked = true; rushAll(false); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
     // 봉투를 연다: 기억을 듣기 전에 짚어 둔 것과 견준다
-    const mem = safe(() => E.persona.memories(app.session), []); app.memories = mem; const asked = this.askedRange();
-    const fc = (app.forecast || []), inAsk = fc.filter(f => f.ageFrom <= asked.to), later = fc.filter(f => f.ageFrom > asked.to);
-    app.memories = mem; app.compare = safe(() => E.saju.comparePeriods(inAsk, Array.isArray(mem) ? mem : [], { untilAge: Math.min(app.untilAge, asked.to) }), { items: [], hits: 0, misses: 0, unforeseen: 0, chance: null, text: '' }); app.compare.later = later; app.compare.asked = asked; app.compare.answered = Array.isArray(mem) && mem.length > 0;
+    const mem = safe(() => E.persona.memories(app.session), []), fc = (app.forecast || []); app.memories = mem; app.compare = recallCompare(E, fc, mem, app.untilAge);
     await ui.say(D.openLine, { actor: elder });
     if (!ui.fast) { const env = makeEnvelope(); env.position.set(ep.x, 1.25, ep.z + .6); env.rotation.x = 1.1; env.scale.setScalar(.01); st.world.add(env); elder.reach = 1; await T.run(.6, k => env.scale.setScalar(k * 1.6), ease.back); await ui.sleep(300); await this.letter(app.compare, fc); st.world.remove(env); elder.reach = 0; }
     // 이름
@@ -393,8 +394,8 @@ export class Journey {
     ui.fast = false; T.speed = app.reduced ? 100 : 1;
     await new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
     card.remove(); ui.clear();
+    } finally { rushAll(false); ui.fast = false; T.speed = app.reduced ? 100 : 1; }
   }
-  askedRange() { let to = 0; for (const m of (this.app.memories || [])) to = Math.max(to, m.askedTo || m.ageTo || 0); return { from: 3, to: Math.max(to, 12) }; }
   letter(cmp, forecast) {
     const { ui } = this, KM = STORY.memory.kinds;
     return new Promise(res => {
