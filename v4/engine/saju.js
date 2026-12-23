@@ -171,11 +171,11 @@ export function computeSaju(raw) {
 
   // ── 3. 갈리는 후보 ──
   const alternatives = [], hourCandidates = [];
-  const offer = (kind, i, label, reason) => {
+  const offer = (kind, i, label, reason, more = []) => {
     if (keyOf(i) === keyOf(idx)) return;
     const same = alternatives.find(a => a.key === keyOf(i));
-    if (same) { same.reason += ' ' + reason; same.kinds.push(kind); return; }
-    alternatives.push({ key: keyOf(i), i, kind, kinds: [kind], label, reason, changed: ch.PILLARS.filter(p => i[p] !== idx[p]), summary: nameOf(i), pillars: full(i) });
+    if (same) { same.reason += ' ' + reason; same.kinds.push(kind, ...more); return; }
+    alternatives.push({ key: keyOf(i), i, kind, kinds: [kind, ...more], label, reason, changed: ch.PILLARS.filter(p => i[p] !== idx[p]), summary: nameOf(i), pillars: full(i) });
   };
   const near = t.utc - ym.prev.utc <= ym.next.utc - t.utc ? ym.prev : ym.next, gap = Math.abs(t.utc - near.utc);
   const termKst = cal.isoMinute(near.utc + 32400);
@@ -213,7 +213,7 @@ export function computeSaju(raw) {
         if (!told.has(step)) told.add(step), late.push(`${span}에 태어났다면 일주가 ${which} 것으로 바뀝니다.`);
       }
       if (side) { kinds.push('term_day'); why.push(`그날 시계로 ${say(local.hour * 60 + local.minute)}에 ${subject(inside.name)} 들어 앞뒤로 월주${i.year !== idx.year ? '와 년주' : ''}가 바뀝니다.`); }
-      offer(kinds[0], i, step ? `${span}${side ? `, ${side}` : ''}에 태어났다면` : `${side}에 태어났다면`, why.join(' ')); alternatives.at(-1).kinds = kinds;
+      offer(kinds[0], i, step ? `${span}${side ? `, ${side}` : ''}에 태어났다면` : `${side}에 태어났다면`, why.join(' '), kinds.slice(1));
     }
     if (inside) doubt('term_day', `태어난 날 시계로 ${say(local.hour * 60 + local.minute)}에 ${subject(inside.name)} 듭니다. 정오를 기준으로 세웠고, 다른 쪽 후보를 함께 드립니다.`);
     if (opt.dayBoundary === '00') { const x = edge(j, 23); if (x.jdn === j) late.push(`밤 11시에 하루가 바뀐다고 보는 쪽에서는, 시계로 ${say(x.hour * 60 + x.minute)}부터 다음 날 일주로 읽습니다.`); }
@@ -255,7 +255,7 @@ export function computeSaju(raw) {
   let luck = { direction: null, directionKo: null, startAge: null, startDate: null, approx: null, yearSure: null, range: null, cycles: [] };
   if (gender) {
     const { fwd, term, years, age: startAge, utc: startUtc } = luckStart(t.utc, gender), s0 = cal.unwall(startUtc + 32400);
-    // 대운이 시작되는 때의 폭. 시각을 모르면 그날 하루, 알면 분 단위 입력과 절입 오차만큼 앞뒤로 본다. 절입 반대쪽이면 크게 뛰므로 jump로 나눈다.
+    // 대운이 시작되는 때의 폭. 시각을 모르면 그날 하루, 알면 분 단위 입력과 절입 오차만큼 앞뒤로 본다. 절입 반대쪽이면 크게 뛰므로 jump로 나눈다(대운이 향하는 절입이 아니라 방금 지난 절입이라도, 그 전에 태어났다면 월주와 향하는 절입이 바뀐다).
     const lo = noHour ? dayFrom : t.utc - margin, hi = noHour ? dayTo : res.list.at(-1).utc + margin, split = noHour ? inside : gap <= margin ? near : null, after = split && t.utc >= split.utc;
     const own = !split ? luckSpan(lo, hi, gender) : after ? luckSpan(split.utc, hi, gender) : luckSpan(lo, split.utc - 1, gender), jump = !split ? null : { term: split.name, side: after ? '전' : '뒤', ...(after ? luckSpan(lo, split.utc - 1, gender) : luckSpan(split.utc, hi, gender)) };
     const ym0 = iso => `${+iso.slice(0, 4)}년 ${+iso.slice(5, 7)}월`, about = r => ym0(r.from) === ym0(r.to) ? `${ym0(r.from)}` : `${ym0(r.from)}에서 ${ym0(r.to)} 사이`;

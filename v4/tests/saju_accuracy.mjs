@@ -200,6 +200,9 @@ test('대운이 시작되는 때의 폭 (기대값은 천문연구원 절입까�
   const near = (a, b, tag) => assert.ok(Math.abs(Date.parse(a) - Date.parse(b)) <= 86400000, `${tag} ${a} ${b}`), F = json('local_time.json').luck;
   for (const c of F) { const [year, month, day] = c.date, L = S({ year, month, day, gender: c.gender }).luck, tag = c.date.join('-') + c.gender; near(L.startDate, c.start, tag); near(L.range.from, c.own[0], tag); near(L.range.to, c.own[1], tag); assert.equal(!!L.range.jump, !!c.jump); if (c.jump) { near(L.range.jump.from, c.jump[0], tag); near(L.range.jump.to, c.jump[1], tag); }
     assert.equal(L.approx, true); assert.equal(L.yearSure, new Set([...c.own, ...(c.jump ?? [])].map(x => x.slice(0, 4))).size === 1, tag); }
+  // 시각을 알 때: 입춘(2016-02-04 18:46) 5분 뒤면 갈리지 않고, 1분 뒤면 입춘 전(소한에서 센 역행)의 시작 날을 jump로 준다. 날짜는 위 자료의 절입 바로 앞뒤 값
+  const at = mi => S({ ...kst(2016, 2, 4, 18, mi), gender: 'M' }).luck, edge = F.find(c => c.date.join() === '2016,2,4' && c.gender === 'M'); assert.equal(at(51).range.jump, null); assert.equal(at(41).range.jump, null); assert.equal(at(51).approx, false);
+  near(at(47).startDate, edge.jump[1], '입춘 뒤'); near(at(47).range.jump.to, edge.own[1], '입춘 전'); near(at(45).startDate, edge.own[1], '입춘 전'); near(at(45).range.jump.from, edge.jump[1], '입춘 뒤');
   const rnd = dice(5), N = 3000, stat = { known: [0, 0, 0], unknown: [0, 0, 0] };
   for (let i = 0; i < N * 2; i++) {
     const known = i % 2 === 0, o = { year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), gender: 'MF'[rnd(2)], longitude: 127 }, L = S({ ...o, hour: known ? rnd(24) : null, minute: rnd(60) }).luck, s = stat[known ? 'known' : 'unknown'];
