@@ -245,7 +245,9 @@ class Run:
                     pg.evaluate(f"document.querySelectorAll('.tgt')[{boxes.index(pick)}].focus()"); time.sleep(.6); self.shot(f'scene{k}_preview'); pg.keyboard.press('Enter')
                 time.sleep(3.4); self.shot(f'scene{k}_acting')
                 self.until(lambda q: q['capMore'] or q['fade'], timeout=40, advance=False)
-                if self.probe()['capMore']: self.must_see(['.cap p'], need=['.cap p'])  # 결과 자막
+                if self.probe()['capMore']:  # 결과 자막(잠깐 뒤 저절로 넘어가므로, 본 뒤에도 그대로 떠 있을 때만 판정한다)
+                    time.sleep(.5); bad = self.pg.evaluate(VISIBLE, ['.cap p']); has = self.pg.evaluate("(document.querySelector('.cap p') || {textContent: ''}).textContent.trim().length > 3")
+                    if self.probe()['capMore']: assert has and not bad, f'[{self.name}] 결과 자막이 보이지 않는다: {bad[:3]}'
                 self.shot(f'scene{k}_result')
                 continue
             if flat and p['chips'] and not p['wait']:

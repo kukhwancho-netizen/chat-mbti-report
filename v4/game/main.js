@@ -34,7 +34,7 @@ export async function start({ gl, query, progress }) {
 function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계를 건너뛴다(주소에는 단계 이름만 들어간다)
   const E = app.engines, a = app.answers = { ...SAMPLE };
   app.saju = E.saju.computeSaju({ calendar: a.calendar, leapMonth: false, year: a.year, month: a.month, day: a.day, hour: a.hour, minute: a.minute, gender: a.gender, longitude: a.place.lon, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: true } });
-  app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1 }); app.bundle = E.saju.packBundle(app.saju);
+  app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju);
   app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || [];
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
@@ -66,7 +66,7 @@ async function loop3d(app) {
     if (out !== 'home') { await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
       for (;;) { const r = await showResult(app); if (r !== 'more') break;
         // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
-        const before = app.persona, keep = app.session; await app.ui.fade(true); app.session = app.engines.persona.extendSession(app.session);
+        const before = app.persona, keep = app.session; await app.ui.fade(true); app.session = app.engines.persona.extendSession(app.session, app.moreOpt || undefined);
         const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
         finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; await app.ui.fade(true, { paper: true }); }
       await app.ui.fade(false, { ms: 10 }); }

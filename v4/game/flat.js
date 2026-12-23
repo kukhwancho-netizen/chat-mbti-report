@@ -35,7 +35,7 @@ export async function runFlat(app) {
     if (!r || !r.ok) { app.flatError = STORY.errors[r && r.code] || STORY.errors.unknown; await ui.say(app.flatError); continue; }
     app.saju = r; break;
   }
-  const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1 }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = seedOf(a);
+  const s = summarize(a); app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || []; app.seed = seedOf(a);
   const chars = ['year', 'month', 'day', 'hour'].filter(k => app.saju.pillars[k]).map(k => app.saju.pillars[k].stem + app.saju.pillars[k].branch).join(' ');
   art.textContent = chars; await ui.say([app.saju.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, STORY.packItems]);
   for (const b of app.bundle) { art.textContent = `${b.char}  ${b.item.name}`; await ui.say(b.line, { auto: 2600 }); }
@@ -77,6 +77,6 @@ export async function runFlat(app) {
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
   ui.clear(); app.changed = null; app.walkedMore = false;
-  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona; app.session = P.extendSession(app.session); scene('well', '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; ui.clear(); }
+  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona; app.session = P.extendSession(app.session, app.moreOpt || undefined); scene('well', '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; ui.clear(); }
   location.reload();
 }

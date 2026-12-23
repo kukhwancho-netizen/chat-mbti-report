@@ -45,7 +45,8 @@ export function makePerson(role = 'friend', opt = {}) {
   const skin = st.old ? SKIN_OLD : SKIN, S = st.scale || 1, D = (role === 'elder' || role === 'player') ? 28 : 16;
   const root = new THREE.Group(); root.userData.person = true;
   const body = new THREE.Group(); root.add(body); body.scale.setScalar(S);
-  const hips = at(new THREE.Group(), 0, .8, 0); body.add(hips);
+  const HIP = .62; // 동화책 비례: 다리는 짧게, 머리는 크게
+  const hips = at(new THREE.Group(), 0, HIP, 0); body.add(hips);
   // 다리: 통 넓은 바지, 버선, 짚신
   const legs = [];
   for (const sx of [-1, 1]) {
@@ -53,7 +54,7 @@ export function makePerson(role = 'friend', opt = {}) {
     thigh.add(at(cap(.088, .26, st.pants, D > 16 ? 14 : 10), 0, -.19, 0));
     const shin = at(new THREE.Group(), 0, -.4, 0);
     shin.add(at(lat([[.0, 0], [.086, -.01], [.092, -.16], [.07, -.3], [.05, -.32], [0, -.32]], st.pants, 14), 0, .02, 0), at(tube(.047, .05, .06, 0xf4efe2, 12), 0, -.335, 0), at(sc(sph(.055, 0xf4efe2, 12), .82, .5, 1.75), 0, -.375, .045), at(sc(sph(.055, STRAW, 12), .9, .22, 1.85), 0, -.392, .045));
-    thigh.add(shin); hips.add(thigh); legs.push({ thigh, shin });
+    thigh.add(shin); thigh.scale.set(1.1, .775, 1.1); hips.add(thigh); legs.push({ thigh, shin });
   }
   // 몸통: 어깨에서 소매로 이어지는 저고리
   const spine = new THREE.Group(); hips.add(spine);
@@ -81,7 +82,7 @@ export function makePerson(role = 'friend', opt = {}) {
   // 목과 머리
   spine.add(at(tube(.045, .056, .1, skin, 14), 0, .555, 0));
   const head = at(new THREE.Group(), 0, .6, 0); spine.add(head);
-  const hs = (st.head || 1) * 1.1; head.scale.setScalar(hs);
+  const hs = (st.head || 1) * 1.42; head.scale.setScalar(hs);
   const skull = at(sc(faceSkull(.125, skin, st.old ? 0xe0907a : 0xee9f8c, D + 4), .94, 1.04, .98), 0, .11, 0); head.add(skull);
   const face = at(new THREE.Group(), 0, .11, 0); head.add(face);
   const eyes = [], brows = [], dark = 0x1c1614;
@@ -153,7 +154,7 @@ export function makePerson(role = 'friend', opt = {}) {
       P.lap.traverse(o => { if (o.isMesh) o.castShadow = true; }); body.add(P.lap);
     }
     if (P.lap) P.lap.visible = sit;
-    hips.position.y = sit ? .2 : .8;
+    hips.position.y = sit ? .2 : HIP;
     return P;
   };
   P.say = (on) => { P.talking = on; };
@@ -182,7 +183,8 @@ export function makePerson(role = 'friend', opt = {}) {
     chest.scale.set(1 + br * .012 * amp, 1 + br * .016 * amp, 1 + br * .03 * amp);
     const stoop = (st.old ? .13 : .03) + (P.pose === 'sleep' ? .5 : 0) + P.bow * .5 + P.crouch * .7 + P.strike * .12 + P.tie * .3;
     spine.rotation.x = stoop + w * .06 + br * .006 * amp; spine.rotation.z = sw * .03 * w + Math.sin(t * 9) * .03 * P.strike * amp;
-    hips.position.y = (sit ? .2 : .8 - P.crouch * .28) + Math.abs(Math.cos(P.phase)) * .028 * w;
+    P.hopT = Math.max(0, (P.hopT || 0) - dt * 2.6); const hop = Math.abs(Math.sin(P.hopT * Math.PI * 2)) * P.hopT * (sit ? .05 : .16); // 반응할 때 통통 튄다
+    hips.position.y = (sit ? .2 : HIP - P.crouch * .22) + Math.abs(Math.cos(P.phase)) * .04 * w + hop; body.scale.set(S * (1 - hop * .5), S * (1 + hop * .7), S * (1 - hop * .5));
     hips.rotation.y = sw * .08 * w;
     legs.forEach((l, i) => { const s = i ? -sw : sw; l.thigh.rotation.x = -s * .62 * w - P.crouch * .9; l.shin.rotation.x = (Math.max(0, i ? Math.sin(P.phase + .9) : -Math.sin(P.phase + .9)) * .95 + .08) * w + P.crouch * 1.5; });
     if (skirt) { skirt.rotation.x = w * .03; skirt.scale.z = .78 + Math.abs(sw) * .08 * w; }
@@ -213,6 +215,7 @@ export function makePerson(role = 'friend', opt = {}) {
     chest.rotation.y = P.lookY * .22;
     // 표정
     if (P.moodUntil > 0) { P.moodUntil -= dt; if (P.moodUntil <= 0) P.mood = 'calm'; }
+    if (P.mood !== P._mood0) { if (P.mood !== 'calm') P.hopT = 1; P._mood0 = P.mood; }
     const smile = P.mood === 'smile' ? 1 : 0, wow = P.mood === 'surprise' ? 1 : 0; P.moodK = lerp(P.moodK, smile - wow, Math.min(1, dt * 7));
     const mk = P.moodK, jaw = (Math.sin(t * 9) * .5 + .5) * P.talk * amp;
     if (beard) beard.rotation.x = jaw * .16;

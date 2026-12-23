@@ -262,7 +262,7 @@ export class Intake {
     const input = { calendar: a.calendar, leapMonth: !!a.leap, year: a.year, month: a.month, day: a.day, hour: a.timeUnknown ? null : a.hour, minute: a.timeUnknown ? 0 : a.minute, gender: a.gender, longitude: a.place ? a.place.lon : null, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: !!a.place } };
     let r; try { r = app.engines.saju.computeSaju(input); } catch (_) { r = { ok: false, code: 'unknown' }; }
     if (!r || !r.ok) { this.errorLine = STORY.errors[r && r.code] || STORY.errors.unknown; return { jump: 'date' }; }
-    app.saju = r; app.reading = safe(() => app.engines.saju.readSaju(r, { year: new Date().getFullYear(), month: new Date().getMonth() + 1 }), { headline: '', sections: [] });
+    app.saju = r; app.reading = safe(() => app.engines.saju.readSaju(r, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }), { headline: '', sections: [] });
     app.bundle = safe(() => app.engines.saju.packBundle(r), []);
     // 기억을 듣기 전에 먼저 짚어 봉한다
     app.untilAge = Math.max(0, new Date().getFullYear() - a.year);
