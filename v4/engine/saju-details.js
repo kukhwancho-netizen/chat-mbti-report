@@ -336,7 +336,7 @@ export function details(result, options) {
     const now = cal.sajuTime(year, month, day), dated = now.month !== null; yi = ch.yearGz(now.year);
     if (now.before) add('해가 바뀌는 때', `${now.spring} 입춘`, turnNotice({ year, month, day }, now), '사주의 한 해는 입춘부터 셈');
     flow('세운', yi, `${now.year}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
-    const turn = L.cycles.findLast(c => c.startYear <= now.year); // readSaju와 같은 방법으로 지금 대운을 고른다
+    const turn = L.cycles.findLast(c => c.startYear <= year); // 지금 대운은 readSaju와 같이 넣어 준 연도로 고른다(입춘으로 앞당기지 않음)
     if (turn) { const ci = ch.gz(STEMS.indexOf(turn.stem), BRANCHES.indexOf(turn.branch)), m = W.meetOf(ci, yi); weave('지금 대운', ci); add('지금 대운과 세운', { 같음: '같은 글자', 충: '부딪침', 합: '손잡음', 겨룸: '겨룸', 어울림: '어울림', 덤덤: '얽힘 없음' }[m], M.LUCK_MEET[m], `대운 ${gzName(ci)}`, `세운 ${gzName(yi)}`); }
     weave('세운', yi); const dm = W.dayMeet(yi, idx.day); if (dm) add('세운과 태어난 날', dm, M.LUCK_DAY[dm], `세운 ${gzName(yi)}`, gzBasis('day'));
     { const star = twelveStar(idx.year % 12, yi % 12); add('세운의 십이신살', star, T.TWELVE[star], `년지 ${branchName(idx.year % 12)}`, `세운 ${gzName(yi)}`); }
