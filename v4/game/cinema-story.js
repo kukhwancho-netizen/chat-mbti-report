@@ -1,5 +1,5 @@
 // 물음마다 화면에 누가, 무엇이, 어떤 몸짓으로 나오는가. 아래 표(CAST)가 컷을 짜는 바탕이다.
-// 표는 storyOf(글)로 한 번 뽑아 적어 둔 것이고, 손으로 고쳐도 된다. 표에 없는 물음은 storyOf가 같은 규칙으로 바로 읽는다.
+// 표는 storyOf(글)로 한 번 뽑아 적어 둔 것이고, 손으로 고쳐도 된다. 게임은 표를 물음의 id로만 찾는다(storyOf는 표를 새로 뽑을 때만 쓴다).
 // 누가: 함께 서는 이(만나는 동물의 이름). 'far:'가 붙으면 저 멀리서 오는 이, 'empty'는 빈 자리.  무엇이: 앞에 놓는 것.  몸짓: 주인공의 몸짓.
 const WHO = [[/늦었|늦는단|기다리|기다려/, 'far:friend'], [/친구|길동무|짝이|짝은/, 'friend'], [/주인|판다|파는|가게|분식|거스름|떡볶이집|찻집|밥값|회비/, 'merchant'], [/아이|인형/, 'child'], [/노래|숟가락/, 'musician'], [/선원|사공|배가 조금/, 'boatman'],
   [/이웃|가르쳐|배운다|돌담|매듭|조립|고친 담/, 'craftsman'], [/길잡이|쉼터|찻잔|차가 나왔/, 'monk'], [/함께|같이|서로/, 'friend'],
@@ -337,4 +337,6 @@ export const CAST = {
   "raised_good_book": ["traveler","food","laugh","smile"], // 재미있는 이야기를 읽는다. 밤이 깊었다. “한 장만 더”가 서
   "raised_old_tree": [null,null,null,"calm"], // 아주 오래된 나무 아래에 섰다. 여기 있는 모두의 나이를 더해
 };
-export const castOf = (item) => CAST[item.id] || storyOf(item.text);
+// 컷은 물음의 id로만 찾는다(글이 바뀌어도 가리키는 행동은 같다). 표에 없는 물음은 주인공 혼자 나온다
+const NONE = [null, null, null, 'calm'];
+export const castOf = (item) => CAST[item.id] || NONE;

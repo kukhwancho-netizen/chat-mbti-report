@@ -75,6 +75,8 @@ class Cine {
   blocked(rig, subj, skip) { const st = this.st, dir = subj.clone().sub(rig.pos), len = dir.length(); st.ray.camera = st.camera; st.ray.set(rig.pos, dir.normalize()); st.ray.far = len - .35; st.ray.near = .05;
     const objs = st.world.children.filter(o => o.visible && !skip.has(o) && !o.isSprite && !o.isLight && !o.isPoints && !(o.userData && o.userData.noBlock)); const hit = st.ray.intersectObjects(objs, true).some(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !(h.object.userData && h.object.userData.noBlock) && !(h.object.material && h.object.material.transparent)); if (!hit) { st.ray.set(subj, dir.clone().negate()); st.ray.far = len - .1; st.ray.near = .45; const back = st.ray.intersectObjects(objs, true).some(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !(h.object.userData && h.object.userData.noBlock) && !(h.object.material && h.object.material.transparent)); st.ray.far = Infinity; st.ray.near = 0; return back; }
     st.ray.far = Infinity; st.ray.near = 0; return hit; }
+  // 눈에서 상대의 머리까지 사이에 주인공이 끼어 있나
+  hides(rig, who, by) { const st = this.st; who.root.updateMatrixWorld(true); const hp = who.head.getWorldPosition(V(0, 0, 0)), dir = hp.clone().sub(rig.pos), len = dir.length(); st.ray.camera = st.camera; st.ray.set(rig.pos, dir.normalize()); st.ray.far = len - .25; st.ray.near = .05; const hit = st.ray.intersectObject(by.root, true).some(h => h.object.visible && !h.object.isSprite); st.ray.far = Infinity; st.ray.near = 0; return hit; }
   set(rig) { const st = this.st; st.cam.sway = 0; st.setCam(rig); st.baseRig = { pos: rig.pos.clone(), look: rig.look.clone(), fov: rig.fov }; st.camera.setViewOffset(st.w, st.h, rig.off[0], rig.off[1], st.w, st.h); st.camera.updateProjectionMatrix(); st.camera.updateMatrixWorld(true); }
   end() { const st = this.st; this.dead = true; this.last = null; if (this.veil) { this.veil.remove(); this.veil = null; } st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; }
   // 시험용 손잡이: 남는 자리에 격자로 눈길을 쏘아 주인공·상대·물건이 먼저 닿는 몫을 세고, 그 자리의 빛깔이 한 가지로 막혔는지 본다
@@ -125,7 +127,7 @@ export class QuickCine extends Cine {
       if (sh.of === 'thing') subj = V((at.x + tp.x) / 2, head.y * .55, (at.z + tp.z) / 2);
       if (sh.of === 'duo') subj = V((at.x + mp.x) / 2, head.y * .8, (at.z + mp.z) / 2);
       const rig = this.aim(subj, sh.size * k, sh, F, sign); return { name, sign, rig, subj, head, mp, tp, yaw }; };
-    for (const name of cut.shots) { for (const sign of [cut.sign, -cut.sign]) { const c = place(name, sign); if (this.blocked(c.rig, c.subj, this.skip) || (name !== 'duo' && name !== 'thing' && this.blocked(c.rig, c.head, this.skip))) continue; this.set(c.rig); if (this.loom()) continue; done = { ...c, clear: true }; break; } if (done) break; }
+    for (const name of cut.shots) { for (const sign of [cut.sign, -cut.sign]) { const c = place(name, sign); if (this.blocked(c.rig, c.subj, this.skip) || (name !== 'duo' && name !== 'thing' && this.blocked(c.rig, c.head, this.skip))) continue; if (mate) { mate.root.position.copy(c.mp); if (this.hides(c.rig, mate, pl)) continue; } this.set(c.rig); if (this.loom()) continue; done = { ...c, clear: true }; break; } if (done) break; }
     if (!done) { done = { ...place('top', 1), clear: false }; this.set(done.rig); }
     // 몸짓과 표정
     const { name, rig, subj, yaw, mp, tp } = done;
@@ -136,7 +138,7 @@ export class QuickCine extends Cine {
     if (cut.phase === 'evening') { const l = this.thing('lantern'), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)); l.scale.setScalar(1); l.position.set(at.x, 0, at.z).addScaledVector(rt, .85 * k * done.sign).addScaledVector(V(Math.sin(yaw), 0, Math.cos(yaw)), -.25); l.visible = true; } // 저녁에는 곁에 등불
     pl.feel(cut.mood, cut.mood !== 'calm' ? 999 : 0);
     pl.update(0, st.t, st.reduced); this.last = [item, box]; this.actor = pl;
-    this.since = name === 'shoulder' ? 0 : this.since + 1; this.prev = { spot: cut.spot, shot: name }; this.note(item, { ...cut, shot: name }, rig, F, subj, done.clear); this.uncover();
+    this.since = name === 'shoulder' ? 0 : this.since + 1; this.prev = { spot: cut.spot, shot: name }; this.note(item, { ...cut, shot: name }, rig, F, subj, done.clear); if (mate) { const mh = mate.head.getWorldPosition(V(0, 0, 0)), q = st.project(mh, {}); this.log.mate = cut.role; this.log.mateSeen = !this.hides(rig, mate, pl); this.log.mateIn = cut.far || (q.x > 0 && q.x < st.w && q.y > 0 && q.y < st.h); } this.uncover();
   }
   // 돌을 놓는 물음처럼 컷을 쓰지 않는 자리에서는 고장을 보던 눈으로 돌아간다
   leave() { const st = this.st, pl = this.pl; this.last = null; pl.hold(null); if (this.held) st.world.add(this.held); this.held = null; pl.tread = 0; pl.setAct(null); pl.setPose('stand'); pl.lookAt(null); for (const o of this.things.values()) o.visible = false; for (const a of this.mates.values()) a.root.visible = false; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.setCam(this.rig0); st.baseRig = this.rig0; this.uncover(); }

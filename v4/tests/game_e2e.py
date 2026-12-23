@@ -794,7 +794,7 @@ def main():
                     for _ in range(80):
                         if pg.evaluate('!!(window.__app && __app.sweepList && __app.Journey)'): break
                         time.sleep(.25)
-                    cuts = []; slow = []; calls = 0; low = 1
+                    cuts = []; slow = []; calls = 0; low = 1; mates = 0
                     for kind, plan, m in (('quick', 'deepLetters', n), ('memory', 'full', max(3, n // 3))):
                         pg.evaluate('window.__recDone = false; __app.cineLog = []; __app.cine = null'); assert pg.evaluate(CINE_GO, [plan, kind]), f'{kind} 물음을 찾지 못했다'; prev = None; got = 0
                         while got < m:
@@ -804,6 +804,7 @@ def main():
                                 far = lambda u, v: sum((x - y) ** 2 for x, y in zip(u, v)) ** .5
                                 diff = (far(c['pos'], prev['pos']) > .5) + (far(c['look'], prev['look']) > .3) + (c['phase'] != prev['phase']); assert diff >= 2, f'{tag} {kind} {c["id"]}: 앞 컷과 거의 같다 {prev} → {c}'
                             hit = pg.evaluate("(() => { const c = __app.cine, e = document.elementFromPoint(c.subject[0], c.subject[1]); return e && e.closest('.rq, .slip, .rsmall, .hud') ? e.className : ''; })()"); assert not hit, f'{tag} {kind} {c["id"]}: 담은 것 위에 {hit}'
+                            assert not c.get('mate') or (c['mateSeen'] and c['mateIn']) or c['shot'] in ('face', 'low', 'top', 'side') and c['mateSeen'], f'{tag} {kind} {c["id"]} {c["shot"]}: 상대의 머리가 주인공에 가려지거나 화면 밖이다 {c}'; mates += bool(c.get('mate'))
                             seen = pg.evaluate('__app.cineProbe()'); assert seen['share'] >= .04 and seen['spread'] >= 40, f'{tag} {kind} {c["id"]} {c["shot"]}@{c["spot"]}: 남는 자리에 주인공이나 주된 것이 보이지 않는다 {seen}'; low = min(low, seen['share'])
                             cuts.append([kind, c['id'], c['shot'], c['spot'], c['phase'], c['pos'], c['look']]); got += 1
                             if got == 1 or (kind == 'quick' and got in (2, 3, 5)): r.shot(f'{kind}_{got}')
@@ -817,7 +818,7 @@ def main():
                     assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
                     if tag == 'phone': first = cuts
                     if tag == 'again': q1 = [c[:5] for c in cuts if c[0] == 'quick']; assert q1 == [c[:5] for c in first if c[0] == 'quick'][:len(q1)], f'같은 답인데 컷이 달라졌다 {q1[:3]}'  # 눈 자리는 숨쉬기만큼 흔들리므로 컷의 이름으로 견준다
-                    out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls, 'least_seen': round(low, 3)}; r.checks(); r.close(); r.ctx.close()
+                    out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls, 'least_seen': round(low, 3), 'with_mate': mates}; r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(out['cinema'], ensure_ascii=False))
             if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다
                 r = Run(br, base, 'deep', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
