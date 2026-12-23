@@ -9,15 +9,17 @@ import { setLook, bornLooks, sideOf } from './cast.js';
 import { showResult } from './result.js';
 import { openTrail, pastSheet, keepPast, wipePast } from './trail.js';
 import { guardPhone } from './phone.js';
+import { gateQuery, isLocalHost, drawRound, roadSeed } from './round.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
 const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
 
 export async function start({ gl, query, progress }) {
+  query = gateQuery(query, location.hostname); /* 시험용 주소 값(at, plan, round …)은 이 기기에서 띄운 주소에서만 읽는다. 공개 주소에서는 nogl·rm·nosw만 남는다 */
   const reduced = query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) document.body.classList.add('rm');
   document.title = `${STORY.title} — ${STORY.subtitle}`; /* 창 제목도 story.js의 title에서 읽는다 */
-  const app = { gl, query, reduced, engines, audio: new Audio(), answers: fresh(), seed: 1, offline: 'none', resumed: false, past: [], walking: false };
+  const app = { gl, query, reduced, engines, audio: new Audio(), answers: fresh(), seed: 1, round: 0, cardSalt: null, offline: 'none', resumed: false, past: [], walking: false };
   Save.purgeOld(); /* 옛 판이 기기에 남긴 것은 읽지 않고 지운다. 이 판은 기기에 아무것도 남기지 않는다 */
   addEventListener('beforeunload', (e) => { if (app.walking) { e.preventDefault(); e.returnValue = ''; } }); /* 길을 걷는 중에만 묻는다. 첫 화면과 결과를 본 뒤에는 묻지 않는다 */
   app.ui = new UI(document.getElementById('ui'), { reduced });
@@ -54,12 +56,14 @@ function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
   return s;
 }
 async function loop3d(app) {
-  const at = app.query.get('at'), hook = globalThis.__bottariTest && globalThis.__bottariTest.resume;
+  const at = app.query.get('at'), hook = isLocalHost(location.hostname) && globalThis.__bottariTest && globalThis.__bottariTest.resume; /* 시험 손잡이도 이 기기에서 띄운 주소에서만 */
   for (;;) {
     app.session = null; app.saju = null; app.look = setLook(null); app.name = ''; app.persona = null; app.fusion = null; app.reading = null; app.compare = null; app.memories = null; app.forecast = null; app.bundle = null; app.changed = null; app.cardsSeen = false; app.moreOpt = null; app.walking = false; app.ui.clear(); app.ui.fast = false;
+    // 회차와 카드 소금: 여정마다 한 번, 태어난 때를 묻기 전에 뽑는다(창의 메모리에만). 시험 길은 회차 0(옛 식). 「더 묻기」「나머지 이어 걷기」는 같은 여정이라 다시 뽑지 않는다
+    Object.assign(app, drawRound(app.query, { testRoad: !app.restarted && !!(at || hook) })); app.seed = app.round ? roadSeed(app.round) : 1;
     let journey = new app.Journey(app), out = 'done';
     if (at && !app.restarted) {
-      prepare(app); app.seed = seedOf(app.answers); app.walking = true;
+      prepare(app); app.seed = roadSeed(app.round, app.answers); app.walking = true;
       if (at === 'pack') { const it = new app.Intake(app); it.build(); app.intake = it; it.done = { date: 1, time: 1, gender: 1, place: 1 }; app.stage.setCam(app.stage.rig('yard')); await app.ui.fade(false); await it.pack(app.saju); it.destroy(); out = await journey.run(); }
       else if (at === 'sweep') { app.plan = app.engines.plans.full; app.planName = 'full'; setupSweep(app); await app.ui.fade(false); await new Promise(() => {}); }
       else if (at === 'journey') out = await journey.run();
@@ -70,13 +74,13 @@ async function loop3d(app) {
       if (at === 'result') finish(app);
     } else if (hook && !app.restarted) { // 시험이 메모리로 건네는 상태에서 잇는다(시험 조각을 잇는 길). 제품은 어디에도 남기지 않고 읽지도 않는다
       const it = new app.Intake(app); it.build(); Object.assign(it.answers, hook.answers); if (!it.calc()) throw new Error('test resume: bad answers'); it.seal(); it.destroy();
-      app.session = app.engines.persona.restoreSession(hook.session); app.planName = hook.plan; app.plan = engines.plans[hook.plan] || engines.plan; app.planFixed = true; app.look = setLook(hook.look) || app.look; app.name = cleanName(hook.name || ''); app.seed = seedOf(app.answers); app.walking = true;
+      app.session = app.engines.persona.restoreSession(hook.session); app.planName = hook.plan; app.plan = engines.plans[hook.plan] || engines.plan; app.planFixed = true; app.look = setLook(hook.look) || app.look; app.name = cleanName(hook.name || ''); app.seed = roadSeed(app.round, app.answers); app.walking = true;
       out = await journey.run(); if (out !== 'home') await journey.dawn();
     } else {
       const it = new app.Intake(app); it.build(); app.intake = it; // 시험용 손잡이
       const base = app.stage.frame.bind(app.stage); app.stage.frame = (dt, raw) => { it.tick(dt); base(dt, raw); };
       try { await it.run(); } finally { app.stage.frame = base; it.destroy(); app.intake = null; }
-      app.seed = seedOf(app.answers);
+      app.seed = roadSeed(app.round, app.answers);
       out = await journey.run();
       if (out !== 'home') await journey.dawn();
     }
@@ -108,7 +112,6 @@ function setupSweep(app) {
     return { spots: J.hiddenBy(b, hm.x).length ? spots : null, hero: rr(J.heroRect(hm.x, hm.z, sz)), heroEnds: ends, mates, castKinds: st.actors.filter(a => a.spec).map(a => `${a.spec.id}:${a.tag || ''}`), id, region: sc.region, place: sc.place, choices: sc.choices.length, targets: b.targets.size, pts, rects, cap: capP ? box(capP) : null, capLen: (capText || sc.caption || '').length, hudBox, w: st.w, h: st.h, hiddenBefore: hid0, hidden: J.hiddenBy(b, b.S.home.x).map(p => p.name), offscreen: J.viewPoints(b).filter(p => !p.vis || p.x < 0 || p.x > st.w || p.y < 0 || p.y > st.h).map(p => p.name), calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles, cast: sc.cast.length, companions: st.companions.length }; };
 }
 export function finish(app, { stopped = false } = {}) { const E = app.engines; app.memories = E.persona.memories(app.session); app.compare = recallCompare(E, app.forecast, app.memories, app.untilAge); /* 물은 나이 끝은 labels.js의 askedRange 하나로 센다 */ app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona, { stopped }); /* stopped: 깊은 길을 쉬는 자리에서 그친 판(고개의 첫 말에만 쓰인다) */ }
-export function seedOf(a) { return ((a.year * 372 + a.month * 31 + a.day) * 24 + (a.timeUnknown ? 25 : a.hour)) >>> 0; }
 
 function pauseMenu(app) {
   const st = app.stage; if (st) st.paused = true;

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
+- 회차(할 때마다 다른 길): 시험은 주소에 round=0을 붙여 옛 식(태어난 날에서 나온 씨앗)으로 돌린다. 그래야 같은 화면이 되풀이된다. 판마다 새로 뽑는 길과 0이 아닌 회차는 --only round에서 본다.
 - --engine webkit: 아이폰 사파리와 같은 엔진으로 연다(휴대폰 크기 시험은 배율 3, 아이폰 이름표). 먼저 python3 -m playwright install webkit.
 - 링크로 받은 사람의 휴대폰에서 생기는 일(그림 저장, 링크 보내기, 하위 경로, 새 판, 느린 통신 등)은 v4/tests/share_e2e.py에 있다.
 """
@@ -26,7 +27,7 @@ def wait_js(pg, expr, timeout=20, step=.05):
 
 
 # 기기에 남을 수 있는 자리 모두: 값이 0이 아니면 무언가 남은 것이다(서비스 워커의 파일 보관함은 nosw로 끄고 본다)
-STORES = """(async () => ({ local: localStorage.length, session: sessionStorage.length, cookie: document.cookie.length, idb: (indexedDB.databases ? (await indexedDB.databases()).length : 0), caches: (self.caches ? (await caches.keys()).length : 0), url: (location.hash.length > 1 ? 1 : 0) + [...new URLSearchParams(location.search).keys()].filter(k => !['q', 'nosw', 'rm', 'plan', 'at', 'pick', 'n', 'nogl', 'name', 'animal', 'color'].includes(k)).length }))()"""
+STORES = """(async () => ({ local: localStorage.length, session: sessionStorage.length, cookie: document.cookie.length, idb: (indexedDB.databases ? (await indexedDB.databases()).length : 0), caches: (self.caches ? (await caches.keys()).length : 0), url: (location.hash.length > 1 ? 1 : 0) + [...new URLSearchParams(location.search).keys()].filter(k => !['q', 'nosw', 'rm', 'plan', 'at', 'pick', 'n', 'nogl', 'name', 'animal', 'color', 'round'].includes(k)).length }))()"""
 
 # 글씨와 바탕의 밝기 차이(4.5 이상이어야 읽힌다). 바탕은 글자를 감싼 가장 가까운 불투명 바탕을 쓴다. 바탕이 없으면(그림 위의 글) 재지 않는다.
 CONTRAST = """(sels) => { const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number), f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return { L: .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]), a: m[3] == null ? 1 : m[3] }; };
@@ -79,8 +80,10 @@ def phone_ctx(browser, size, **more):
 
 
 class Run:
-    def __init__(self, browser, base, name, size, query, shots=None, offline_ctx=None):
+    def __init__(self, browser, base, name, size, query, shots=None, offline_ctx=None, draw=False):
         w, h = size
+        # 회차: 주소에 round=가 없으면 round=0(옛 식: 태어난 날에서 나온 씨앗)을 붙여 같은 화면이 되풀이되게 한다. 판마다 새로 뽑는 길은 --only round에서 본다(draw=True면 붙이지 않는다)
+        if not draw and 'round=' not in (query or ''): query = (query + '&' if query else '') + 'round=0'
         self.name, self.base, self.shots, self.n = name, base, shots, 0
         self.ctx = offline_ctx or phone_ctx(browser, size)
         self.pg = self.ctx.new_page()
@@ -724,6 +727,65 @@ def main():
                 pg.wait_for_selector('.sheet.on'); pg.locator('.sheet [data-x=w]').click(); time.sleep(.6); assert pg.evaluate("__app.past.length") == 0; r.click_text('닫기', '.sheet .btn')
                 rep['stores_end'] = pg.evaluate(STORES); assert not any(rep['stores_end'].values()), rep['stores_end']
                 print(json.dumps(rep, ensure_ascii=False, indent=1)); r.checks(privacy=True); r.close(); r.ctx.close()
+            if want('round'):  # 회차(할 때마다 다른 길): 0이 아닌 회차로 끝까지 걷는다. 같은 회차는 같은 길, 판마다 새로 뽑고, 회차·길 씨앗·소금이 기기와 주소에 남지 않고, 카드의 글은 소금으로 고른다
+                rep = out['round'] = {}
+                RS = "import('./game/round.js').then(m => ({ round: __app.round, salt: __app.cardSalt, seed: __app.seed, mix: m.mix32(__app.round >>> 0), fixed: m.side(__app.round >>> 0, 'card'), birth: m.birthSeed(__app.answers), session: __app.session ? __app.session.seed : null, result: __app.persona ? __app.persona.seed : null }))"
+                SPY = "(() => { const P = __app.engines.persona, real = P.resultCards; window.__cardSeeds = []; P.resultCards = (res, o) => { window.__cardSeeds.push(res ? res.seed : null); return real(res, o); }; })()"  # 카드를 지을 때 씨앗 자리에 무엇이 넘어가는지 적어 둔다
+                FIRST = "__app.engines.persona.nextScene(__app.session).id"
+                NOW = "({ view: !!__app.viewPast, round: __app.round, salt: __app.cardSalt, seed: __app.seed })"
+                def ready(x): x.pg.goto(x.url); x.pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                def no_trace(x, vals, where):  # 저장소·주소·요청·콘솔 어디에도 값이 없어야 한다(주소의 포트 번호와 우연히 겹치지 않게 서버 주소는 빼고 본다)
+                    st = x.pg.evaluate(STORES); assert not any(st.values()), f'{where}: 기기나 주소에 무엇이 남았다 {st}'
+                    d = x.pg.evaluate("async () => ({ ls: JSON.stringify(localStorage), ss: JSON.stringify(sessionStorage), cookie: document.cookie, url: location.href, idb: indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : [], title: document.title, name: window.name, ref: document.referrer })")
+                    blob = (json.dumps(d, ensure_ascii=False) + ' ' + ' '.join(x.logs) + ' ' + ' '.join(u for u in x.requests if not u.startswith(('blob:', 'data:')))).replace(base, '/')
+                    for v in vals: assert v is not None and len(str(v)) >= 4 and str(v) not in blob, f'{where}: 값 {v}가 기기·주소·요청·콘솔에 남았다(또는 값이 너무 짧다)'
+                # ① 3D, 주소로 고정한 회차 7: 지름길을 결과까지 걷는다
+                r = Run(br, base, 'round', (390, 844), 'q=high&nosw=1&rm=1&at=journey&plan=short&round=7', a.shots); pg = r.pg; ready(r); pg.evaluate(SPY)
+                r.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=60); first7 = pg.evaluate(FIRST)
+                r.journey(limit=150, quick=True); r.mute = False; assert r.probe()['res'], '회차 7로 결과까지 가지 못했다'; look = r.result_seen(); r.shot('round7_result')
+                s7 = pg.evaluate(RS); seeds = pg.evaluate('window.__cardSeeds'); rep['fixed7'] = {'steps': pg.evaluate('__app.persona.arc.length'), 'regions': sorted(set(r.scenes)), 'result_name': look['text'], 'cards_built': len(seeds)}
+                assert s7['round'] == 7 and s7['seed'] == s7['mix'] and s7['seed'] != s7['birth'] and s7['session'] == s7['result'] == str(s7['seed']) and s7['salt'] == s7['fixed'], s7
+                assert seeds and set(seeds) == {str(s7['salt'])} and s7['salt'] != s7['seed'], f'카드를 지을 때 넘긴 값이 소금이 아니다: {seeds[:4]} / {s7}'
+                assert pg.evaluate("__app.session.history[0].sceneId") == first7 and rep['fixed7']['steps'] == 14 and len(rep['fixed7']['regions']) == 7, rep['fixed7']
+                note = pg.evaluate("[...document.querySelectorAll('.res [data-note=road]')].map(e => e.textContent.trim())"); want_note = pg.evaluate("import('./game/story.js').then(m => m.STORY.lettersNote)")
+                assert note == [want_note] and '다시 걸으면 바뀔 수 있습니다' not in pg.evaluate("document.querySelector('.res').textContent"), f'네 글자 아래의 한 줄: {note}'
+                assert pg.evaluate("(() => { const n = document.querySelector('.res [data-note=road]'), l = n.parentElement.querySelector('.ltrs'); return !!l && l.nextElementSibling === n; })()"), '한 줄이 네 글자 바로 아래에 있지 않다'
+                no_trace(r, [s7['seed'], s7['salt']], '회차 7'); r.checks(); r.close(); r.ctx.close()
+                # ② 같은 회차로 다시 열면 첫 고장의 장면이 같고, 다른 회차(8: round.test.mjs에서 다르다는 것을 미리 본 값)는 다르다
+                def first_of(n):
+                    x = Run(br, base, 'round', (390, 844), f'q=high&nosw=1&rm=1&at=journey&plan=short&round={n}', None); ready(x); x.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=60)
+                    v = x.pg.evaluate(FIRST); assert x.pg.evaluate('__app.round') == n; x.checks(); x.close(); x.ctx.close(); return v
+                fs = rep['first_scene'] = {'7': first7, '7_again': first_of(7), '8': first_of(8)}
+                assert fs['7_again'] == fs['7'] and fs['8'] != fs['7'], fs
+                # ③ 3D, 주소에 회차 없이: 첫 화면에서 이미 뽑혀 있고(0이 아님, 소금과 따로), 창을 다시 열면 새로 뽑는다
+                x = Run(br, base, 'round', (390, 844), 'q=high&nosw=1&rm=1', None, draw=True); ready(x); x.until(lambda p: p['bubble'], timeout=30, advance=False); d1 = x.pg.evaluate(RS)
+                x.pg.reload(); x.pg.wait_for_selector('#loading', state='detached', timeout=30000); x.until(lambda p: p['bubble'], timeout=30, advance=False); d2 = x.pg.evaluate(RS)
+                for d in (d1, d2): assert d['round'] and d['salt'] and d['round'] != d['salt'] and d['seed'] == d['mix'] and d['salt'] != d['fixed'], '첫 화면에서 회차와 소금이 뽑히지 않았다'
+                assert d1['round'] != d2['round'] and d1['salt'] != d2['salt'], '창을 다시 열어도 회차가 그대로다'
+                no_trace(x, [d1['round'], d1['salt'], d1['seed'], d2['round'], d2['salt'], d2['seed']], '첫 화면'); x.checks(); x.close(); x.ctx.close(); rep['drawn_at_first_screen'] = True
+                # ④ 글자 화면, 주소에 회차 없이: 태어난 때를 넣고 결과까지. 길 씨앗은 태어난 날이 아니라 뽑은 회차에서 나오고, 카드는 소금으로 짓는다. 「처음부터」는 새로 뽑는다
+                f = Run(br, base, 'round_flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', None, draw=True); f.intake(flat=True); d0 = f.pg.evaluate(RS); f.pg.evaluate(SPY)
+                f.journey(flat=True); time.sleep(.9); f.result_seen(); df = f.pg.evaluate(RS); seeds = f.pg.evaluate('window.__cardSeeds')
+                assert df['round'] and df['round'] == d0['round'] and df['salt'] == d0['salt'] and df['round'] != df['salt'] and df['seed'] == df['mix'] and df['seed'] != df['birth'] and df['session'] == df['result'] == str(df['seed']), '글자 화면의 길 씨앗이 뽑은 회차에서 나오지 않았다'
+                assert seeds and set(seeds) == {str(df['salt'])}, '글자 화면에서 카드를 지을 때 넘긴 값이 소금이 아니다'
+                no_trace(f, [df['round'], df['salt'], df['seed']], '글자 화면'); f.checks(privacy=True)
+                with f.pg.expect_navigation(): f.pg.evaluate("document.querySelector('.res [data-a=again]').click()")
+                f.pg.wait_for_selector('#loading', state='detached', timeout=30000); f.until(lambda p: p['sheet']); dn = f.pg.evaluate(RS)
+                assert dn['round'] and dn['round'] != df['round'] and dn['salt'] != df['salt'], '글자 화면에서 처음부터 다시 해도 회차가 그대로다'
+                f.checks(); f.close(); f.ctx.close(); rep['flat_drawn_to_result'] = True
+                # ⑤ 3D 시험 길(at=)은 회차 0. 거기서 「처음부터」 하면 새로 뽑고, 지난 여정은 제 회차로 다시 보인다(메모리에만)
+                y = Run(br, base, 'round', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', None, draw=True); pg = y.pg; ready(y); y.until(lambda p: p['res'], timeout=60); z0 = pg.evaluate(RS)
+                assert z0['round'] == 0 and z0['salt'] is None and z0['seed'] == z0['birth'], z0
+                pg.locator('.res [data-a=again]').click(); y.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False); z1 = pg.evaluate(RS)
+                assert z1['round'] and z1['salt'] and z1['round'] != z1['salt'] and z1['seed'] == z1['mix'], '시험 길에서 처음부터 다시 했는데 회차를 뽑지 않았다'
+                kept = pg.evaluate("({ n: __app.past.length, round: __app.past[0].data.round, salt: __app.past[0].data.cardSalt, seed: __app.past[0].data.seed })"); assert kept == {'n': 1, 'round': 0, 'salt': None, 'seed': z0['seed']}, kept
+                pg.evaluate("import('./game/trail.js').then(m => { m.pastSheet(__app); })"); pg.wait_for_selector('.sheet.on'); time.sleep(.4); pg.locator('.sheet [data-open]').first.click(); time.sleep(1.2)
+                v = pg.evaluate(NOW); assert v == {'view': True, 'round': 0, 'salt': None, 'seed': z0['seed']}, '지난 여정을 그 여정의 회차로 보지 않는다'
+                pg.evaluate("(() => { const b = document.querySelector('.cards [data-a=detail]'); if (b) b.click(); })()"); time.sleep(1.0); pg.evaluate("[...document.querySelectorAll('.res')].pop().querySelector('[data-a=again]').click()"); time.sleep(.6)
+                b = pg.evaluate(NOW); assert b == {'view': False, 'round': z1['round'], 'salt': z1['salt'], 'seed': z1['seed']}, '지난 여정을 닫은 뒤 하던 판의 회차로 돌아오지 않았다'
+                pg.wait_for_selector('.sheet.on'); y.click_text('닫기', '.sheet .btn'); time.sleep(.3)
+                no_trace(y, [z1['round'], z1['salt'], z1['seed']], '다시 걷기'); y.checks(); y.close(); y.ctx.close(); rep['restart_draws_new'] = True
+                print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('leap'):  # 시험에서 들어온 윤달 입력: 확인한 답이 결과까지 그대로인지
                 r = Run(br, base, 'leap', (390, 844), 'q=high&nosw=1&rm=1&plan=first', a.shots)
                 try: r.leap_case()
