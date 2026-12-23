@@ -6,7 +6,9 @@ import { Part, G, toonMat } from './look.js';
 
 const kindsAt = (c, slot) => ((c.spec && c.spec.props) || []).filter(p => p.slot === slot).map(p => p.kind);
 const live = (c, m, noBlock = false) => { if (noBlock) m.userData.noBlock = true; return c.live(m); };
-const flat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, fog: true });
+// 재질은 한 번 만들어 되쓴다(장면을 다시 지어도 늘지 않는다)
+const KEPT = new Map(), once = (k, make) => { let m = KEPT.get(k); if (!m) KEPT.set(k, m = make()); return m; };
+const flat = (color) => once('flat' + color, () => new THREE.MeshBasicMaterial({ color, fog: true }));
 // 둥근 나무, 덤불, 돌, 꽃, 부들
 function tree(p, x, z, s, cols, trunk = 0xc79a72, seed = 1) {
   const r = rng(seed * 5 + 1); p.add(G.cyl(.7, 1, 8), trunk, x, .6 * s, z, .16 * s, 1.2 * s, .16 * s);
@@ -82,13 +84,11 @@ const FR = { sand: 0xf3dcd6, sandD: 0xe6c8cc, sandL: 0xfbece6, water: 0x7fa6f2, 
 const FERRY_MOOD = { top: 0x4f6fdc, mid: 0x86a6f4, hor: 0xffd6e2, fog: 0xc6ccf6, fogNear: 34, fogFar: 150, sun: 0xfff0e4, sunI: 1.3, sunDir: [-5, 7, 6], hemiSky: 0xd4dcff, hemiGround: 0xc8b8e0, hemiI: 1.05, disc: 0xfff6d8, discPos: [.3, .42, -1], discSize: .035, stars: .55, ridge: [0xa9b6f2, 0x94a2ea, 0x8090e0] };
 // 네 갈래 별 그림 한 장(물 위와 하늘의 별이 함께 쓴다)
 const starTex = () => canvasTex('bright_star', 64, 64, (g, W, H) => { g.clearRect(0, 0, W, H); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? 7 : 27; g[i ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } g.closePath(); g.fill(); });
-let STAR_MAT = null;
 function driftStars(n, { x0, x1, z0, z1, y, size, seed }) {
   const r = rng(seed), W = x1 - x0, bx = [], bz = [], sp = [], pos = new Float32Array(n * 3), cl = [], K = new THREE.Color();
   for (let i = 0; i < n; i++) { const k = r(); bx.push(r() * W); bz.push(z0 + (z1 - z0) * k * k); sp.push(.2 + r() * .5); K.set([0xffffff, 0xfff0b8, 0xffe9a0, 0xffd6e2][Math.floor(r() * 4)]); cl.push(K.r, K.g, K.b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
-  STAR_MAT = STAR_MAT || new THREE.PointsMaterial({ map: starTex(), size: 1, vertexColors: true, transparent: true, depthWrite: false, fog: false, sizeAttenuation: true });
-  const m = STAR_MAT.clone(); m.size = size; const p = new THREE.Points(g, m); p.frustumCulled = false; p.userData.noBlock = true; const A = g.attributes.position;
+  const m = once('star' + size, () => new THREE.PointsMaterial({ map: starTex(), size, vertexColors: true, transparent: true, depthWrite: false, fog: false, sizeAttenuation: true })), p = new THREE.Points(g, m); p.frustumCulled = false; p.userData.noBlock = true; const A = g.attributes.position;
   const tick = p.userData.tick = (t) => { for (let i = 0; i < n; i++) A.setXYZ(i, x0 + (bx[i] + t * sp[i]) % W, y + Math.sin(t * 1.3 + i) * .015, bz[i] + Math.sin(t * .4 + i) * .12); A.needsUpdate = true; };
   tick(0); return p;
 }
@@ -106,7 +106,7 @@ function ferry(c) {
     for (let k = 0; k < 16; k++) { const v = k / 16, cx = W * (.34 + v * .3 + Math.sin(v * 3) * .05), gr = g.createRadialGradient(cx, H * (1 - v), 0, cx, H * (1 - v), W * .17); gr.addColorStop(0, 'rgba(255,246,216,.16)'); gr.addColorStop(1, 'rgba(255,246,216,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     for (let i = 0; i < 420; i++) { const v = rr(), cx = W * (.34 + v * .3 + Math.sin(v * 3) * .05), sp = W * (.05 + (1 - v) * .1), x = cx + (rr() + rr() + rr() - 1.5) * sp, y = H * (1 - v), big = rr() < .12, s = big ? 5 + rr() * 5 : 1.5 + rr() * 2; g.fillStyle = ['rgba(255,255,255,', 'rgba(255,240,184,', 'rgba(255,214,226,'][i % 3] + (.45 + rr() * .5) * Math.min(1, v * 4) + ')';
       if (big) { g.beginPath(); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, d = q % 2 ? s * .32 : s; g[q ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); } else { g.beginPath(); g.arc(x, y, s * .5, 0, 6.3); g.fill(); } } });
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), new THREE.MeshBasicMaterial({ map: skyT, transparent: true, depthWrite: false, fog: false })); sky.renderOrder = -7; sky.frustumCulled = false; sky.position.set(6, 52, -165); live(c, sky, true);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), once('milky', () => new THREE.MeshBasicMaterial({ map: skyT, transparent: true, depthWrite: false, fog: false }))); sky.renderOrder = -7; sky.frustumCulled = false; sky.position.set(6, 52, -165); live(c, sky, true);
   // 물가: 분홍빛 모래 둔덕
   const edge = (x) => zs + Math.sin(x * .55 + 1) * .45 + Math.sin(x * .23) * .5 - Math.max(0, Math.abs(x) - 5) * .12;
   const gp = new Part(); gp.add(G.box(), FR.sand, 0, -.3, zs + 21.2, 150, .6, 40);
