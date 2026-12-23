@@ -360,8 +360,10 @@ export function facePics(kinds, color = 'white', px = 96) {
   const cv = document.createElement('canvas'); cv.width = cv.height = px; const out = {}; let r;
   try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return out; }
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(15.5, 1, .1, 20), sun = new THREE.DirectionalLight(0xfff4e0, 1.5); sun.position.set(1.5, 3, 4); sc.add(new THREE.HemisphereLight(0xffffff, 0xf0d8c0, 1.25), sun);
-  for (const k of kinds) { const h = makeHero(k, color, { style: { pack: false } }); sc.add(h.root); h.update(0, 0, true); h.root.updateMatrixWorld(true);
-    const c = h.head.getWorldPosition(new THREE.Vector3()); c.y += .05; cam.position.set(c.x + .5, c.y + .25, c.z + 3.6); cam.lookAt(c); r.render(sc, cam); out[k] = cv.toDataURL('image/png');
-    sc.remove(h.root); h.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-  r.dispose(); r.forceContextLoss(); return out;
+  const drop = (h) => { sc.remove(h.root); h.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
+  try { for (const k of kinds) { const h = makeHero(k, color, { style: { pack: false } }); try { sc.add(h.root); h.update(0, 0, true); h.root.updateMatrixWorld(true);
+    const c = h.head.getWorldPosition(new THREE.Vector3()); c.y += .05; cam.position.set(c.x + .5, c.y + .25, c.z + 3.6); cam.lookAt(c); r.render(sc, cam); out[k] = cv.toDataURL('image/png'); } finally { drop(h); } } }
+  catch (e) { /* 그림이 없으면 이름만 보인다 */ }
+  finally { r.dispose(); r.forceContextLoss(); }
+  return out;
 }
