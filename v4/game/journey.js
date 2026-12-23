@@ -125,15 +125,15 @@ export class Journey {
     for (const [X, Y] of [[x - sz.hw, 0], [x + sz.hw, 0], [x - sz.hw, sz.h], [x + sz.hw, sz.h]]) { v.set(X, Y, z).project(cam); const ox = (v.x * .5 + .5) * st.w, oy = (-v.y * .5 + .5) * st.h; l = Math.min(l, ox); r = Math.max(r, ox); t = Math.min(t, oy); bt = Math.max(bt, oy); }
     return { l, t, r, b: bt }; }
   rectOf(a) { const p = a.root.position, bx = bodyBox(a.root); return this.heroRect(p.x, p.z, { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x), h: bx.max.y - p.y }); }
-  inView(x, z, sz, m = 6) { const R = this.heroRect(x, z, sz), st = this.stage; return R.l >= m && R.r <= st.w - m && R.t >= 0 && R.b <= st.h; }
+  inView(x, z, sz, m = 6) { const R = this.heroRect(x, z, sz), st = this.stage; return R.l >= m && R.r <= st.w - m && R.t >= 0 && R.b <= st.h * (1 - (this.floorPad || 0)); }
   /** 화면 옆으로 잘리지 않는 가장 가까운 x */
-  keepIn(x, z) { const st = this.stage, sz = this.heroSize(), cam = this.viewCam(); for (let i = 0; i < 40; i++) { const R = this.heroRect(x, z, sz, cam); if (R.l >= 6 && R.r <= st.w - 6) break; x += (R.l < 6 ? 1 : -1) * .08; } return x; }
+  keepIn(x, z) { const st = this.stage, sz = this.heroSize(), cam = this.viewCam(); for (let i = 0; i < 40; i++) { const R = this.heroRect(x, z, sz, cam); if (R.l >= 14 && R.r <= st.w - 14) break; x += (R.l < 14 ? 1 : -1) * .08; } return x; }
   // 나그네가 설 자리(x)에서 가려지는 것들. 머리만이 아니라 몸 전체의 네모로 본다
   hiddenBy(b, x, sz = this.heroSize(), hz = b.S.home.z, m = 6) { const R = this.heroRect(x, hz, sz);
     return this.viewPoints(b).filter(p => p.z < hz - .3 && p.x > R.l - m && p.x < R.r + m && p.y > R.t - m - 2 && p.y < R.b); }
   // 설 자리를 고른다: 화면에서 잘리지 않고, 고를 것과 사람을 가리지 않는 가장 가까운 곳. 옆으로 비켜도 가려지면 한두 걸음 앞으로(화면 아래로) 나온다.
-  clearView(scene, b) { this.stage.camera.updateMatrixWorld(true); /* 방금 놓은 눈으로 잰다(그리기 전이라 앞 장면의 눈이 남아 있을 수 있다) */ const home = b.S.home, sz = this.heroSize(1.08), x0 = this.keepIn(home.x, home.z); let best = [x0, home.z], n = Infinity;
-    out: for (const dz of [0, .5, 1]) for (const dx of [0, .3, -.3, .45, -.45, .65, -.65, .85, -.85, 1.1, -1.1, 1.4, -1.4, 1.95, -1.95, 2.4, -2.4]) { const x = x0 + dx, z = home.z + dz; if (!this.inView(x, z, sz)) continue; const h = this.hiddenBy(b, x, sz, z, 18).length + Math.abs(dx) * .01 + dz * .05; /* 눈이 살짝 흔들려도 가리지 않게 틈을 넉넉히 둔다 */ if (h < n) { n = h; best = [x, z]; } if (h < .5) break out; }
+  clearView(scene, b) { this.stage.camera.updateMatrixWorld(true); /* 방금 놓은 눈으로 잰다(그리기 전이라 앞 장면의 눈이 남아 있을 수 있다) */ const home = b.S.home, sz = this.heroSize(1.08), x0 = this.keepIn(home.x, home.z); let best = [x0, home.z], n = Infinity; this.floorPad = this.firstChoice ? .2 : 0; /* 조작 안내가 함께 뜨는 첫 장면은 자막이 높다. 발이 가리지 않게 화면 아래 다섯에 하나를 비운다 */
+    out: for (const [edge, gap] of [[14, 18], [8, 10]]) for (const dz of (this.firstChoice ? [-1.6, -1.1, -.6, 0] : [0, .5, 1])) for (const dx of [0, .3, -.3, .45, -.45, .65, -.65, .75, -.75, .85, -.85, 1.1, -1.1, 1.4, -1.4, 1.95, -1.95, 2.4, -2.4]) { const x = x0 + dx, z = home.z + dz; if (!this.inView(x, z, sz, edge)) continue; /* 먼저 가장자리와 틈을 넉넉히 두고 찾고, 좁은 고장에서 자리가 없으면 틈을 줄여 다시 찾는다 */ const h = this.hiddenBy(b, x, sz, z, gap).length + (edge < 14 ? .2 : 0) + Math.abs(dx) * .01 + Math.abs(dz) * .05; /* 눈이 살짝 흔들려도 가리지 않게 틈을 넉넉히 둔다 */ if (h < n) { n = h; best = [x, z]; } if (h < .5) break out; }
     if (best[0] !== home.x || best[1] !== home.z) { b.S.home = home.clone(); b.S.home.x = best[0]; b.S.home.z = best[1]; } return n; }
   // 고장마다 입히는 판타지
   dress(scene, b) {
@@ -412,7 +412,7 @@ export class Journey {
       const badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
       const fById = Object.fromEntries(forecast.map(f => [f.id, f]));
       let rows = '';
-      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const ages = `${it.ageFrom ?? (f && f.ageFrom)}~${it.ageTo ?? (f && f.ageTo)}살 무렵`, body = f ? `<i class="ag">${ages}</i> ${esc(f.line)}` + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `<i class="ag">${ages}</i> ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
+      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`, body = f ? `<i class="ag">${ages}</i> ${esc(f.line)}` + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `<i class="ag">${ages}</i> ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
       if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 아직 묻지 않은 나이라 펴 보지 않았다.</span></li>`;
       if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었다.</span></li>';
       el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣는다</button></div>`;

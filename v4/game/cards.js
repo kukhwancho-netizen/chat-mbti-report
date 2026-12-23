@@ -4,6 +4,32 @@ import { $, esc } from './ui.js';
 import { STORY } from './story.js';
 
 import { cleanName } from './labels.js';
+import { THREE } from './kit.js';
+import { hero, npc } from './cast.js';
+import { NPC } from './animals.js';
+import { STEM_COLORS } from './look.js';
+
+const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+// 카드 위로 내다보는 얼굴. 누구를 그릴지: 별호는 내가 고른 동물, 증언은 말한 이, 길동무는 강아지, 사주는 할아버지.
+function whoOf(c, app) {
+  if (c.kind === 'nickname') return app.look && app.look.animal ? { key: `me:${app.look.animal}:${app.look.color}`, make: () => hero({ style: { pack: false } }), paw: hex((STEM_COLORS[app.look.color] || STEM_COLORS.white).light) } : null;
+  const role = c.kind === 'witness' ? (((list(c.items)[0] || {}).role && NPC[list(c.items)[0].role] && !NPC[list(c.items)[0].role].human) ? list(c.items)[0].role : 'merchant') : c.kind === 'mates' ? 'dog' : c.kind === 'saju' ? 'elder' : null;
+  if (!role || (c.kind === 'witness' && !list(c.items).length)) return null;
+  return { key: role, make: () => npc(role, { prop: false }), paw: NPC[role].human ? '#f3d3b8' : hex(NPC[role].color.light) };
+}
+/** 얼굴을 한 번만 그려 그림으로 쓴다(계속 그리지 않는다). 3D가 안 되면 빈 채로 돌려주고 카드는 글만 보인다. */
+function facesFor(app, cards) {
+  const store = app.cardFaces || (app.cardFaces = {}), need = cards.map((c) => whoOf(c, app)).filter((w) => w && !store[w.key]); if (!need.length) return store;
+  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 300; let r;
+  try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (_) { return store; }
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.2, .1, 30), sun = new THREE.DirectionalLight(0xfff4e0, 1.5); sun.position.set(1.5, 3, 4); sc.add(new THREE.HemisphereLight(0xffffff, 0xf0d8c0, 1.25), sun);
+  try { for (const w of need) { if (store[w.key]) continue; const h = w.make(); try { sc.add(h.root); if (h.update) h.update(0, 0, true); h.root.updateMatrixWorld(true);
+    const c = (h.head || h.root).getWorldPosition(new THREE.Vector3()); cam.position.set(c.x + .25, c.y + .2, c.z + 4.3); cam.lookAt(c.x, c.y - .3, c.z); r.render(sc, cam); store[w.key] = cv.toDataURL('image/png'); }
+    finally { sc.remove(h.root); h.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } } }
+  catch (_) { /* 그림이 없으면 글만 보인다 */ }
+  finally { r.dispose(); r.forceContextLoss(); }
+  return store;
+}
 const list = (v) => (Array.isArray(v) ? v : []);
 const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
 const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
@@ -32,14 +58,14 @@ function frontHtml(c) {
   }).join('');
 }
 
-function cardHtml(c, asks, askable) {
+function cardHtml(c, asks, askable, head = '') {
   const shown = new Set(list(c.front).flatMap((f) => [f.big, f.small])), items = list(c.items);
   const jars = items.filter((it) => it.ask), folded = items.filter((it) => it.folded && !it.ask), open = items.filter((it) => !it.folded && !it.ask);
   const why = [...whyLines(c), ...open.flatMap(whyLines)].filter((t, i, a) => a.indexOf(t) === i);
   const ask = (a, html, cls) => { if (!askable) return ''; asks.push(a); return `<button type="button" class="${cls}" data-ask="${asks.length - 1}">${html}</button>`; };
   const jarHtml = jars.map((it) => (askable ? ask(it.ask, `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
-  const share = c.kind === 'share' ? `<div class="pick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>` : '';
-  return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}"><h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
+  const share = c.kind === 'share' ? `<div class="spick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>` : '';
+  return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}">${head ? `<p class="gname">${esc(head)}</p>` : ''}<h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
     ${c.kind === 'share' ? `<p class="say">${esc(c.text || '')}</p>` : frontHtml(c)}${share}${jarHtml}
     ${c.text && c.kind !== 'share' && !shown.has(c.text) ? `<p class="fine2">${esc(c.text)}</p>` : ''}
     ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
@@ -54,13 +80,13 @@ export function showCards(app) {
   const P = app.persona, askable = !app.viewPast && !!(P && P.more && P.more.left > 0 && app.engines.persona.extendSession); /* 지난 여정을 다시 볼 때는 더 묻지 않는다 */
   return new Promise((resolve) => {
     const root = $('div', 'cards'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', '결과 카드');
-    root.innerHTML = `<header class="cd-top"><span class="brand">${esc(cleanName(app.name) ? `${cleanName(app.name)}의 ${STORY.title}` : STORY.title)}</span><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm b2" data-a="detail">자세한 풀이</button></header><div class="cd-stage"></div><nav class="cd-bar" aria-label="카드 넘기기"><button type="button" class="cbtn b2" data-a="prev">앞 장</button><button type="button" class="cbtn" data-a="next">다음 장</button></nav>`;
+    root.innerHTML = `<header class="cd-top"><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm b2" data-a="detail">자세한 풀이</button></header><div class="cd-stage"></div><nav class="cd-bar" aria-label="카드 넘기기"><button type="button" class="cbtn b2" data-a="prev">앞 장</button><button type="button" class="cbtn" data-a="next">다음 장</button></nav>`;
     const stage = root.querySelector('.cd-stage'), num = root.querySelector('.cd-n'), prev = root.querySelector('[data-a=prev]'), next = root.querySelector('[data-a=next]');
-    let at = 0, asks = [], gone = false;
+    let at = 0, asks = [], gone = false; const faces = facesFor(app, cards), head = cleanName(app.name) ? `${cleanName(app.name)}의 ${STORY.title}` : STORY.title; /* 게임 이름은 첫 카드에만 */
     const done = (v) => { if (gone) return; gone = true; removeEventListener('keydown', key); root.remove(); resolve(v); };
     const show = (i, dir = 1, focus = true) => {
       at = Math.max(0, Math.min(cards.length - 1, i)); asks = []; const c = cards[at], last = at === cards.length - 1;
-      stage.innerHTML = cardHtml(c, asks, askable); const el = stage.firstElementChild; el.style.setProperty('--from', `${dir * 46}px`);
+      const w = whoOf(c, app), pic = w && faces[w.key]; stage.innerHTML = `<div class="pwrap${pic ? ' has' : ''}"${pic ? ` style="--paw:${w.paw}"` : ''}>${pic ? `<img class="peek" src="${pic}" alt=""><i class="paw l"></i><i class="paw r"></i>` : ''}${cardHtml(c, asks, askable, at === 0 ? head : '')}</div>`; const el = stage.querySelector('.pcard'); el.style.setProperty('--from', `${dir * 46}px`);
       num.textContent = `${at + 1} / ${cards.length}`; prev.disabled = at === 0; next.textContent = last ? '자세한 풀이 보기' : '다음 장'; next.classList.toggle('green', last);
       el.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => { app.moreOpt = asks[+b.dataset.ask]; done('more'); }; });
       el.querySelectorAll('[data-share]').forEach((b) => { b.onclick = () => shareCardSheet(app, b.dataset.share); });

@@ -245,12 +245,12 @@ function stoneStairs(c) {
     const lg = new THREE.SphereGeometry(.39, 10, 6).toNonIndexed(); lg.translate(0, -.39, 0); const lid = new Part().add(lg, TS.skinD).mesh({ lift: .2, shadow: false }); lid.position.set(ex, eyy + .4, ez); lids.push(lid); head.add(lid); }
   head.add(hd.mesh({ lift: .22 }), ey.mesh({ lift: .5, shadow: false }));
   const nk = new Part(); for (let i = 0; i < 5; i++) nk.add(G.ball(12), i % 2 ? TS.skin : TS.skinD, hx + .5 + i * .95, 2.2 - i * .85 - i * i * .05, hz - 1.3 - i * 1.15, 1.15 + i * .16, 1 + i * .12, 1.2); live(c, nk.mesh({ lift: .22 })); // 목
-  { const sh = new Part(), cx = hx + 2.9, cz = hz - 4.4; // 머리 뒤로 보이는 둥근 등딱지: 테두리와 여섯 조각 무늬
-    sh.add(G.ball(18), TS.shell[1], cx, .4, cz, 3.5, 2.7, 3.3).add(G.ball(16), TS.belly, cx, -.35, cz, 3.75, 1.0, 3.55);
-    for (const [dx, dy, dz, r] of [[0, 2.5, .3, 1.25], [-1.5, 1.95, 1.3, 1.0], [1.4, 2.0, 1.2, 1.0], [-1.9, 1.7, -.6, .95], [1.8, 1.75, -.7, .95], [0, 1.75, 2.2, .9], [-.2, 2.2, -1.5, 1.0]]) sh.add(G.ball(8), TS.shell[2], cx + dx, dy + .4 - 1.0, cz + dz, r, .42, r);
+  { const sh = new Part(), cx = hx + 1.5, cz = hz - 4.2; // 머리 뒤로 보이는 둥근 등딱지: 테두리와 여섯 조각 무늬
+    sh.add(G.ball(18), TS.shell[1], cx, 2.4, cz, 4.3, 3.6, 3.9).add(G.ball(16), TS.belly, cx, .7, cz, 4.7, 1.1, 4.3); /* 머리보다 높이 솟아야 뒤에서 보인다 */
+    for (const [dx, dy, dz, r] of [[0, 2.5, .3, 1.25], [-1.5, 1.95, 1.3, 1.0], [1.4, 2.0, 1.2, 1.0], [-1.9, 1.7, -.6, .95], [1.8, 1.75, -.7, .95], [0, 1.75, 2.2, .9], [-.2, 2.2, -1.5, 1.0]]) sh.add(G.ball(8), TS.shell[2], cx + dx * 1.2, dy * 1.2 + 2.4 - .5, cz + dz * 1.1, r * 1.25, .5, r * 1.25);
     live(c, sh.mesh({ lift: .22 })); }
-  head.position.set(hx, 2.7, hz); head.rotation.set(.12, -.42, 0); head.scale.setScalar(1.15);
-  head.userData.tick = (t) => { head.rotation.y = -.42 + Math.sin(t * .23) * .34; head.rotation.x = .12 + Math.sin(t * .85) * .025; head.position.y = 2.7 + Math.sin(t * .85) * .05; const q = t % 5.6, k = q < .34 ? Math.sin(q / .34 * Math.PI) : 0; for (const l of lids) l.scale.y = .3 + k * .78; }; c.live(head);
+  head.position.set(hx, 1.9, hz); head.rotation.set(.12, -.42, 0); head.scale.setScalar(.92); /* 머리를 낮추고 줄여 등딱지가 머리보다 크게 보이게 */
+  head.userData.tick = (t) => { head.rotation.y = -.42 + Math.sin(t * .23) * .34; head.rotation.x = .12 + Math.sin(t * .85) * .025; head.position.y = 1.9 + Math.sin(t * .85) * .05; const q = t % 5.6, k = q < .34 ? Math.sin(q / .34 * Math.PI) : 0; for (const l of lids) l.scale.y = .3 + k * .78; }; c.live(head);
   // 길가의 둥근 불빛, 돌, 등딱지 가장자리의 나무와 꽃
   const e1 = tall ? 2.25 : 4.6, sp = new Part(), gl2 = new Part();
   lampPost(sp, gl2, -e1, N.z - 2.6, 1.1, 0xfff6e6, 0xffe9a0); lampPost(sp, gl2, e1 + .3, F.z + 1.2, 1.0, 0xfff6e6, 0xffe9a0); lampPost(sp, gl2, -1.75, zA + .5, 1.05, 0xfff6e6, 0xffe9a0); lampPost(sp, gl2, 1.75, zA + .5, 1.05, 0xfff6e6, 0xffe9a0);

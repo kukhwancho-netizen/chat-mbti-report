@@ -544,6 +544,7 @@ class Run:
         pg.locator('.bar .go', has_text='길을 떠난다').first.click(); self.journey(limit=300, quick=True); self.mute = False
         assert self.probe()['res'], '결과까지 가지 못했다'
         time.sleep(.9); self.result_seen(); self.shot('unknown_result_me'); pg.locator('.tabs [role=tab]').nth(1).click(); time.sleep(.6)
+        self.pg.evaluate("(document.querySelector('#panel-saju .pg.eight') || document.querySelector('#panel-saju .sure')).scrollIntoView()"); time.sleep(.4)  # 사주 갈래의 맨 위가 「맞았나」로 바뀌어 여덟 글자는 아래에 있다. 그 자리로 내려 보고 잰다
         self.must_see(['#panel-saju .pil.blank span', '#panel-saju .sure .lead', '#panel-saju .sure .alt summary'], need=['#panel-saju .sure .lead'])
         rep['hour_cell'] = pg.inner_text('#panel-saju .pil.blank span'); rep['lead'] = pg.inner_text('#panel-saju .sure .lead'); rep['alts'] = [e.inner_text() for e in pg.locator('#panel-saju .sure .alt summary').all()]
         rep['luck'] = [e.inner_text() for e in pg.locator('#panel-saju .sure > .fine').all()]; rep['marked_sections'] = pg.locator('#panel-saju .fine.maybe').count(); rep['footer'] = pg.inner_text('#panel-saju .pg .fine >> nth=0') if False else pg.evaluate("[...document.querySelectorAll('#panel-saju .pg.eight .fine')].pop().textContent")
@@ -756,11 +757,14 @@ def main():
                     r = Run(br, base, 'cards_' + nm, size, 'q=high&nosw=1&rm=1&plan=short&at=result&name=' + urllib.parse.quote('보름'), a.shots); r.keep_cards = True; pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                     wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
                     assert pg.locator('.res').count() == 0, '카드보다 풀이가 먼저 나왔다'; assert pg.title().startswith('나를 찾아가는 여행'), pg.title()
-                    rep[nm + '_brand'] = pg.inner_text('.cards .brand'); assert '보름' in rep[nm + '_brand'] and '나를 찾아가는 여행' in rep[nm + '_brand']
+                    rep[nm + '_brand'] = pg.inner_text('.cards .pcard .gname'); assert '보름' in rep[nm + '_brand'] and '나를 찾아가는 여행' in rep[nm + '_brand']; assert pg.locator('.cards .brand').count() == 0
+                    assert pg.evaluate("(() => { const i = document.querySelector('.cards .peek'); return !!i && i.complete && i.naturalWidth > 0; })()"), '첫 카드에 내 동물 그림이 없다'; rep[nm + '_faces'] = 0
                     seen = []
                     for i in range(12):
                         t = pg.evaluate("(() => { const c = document.querySelector('.cards .pcard'), r = c.getBoundingClientRect(), bad = [...document.querySelectorAll('.cards button')].filter(b => { const q = b.getBoundingClientRect(); return q.width && (q.height < 43.5 || q.left < 0 || q.right > innerWidth + .5); }).map(b => b.textContent.trim().slice(0, 12)); return { title: (c.querySelector('h2,.rib') || c).textContent.trim().slice(0, 20), left: r.left, right: r.right, w: innerWidth, sw: document.querySelector('.cards').scrollWidth, bad }; })()")
                         assert t['left'] >= 0 and t['right'] <= t['w'] + .5 and t['sw'] <= t['w'] + 1, f"카드가 옆으로 넘친다 {t}"; assert not t['bad'], f"작거나 넘친 단추 {t['bad']}"
+                        lap = pg.evaluate("(() => { const c = document.querySelector('.cards .pcard'), tx = [...c.querySelectorAll('p, h2, summary, li')].filter(e => e.getBoundingClientRect().height && !e.querySelector('button') && !e.closest('button')), out = []; for (const b of c.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (!q.height) continue; for (const e of tx) { if (e.contains(b)) continue; const r = e.getBoundingClientRect(); if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) out.push(b.textContent.trim().slice(0, 10) + ' × ' + e.textContent.trim().slice(0, 14)); } } const pk = getComputedStyle(c.querySelector('button') || c).position; return out; })()"); assert not lap, f"단추가 글을 덮는다 {lap}"
+                        if pg.locator('.cards .peek').count(): rep[nm + '_faces'] += 1
                         if t['title'] in seen: break
                         seen.append(t['title']); r.shot(f'card_{i + 1}')
                         if pg.locator('.cards .pcard details').count(): pg.locator('.cards .pcard details summary').first.click(); time.sleep(.3); r.shot(f'card_{i + 1}_open')
