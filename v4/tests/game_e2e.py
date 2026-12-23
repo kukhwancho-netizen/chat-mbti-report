@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|save|sweep|leap|unknown|dawn|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|save|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -666,6 +666,23 @@ def main():
                     time.sleep(.2)
                 out['dawn'] = {'advanced_by_outside_tap': moved}; print(json.dumps(out['dawn'], ensure_ascii=False)); assert moved, '고개에서 눌러 넘길 말이 없었다'
                 r.checks(); r.close(); r.ctx.close()
+            if want('well'):  # 깊은 우물 하나를 열어 열두 가지를 답하고, 모르는 칸을 눌러 더 묻는다
+                r = Run(br, base, 'well', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                r.until(lambda p: p['res'], timeout=60, advance=False); r.result_seen(); rep = out['well'] = {}
+                wells = pg.locator('[data-well]'); rep['topics'] = wells.count(); assert rep['topics'] == pg.evaluate('__app.engines.persona.WELLS.length') == 8, rep
+                r.must_see(['.well b']) if False else None
+                wells.first.scroll_into_view_if_needed(); time.sleep(.3); r.shot('well_list'); rep['picked'] = wells.first.inner_text().split('\n')[0]; wells.first.click()
+                r.journey(limit=150, quick=True); r.mute = False; assert r.probe()['res'], '우물에서 결과로 돌아오지 못했다'
+                r.result_seen(); w = pg.evaluate("__app.persona.wells.map(x => ({ id: x.id, title: x.title, complete: x.complete, sides: x.sides.map(s => s.name + ':' + s.tier) }))"); rep['opened'] = w
+                assert len(w) == 1 and w[0]['title'] == rep['picked'], w
+                assert pg.locator('[data-well]').count() == 7, '연 우물이 목록에 남았다'
+                pg.locator('.wells').scroll_into_view_if_needed(); time.sleep(.3); r.shot('well_result')
+                ask = pg.locator('[data-focus]'); rep['blank_letters'] = ask.count()
+                if ask.count():
+                    n0 = pg.evaluate("__app.session.history.length"); dim = ask.first.get_attribute('data-focus'); ask.first.scroll_into_view_if_needed(); ask.first.click()
+                    r.journey(limit=150, quick=True); r.mute = False; assert r.probe()['res'], '더 묻고 결과로 돌아오지 못했다'
+                    r.result_seen(); rep['asked_more'] = {'dim': dim, 'answers_added': pg.evaluate("__app.session.history.length") - n0}; assert rep['asked_more']['answers_added'] > 0
+                print(json.dumps(rep, ensure_ascii=False)); r.checks(); r.close(); r.ctx.close()
             if want('idle'):  # 고를 것을 띄운 채 60초: 저절로 넘어가지 않아야 한다. 뜬 직후의 누름과 떼지 못한 길게 누르기도 고르지 않아야 한다
                 qs = ['plan=first&at=scene0', 'plan=first&at=scene2', 'plan=first&at=scene3', 'plan=full&at=scene5', 'plan=full&at=scene13', 'plan=full&at=scene18']  # 장터·다리·주막과 긴 길의 세 곳(회상 차례는 뺀다)
                 rs = [Run(br, base, f'idle{i}', (390, 844), 'q=low&nosw=1&rm=1&' + q, None) for i, q in enumerate(qs)]

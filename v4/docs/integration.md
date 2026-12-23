@@ -64,6 +64,12 @@
 
 `tests/game_e2e.py --only <이름>`: `part1`~`part4`(생일 입력부터 보통 속도로 지름길을 끝까지, 조각 사이는 「쉬었다 가기」로 남기고 `--state 파일`로 이어받는다), `long`·`short`(빠르게 완주), `leap`, `unknown`, `dawn`, `idle`, `dbl`, `sweep`, `save`, `fast`, `offline`, `fps`.
 
+## 깊은 우물과 더 묻기 (성향 엔진 PR 22)
+
+- 결과의 「나」에서 주제 여덟(`persona.WELLS`) 가운데 하나를 누르면 `openWell(session, id)`로 열두 가지를 더 답하고 결과로 돌아온다. 연 우물은 `result.wells`로 적고 목록에서 뺀다. 맛보기 길에서는 보이지 않는다.
+- 네 글자 가운데 「아직 모름」 칸을 누르면 `extendSession(session, { focus: [그 축] })`로 그쪽을 더 묻는다.
+- `resultCards`는 `engines.persona.resultCards`로 꺼내 두기만 했다. 카드 화면은 새 모습이 정해지면 붙인다. 글자 화면(`flat.js`)에는 깊은 우물이 아직 없다.
+
 ## 저장과 흔적
 
 - 기본값은 저장 안 함. 태어난 때·고른 길·기억은 메모리에만 있고 창을 닫으면 사라진다.

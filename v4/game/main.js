@@ -73,7 +73,7 @@ async function loop3d(app) {
       await app.ui.fade(true, { paper: true }); app.changed = null; app.walkedMore = false;
       for (;;) { const r = await showResult(app); if (r !== 'more') break;
         // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
-        const before = app.persona, keep = app.session; await app.ui.fade(true); app.session = app.engines.persona.extendSession(app.session, app.moreOpt || undefined);
+        const before = app.persona, keep = app.session; await app.ui.fade(true); const mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? app.engines.persona.openWell(app.session, mo.well) : app.engines.persona.extendSession(app.session, mo); } catch (_) { app.session = keep; await app.ui.fade(true, { paper: true }); continue; } // 깊은 우물(주제 하나) 또는 모르는 자리를 더 묻기
         const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
         finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = true; await app.ui.fade(true, { paper: true }); }
       await app.ui.fade(false, { ms: 10 }); }
