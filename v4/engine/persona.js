@@ -425,13 +425,22 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
         moment: `${c.moment} 때`, text: `${weights[s.id][c.id].read}.`, echo: h.echo,
       };
     });
+    // 우물에서 떠올린 답을 물은 차례대로. 답하지 않은 것과 큰일(기억)은 넣지 않는다
+    const recallArc = answered.filter((h) => h.itemId).map((h) => {
+      const home = REGIONS[REGION_ORDER[byId.get(h.sceneId).region]];
+      const item = itemById.get(keyOf(h));
+      return {
+        region: home.id, regionTitle: home.title, stage: home.stage, stageTitle: home.stageTitle, imagined: imagined(home.id, session.untilAge),
+        sceneId: h.sceneId, itemId: h.itemId, answerId: h.answerId, label: item.when, text: item.answers[h.index].text,
+      };
+    });
     const notes = ['길에서 고른 것과 떠올린 기억만 보고 정리한 이야기입니다. 정식 성격 검사가 아닙니다.'];
     if (!enough) notes.unshift('흐름을 맛보는 짧은 길이라 성향은 정하지 않았습니다.');
     else if (type.includes('?')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
     return {
       axes, type, traits, evidence, sources,
       gaps: gaps.map((d) => gapText(d, sources, evidence)),
-      arc, changes: enough ? changesOf(evidence) : [],
+      arc, recallArc, changes: enough ? changesOf(evidence) : [],
       notes, complete: session.state.step === session.state.total, seed: session.seed,
     };
   }

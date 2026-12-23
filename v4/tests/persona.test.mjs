@@ -211,7 +211,7 @@ test('회상: 앞 답이 다음 질문을 바꾸고, 이야기의 차례는 거�
 test('회상: 기억 안 남과 넘어가기는 판정에 넣지 않는다', () => {
   for (const how of ['unknown', 'skip']) {
     const { s, r } = walk({ seed: 21, untilAge: 90 }, randomly(21), () => how, () => how);
-    assert.equal(r.sources.recall.count, 0); assert.equal(r.sources.action.count, 21);
+    assert.equal(r.sources.recall.count, 0); assert.deepEqual(r.recallArc, []); assert.equal(r.sources.action.count, 21);
     assert.ok(r.evidence.every((e) => e.source === 'action'));
     const only = walk({ seed: 21, untilAge: 90, plan: PLANS.full.map((p) => ({ ...p, recall: 0 })) }, randomly(21));
     assert.deepEqual(r.axes, only.r.axes);
