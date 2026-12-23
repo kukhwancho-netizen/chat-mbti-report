@@ -815,7 +815,7 @@ def main():
                             prev = c
                     assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
                     if tag == 'phone': first = cuts
-                    if tag == 'again': assert cuts == first, '같은 답인데 컷이 달라졌다'
+                    if tag == 'again': assert [c[:5] for c in cuts] == [c[:5] for c in first], f'같은 답인데 컷이 달라졌다 {[(x[:5], y[:5]) for x, y in zip(cuts, first) if x[:5] != y[:5]][:3]}'  # 눈 자리는 숨쉬기만큼 흔들리므로 컷의 이름으로 견준다
                     out['cinema'][tag] = {'cuts': len(cuts), 'kinds': sorted({c[2] for c in cuts}), 'slowest': max(slow or [0]), 'calls': calls}; r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(out['cinema'], ensure_ascii=False))
             if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다

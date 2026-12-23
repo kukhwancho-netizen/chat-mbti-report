@@ -126,7 +126,7 @@ const OFF = V(0, 0, 46); // 우물에서 멀리 떨어진 자리에 세운다(�
 const MEMO_MOOD = { play: 'noon', alley: 'evening', homework: 'afternoon', rain: 'morning', alone: 'evening' };
 const STAGE_OF = { play: 'play', alone: 'room', alley: 'alley', homework: 'desk', rain: 'eaves', tear: 'desk' };
 const put = (g, o, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); g.add(o); return o; };
-const floor = (p, c, r = 4.6) => p.add(G.disc(28), c, 0, .01, 0, r, 1, r);
+const floor = (p, c) => p.add(G.disc(28), c, 0, .01, 0, 18, 1, 18); // 바닥은 안개 속까지 넓게 깔아 우물가의 땅이 비치지 않게 한다
 const WALL = 0xfff1dc, ROOF = 0xf7a48e, WOOD = 0xe9b98a, PANE = 0xbfe3ff;
 const BUILD = {
   // 골목: 양옆의 담과 지붕, 길 끝의 문, 가로등
