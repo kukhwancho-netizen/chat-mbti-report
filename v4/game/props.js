@@ -1,5 +1,6 @@
 // 소품 34가지와 보따리 물건. 모르는 낱말은 비슷한 것으로 그린다.
 import { THREE, mat, box, cyl, cone, ball, lathe, at, sc, grp, jitter, glow, plane } from './kit.js';
+import { BRIGHT_PROPS, hangingLamp } from './props-bright.js'; // 밝은 동화 마을 모습(같은 이름을 덮어쓴다)
 
 const WOOD = 0x7a5638, WOOD_D = 0x54392a, WOOD_L = 0xa98058, PAPER = 0xf2e6c8, STONE = 0x8d8a84, STONE_D = 0x6c6a68, STRAW = 0xcdaa6a, INDIGO = 0x2f4468, RED = 0xb5493a, IRON = 0x3a3d44, CLAY = 0x7a4a34, GREEN = 0x4f7a54;
 const lit = (c, ei = 1) => mat(c, { emissive: c, ei });
@@ -8,7 +9,7 @@ function lantern(color = 0xffc070, s = 1) {
   const g = grp(at(cyl(.11 * s, .09 * s, .26 * s, lit(color, .95), 6), 0, 0, 0), at(cyl(.12 * s, .12 * s, .025 * s, WOOD_D, 6), 0, .14 * s, 0), at(cyl(.1 * s, .1 * s, .025 * s, WOOD_D, 6), 0, -.14 * s, 0));
   const gl = glow(color, 1.5 * s, .55); g.add(gl); g.userData.glow = gl; return g;
 }
-export function hangingLantern(color = 0xffc070, s = 1) { const g = lantern(color, s); g.userData.sway = true; return g; }
+export function hangingLantern(color = 0xffc070, s = 1) { return hangingLamp(color, s); }
 
 const B = {
   lantern: () => { const g = grp(at(cyl(.025, .03, 1.25, WOOD_D, 5), 0, .625, 0), at(box(.34, .03, .03, WOOD_D), .15, 1.22, 0)); const l = at(lantern(0xffc070, 1.15), .3, 1.02, 0); g.add(l); g.userData.light = [0.3, 1.0, 0, 0xffb060, 5]; return g; },
@@ -45,6 +46,7 @@ const B = {
   cart: () => grp(at(box(1.1, .08, .7, WOOD_L), 0, .5, 0), at(box(1.1, .22, .05, WOOD), 0, .64, .33), at(box(1.1, .22, .05, WOOD), 0, .64, -.33), at(cyl(.34, .34, .06, WOOD_D, 10), -.1, .34, .4, Math.PI / 2, 0, 0), at(cyl(.34, .34, .06, WOOD_D, 10), -.1, .34, -.4, Math.PI / 2, 0, 0), at(box(.9, .05, .05, WOOD), .9, .46, .25, 0, 0, -.12), at(box(.9, .05, .05, WOOD), .9, .46, -.25, 0, 0, -.12), at(jitter(sc(ball(.22, 0x8a7350, 1), 1.2, .8, 1), .02, 5), -.1, .72, 0)),
   fish: () => grp(at(box(.05, 1.1, .05, WOOD), -.4, .55, 0), at(box(.05, 1.1, .05, WOOD), .4, .55, 0), at(box(.9, .04, .04, WOOD), 0, 1.08, 0), ...[-.22, 0, .22].map((x, i) => at(sc(ball(.08, i % 2 ? 0x9fb0b8 : 0xb8c2c2, 1), .5, 1.9, .9), x, .86, 0))),
 };
+Object.assign(B, BRIGHT_PROPS);
 B.bench.sit = true;
 const ALIAS = { lamp: 'lantern', torch: 'lantern', candle: 'lantern', chair: 'bench', seat: 'bench', stall: 'table', scroll: 'letter', sign: 'signpost', cairn: 'stone_pile', rock: 'stone_pile', stone: 'stone_pile', campfire: 'fire', kettle: 'tea', cup: 'tea', rice: 'food', bundle: 'bag', pouch: 'bag', cane: 'staff', door: 'gate', wagon: 'cart', ship: 'boat', bush: 'flower', instrument: 'drum' };
 export function makeProp(kind) {

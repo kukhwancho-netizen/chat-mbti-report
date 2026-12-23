@@ -4,7 +4,7 @@ const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js
   'game/labels.js', 'engine/saju.js', 'engine/saju-calendar.js', 'engine/saju-chart.js', 'engine/saju-reading.js', 'engine/saju-bundle.js', 'engine/saju-life.js', 'engine/persona-details.js', 'engine/persona-cards.js', 'engine/persona-cards-text.js', 'engine/persona-cards-witness.js', 'engine/persona-facets.js', 'engine/persona-detail-text.js', 'engine/saju-details.js', 'engine/saju-weave.js', 'engine/data/saju-weave-text.js', 'engine/data/saju-detail-text.js', 'engine/data/saju-days.js', 'engine/data/lunar-years.js', 'engine/data/solar-terms.js', 'engine/data/saju-text.js', 'engine/persona.js', 'engine/fusion.js', 'engine/scenes-recall.js', 'engine/scenes.js',
   'vendor/three-0.170.0.module.min.js', 'assets/fonts/NanumMyeongjo-Regular.sub.woff2', 'assets/fonts/NanumMyeongjo-Bold.sub.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
   // 새 겉모습 본보기(look.html)
-  'look.html', 'game/look.css', 'game/look.js', 'game/look-demo.js', 'game/animals.js', 'game/places-market2.js', 'game/places-bright.js', 'assets/fonts/Jua-Regular.sub.woff2'];
+  'look.html', 'game/look.css', 'game/look.js', 'game/look-demo.js', 'game/animals.js', 'game/places-market2.js', 'game/places-bright.js', 'game/props-bright.js', 'assets/fonts/Jua-Regular.sub.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
