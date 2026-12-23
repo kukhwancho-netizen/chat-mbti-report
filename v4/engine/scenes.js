@@ -69,6 +69,10 @@ const everyRegion = (count, recall) => REGIONS.map((r) => ({ region: r.id, count
 export const PLANS = Object.freeze({
   full: everyRegion(3, 6), // 행동 21 + 회상 7편(35~42문)
   short: everyRegion(2, 2), // 행동 14 + 회상 7편(14문)
+  // 지름길에 짧은 물음을 더한 깊은 길. 둘 다(고장마다 5+5, 모두 70), 네 글자 아래만, 기질과 성품만. 고른 까닭은 docs/persona-grains.md
+  deep: everyRegion(2, 2).map((x) => ({ ...x, quick: { letters: 5, nature: 5 } })),
+  deepLetters: everyRegion(2, 2).map((x) => ({ ...x, quick: { letters: 8 } })),
+  deepNature: everyRegion(2, 2).map((x) => ({ ...x, quick: { nature: 8 } })),
   first: [{ region: 'market', count: 1, recall: 6 }, { region: 'bridge', count: 1, recall: 0 }, { region: 'inn', count: 1, recall: 0 }],
 });
 // 행동과 회상을 합칠 때의 비중. 말로 떠올린 답은 실제로 고른 행동보다 조금 가볍게 친다.

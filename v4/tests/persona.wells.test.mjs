@@ -11,7 +11,7 @@ const BIG = process.env.PERSONA_BIG === '1';
 const engine = P.createEngine();
 const done = (i = 1, plan = PLANS.short) => play(engine, { plan, who: 'mixed', how: 'near', i, salt: 77 }).s;
 const fill = (s, pick = () => 0) => { for (let q; (q = P.nextItem(s, 'well'));) { const i = pick(q); s = P.answerItem(s, 'well', q.id, typeof i === 'string' ? i : q.answers[i].id); } return s; };
-const road = ({ wells, notes, more, complete, ...rest }) => rest;
+const road = ({ wells, notes, more, complete, grains, ...rest }) => rest;
 
 // 세 갈래를 재는 우물 여섯과, 결만 적는 우물 둘(kind: moments)
 const READ = WELLS.filter((w) => w.kind !== 'moments');
