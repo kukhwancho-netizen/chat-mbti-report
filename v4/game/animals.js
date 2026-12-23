@@ -63,11 +63,15 @@ export const SPECIES = {
     torso(p, C, bw, bh) { p.add(G.ball(14), C.fur, 0, .07 * bh, -.11 * bw, .28 * bw, .21, .25 * bw); }, // 통통한 엉덩이
     foot(p, C, k) { p.add(G.ball(10), C.light, 0, -.225, .08, .125 * k, .075 * k, .23 * k).add(G.ball(7), PINK, 0, -.262, .05, .05 * k, .02, .06 * k); for (const x of [-.06, 0, .06]) p.add(G.ball(6), PINK, x * k, -.262, .2 * k, .026 * k, .02, .03 * k); }, // 길고 큰 뒷발, 발바닥 젤리
     tail(p, C) { p.add(G.ball(14), 0xffffff, 0, .07, -.33, .14); } },
-  rat: { name: '쥐', gait: 'scurry', habit: 'nose', r: [.33, .29, .3], eye: { x: .115, y: .03 }, mouth: { y: -.118, z: .318, w: .55 }, scarf: 0xc9b3ea,
+  rat: { name: '쥐', shape: { w: 1.02, h: .86, s: .88 },
+    torso(p, C, bw, bh) { p.add(G.ball(12), C.fur, 0, .08 * bh, -.09 * bw, .27 * bw, .2, .24 * bw); }, gait: 'scurry', habit: 'nose', r: [.33, .29, .3], eye: { x: .115, y: .03 }, mouth: { y: -.118, z: .318, w: .55 }, scarf: 0xc9b3ea,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(12), C.light, 0, -.075, .235, .1, .075, .095).add(G.ball(8), NOSE, 0, -.05, .33, .03, .024, .02); },
     ear(p, C) { p.add(G.ball(12), C.fur, 0, .09, 0, .16, .16, .05).add(G.ball(12), PINK, 0, .09, .032, .105, .105, .028); }, earAt: [.25, .2, -.03, .6], // 커다란 둥근 귀
-    tail(p, C) { const pts = [[0, 0, -.25], [.12, -.05, -.42], [.3, 0, -.45], [.38, .14, -.38]]; for (let i = 0; i < 3; i++) p.rod(PINK, ...pts[i], ...pts[i + 1], .028, 6); } },
-  ox: { name: '소', gait: 'plod', habit: 'flick', dots: [[-.06, -.095, .318, 0xe9a0a0], [.06, -.095, .318, 0xe9a0a0]], r: [.33, .29, .3], eye: { x: .12, y: .04 }, mouth: { y: -.155, z: .298, w: .6 }, hoof: true, scarf: 0x9adcc0,
+    tail(p, C) { const pts = [[0, 0, -.25], [.14, -.06, -.44], [.34, -.02, -.5], [.46, .14, -.42], [.42, .28, -.34]]; for (let i = 0; i < 4; i++) p.rod(PINK, ...pts[i], ...pts[i + 1], .032 - i * .004, 6); } },
+  ox: { name: '소', shape: { w: 1.28, h: 1.05 },
+    torso(p, C, bw, bh) { p.add(G.ball(10), C.dark, -.14 * bw, .3 * bh, -.17 * bw, .13, .1, .09, 0, .6).add(G.ball(12), C.fur, 0, .08 * bh, -.08 * bw, .28 * bw, .22, .25 * bw); },
+    foot(p, C, k) { p.add(G.ball(10), C.fur, 0, -.2, .02, .115 * k, .07 * k, .12 * k).add(G.cyl(1.06, 1, 10), mix(C.dark, 0x7a5a4a, .45), 0, -.245, .03, .115 * k, .07 * k, .125 * k); },
+    paw(p, C) { p.add(G.cap(.5, 1, 10), C.fur, 0, -.085, 0, .18, .09, .18).add(G.cyl(1.06, 1, 10), mix(C.dark, 0x7a5a4a, .45), 0, -.19, 0, .095, .06, .095); }, gait: 'plod', habit: 'flick', dots: [[-.06, -.095, .318, 0xe9a0a0], [.06, -.095, .318, 0xe9a0a0]], r: [.33, .29, .3], eye: { x: .12, y: .04 }, mouth: { y: -.155, z: .298, w: .6 }, hoof: true, scarf: 0x9adcc0,
     head(p, C) {
       p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(14), 0xfbd9cc, 0, -.1, .215, .17, .1, .1).add(G.ball(10), C.dark, 0, .27, .12, .1, .06, .08); // 넓적한 분홍 주둥이, 앞머리
       for (const sx of [-1, 1]) p.add(G.ball(10), 0xfff3d6, sx * .16, .32, -.02, .05, .1, .05, 0, 0, -sx * .45); // 작고 뭉툭한 뿔
@@ -75,40 +79,48 @@ export const SPECIES = {
     ear(p, C) { p.add(G.ball(12), C.fur, 0, .1, 0, .075, .13, .05).add(G.ball(10), PINK, 0, .1, .03, .04, .085, .025); }, earAt: [.3, .1, -.02, 1.35],
     tail(p, C) { p.rod(C.fur, 0, 0, -.25, 0, -.12, -.36, .028, 6).add(G.ball(10), C.dark, 0, -.16, -.38, .06, .08, .06); } },
   // 아기 용: 작은 뿔과 수염, 등의 지느러미. 무섭지 않게 둥글둥글.
-  dragon: { name: '용', habit: 'flick', dots: [[-.045, -.06, .326], [.045, -.06, .326]], r: [.33, .29, .3], eye: { x: .122, y: .04 }, mouth: { y: -.135, z: .308, w: .7 }, scarf: 0xf79a8a,
+  dragon: { name: '용', shape: { w: 1.14, h: 1.02 },
+    torso(p, C, bw, bh) { for (const [y, z] of [[.4, -.2], [.27, -.265], [.14, -.28]]) p.add(G.ball(8), 0xf8d878, 0, y * bh, z * bw, .04, .075, .07); p.add(G.ball(12), C.fur, 0, .08 * bh, -.08 * bw, .27 * bw, .21, .25 * bw); }, habit: 'flick', dots: [[-.045, -.06, .326], [.045, -.06, .326]], r: [.33, .29, .3], eye: { x: .122, y: .04 }, mouth: { y: -.135, z: .308, w: .7 }, scarf: 0xf79a8a,
     head(p, C) {
       p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(20), C.light, 0, -.085, .225, .15, .095, .1);
       for (const sx of [-1, 1]) { p.add(G.ball(10), 0xf8d878, sx * .13, .31, -.03, .045, .1, .045, 0, 0, -sx * .3); p.rod(0xf8d878, sx * .13, -.13, .28, sx * .27, -.17, .27, .022, 6).rod(0xf8d878, sx * .27, -.17, .27, sx * .36, -.12, .22, .018, 6); } // 뿔과 위로 말린 굵은 수염
       for (const [y, z] of [[.3, -.1], [.2, -.24], [.05, -.3]]) p.add(G.ball(8), 0xf8d878, 0, y, z, .055, .1, .08, -Math.atan2(-z, y) * .6); // 뒤통수 지느러미
     },
     ear(p, C) { p.add(G.ball(10), C.fur, 0, .08, 0, .06, .11, .035).add(G.ball(8), C.light, 0, .08, .022, .035, .07, .02); }, earAt: [.31, .1, -.04, 1.0],
-    tail(p, C) { p.rod(C.fur, 0, 0, -.22, 0, -.06, -.42, .09, 10).rod(C.fur, 0, -.06, -.42, .1, -.04, -.58, .065, 10).rod(C.fur, .1, -.04, -.58, .2, .06, -.66, .042, 8).add(G.ball(8), 0xf8d878, .23, .11, -.68, .05, .07, .05); } },
-  sheep: { name: '양', gait: 'bounce', habit: 'nose', r: [.33, .29, .3], eye: { x: .115, y: .02 }, mouth: { y: -.105, z: .287, w: .6 }, scarf: 0x9adcc0, face: .45,
+    tail(p, C) { p.rod(C.fur, 0, .02, -.2, 0, -.08, -.42, .135, 10).rod(C.fur, 0, -.08, -.42, .12, -.1, -.6, .1, 8).rod(C.fur, .12, -.1, -.6, .27, -.02, -.7, .065, 8).add(G.ball(8), 0xf8d878, .31, .05, -.73, .06, .09, .06, 0, 0, -.5); } },
+  sheep: { name: '양', shape: { w: 1.1, h: .98 },
+    torso(p, C, bw, bh) { for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + .39; if (Math.cos(an) > .75) continue; p.add(G.ball(8), C.light, Math.sin(an) * .25 * bw, (.2 + (i % 2) * .09) * bh, Math.cos(an) * .23 * bw, .12); } for (const sx of [-1, 1]) p.add(G.ball(8), C.light, sx * .2 * bw, .04 * bh, -.12 * bw, .12); p.add(G.ball(10), C.light, 0, .36 * bh, -.14 * bw, .14).add(G.ball(10), C.light, 0, .08 * bh, -.2 * bw, .15); }, gait: 'bounce', habit: 'nose', r: [.33, .29, .3], eye: { x: .115, y: .02 }, mouth: { y: -.105, z: .287, w: .6 }, scarf: 0x9adcc0, face: .45,
     head(p, C) {
       p.add(G.ball(18), mix(C.fur, 0xf6cdb4, .45), 0, 0, 0, .33, .29, .3).add(G.ball(8), NOSE, 0, -.055, .296, .028, .02, .016);
       for (let i = 0; i < 9; i++) { const an = i / 9 * 6.283; p.add(G.ball(10), C.light, Math.cos(an) * .23, .2 + Math.sin(an) * .03, Math.sin(an) * .2 - .04, .13); } p.add(G.ball(12), C.light, 0, .28, 0, .17).add(G.ball(12), C.light, 0, .05, -.2, .2).add(G.ball(10), C.light, 0, .24, .16, .1); // 몽실몽실한 털
     },
     ear(p, C) { p.add(G.ball(10), mix(C.fur, 0xf6cdb4, .45), 0, .09, 0, .06, .12, .04).add(G.ball(8), PINK, 0, .09, .025, .03, .075, .02); }, earAt: [.3, .04, .02, 1.9],
     tail(p, C) { p.add(G.ball(10), C.light, 0, .02, -.27, .1); } },
-  monkey: { name: '원숭이', habit: 'flick', r: [.33, .29, .3], faceZ: .024, eye: { x: .105, y: .03 }, mouth: { y: -.11, z: .31, w: .9 }, scarf: 0xf8d878,
+  monkey: { name: '원숭이', shape: { w: .96, h: 1, arm: 1.4 },
+    paw(p, C) { p.add(G.cap(.5, 1, 10), C.fur, 0, -.1, 0, .13, .12, .13).add(G.ball(8), mix(C.light, 0xf6cdb4, .55), 0, -.215, .01, .075, .06, .075); }, habit: 'flick', r: [.33, .29, .3], faceZ: .024, eye: { x: .105, y: .03 }, mouth: { y: -.11, z: .31, w: .9 }, scarf: 0xf8d878,
     head(p, C) {
       const fc = mix(C.light, 0xf6cdb4, .55); p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3);
       for (const sx of [-1, 1]) p.add(G.ball(12), fc, sx * .1, .03, .19, .15, .15, .11); p.add(G.ball(12), fc, 0, -.085, .2, .2, .13, .11).add(G.ball(6), NOSE, 0, -.04, .312, .02, .014, .012); // 하트 모양 얼굴
     },
     ear(p, C) { p.add(G.ball(12), C.fur, 0, .09, 0, .13, .13, .05).add(G.ball(10), mix(C.light, 0xf6cdb4, .55), 0, .09, .03, .08, .08, .028); }, earAt: [.3, .0, 0, 1.25], // 옆으로 큰 귀
-    tail(p, C) { const pts = [[0, 0, -.24], [0, .06, -.45], [.08, .26, -.52], [.2, .36, -.45], [.22, .28, -.36]]; for (let i = 0; i < 4; i++) p.rod(C.fur, ...pts[i], ...pts[i + 1], .036, 6); } },
-  rooster: { name: '닭', gait: 'waddle', habit: 'nose', r: [.33, .29, .3], eye: { x: .125, y: .04 }, mouth: null, scarf: 0x7fb0e0, foot: 0xf6c04a,
+    tail(p, C) { const pts = [[0, 0, -.24], [0, .04, -.46], [.06, .22, -.58], [.2, .36, -.56], [.3, .3, -.46], [.25, .2, -.44]]; for (let i = 0; i < 5; i++) p.rod(C.fur, ...pts[i], ...pts[i + 1], .042, 6); } },
+  rooster: { name: '닭', shape: { w: 1.06, h: .96 },
+    paw(p, C) { p.add(G.ball(10), C.fur, 0, -.1, -.02, .06, .14, .13, .25).add(G.ball(8), C.dark, 0, -.2, -.07, .045, .075, .09, .5); },
+    foot(p, C, k) { const Y = 0xf6c04a; p.rod(Y, 0, -.1, 0, 0, -.24, 0, .03, 5); for (const x of [-.07, 0, .07]) p.rod(Y, 0, -.25, 0, x * k, -.255, .13 * k, .026, 5); }, gait: 'waddle', habit: 'nose', r: [.33, .29, .3], eye: { x: .125, y: .04 }, mouth: null, scarf: 0x7fb0e0,
     head(p, C) {
       p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3);
       for (const [y, z, r] of [[.3, .12, .06], [.35, .02, .08], [.31, -.09, .065]]) p.add(G.ball(10), 0xf0766a, 0, y, z, r * .8, r, r); // 볏
       p.add(G.cone(8), 0xf6c04a, 0, -.045, .345, .065, .13, .055, Math.PI / 2).add(G.ball(8), 0xf0766a, 0, -.14, .28, .035, .055, .03); // 부리와 턱볏
     },
-    tail(p, C) { for (const [x, h, c] of [[-.09, .26, C.dark], [0, .36, C.fur], [.09, .26, C.dark]]) p.rod(c, x * .4, 0, -.24, x, h, -.42, .065, 8); } }, // 꽁지깃
-  dog: { name: '개', gait: 'trot', habit: 'flick', r: [.33, .29, .3], faceZ: .012, eye: { x: .118, y: .03 }, mouth: { y: -.13, z: .318, w: .8 }, scarf: 0xf2a65a,
+    tail(p, C) { for (const [x, h, c, r] of [[-.13, .3, C.dark, .07], [.13, .3, C.dark, .07], [0, .44, C.fur, .085]]) p.rod(c, x * .3, .02, -.22, x, h, -.44, r, 8); p.add(G.ball(8), 0xf0766a, 0, .5, -.46, .05); } }, // 꽁지깃
+  dog: { name: '개', wag: true, shape: { w: 1.04, h: 1 },
+    torso(p, C, bw, bh) { p.add(G.ball(10), 0xb98a62, .1 * bw, .3 * bh, -.19 * bw, .13, .1, .08, 0, -.5).add(G.ball(12), C.fur, 0, .08 * bh, -.08 * bw, .27 * bw, .21, .25 * bw); }, gait: 'trot', habit: 'flick', r: [.33, .29, .3], faceZ: .012, eye: { x: .118, y: .03 }, mouth: { y: -.13, z: .318, w: .8 }, scarf: 0xf2a65a,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(20), C.light, 0, -.085, .23, .14, .1, .1).add(G.ball(8), INK, 0, -.04, .326, .04, .028, .02).add(G.ball(12), 0xb98a62, .14, .02, .225, .115, .11, .06, 0, .5); }, // 한쪽 눈가의 갈색 얼룩
     ear(p, C) { p.add(G.cap(.5, 1, 10), 0xb98a62, 0, -.13, 0, .14, .13, .075); }, earAt: [.3, .2, 0, -.12], // 늘어진 귀
-    tail(p, C) { p.rod(C.fur, 0, 0, -.24, 0, .17, -.37, .05, 8).add(G.ball(8), C.light, 0, .2, -.38, .055); } },
-  pig: { name: '돼지', gait: 'waddle', habit: 'nose', dots: [[-.035, -.07, .355, 0xd98088], [.035, -.07, .355, 0xd98088]], r: [.33, .29, .3], eye: { x: .125, y: .035 }, mouth: { y: -.155, z: .29, w: .6 }, scarf: 0x9cc6e4,
+    tail(p, C) { p.rod(C.fur, 0, .02, -.23, 0, .2, -.4, .06, 8).add(G.ball(8), C.light, 0, .25, -.43, .07); } },
+  pig: { name: '돼지', shape: { w: 1.34, h: .97 },
+    torso(p, C, bw, bh) { p.add(G.ball(12), C.fur, 0, .08 * bh, -.07 * bw, .28 * bw, .23, .26 * bw); },
+    foot(p, C, k) { p.add(G.ball(10), C.fur, 0, -.21, .02, .11 * k, .07 * k, .12 * k).add(G.cyl(1.06, 1, 8), 0xe58d95, 0, -.25, .03, .1 * k, .055 * k, .11 * k); }, gait: 'waddle', habit: 'nose', dots: [[-.035, -.07, .355, 0xd98088], [.035, -.07, .355, 0xd98088]], r: [.33, .29, .3], eye: { x: .125, y: .035 }, mouth: { y: -.155, z: .29, w: .6 }, scarf: 0x9cc6e4,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .33, .29, .3).add(G.ball(14), 0xf9b8b8, 0, -.07, .285, .115, .085, .065); }, // 둥근 코
     ear(p, C) { p.add(G.cone(8), C.fur, 0, .06, 0, .09, .14, .05, .5).add(G.cone(6), PINK, 0, .05, .03, .05, .09, .025, .5); }, earAt: [.2, .23, .03, .55], // 앞으로 접힌 세모 귀
     tail(p, C) { p.add(G.torus(.32, 10), 0xf9b8b8, 0, .03, -.3, .06, .06, .06, 0, Math.PI / 2).add(G.ball(6), 0xf9b8b8, 0, .09, -.33, .022); } },
@@ -163,7 +175,7 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   if (typeof kind === 'object') kind = sp.id;
   const child = opt.age != null && opt.age <= 12, old = !!opt.old || (opt.age != null && opt.age > 62);
   const st = { ...(OUTFIT[opt.outfit] || OUTFIT.hero), kind, color, ageBand: child ? 'child' : old ? 'old' : 'adult', gait: child ? 1.4 : 1.15, ...(opt.style || {}) }; if (old && !sp.skin) st.old = true;
-  const S = opt.scale || (child ? .82 : 1), LW = opt.line ?? .007, skin = st.old ? SKIN_OLD : SKIN;
+  const S = (opt.scale || (child ? .82 : 1)) * ((sp.shape && sp.shape.s) || 1), LW = opt.line ?? .007, skin = st.old ? SKIN_OLD : SKIN;
   const fur = sp.skin ? st.body : C.fur, foot = sp.skin ? 0x9a6a48 : sp.hoof ? C.dark : (typeof sp.foot === 'number' ? sp.foot : C.light), paw = sp.skin ? skin : sp.hoof ? C.dark : (typeof sp.paw === 'number' ? sp.paw : C.fur), scarf = st.scarf !== undefined ? st.scarf : (sp.skin ? null : sp.scarf);
   const LC = new THREE.Color(sp.skin ? 0x8a6a58 : C.dark).multiplyScalar(.82).getHex(), mixc = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t).getHex();
   const V2 = true, FACE2 = !sp.skin, SH = sp.shape || {}, EX = SH.leg || 0, mk = (p, lift = .3) => p.mesh({ line: sp.skin ? LW : 0, lift: V2 ? .2 : lift, plush: !V2, soft: V2, lineColor: LC });
@@ -199,7 +211,7 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   if (st.pack && !sp.coil) { bundle = new THREE.Group(); bundle.position.set(0, .16 * bh, -.27 * bw); bundle.scale.setScalar(.75 + B.limb * .25); bundle.visible = !!opt.pack; bundle.add(mk(new Part().add(G.rbox(.3, .28, .16, .1), 0xd49a55, 0, -.02, 0).add(G.rbox(.3, .14, .18, .07), 0xb7773f, 0, .06, 0).add(G.ball(8), PAL.yellow, 0, .0, -.095, .03))); chest.add(bundle); }
   // 팔: 콩알만 하다
   const arms = [];
-  for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .255 * bw, .25 * bh, .03); sh.scale.setScalar(.45 + B.limb * .55); const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.2;
+  for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .255 * bw, .25 * bh, .03); sh.scale.setScalar((.45 + B.limb * .55) * (SH.arm || 1)); const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.2;
     if (!sp.coil) { const ap = new Part(); if (sp.paw instanceof Function) sp.paw(ap, C, EX); else ap.add(G.cap(.5, 1, 10), fur, 0, -.085, 0, .16, .09, .16).add(G.ball(10), paw, 0, -.18, 0, .082, .062, .082); sh.add(mk(ap)); } sh.add(el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
   // 머리: 몸보다 크다. 이마가 넓고, 눈은 얼굴 아래쪽에 크고 반짝이게. 볼은 부드럽게 번진다.
   const head = new THREE.Group(); head.position.y = HEAD_Y; spine.add(head); head.scale.setScalar(HS);
@@ -310,7 +322,7 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
     P.yawn = Math.max(0, P.yawn - dt); P.flick = Math.max(0, P.flick - dt); const fl = Math.sin(P.flick * 50) * (P.flick > 0 ? .3 : 0) * amp, yw = Math.sin(Math.min(1, P.yawn / 1.5) * Math.PI) * (P.yawn > 0 ? 1 : 0);
     P.habit = Math.max(0, P.habit - dt); const hbk = P.habit > 0 ? Math.sin((1 - P.habit / .9) * Math.PI) : 0; head.rotation.z += Math.sin(t * 38) * .035 * hbk * amp; head.rotation.x += P.sadK * .2;
     ears.forEach((e, i) => { e.rotation.z = e.userData.rz + (i ? fl : 0) + (i ? -1 : 1) * P.sadK * .75 + (i ? hbk * .9 : 0) + Math.sin(P.phase - .8) * .14 * w * (i ? 1 : -1) + Math.sin(t * 1.3 + i * 2) * .04 * amp + hop * (i ? -1.2 : 1.2); e.rotation.x = -Math.abs(Math.sin(P.phase - .6)) * .22 * w - hop * 1.5 - P.sadK * .45; });
-    if (tail) { tail.rotation.y = (Math.sin(t * 2.4 + P.phase) * .22 * amp + Math.sin(P.flick * 25) * (P.flick > 0 ? .5 : 0) + sw * .3 * w) * (sp.coil ? .25 : 1); tail.rotation.x = sp.coil ? 0 : -hop; }
+    if (tail) { tail.rotation.y = (Math.sin(t * 2.4 + P.phase) * .22 * amp + Math.sin(P.flick * 25) * (P.flick > 0 ? .5 : 0) + sw * .3 * w + (sp.wag ? Math.sin(t * (sp.wag === true ? 13 : 3)) * .5 * amp * (moving ? .4 : 1) * (sp.wag === true ? 1 : .8) : 0)) * (sp.coil ? .25 : 1); tail.rotation.x = sp.coil ? 0 : -hop; }
     if (sp.coil) { spine.rotation.z += Math.sin(P.phase * .5 - .5) * .3 * w + Math.sin(t * 1.4 + P.phase) * .05 * amp; head.rotation.z -= Math.sin(P.phase * .5 - .5) * .3 * w; spine.rotation.y = Math.sin(P.phase * .5 + .8) * .35 * w; } // 뱀은 몸 전체가 크게 구불거린다
     // 표정
     if (P.moodUntil > 0) { P.moodUntil -= dt; if (P.moodUntil <= 0) P.mood = 'calm'; }
@@ -337,35 +349,39 @@ export const heroName = (kind, color) => `${(STEM_COLORS[color] || STEM_COLORS.w
 // 주인공과 헷갈리지 않게 띠 열둘이 아닌 동물로, 색은 조금 차분하게. 역할은 작은 소품 하나로 알린다.
 const HEAD = [.34, .29, .3];
 export const NPC_SPECIES = {
-  raccoon: { id: 'raccoon', name: '너구리', habit: 'nose', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .31, w: .7 }, scarf: null,
+  raccoon: { id: 'raccoon', name: '너구리', shape: { w: 1.1, h: .98 }, habit: 'nose', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .31, w: .7 }, scarf: null,
     head(p, C) {
       p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(20), C.light, 0, -.085, .225, .13, .09, .09).add(G.ball(8), INK, 0, -.04, .312, .034, .024, .018);
       for (const sx of [-1, 1]) p.add(G.ball(12), C.dark, sx * .135, -.035, .232, .1, .075, .05, 0, sx * .45, sx * .35).add(G.ball(10), C.light, sx * .11, .1, .262, .035, .028, .02, 0, sx * .4, 0); // 눈가 무늬와 동그란 흰 눈썹
     },
     ear(p, C) { p.add(G.ball(12), C.dark, 0, .04, 0, .085, .09, .06).add(G.ball(10), C.light, 0, .035, .035, .045, .05, .03); }, earAt: [.24, .2, 0, .4],
     tail(p, C) { for (let i = 0; i < 4; i++) p.add(G.ball(12), i % 2 ? C.dark : C.fur, 0, .0 + i * .05, -.27 - i * .1, .12 - i * .012, .11 - i * .01, .09); } },
-  bear: { id: 'bear', name: '곰', gait: 'plod', habit: 'yawn', r: [.34, .3, .3], eye: { x: .11, y: .03 }, mouth: { y: -.13, z: .325, w: .7 }, scarf: null,
+  bear: { id: 'bear', name: '곰', shape: { w: 1.26, h: 1.06 },
+    torso(p, C, bw, bh) { p.add(G.ball(12), C.fur, 0, .08 * bh, -.08 * bw, .28 * bw, .22, .25 * bw); }, gait: 'plod', habit: 'yawn', r: [.34, .3, .3], eye: { x: .11, y: .03 }, mouth: { y: -.13, z: .325, w: .7 }, scarf: null,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .3, .3).add(G.ball(20), C.light, 0, -.085, .23, .14, .105, .1).add(G.ball(8), INK, 0, -.045, .325, .04, .028, .02); },
     ear(p, C) { p.add(G.ball(14), C.fur, 0, .03, 0, .095, .095, .07).add(G.ball(10), C.light, 0, .03, .04, .05, .05, .035); }, earAt: [.25, .22, 0, .4],
     tail(p, C) { p.add(G.ball(10), C.fur, 0, .0, -.27, .07); } },
-  fox: { id: 'fox', name: '여우', gait: 'trot', habit: 'flick', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .312, w: .7 }, scarf: null,
+  fox: { id: 'fox', name: '여우', shape: { w: .98, h: 1.02 }, gait: 'trot', habit: 'flick', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .312, w: .7 }, scarf: null,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(20), C.light, 0, -.1, .2, .2, .11, .12).add(G.ball(8), INK, 0, -.05, .318, .03, .022, .018); }, // 흰 볼과 턱
     ear(p, C) { p.add(G.cone(10), C.fur, 0, .1, 0, .1, .24, .06).add(G.cone(8), C.dark, 0, .17, 0, .055, .11, .04).add(G.cone(8), C.light, 0, .07, .03, .05, .13, .025); }, earAt: [.2, .22, -.02, .3], // 끝이 짙은 뾰족한 귀
     tail(p, C) { p.rod(C.fur, 0, 0, -.24, .05, .1, -.46, .11, 10).add(G.ball(12), C.light, .08, .18, -.56, .1); } },
-  otter: { id: 'otter', name: '수달', habit: 'nose', r: HEAD, eye: { x: .11, y: .04 }, mouth: { y: -.13, z: .32, w: .8 }, scarf: null,
+  otter: { id: 'otter', name: '수달', shape: { w: .96, h: 1.12 }, habit: 'nose', r: HEAD, eye: { x: .11, y: .04 }, mouth: { y: -.13, z: .32, w: .8 }, scarf: null,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(20), C.light, 0, -.09, .22, .19, .11, .11).add(G.ball(8), INK, 0, -.04, .322, .045, .028, .02); for (const sx of [-1, 1]) p.rod(C.light, sx * .12, -.09, .3, sx * .24, -.1, .3, .008, 4); }, // 넓은 주둥이와 수염
     ear(p, C) { p.add(G.ball(10), C.dark, 0, .02, 0, .06, .06, .045); }, earAt: [.28, .16, 0, .7], // 작고 낮은 귀
     tail(p, C) { p.rod(C.fur, 0, -.04, -.22, 0, -.14, -.5, .09, 10); } }, // 굵고 긴 꼬리
-  duck: { id: 'duck', name: '오리', gait: 'waddle', habit: 'nose', r: HEAD, eye: { x: .125, y: .045 }, mouth: null, scarf: null, foot: 0xf6b85a,
+  duck: { id: 'duck', name: '오리', shape: { w: 1.08, h: .95 },
+    paw(p, C) { p.add(G.ball(10), C.fur, 0, -.1, -.02, .06, .14, .13, .25).add(G.ball(8), C.light, 0, -.2, -.07, .045, .075, .09, .5); },
+    foot(p, C, k) { p.add(G.ball(8), 0xf6a04a, 0, -.25, .08, .13 * k, .03, .17 * k); }, gait: 'waddle', habit: 'nose', r: HEAD, eye: { x: .125, y: .045 }, mouth: null, scarf: null, foot: 0xf6b85a,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(12), 0xf6b85a, 0, -.06, .31, .13, .045, .1).add(G.ball(8), C.fur, 0, .3, .03, .05, .07, .05, .4); }, // 넓적한 부리와 정수리 깃
     tail(p, C) { p.add(G.cone(8), C.fur, 0, .06, -.28, .09, .16, .07, -.9); } },
-  hedgehog: { id: 'hedgehog', name: '고슴도치', gait: 'scurry', habit: 'nose', r: HEAD, eye: { x: .11, y: .01 }, mouth: { y: -.12, z: .31, w: .6 }, scarf: null,
+  hedgehog: { id: 'hedgehog', name: '고슴도치', shape: { w: 1.14, h: .9 }, gait: 'scurry', habit: 'nose', r: HEAD, eye: { x: .11, y: .01 }, mouth: { y: -.12, z: .31, w: .6 }, scarf: null,
     head(p, C) {
       p.add(G.ball(18), C.light, 0, 0, 0, .34, .29, .3).add(G.ball(8), INK, 0, -.05, .3, .03, .024, .02);
       for (let i = 0; i < 40; i++) { const u = (i + .5) / 40, th = i * 2.4, ph = Math.acos(1 - u * 1.5), x = Math.sin(ph) * Math.cos(th) * .31, y = Math.cos(ph) * .27, z = Math.sin(ph) * Math.sin(th) * .28; if (z > .12 && y < .2) continue; p.add(G.cone(6), i % 3 ? C.dark : C.fur, x, y, z, .085, .2, .085, Math.atan2(z, y + .08), 0, -Math.atan2(x, y + .08)); } // 얼굴만 남기고 머리를 덮는 가시
     },
     ear(p, C) { p.add(G.ball(10), C.fur, 0, .02, 0, .055, .055, .04); }, earAt: [.3, .1, .05, .9] },
-  owl: { id: 'owl', name: '부엉이', gait: 'waddle', habit: 'nose', r: HEAD, faceZ: .02, eye: { x: .12, y: .03, s: 1.0 }, mouth: null, scarf: null, foot: 0xf6b85a,
+  owl: { id: 'owl', name: '부엉이', shape: { w: 1.16, h: 1 },
+    paw(p, C) { p.add(G.ball(10), C.dark, 0, -.11, -.02, .06, .16, .14, .25); }, gait: 'waddle', habit: 'nose', r: HEAD, faceZ: .02, eye: { x: .12, y: .03, s: 1.0 }, mouth: null, scarf: null, foot: 0xf6b85a,
     head(p, C) {
       p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3);
       for (const sx of [-1, 1]) p.add(G.ball(20), C.light, sx * .13, .02, .2, .135, .135, .1); // 둥근 눈자위
@@ -373,11 +389,11 @@ export const NPC_SPECIES = {
     },
     ear(p, C) { p.add(G.cone(8), C.dark, 0, .06, 0, .07, .16, .05); }, earAt: [.2, .23, 0, .5], // 귀깃
     tail(p, C) { p.add(G.ball(10), C.dark, 0, -.02, -.27, .1, .12, .06); } },
-  cat: { id: 'cat', name: '고양이', gait: 'prowl', habit: 'yawn', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .312, w: .7 }, scarf: null,
+  cat: { id: 'cat', name: '고양이', wag: .25, shape: { w: .98, h: 1 }, gait: 'prowl', habit: 'yawn', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.125, z: .312, w: .7 }, scarf: null,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(12), C.light, 0, -.09, .225, .13, .085, .09).add(G.ball(8), NOSE, 0, -.05, .312, .026, .02, .016); for (const sx of [-1, 1]) p.rod(C.light, sx * .13, -.08, .29, sx * .27, -.07, .26, .007, 4).rod(C.light, sx * .13, -.1, .29, sx * .26, -.13, .26, .007, 4); },
     ear(p, C) { p.add(G.cone(8), C.fur, 0, .08, 0, .11, .18, .06).add(G.cone(8), PINK, 0, .07, .03, .06, .11, .025); }, earAt: [.2, .21, 0, .35],
     tail(p, C) { p.rod(C.fur, 0, -.02, -.24, .06, .12, -.42, .045, 8).rod(C.fur, .06, .12, -.42, .02, .3, -.4, .045, 8); } },
-  squirrel: { id: 'squirrel', name: '다람쥐', gait: 'scurry', habit: 'nose', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.12, z: .31, w: .6 }, scarf: null,
+  squirrel: { id: 'squirrel', name: '다람쥐', shape: { w: 1, h: .9 }, gait: 'scurry', habit: 'nose', r: HEAD, eye: { x: .115, y: .03 }, mouth: { y: -.12, z: .31, w: .6 }, scarf: null,
     head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, .34, .29, .3).add(G.ball(12), C.light, 0, -.085, .23, .12, .085, .085).add(G.ball(8), NOSE, 0, -.045, .312, .028, .02, .016); for (const sx of [-1, 1]) p.add(G.ball(8), C.dark, sx * .09, .22, .17, .025, .07, .03, -.7); }, // 이마 줄무늬
     ear(p, C) { p.add(G.ball(10), C.fur, 0, .06, 0, .07, .11, .05).add(G.cone(6), C.dark, 0, .17, 0, .03, .08, .03); }, earAt: [.21, .22, 0, .25],
     tail(p, C) { p.rod(C.fur, 0, 0, -.24, 0, .25, -.42, .12, 10).add(G.ball(12), C.fur, 0, .45, -.36, .17).add(G.ball(10), C.light, 0, .5, -.28, .1); } }, // 머리 위로 말린 큰 꼬리
