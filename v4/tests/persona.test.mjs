@@ -258,3 +258,89 @@ test('늘 첫 답만 고르는 버릇이 한쪽 성격으로 이어지지 않는
   }
   for (const [d, v] of Object.entries(sums)) assert.ok(Math.abs(v) < 0.12, `${d} 평균 ${v.toFixed(2)}`);
 });
+
+const allRead = (r) => [...Object.values(r.axes), ...Object.values(r.traits)];
+test('단계: 뚜렷함·기움·모름의 말투가 다르고, 표시용 글자와 이어진다', () => {
+  const met = { clear: 0, leaning: 0, open: 0 };
+  for (let seed = 0; seed < 40; seed++) {
+    const { r } = seed % 2 ? walk({ seed }, randomly(seed)) : walk({ seed }, leaning(Object.keys(AXES)[seed / 2 % 4], seed % 4 ? 1 : -1, weightOf));
+    for (const x of allRead(r)) {
+      met[x.tier]++;
+      assert.equal(x.decided, x.tier === 'clear');
+      assert.equal(/쪽으로 조금 기웁니다/.test(x.text), x.tier === 'leaning', x.text);
+      if (x.tier !== 'open') assert.ok(x.basis.length && x.lean !== 0);
+    }
+    r.letters.forEach(({ dim, letter, tier }, i) => {
+      assert.equal(tier, r.axes[dim].tier);
+      assert.equal(r.type[i], tier === 'clear' ? letter : '?');
+      assert.equal(letter, tier === 'open' ? '?' : r.axes[dim].lean > 0 ? AXES[dim].plus : AXES[dim].minus);
+    });
+  }
+  for (const n of Object.values(met)) assert.ok(n > 20, JSON.stringify(met));
+});
+
+test('한쪽으로만 끝까지 고른 판은 그 축이 비지 않고, 두드러진 갈래가 앞에 선다', () => {
+  for (const dim of ['EI', 'SN', 'TF', 'JP']) for (const sign of [1, -1]) {
+    const { r } = walk({ seed: `${dim}${sign}`, untilAge: 40 }, leaning(dim, sign, weightOf));
+    assert.equal(r.axes[dim].tier, 'clear', dim); assert.equal(Math.sign(r.axes[dim].lean), sign);
+    assert.ok(r.highlights.length >= 2 && r.highlights.length <= 3, `${dim} ${r.highlights.length}`);
+  }
+  for (let seed = 0; seed < 30; seed++) {
+    const { r } = walk({ seed }, randomly(seed + 3));
+    assert.ok(r.highlights.length <= 3); assert.equal(new Set(r.highlights.map((h) => h.dim)).size, r.highlights.length);
+    for (const h of r.highlights) {
+      assert.equal(h.tier, r.traits[h.dim].tier); assert.ok(h.basis.length);
+      if (h.tier === 'open') { const [, all, most] = h.text.match(/(\d+)번 가운데 (\d+)번/).map(Number); assert.equal(all, r.traits[h.dim].seen); assert.ok(most * 2 > all); }
+    }
+  }
+  assert.deepEqual(walk({ seed: 1, plan: PLANS.first }, randomly(1)).r.highlights, []);
+});
+
+test('조금 더 걷기: 안 물은 질문만, 모르는 쪽을 겨냥해, 되돌리기와 저장이 된다', () => {
+  for (const plan of [PLANS.short, PLANS.full, PLANS.first]) for (const age of [6, 45, null]) {
+    const { s, r, asked } = walk({ seed: 11, plan, untilAge: age }, randomly(4));
+    assert.equal(r.more.count, 8); assert.ok(r.more.focus.length >= 1);
+    let t = P.extendSession(s); const start = t;
+    assert.deepEqual(P.undo(t), s); assert.deepEqual(P.restoreSession(JSON.stringify(t)), t);
+    assert.equal(P.result(t).complete, false); assert.equal(P.result(t).more, null);
+    const c = P.nextScene(t); assert.equal(c.id, 'more_recall'); assert.equal(c.recall.more, true); assert.equal(c.recall.count, 8);
+    const old = new Set(asked.map((q) => `${q.sceneId}/${q.id}`)); const pick = randomly(9); const order = [];
+    for (let q; (q = P.nextItem(t, c.id));) {
+      assert.ok(!old.has(`${q.home}/${q.id}`)); old.add(`${q.home}/${q.id}`); order.push(REGIONS.findIndex((x) => x.id === q.region));
+      const next = P.answerItem(t, c.id, q.id, order.length === 3 ? 'skip' : pick(q, q.answers).id);
+      assert.deepEqual(P.undo(next), t); assert.deepEqual(P.restoreSession(JSON.stringify(next)), next); t = next;
+    }
+    assert.equal(order.length, 8); assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    const after = P.result(t);
+    assert.equal(after.complete, true); assert.equal(after.recallArc.filter((x) => x.more).length, 7);
+    assert.equal(after.sources.recall.count, r.sources.recall.count + 7);
+    assert.deepEqual(P.memories(t), P.memories(s)); assert.ok(start.state.total === s.state.total + 1);
+    const twice = P.extendSession(t, { focus: 'JP' }); assert.deepEqual(twice.extra.at(-1).focus, ['JP']); assert.deepEqual(P.restoreSession(JSON.stringify(twice)), twice);
+  }
+  const fresh = P.createSession(); assert.throws(() => P.extendSession(fresh), /다 걸은 뒤/);
+  const { s } = walk({ seed: 1, plan: PLANS.short }, randomly(1));
+  assert.throws(() => P.extendSession(s, { focus: 'XX' }), /focus/); assert.throws(() => P.extendSession(s, { count: 50 }), /1~8/);
+  let t = s; let rounds = 0;
+  for (; P.result(t).more; rounds++) { t = P.extendSession(t); for (let q; (q = P.nextItem(t, 'more_recall'));) t = P.answerItem(t, 'more_recall', q.id, 'skip'); }
+  assert.ok(rounds >= 6); assert.throws(() => P.extendSession(t), /남아 있지 않습니다/);
+});
+
+test('나이: 여섯 살·열두 살·일흔여섯 살에게 겪은 일과 아직인 일을 맞게 나눈다', () => {
+  const ageOf = (region, id) => RECALLS[region].items.find((it) => it.id === id).age ?? REGIONS.find((r) => r.id === region).ages[0];
+  for (const age of [6, 12, 34, 76]) for (let seed = 0; seed < 25; seed++) {
+    const { asked, r } = walk({ seed, untilAge: age }, randomly(seed));
+    for (const q of asked.filter((x) => x.kind === 'question')) assert.equal(q.imagined, age < ageOf(q.region, q.id), `${age}살 ${q.region}/${q.id}`);
+    const market = asked.filter((q) => q.region === 'market' && q.kind === 'question');
+    assert.ok(market.every((q) => !q.imagined), `${age}살: 어린 시절에 안 겪은 일을 물었다`);
+    if (age === 6) assert.ok(market.every((q) => !['rain_break', 'new_seat', 'last_day', 'way_home', 'alley'].includes(q.id)), '학교 이야기를 물었다');
+    if (age === 12) assert.ok(asked.filter((q) => q.region === 'bridge').every((q) => q.imagined));
+    if (age === 76) assert.ok(asked.every((q) => !q.imagined));
+    if (age <= 12) assert.deepEqual(r.changes, []);
+    const memory = asked.filter((q) => q.kind === 'memory');
+    assert.equal(memory.length, { 6: 1, 12: 1, 34: 4, 76: 7 }[age]);
+    assert.ok(memory.every((q) => q.memory.ages[1] <= age));
+    assert.match(memory.at(-1).text, age === 34 || age <= 12 || age === 76 ? /요즈음까지/ : /./);
+  }
+  const intro = (age) => { let s = P.createSession({ seed: 1, untilAge: age, plan: [{ region: 'market', count: 0, recall: 6 }] }); return P.nextScene(s).recall.intro; };
+  assert.match(intro(6), /신발/); assert.match(intro(12), /책가방/); assert.match(intro(76), /책가방/);
+});

@@ -1,6 +1,6 @@
 // 길에서 고른 행동으로 네 축과 일곱 갈래를 읽는다. 외부 호출·난수·시계 없이 같은 입력이면 같은 결과.
 // 방법과 한계는 docs/persona.md. 가중치는 사람이 정한 값이며 실제 사람 자료로 검증하지 않았다.
-import { AXES, TRAITS, REGIONS, SCENES, WEIGHTS, PLANS, SOURCE_WEIGHTS, MEMORY_KINDS, MEMORY_ESCAPES, DATA_VERSION } from './scenes.js';
+import { AXES, TRAITS, REGIONS, SCENES, MORE_SCENE, WEIGHTS, PLANS, SOURCE_WEIGHTS, MEMORY_KINDS, MEMORY_ESCAPES, DATA_VERSION } from './scenes.js';
 
 export const AXIS_KEYS = Object.freeze(Object.keys(AXES));
 export const TRAIT_KEYS = Object.freeze(Object.keys(TRAITS));
@@ -17,6 +17,8 @@ export const CONFIG = Object.freeze({
   margin: 0.05, // 0에서 이만큼은 떨어져 있어야 한쪽이라고 본다
   sure: 0.82, // 한쪽일 가능성이 이 이상일 때만 정한다
   settled: 1.5, // 장면을 고를 때, 이미 뚜렷하다고 보는 기준(추정값 ÷ 폭)
+  leaning: 0.6, // 이 이상이면 「조금 기움」. 뚜렷하다고 말하지는 않는다 (고른 방법은 docs/persona.md)
+  leaningEvidence: 2, // 기움이라 말하는 데 필요한 근거 수
   minEvidence: 3, // 같은 축을 가른 장면 수
   minRegions: 2, // 그 장면들이 걸친 고장 수
   minAnswers: 12, // 행동과 회상을 합쳐 이보다 적게 답한 판은 아무것도 정하지 않는다
@@ -26,11 +28,14 @@ export const CONFIG = Object.freeze({
   sources: SOURCE_WEIGHTS, // 행동과 회상을 합칠 때의 비중
   jitter: 0.8, // 비슷하게 쓸모 있는 장면 사이에서 판마다 다르게 고르는 정도
   itemJitter: 1.7, // 회상 질문에서 같은 구실. 차례마다 후보가 둘셋뿐이라 더 크게 섞어야 고루 나온다
+  more: 8, // 「조금 더 걷기」 한 번에 묻는 수
   echoBonus: 1.35, // 앞 선택이 돌아오는 장면을 조금 더 좋아한다
 });
 
 const REGION_ORDER = Object.fromEntries(REGIONS.map((r, i) => [r.id, i]));
 const imagined = (region, untilAge) => (untilAge === null ? null : untilAge < REGIONS[REGION_ORDER[region]].ages[0]);
+// 아직 겪지 않은 일을 묻는가. 같은 시기 안에서도 질문마다 나이가 다를 수 있다
+const ahead = (region, item, untilAge) => (untilAge === null ? null : untilAge < (item.age ?? REGIONS[REGION_ORDER[region]].ages[0]));
 const lived = (region, untilAge) => untilAge !== null && untilAge >= REGIONS[REGION_ORDER[region]].ages[0];
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -47,11 +52,13 @@ function hash(...parts) {
 
 const sourceOf = (h) => (h.itemId ? 'recall' : 'action');
 const counted = (h) => h.index >= 0; // 기억·「기억 안 남」·「말하지 않음」은 세지 않는다
-const keyOf = (h) => (h.itemId ? `${h.sceneId}/${h.itemId}` : h.sceneId);
+// 「조금 더 걷기」에서 답한 것은 home에 원래 회상의 id를 적어 둔다
+const homeOf = (h) => h.home ?? h.sceneId;
+const keyOf = (h) => (h.itemId ? `${homeOf(h)}/${h.itemId}` : h.sceneId);
 
 /** scenes·weights를 바꿔 끼울 수 있는 엔진. 보정한 가중치를 시험할 때 쓴다. */
 export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONFIG } = {}) {
-  const byId = new Map(scenes.map((s) => [s.id, s]));
+  const byId = new Map([...scenes, MORE_SCENE].map((s) => [s.id, s]));
   const choiceScenes = scenes.filter((s) => s.kind === 'choice');
   const recallOf = new Map(scenes.filter((s) => s.kind === 'recall').map((s) => [s.region, s]));
   const itemById = new Map([...recallOf.values()].flatMap((s) => s.recall.items.map((it) => [`${s.id}/${it.id}`, it])));
@@ -139,13 +146,13 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   }
 
   /** 후보 가운데 지금 헷갈리는 축과 갈래의 폭을 가장 많이 줄일 것을 고른다. */
-  function mostTelling(session, pool, keyFor, { boost = () => 1, jitter = config.jitter } = {}) {
+  function mostTelling(session, pool, keyFor, { boost = () => 1, jitter = config.jitter, focus = null } = {}) {
     if (pool.length < 2) return pool[0] ?? null;
     const answered = session.history.filter(counted);
     const { mean, cov } = posterior(answered, config.sources);
     const need = DIMS.map((d, i) => {
       const settled = Math.abs(mean[i]) / Math.sqrt(cov[i][i]) >= config.settled;
-      return (i < AXIS_KEYS.length ? 1 : 0.6) * (settled ? 0.35 : 1);
+      return (focus ? (focus.includes(d) ? 1 : 0.1) : i < AXIS_KEYS.length ? 1 : 0.6) * (settled ? 0.35 : 1);
     });
     const precision = invert(cov);
     let best = null;
@@ -165,7 +172,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   }
 
   // ── 길의 순서. 고장마다 들어서는 장면(a)으로 시작해 떠날 무렵 장면(b)으로 끝나고, 회상이 뒤따른다
-  function steps({ plan, untilAge }) {
+  function steps({ plan, untilAge, extra = [] }) {
     const out = [];
     for (const { region, count, recall } of plan) {
       for (let i = 0; i < count; i++) out.push({ region, part: i === 0 ? 'a' : i === count - 1 ? 'b' : null });
@@ -174,6 +181,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const turns = new Set(recallOf.get(region).recall.items.filter((it) => it.at).map((it) => it.at)).size;
       out.push({ region, recall: recallOf.get(region).id, memory, questions: Math.min(turns, memory ? recall - 1 : recall) });
     }
+    for (const { count, focus } of extra) out.push({ region: plan.at(-1).region, recall: MORE_SCENE.id, questions: count, memory: false, focus });
     return out;
   }
 
@@ -222,7 +230,10 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     out.imagined = imagined(scene.region, session.untilAge);
     const at = progress(session);
     if (recall) {
-      out.recall = { title: recall.title, intro: out.imagined ? recall.imagined : recall.intro, count: at.size };
+      const more = scene.id === MORE_SCENE.id;
+      const young = recall.young && session.untilAge !== null && session.untilAge <= recall.young.until && !out.imagined;
+      if (more) Object.assign(out, { region: session.state.region, stage: session.state.stage, imagined: null }); // 질문마다 시기가 다르다
+      out.recall = { title: (young ? recall.young : recall).title, intro: young ? recall.young.intro : out.imagined ? recall.imagined : recall.intro, count: at.size, more };
       out.caption = out.recall.intro;
     }
     out.step = at.done + 1;
@@ -245,7 +256,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       if (count + recall === 0) throw new RangeError(`${region}에 장면도 회상도 없습니다`);
       return { region, count, recall };
     }).sort((a, b) => REGION_ORDER[a.region] - REGION_ORDER[b.region]);
-    return refresh({ v: 1, data: DATA_VERSION, seed: String(seed), untilAge: untilAge === null ? null : Math.floor(untilAge), plan: clean, history: [] });
+    return refresh({ v: 1, data: DATA_VERSION, seed: String(seed), untilAge: untilAge === null ? null : Math.floor(untilAge), plan: clean, extra: [], history: [] });
   }
 
   // 지나온 답만으로 상태를 다시 만든다. 되돌리기와 저장·복원이 같은 길을 쓴다.
@@ -301,10 +312,12 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     if (step?.recall !== sceneId) return null;
     const { items } = byId.get(sceneId).recall;
     const rest = step.questions - own.length;
+    if (step.focus) return moreItem(session, step, own, size);
     const base = { index: own.length + 1, count: size, imagined: imagined(step.region, session.untilAge), escapes: clone(MEMORY_ESCAPES) };
     if (rest <= 0) {
-      const { memory, ...item } = items.find((it) => it.memory);
+      const { memory, now, ...item } = items.find((it) => it.memory);
       const [from, to] = memory.ages;
+      if (session.untilAge <= to) item.text = now;
       return clone({ ...item, ...base, kind: 'memory', answers: [], memory: { kinds: memory.kinds, ages: [from, Math.min(to, session.untilAge)] } });
     }
     const last = own.at(-1);
@@ -312,13 +325,68 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const linked = last && counted(last) && before.answers[last.index].next;
     const turns = Math.max(...items.map((it) => it.at ?? 0));
     const open = items.filter((it) => it.at && !it.follow && it.at > (before?.at ?? 0) && turns - it.at >= rest - 1);
-    const { at, when, follow, answers, ...item } = linked
+    // 이미 겪었을 일이 하나라도 있으면 그 가운데서 묻는다
+    const known = open.filter((it) => !ahead(step.region, it, session.untilAge));
+    const chosen = linked
       ? items.find((it) => it.id === linked)
-      : mostTelling(session, open, (it) => `${sceneId}/${it.id}`, { jitter: config.itemJitter });
-    // 첫 답만 고르는 습관이 한쪽으로 쌓이지 않게 판마다 답의 차례를 섞는다
-    const shuffled = answers.map(({ id, text, weights: own11 }) => ({ id, text, weights: own11 }))
-      .sort((x, y) => hash(session.seed, item.id, x.id) - hash(session.seed, item.id, y.id));
-    return clone({ ...item, ...base, kind: 'question', answers: shuffled });
+      : mostTelling(session, known.length ? known : open, (it) => `${sceneId}/${it.id}`, { jitter: config.itemJitter });
+    return shape(session, chosen, { ...base, imagined: ahead(step.region, chosen, session.untilAge) });
+  }
+
+  // 화면에 줄 질문. 첫 답만 고르는 습관이 한쪽으로 쌓이지 않게 판마다 답의 차례를 섞는다
+  function shape(session, { id, text, answers }, base) {
+    const shuffled = answers.map((x) => ({ id: x.id, text: x.text, weights: x.weights }))
+      .sort((x, y) => hash(session.seed, id, x.id) - hash(session.seed, id, y.id));
+    return clone({ id, text, ...base, kind: 'question', answers: shuffled });
+  }
+
+  // ── 조금 더 걷기
+  /** 아직 묻지 않은 회상 질문 [{ region, home, item }]. 앞 답에 이어서만 나오는 질문은 뺀다. */
+  function unasked(session) {
+    const used = new Set(session.history.filter((h) => h.itemId).map(keyOf));
+    return REGIONS.filter((r) => recallOf.has(r.id)).flatMap((r) => {
+      const home = recallOf.get(r.id).id;
+      return recallOf.get(r.id).recall.items.filter((it) => it.at && !it.follow && !used.has(`${home}/${it.id}`)).map((item) => ({ region: r.id, home, item }));
+    });
+  }
+
+  function moreItem(session, step, own, size) {
+    const left = unasked(session);
+    // 어린 시절부터 차례로 올라오게, 몇 번째 질문이냐에 따라 닿을 수 있는 시기를 정한다
+    const from = own.length ? REGION_ORDER[byId.get(homeOf(own.at(-1))).region] : 0;
+    const to = Math.floor(((own.length + 1) * REGIONS.length) / size);
+    const near = left.filter((x) => REGION_ORDER[x.region] >= from && REGION_ORDER[x.region] <= to);
+    const later = near.length ? near : left.filter((x) => REGION_ORDER[x.region] >= from);
+    const pool = later.length ? later : left;
+    const known = pool.filter((x) => !ahead(x.region, x.item, session.untilAge));
+    const { region, home, item } = mostTelling(session, known.length ? known : pool, (x) => `${x.home}/${x.item.id}`, { jitter: config.jitter, focus: step.focus });
+    const { stage: when, stageTitle } = REGIONS[REGION_ORDER[region]];
+    return shape(session, item, {
+      index: own.length + 1, count: size, imagined: ahead(region, item, session.untilAge), escapes: clone(MEMORY_ESCAPES),
+      home, region, stage: when, stageTitle,
+    });
+  }
+
+  /**
+   * 결과를 본 뒤 회상 질문을 더 받는다. focus를 주지 않으면 아직 뚜렷하지 않은 축을, 축이 다 뚜렷하면 갈래를 겨냥한다.
+   * 그다음은 여느 회상과 같다: nextScene → nextItem → answerItem. 답하지 않고 undo하면 더 걷기 전으로 돌아간다.
+   */
+  function extendSession(session, { focus = null, count = config.more } = {}) {
+    if (progress(session).step) throw new RangeError('길을 다 걸은 뒤에 더 걸을 수 있습니다');
+    const aims = focus === null ? aimsOf(result(session)) : [focus].flat();
+    if (!aims.length || aims.some((d) => !DIMS.includes(d))) throw new RangeError('focus는 축이나 갈래의 이름이어야 합니다');
+    if (!Number.isInteger(count) || count < 1 || count > config.more) throw new RangeError(`더 물을 수는 1~${config.more}이어야 합니다`);
+    const size = Math.min(count, unasked(session).length);
+    if (!size) throw new RangeError('더 물을 질문이 남아 있지 않습니다');
+    return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: [...clone(session.extra ?? []), { count: size, focus: aims }] });
+  }
+
+  // 모르는 축 먼저, 그다음 조금 기운 축. 축이 다 뚜렷하면 뚜렷하지 않은 갈래
+  function aimsOf({ axes, traits }) {
+    const unclear = (group) => ['open', 'leaning'].flatMap((tier) => Object.keys(group).filter((d) => group[d].tier === tier));
+    const first = unclear(axes);
+    const second = first.length ? first : unclear(traits);
+    return second.length ? second : [...AXIS_KEYS];
   }
 
   /** answer: 답의 id | 'unknown' | 'skip'. 기억 질문이면 [{kind, ageFrom, ageTo}]도 받는다(빈 목록은 'skip'). */
@@ -326,10 +394,10 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const item = nextItem(session, sceneId);
     if (!item) throw new RangeError(`지금은 ${sceneId}를 묻는 때가 아닙니다`);
     if (item.id !== itemId) throw new RangeError(`지금 질문은 ${item.id}입니다 (받은 값: ${itemId})`);
-    const base = { sceneId, itemId, index: -1 };
+    const base = { sceneId, itemId, index: -1, ...(item.home ? { home: item.home } : {}) };
     if (item.kind === 'memory') return push(session, { ...base, memory: readMemory(answer, item.memory.ages), ages: item.memory.ages });
     if (answer === 'unknown' || answer === 'skip') return push(session, { ...base, answerId: answer });
-    const index = itemById.get(`${sceneId}/${itemId}`).answers.findIndex((x) => x.id === answer);
+    const index = itemById.get(keyOf(base)).answers.findIndex((x) => x.id === answer);
     if (index < 0) throw new RangeError(`${itemId}에 없는 답입니다: ${answer}`);
     return push(session, { ...base, index, answerId: answer });
   }
@@ -358,7 +426,11 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   }
 
   function undo(session) {
-    return refresh({ ...session, plan: clone(session.plan), history: clone(session.history).slice(0, -1) });
+    const extra = clone(session.extra ?? []);
+    // 더 걷기로 하고 아직 답하지 않았으면 그 결정을 먼저 되돌린다
+    const { step, own } = progress(session);
+    if (step?.focus && !own.length) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: extra.slice(0, -1) });
+    return refresh({ ...session, plan: clone(session.plan), history: clone(session.history).slice(0, -1), extra });
   }
 
   /** 저장해 둔 것을 되살린다. 자료가 바뀌었거나 손상됐으면 null. */
@@ -367,8 +439,12 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const raw = typeof saved === 'string' ? JSON.parse(saved) : saved;
       if (raw.v !== 1 || raw.data !== DATA_VERSION) return null;
       let s = createSession({ seed: raw.seed, plan: raw.plan, untilAge: raw.untilAge });
-      for (const h of raw.history) s = h.itemId ? answerItem(s, h.sceneId, h.itemId, h.memory ?? h.answerId) : applyChoice(s, h.sceneId, h.choiceId);
-      return s;
+      const early = raw.history.filter((h) => h.sceneId !== MORE_SCENE.id);
+      const later = raw.history.slice(early.length);
+      const replay = (list) => { for (const h of list) s = h.itemId ? answerItem(s, h.sceneId, h.itemId, h.memory ?? h.answerId) : applyChoice(s, h.sceneId, h.choiceId); };
+      replay(early);
+      for (const { focus, count } of raw.extra ?? []) { s = extendSession(s, { focus, count }); replay(later.splice(0, count)); }
+      return later.length ? null : s;
     } catch {
       return null;
     }
@@ -397,7 +473,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const [r, m] = [sources.recall.sure[d], sources.action.sure[d]];
       return r.seen >= 2 && m.seen >= 2 && r.sure >= config.clash && m.sure >= config.clash && r.lean * m.lean < 0;
     }) : [];
-    for (const d of gaps) readings[d].decided = false;
+    for (const d of gaps) Object.assign(readings[d], { decided: false, tier: 'open' });
     for (const name of ['recall', 'action']) delete sources[name].sure;
 
     const used = new Set();
@@ -413,9 +489,11 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     for (const d of TRAIT_KEYS) {
       const { plus, minus, name } = TRAITS[d];
       const r = readings[d];
-      traits[d] = { ...open(r), name, plus, minus, label: r.decided ? (r.lean > 0 ? plus : minus) : '아직 비워 둠', ...words[d] };
+      traits[d] = { ...open(r), name, plus, minus, label: r.tier === 'open' ? '아직 비워 둠' : `${r.lean > 0 ? plus : minus}${r.tier === 'clear' ? '' : '에 조금 가까움'}`, ...words[d] };
     }
     const type = AXIS_KEYS.map((d) => axes[d].letter).join('');
+    // 화면에 그릴 네 글자. 뚜렷한 글자는 진하게, 기운 글자는 옅게, 모르는 자리는 비운다
+    const letters = AXIS_KEYS.map((d) => ({ dim: d, tier: axes[d].tier, letter: axes[d].tier === 'open' ? '?' : axes[d].lean > 0 ? axes[d].plus : axes[d].minus }));
     const arc = actions.map((h, i) => {
       const s = byId.get(h.sceneId);
       const c = s.choices[h.index];
@@ -428,18 +506,25 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     });
     // 우물에서 떠올린 답을 물은 차례대로. 답하지 않은 것과 큰일(기억)은 넣지 않는다
     const recallArc = answered.filter((h) => h.itemId).map((h) => {
-      const home = REGIONS[REGION_ORDER[byId.get(h.sceneId).region]];
+      const home = REGIONS[REGION_ORDER[byId.get(homeOf(h)).region]];
       const item = itemById.get(keyOf(h));
       return {
-        region: home.id, regionTitle: home.title, stage: home.stage, stageTitle: home.stageTitle, imagined: imagined(home.id, session.untilAge),
-        sceneId: h.sceneId, itemId: h.itemId, answerId: h.answerId, label: item.when, text: item.answers[h.index].text,
+        region: home.id, regionTitle: home.title, stage: home.stage, stageTitle: home.stageTitle, imagined: ahead(home.id, item, session.untilAge), more: Boolean(h.home),
+        sceneId: homeOf(h), itemId: h.itemId, answerId: h.answerId, label: item.when, text: item.answers[h.index].text,
       };
     });
     const notes = ['길에서 고른 것과 떠올린 기억만 보고 정리한 이야기입니다. 정식 성격 검사가 아닙니다.'];
     if (!enough) notes.unshift('흐름을 맛보는 짧은 길이라 성향은 정하지 않았습니다.');
-    else if (type.includes('?')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
+    else {
+      const tiers = letters.map((x) => x.tier);
+      if (tiers.includes('leaning')) notes.push('옅은 글자는 조금 기울어 보이는 정도입니다. 다시 걸으면 바뀔 수 있습니다.');
+      if (tiers.includes('open')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
+    }
+    const left = session.state.step === session.state.total ? unasked(session).length : 0;
     return {
-      axes, type, traits, evidence, sources,
+      axes, type, letters, traits, highlights: enough ? highlightsOf(traits, evidence) : [], evidence, sources,
+      // 「조금 더 걷기」를 권할 수 있는가
+      more: left ? { count: Math.min(config.more, left), left, focus: aimsOf({ axes, traits }) } : null,
       gaps: gaps.map((d) => gapText(d, sources, evidence)),
       arc, recallArc, changes: enough ? changesOf(evidence) : [],
       notes, complete: session.state.step === session.state.total, seed: session.seed,
@@ -456,7 +541,9 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const own = evidence.filter((e) => e.dim === d);
       const decided = enough && own.length >= config.minEvidence
         && new Set(own.map((e) => e.region)).size >= config.minRegions && sure >= config.sure;
+      const tier = decided ? 'clear' : enough && own.length >= config.leaningEvidence && sure >= config.leaning && Math.abs(round(mean)) > 0 ? 'leaning' : 'open';
       return [d, {
+        tier,
         lean: round(clamp(mean)), low: round(clamp(mean - config.band * sd)), high: round(clamp(mean + config.band * sd)),
         decided, seen: own.length, sure,
       }];
@@ -466,14 +553,14 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   function collectEvidence(session) {
     const out = [];
     session.history.filter(counted).forEach((h) => {
-      const s = byId.get(h.sceneId);
+      const s = byId.get(homeOf(h));
       const X = vectors.get(keyOf(h));
       const source = sourceOf(h);
-      const ahead = imagined(s.region, session.untilAge);
+      const future = h.itemId ? ahead(s.region, itemById.get(keyOf(h)), session.untilAge) : imagined(s.region, session.untilAge);
       let words;
       if (source === 'recall') {
         const item = itemById.get(keyOf(h));
-        const read = `“${item.answers[h.index].text}”라고 ${ahead ? '그려 보았습니다' : '답했습니다'}.`;
+        const read = `“${item.answers[h.index].text}”라고 ${future ? '그려 보았습니다' : '답했습니다'}.`;
         words = { itemId: item.id, answerId: h.answerId, moment: `${item.when}에`, read, text: `${item.when}에 ${read}`, why: null };
       } else {
         const c = s.choices[h.index];
@@ -487,11 +574,34 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
         const meta = AXES[d] ?? TRAITS[d];
         out.push({
           dim: d, kind: d in AXES ? 'axis' : 'trait', source, toward: pull > 0 ? meta.plus : meta.minus, pull: round(pull),
-          region: s.region, stage: s.stage, imagined: ahead, sceneId: s.id, ...words,
+          region: s.region, stage: s.stage, imagined: future, sceneId: s.id, ...words,
         });
       });
     });
     return out;
+  }
+
+  // 일곱 갈래를 다 앞세우지 않고, 이 사람에게서 두드러진 두셋만 고른다.
+  // 뚜렷하거나 기운 것이 둘이 안 되면, 한쪽 모습이 가장 자주 보인 것을 센 그대로 보탠다.
+  function highlightsOf(traits, evidence) {
+    const rank = { clear: 0, leaning: 1 };
+    const told = TRAIT_KEYS.filter((d) => traits[d].tier !== 'open')
+      .sort((x, y) => rank[traits[x].tier] - rank[traits[y].tier] || Math.abs(traits[y].lean) - Math.abs(traits[x].lean)).slice(0, 3)
+      .map((d) => ({ dim: d, name: traits[d].name, tier: traits[d].tier, label: traits[d].label, title: traits[d].title, text: traits[d].text, basis: traits[d].basis }));
+    if (told.length >= 2) return told;
+    const often = TRAIT_KEYS.filter((d) => !told.some((t) => t.dim === d)).map((d) => {
+      const own = evidence.filter((e) => e.dim === d);
+      const plus = own.filter((e) => e.pull > 0);
+      const most = plus.length * 2 >= own.length ? plus : own.filter((e) => e.pull < 0);
+      return { d, own: own.length, most };
+    }).filter((x) => x.most.length >= 2 && x.most.length * 2 > x.own)
+      .sort((x, y) => (2 * y.most.length - y.own) - (2 * x.most.length - x.own)).slice(0, 2 - told.length)
+      .map(({ d, own, most }) => {
+        const side = sideName(d, most[0].pull > 0);
+        const best = strongest(most);
+        return { dim: d, name: TRAITS[d].name, tier: 'open', label: side, title: '자주 보인 모습', basis: [ref(best)], text: `이 갈래를 볼 수 있던 ${own}번 가운데 ${most.length}번은 ${side.replace(/ 편$/, "")} 쪽이었습니다. ${best.text} 한쪽으로 정하기에는 아직 이릅니다.` };
+      });
+    return [...told, ...often];
   }
 
   const strongest = (list) => [...list].sort((x, y) => Math.abs(y.pull) - Math.abs(x.pull))[0];
@@ -547,7 +657,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const plusSide = own.filter((e) => e.pull > 0);
     const minusSide = own.filter((e) => e.pull < 0);
     const vary = (list) => list[Math.floor(hash(session.seed, d, own.map((e) => keyOf(e) + (e.choiceId ?? e.answerId)).join()) * list.length)];
-    if (!r.decided) {
+    if (r.tier === 'open') {
       const a = take(plusSide);
       const b = take(minusSide);
       let text;
@@ -561,6 +671,11 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const first = take(side);
     const second = take(side.filter((e) => e !== first));
     const counter = take(other);
+    if (r.tier === 'leaning') {
+      const lean = `${sideName(d, r.lean > 0).replace(/ 편$/, '')} 쪽으로 조금 기웁니다.`;
+      const back = counter ? `${counter.moment}는 ${counter.read} 그래서 아직 못 박지 않습니다.` : '아직 못 박을 만큼은 아닙니다.';
+      return { title: '조금 기운 자리', text: [lean, first?.text, back].filter(Boolean).join(' '), basis: [first, counter].filter(Boolean).map(ref) };
+    }
     const line = WORDS[d][r.lean > 0 ? 'plus' : 'minus'];
     const parts = [vary(line.open), first.text];
     if (second) parts.push(`${second.moment}도 ${second.read}`);
@@ -569,7 +684,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     return { title: line.title, text: parts.join(' '), basis: [first, second, counter].filter(Boolean).map(ref) };
   }
 
-  return { createSession, nextScene, applyChoice, nextItem, answerItem, memories, undo, restoreSession, result };
+  return { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, memories, undo, restoreSession, result };
 }
 
 const ref = (e) => ({ source: e.source, sceneId: e.sceneId, ...(e.itemId ? { itemId: e.itemId, answerId: e.answerId } : { choiceId: e.choiceId }), moment: e.moment, toward: e.toward });
@@ -682,4 +797,4 @@ const WORDS = {
 };
 
 const engine = createEngine();
-export const { createSession, nextScene, applyChoice, nextItem, answerItem, memories, undo, restoreSession, result } = engine;
+export const { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, memories, undo, restoreSession, result } = engine;
