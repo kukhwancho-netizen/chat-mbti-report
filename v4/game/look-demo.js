@@ -2,7 +2,7 @@
 // 글과 값은 보여 주기용으로 여기 적어 두었다(엔진을 부르지 않는다).
 import { THREE } from './kit.js';
 import { Stage, moodFor } from './stage.js';
-import { makeHero, makeNpc, heroName, SPECIES } from './animals.js';
+import { makeHero, makeNpc, heroName, SPECIES, ZODIAC } from './animals.js';
 import { Part, G, STEM_COLORS, burst, boing, lookRig } from './look.js';
 import { market2, yard, well, ground, skyline, drumSet, stumpSeat, coinBasket, haegeum, blanketDen, gukbapPot, TOYS, SOFT } from './places-market2.js';
 
@@ -12,7 +12,7 @@ await document.fonts.load('20px "Look Round"', '가');
 const st = new Stage(document.getElementById('c'), { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, lockQuality: q.get('q') });
 const sleep = (ms) => new Promise(r => setTimeout(r, st.reduced ? Math.min(ms, 60) : ms));
 const ctx = { live: (o) => { st.world.add(o); st.registerTicks(o); return o; }, light: (...a) => st.addLight(...a) };
-const COLORS = Object.keys(STEM_COLORS), KINDS = Object.keys(SPECIES).filter(k => k !== 'human');
+const COLORS = Object.keys(STEM_COLORS), KINDS = ZODIAC;
 const me = { kind: q.get('kind') || 'horse', color: q.get('color') || 'white', age: +(q.get('age') || 30), choice: null, answer: null };
 let layer = null, frameFns = [], gen = 0;
 st.onFrame = (dt, t) => { for (const f of frameFns) f(dt, t); };
@@ -67,7 +67,7 @@ async function market() {
   const drum = ctx.live(drumSet()); drum.position.set(spots.drum[0], 0, spots.drum[1]); drum.rotation.y = .3;
   const seat = ctx.live(stumpSeat()); seat.position.set(spots.seat[0], 0, spots.seat[1]);
   const basket = ctx.live(coinBasket()); basket.position.set(spots.basket[0], 0, spots.basket[1]);
-  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [.25, 1.0], top: .95 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
+  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [1.0, .35], top: .95 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
   const note = (from, n = 3) => burst(st, from, 'note', { n, colors: [0xff8a7a, 0x6fb4f0, 0xffd24a], size: .36, up: 1.5 });
   const playing = setInterval(() => { if (gen !== my) return clearInterval(playing); if (!document.hidden) note(V(spots.musician[0], 1.2, spots.musician[1]), 1); }, 1400);
   bubble('장터', '악사가 해금을 켠다. 옆에 북이 비어 있다. 눈이 마주쳤다. 망했다.', 'cap');
@@ -163,8 +163,14 @@ async function lineup() { reset(); const cam = st.portrait ? { pos: V(0, 4.3, 7.
   for (const [k, c, x, z, up] of L) { const m = k === 'musician' ? makeNpc(k) : makeHero(k, c, {}); actor(m, x, z); if (k === 'musician') { m.hold(haegeum()); m.gesture = 1; } m.lookAt(cam.pos); if (q.get('mood')) m.feel(q.get('mood'), 99);
     const n = add($('div', 'nametag under', k === 'musician' ? '악사 너구리' : heroName(k, c))); follow(n, () => V(x, -.04, z + .4)); }
   await new Promise(() => {}); }
+// 띠 동물 열둘을 한 화면에
+async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam = P ? { pos: V(0, 10.4, 12.6), look: V(0, 0, -.7), fov: 40 } : { pos: V(0, 6.2, 10), look: V(0, .35, -.7), fov: 28 }; st.setCam(cam); ground(ctx, { yard: [0, -.6, P ? 2.8 : 5.4, P ? 6 : 3.4] }); skyline(ctx);
+  const CS = ['black', 'white', 'yellow', 'red', 'blue', 'white', 'white', 'yellow', 'red', 'white', 'yellow', 'red'];
+  ZODIAC.forEach((k, i) => { const x = ((i % cols) - (cols - 1) / 2) * (P ? 1.0 : 1.12), z = (Math.floor(i / cols) - (P ? 1.5 : .5)) * (P ? 2.3 : 2.9) - .6, h = actor(makeHero(k, CS[i], {}), x, z); h.lookAt(cam.pos); if (q.get('mood')) h.feel(q.get('mood'), 99);
+    const n = add($('div', 'nametag under', heroName(k, CS[i]))); follow(n, () => V(x, -.04, z + .42)); });
+  await new Promise(() => {}); }
 window.__lookStage = st;
 const step = q.get("step"); st.start(); document.title = 'ready';
-if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
+if (step === 'twelve') await twelve(); if (step === 'compare') await compare(); if (step === 'lineup') await lineup();
 const FLOW = { pick, market: async () => { while (await market() === 'again'); }, well: wellStep, card1: cardName, card2: cardGukbap }, ORDER = Object.keys(FLOW);
 for (let i = Math.max(0, ORDER.indexOf(step)); ; i = (i + 1) % ORDER.length) await FLOW[ORDER[i]]();
