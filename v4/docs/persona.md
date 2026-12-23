@@ -119,7 +119,7 @@
 
 ## 시험
 
-실행: `node --test v4/tests/scenes.test.mjs v4/tests/persona.test.mjs v4/tests/persona.details.test.mjs v4/tests/persona.wells.test.mjs v4/tests/fusion.test.mjs` (모두 59개). 가상 사용자는 `node v4/tests/persona.sim.mjs`(40명씩, 재 보니 41초), 아래 표는 `node v4/tests/persona.sim.mjs full 200`.
+실행: `node --test v4/tests/scenes.test.mjs v4/tests/persona.test.mjs v4/tests/persona.details.test.mjs v4/tests/persona.wells.test.mjs v4/tests/fusion.test.mjs` (모두 59개). 수백 판을 도는 큰 측정은 기본 시험에서 뺐고 `PERSONA_BIG=1`을 앞에 붙일 때만 돈다(기본 10초쯤, 붙이면 30초쯤). 가상 사용자는 `node v4/tests/persona.sim.mjs`(40명씩, 재 보니 41초), 아래 표는 `node v4/tests/persona.sim.mjs full 200`.
 
 ### 가상 사용자
 

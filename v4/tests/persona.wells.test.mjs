@@ -1,4 +1,5 @@
 // 깊은 우물. 실행: node --test v4/tests/persona.wells.test.mjs
+// 가상 사용자는 평소 주제마다 열 명, PERSONA_BIG=1을 붙이면 예순 명으로 주제마다 따로 본다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../engine/persona.js';
@@ -6,6 +7,7 @@ import { PLANS } from '../engine/scenes.js';
 import { RECALLS, WELLS } from '../engine/scenes-recall.js';
 import { play, playWell, rng, simulateWell } from './persona.sim.mjs';
 
+const BIG = process.env.PERSONA_BIG === '1';
 const engine = P.createEngine();
 const done = (i = 1, plan = PLANS.short) => play(engine, { plan, who: 'mixed', how: 'near', i, salt: 77 }).s;
 const fill = (s, pick = () => 0) => { for (let q; (q = P.nextItem(s, 'well'));) { const i = pick(q); s = P.answerItem(s, 'well', q.id, typeof i === 'string' ? i : q.answers[i].id); } return s; };
@@ -94,7 +96,7 @@ test('되돌리기와 저장: 한 문항씩 돌아가고, 열기만 했으면 �
 });
 
 test('저장: 우물과 더 걷기를 어떤 차례로 섞고 어디서 멈춰도 그대로 되살아난다', () => {
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (BIG ? 12 : 3); i++) {
     const r = rng(500 + i);
     let s = done(i % 3);
     for (let step = 0; step < 6; step++) {
@@ -136,13 +138,19 @@ test('카드: 근거가 적으면 비우고, 정한 쪽에는 그 쪽 답이 근
 });
 
 test('가상 사용자: 뚜렷한 사람은 되찾고, 아무렇게나 고르거나 늘 첫 답만 고르면 거의 정하지 않는다', () => {
-  for (const { id } of P.WELLS) {
-    const clear = simulateWell(engine, { well: id, who: 'clear', how: 'near', count: 60, salt: 61 });
-    assert.ok((clear.clear.right + clear.leaning.right) / clear.strong > 0.55, id);
-    assert.ok((clear.clear.wrong + clear.leaning.wrong) / clear.strong < 0.05, id);
-    for (const how of ['random', 'first']) {
-      const none = simulateWell(engine, { well: id, who: 'none', how, count: 60, salt: 62 });
-      assert.ok(none.clear.n / none.all < 0.13, `${id} ${how} ${none.clear.n / none.all}`);
-    }
-  }
+  const rate = (r) => ({ right: (r.clear.right + r.leaning.right) / r.strong, wrong: (r.clear.wrong + r.leaning.wrong) / r.strong, sure: r.clear.n / r.all });
+  const check = (id, clear, nones) => {
+    assert.ok(clear.right > 0.55, `${id} 되찾음 ${clear.right}`);
+    assert.ok(clear.wrong < 0.05, `${id} 반대로 ${clear.wrong}`);
+    for (const [how, none] of Object.entries(nones)) assert.ok(none.sure < 0.13, `${id} ${how} ${none.sure}`);
+  };
+  const count = BIG ? 60 : 10;
+  const all = P.WELLS.map(({ id }) => ({
+    id, clear: rate(simulateWell(engine, { well: id, who: 'clear', how: 'near', count, salt: 61 })),
+    nones: Object.fromEntries(['random', 'first'].map((how) => [how, rate(simulateWell(engine, { well: id, who: 'none', how, count, salt: 62 }))])),
+  }));
+  if (BIG) return all.forEach((x) => check(x.id, x.clear, x.nones));
+  // 평소에는 주제마다 열 명뿐이라 여섯 주제를 합쳐서 본다
+  const mean = (f) => all.reduce((sum, x) => sum + f(x), 0) / all.length;
+  check('여섯 주제', { right: mean((x) => x.clear.right), wrong: mean((x) => x.clear.wrong) }, Object.fromEntries(['random', 'first'].map((how) => [how, { sure: mean((x) => x.nones[how].sure) }])));
 });
