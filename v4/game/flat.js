@@ -90,6 +90,6 @@ export async function runFlat(app) {
   art.textContent = app.fusion.title;
   await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.dawn.toResult, on: res }]], {}));
   ui.clear(); app.changed = null; app.walkedMore = false; app.wellDone = null;
-  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona, keep = app.session, mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? P.openWell(app.session, mo.well) : P.extendSession(app.session, mo); } catch (_) { app.session = keep; continue; } scene('well', mo && mo.well ? '깊은 우물' : '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; ui.clear(); }
+  for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona, keep = app.session, mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? P.openWell(app.session, mo.well) : P.extendSession(app.session, mo); } catch (_) { app.session = keep; app.moreFail = true; continue; } scene('well', mo && mo.well ? '깊은 우물' : '기억의 우물'); await walk(); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; ui.clear(); }
   location.reload();
 }

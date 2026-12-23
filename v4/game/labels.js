@@ -35,7 +35,7 @@ export const TIER_KO = { clear: '뚜렷함', leaning: '조금 기움', open: '�
 export function askedRange(mem) { let to = 0; for (const m of (Array.isArray(mem) ? mem : [])) to = Math.max(to, m.askedTo || m.ageTo || 0); return { from: 3, to: Math.max(to, 12) }; }
 // 미리 짚은 시기와 기억을 견준다. 물은 나이까지만 견주고, 그 뒤의 것은 later에 따로 둔다.
 export function recallCompare(E, forecast, mem, untilAge) {
-  const list = Array.isArray(mem) ? mem : [], asked = askedRange(list), fc = forecast || []; let c;
+  const list = Array.isArray(mem) ? mem : [], asked = askedRange(list), fc = Array.isArray(forecast) ? forecast : []; let c;
   try { c = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked.to), list, { untilAge: Math.min(untilAge, asked.to) }); } catch (_) { c = null; }
   c = { ...(c || { items: [], hits: 0, misses: 0, unforeseen: 0, chance: null, text: '' }) }; c.later = fc.filter(f => f.ageFrom > asked.to); c.asked = asked; c.answered = list.length > 0; return c;
 }
