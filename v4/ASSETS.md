@@ -15,6 +15,7 @@
 | `assets/fonts/NanumMyeongjo-Regular.sub.woff2` | 저장소의 `fonts/NanumMyeongjo-Regular.ttf` (네이버 나눔명조) | 한글 2,350자·영문·숫자·기호만 남기고 woff2로 묶음 | SIL OFL 1.1 — `assets/fonts/OFL-NanumMyeongjo.txt` | `8b1ab426b69a1fe5d62d2adc5331790b934367146d31c281da2577c1a81c1f1b` |
 | `assets/fonts/NanumMyeongjo-Bold.sub.woff2` | 저장소의 `fonts/NanumMyeongjo-Bold.ttf` | 위와 같음 | SIL OFL 1.1 | `44f7f1ddb0febbc62092fae44cb57fe3701f6b0f3f3c65e10656bd3b7048a72e` |
 | `assets/fonts/NotoSerifKR-Bold.hanja.woff2` | Noto Serif CJK KR Bold, `notofonts/noto-cjk` 저장소 태그 `Serif2.003`의 `Serif/SubsetOTF/KR/NotoSerifKR-Bold.otf` (원본 sha256 `263408609ef416d597718ea91055379867d3e7086fa32f049996995d4e715e55`) | 천간·지지·오행 등 화면에 쓰는 한자 50자만 남김 (나눔명조에는 한자가 없어서 따로 넣음) | SIL OFL 1.1 — `assets/fonts/OFL-NotoSerifKR.txt` | `6e694c5bdca880ca234eb03c74c7de3f777438c09ac88c5b9fcd60a44f86693c` |
+| `assets/fonts/Jua-Regular.sub.woff2` | 주아(Jua) Regular, `google/fonts` 저장소의 `ofl/jua/Jua-Regular.ttf` (원본 sha256 `769677aef240bfc3b9965f2b50748075bff885e6c6992fc591a3fb268279f898`) | 한글 2,350자와 영문·숫자·기본 기호만 남기고 woff2로 묶음(2,447자). 새 겉모습 본보기(`look.html`)의 말풍선·이름표·단추에만 쓴다. 낫표와 말줄임표, 한자는 이 글꼴에 없어 기기 글꼴로 나온다 | SIL OFL 1.1 — `assets/fonts/OFL-Jua.txt` (Copyright 2018 The Jua Project Authors, 예약된 글꼴 이름 선언 없음) | `5b927e685c3681d54197817510cf778e8d59b5461d7e9ca67e6341eba5d5fb45` |
 
 - 글꼴을 줄이는 데 쓴 도구(fonttools, brotli)는 작업용으로만 썼고 저장소에 넣지 않았다.
 - 확인할 점: 나눔명조 OFL에는 「예약된 글꼴 이름」 조항이 있다. 글자를 덜어 낸 파일은 고친 판으로 볼 수 있으므로, 공개 배포 전에 파일 이름·글꼴 이름을 바꿀지 판단이 필요하다. 화면 CSS에서는 `Nanum Myeongjo Sub`, `Hanja Serif`라는 이름으로 부른다.
