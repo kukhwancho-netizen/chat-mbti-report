@@ -130,7 +130,7 @@ export function computeMonths(terms, fromYear, toYear, offsetOf = koreanMidnight
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const vsop = parseVsop(readFileSync(process.argv[2], 'latin1'));
-  const FROM = 1898, TO = 2102;
+  const FROM = 1949, TO = 2102; // 태어난 해 1950~2020년과 그 뒤의 월운에 쓴다
   const cache = [];
   for (let y = FROM; y <= TO; y++) for (let i = 0; i < 24; i++) cache.push(Math.round(jdeToUnix(termJde(vsop, y, i))));
   const terms = (y, i) => cache[(y - FROM) * 24 + i];
@@ -141,27 +141,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (packed.length !== offs.length * 4) throw new Error('절기 표 자릿수 초과');
   writeFileSync(join(here, 'solar-terms.js'), `// build-tables.mjs가 만든 파일. 손으로 고치지 않는다.\n// ${FROM}~${TO}년 24절기의 UTC 초. 해마다 소한부터 동지까지 24개.\nexport const TERM_FROM = ${FROM}, TERM_TO = ${TO}, TERM_BASE = ${BASE + MIN}, TERM_STEP = ${STEP};\nexport const TERM_PACKED = '${packed}';\n`);
 
-  const kasi = JSON.parse(readFileSync(process.argv[3], 'utf8')).map(r => r.slice(0, 5));
-  const calc = computeMonths(terms, 1899, 2101);
+  const L0 = 1949, L1 = 2020;
+  const kasi = JSON.parse(readFileSync(process.argv[3], 'utf8')).map(r => r.slice(0, 5)).filter(r => r[1] >= L0 && r[1] <= L1);
+  const calc = computeMonths(terms, L0 + 1, L1);
   const key = m => m.slice(0, 5).join();
   const calcSet = new Map(calc.map(m => [m.slice(1, 4).join(), m]));
-  const diffs = kasi.filter(m => { const c = calcSet.get(m.slice(1, 4).join()); return !c || key(c) !== key(m); });
+  const diffs = kasi.filter(m => m[1] > L0).filter(m => { const c = calcSet.get(m.slice(1, 4).join()); return !c || key(c) !== key(m); });
   console.log('천문연 달', kasi.length, '계산과 다른 달', diffs.length);
   for (const d of diffs) console.log(' ', d.join(), '계산', calcSet.get(d.slice(1, 4).join())?.slice(0, 5).join());
-  const last = kasi.at(-1), end = last[0] + last[4];
-  const rest = calc.filter(m => m[0] >= end);
-  if (rest[0][0] !== end) throw new Error('이어붙이는 곳이 맞지 않는다');
-  const all = [...kasi, ...rest];
-  for (let i = 1; i < all.length; i++) if (all[i][0] - all[i - 1][0] !== all[i - 1][4]) throw new Error('달 이음새 ' + all[i]);
-  const near = rest.filter(m => { const s = ((m[5] + 32400) % 86400 + 86400) % 86400; return Math.min(s, 86400 - s) < 600; });
-  console.log('자정 10분 안 합삭(2051년 이후)', near.map(m => m.join()));
+  for (let i = 1; i < kasi.length; i++) if (kasi[i][0] - kasi[i - 1][0] !== kasi[i - 1][4]) throw new Error('달 이음새 ' + kasi[i]);
   const years = {};
-  for (const m of all) (years[m[1]] ||= []).push(m);
+  for (const m of kasi) (years[m[1]] ||= []).push(m);
   const rows = [];
-  for (let y = 1899; y <= 2100; y++) {
+  for (let y = L0; y <= L1; y++) {
     const ms = years[y], leap = ms.find(m => m[3])?.[2] ?? 0;
     if (ms.length !== (leap ? 13 : 12)) throw new Error('달 수 ' + y);
     rows.push([ms[0][0], leap, parseInt(ms.map(m => m[4] === 30 ? 1 : 0).join(''), 2)]);
   }
-  writeFileSync(join(here, 'lunar-years.js'), `// build-tables.mjs가 만든 파일. 손으로 고치지 않는다.\n// 1899~2050년: 한국천문연구원 음양력변환계산 자료. 2051~2100년: 천문 계산(UTC+9).\n// [정월 초하루의 율리우스일, 윤달(0이면 없음), 달 크기(첫 달이 가장 높은 자리, 1=30일)]\nexport const LUNAR_FROM = 1899, LUNAR_TO = 2100, LUNAR_KASI_TO = 2050;\nexport const LUNAR_YEARS = ${JSON.stringify(rows)};\n`);
+  writeFileSync(join(here, 'lunar-years.js'), `// build-tables.mjs가 만든 파일. 손으로 고치지 않는다.\n// ${L0}~${L1}년: 한국천문연구원 음양력변환계산 자료.\n// [정월 초하루의 율리우스일, 윤달(0이면 없음), 달 크기(첫 달이 가장 높은 자리, 1=30일)]\nexport const LUNAR_FROM = ${L0}, LUNAR_TO = ${L1};\nexport const LUNAR_YEARS = ${JSON.stringify(rows)};\n`);
 }
