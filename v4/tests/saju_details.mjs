@@ -5,6 +5,8 @@ import { computeSaju, readSaju, details } from '../engine/saju.js';
 import * as ch from '../engine/saju-chart.js';
 import * as D from '../engine/saju-details.js';
 import * as T from '../engine/data/saju-detail-text.js';
+import * as M from '../engine/data/saju-weave-text.js';
+import * as W from '../engine/saju-weave.js';
 import { DAY } from '../engine/data/saju-days.js';
 const B = JSON.parse(readFileSync(new URL('./saju_fixtures/books.json', import.meta.url))), S = c => ch.STEMS.indexOf(c), Z = c => ch.BRANCHES.indexOf(c), gz = t => ch.gz(S(t[0]), Z(t[1])), name = i => ch.STEMS[i % 10] + ch.BRANCHES[i % 12];
 const chart = t => Object.fromEntries(t.split(' ').map((x, i) => [ch.PILLARS[i], gz(x)]));
@@ -80,6 +82,35 @@ for (const [god, wants, hates] of PB.rules) for (const [other, state] of [[wants
   assert.ok(n > 0, god + other); checks++; }
 let agree = 0; for (const [c, god, good, why] of PB.cases) { const i = chart(c), st = ch.strengthOf(i, ch.balance(i)), ok = ['set', 'saved'].includes(D.outcomeOf(i, god, st.label).state); if (ok === good) agree++; else { assert.ok(why, c); console.log(`논문과 다르게 나오는 예: ${c} ${god}격 논문 ${good ? '성격' : '패격'}, 엔진 ${ok ? '성격' : '파격'} (${why})`); } }
 assert.equal(agree, 6); console.log(`격의 성패: 논문 사례 ${PB.cases.length}건 가운데 ${agree}건 같음`);
+// 조후 120칸: 본문이 적은 차례와 견주고, 뒤에 간추린 표와는 같은 칸 수만 센다(엔진은 본문을 따른다)
+{ const C = B['조후 120칸'], n = { first: 0, second: 0, open: 0, sumFirst: 0, sumBoth: 0 }, off = [];
+  for (const s of Object.keys(C.text)) C.text[s].split(' ').forEach((w, k) => { const m = C.months[k], e = D.climateOf(S(s), Z(m)).map(x => ch.STEMS[x]).join(''), z = C.summary[s].split(' ')[k];
+    eq(e[0], w[0], s + m); n.first++; if (w[1] === '-') n.open++; else { eq(e[1], w[1], s + m); n.second++; }
+    if (e[0] === z[0]) n.sumFirst++; else off.push(s + m); if (e.slice(0, 2) === z.slice(0, 2)) n.sumBoth++; });
+  assert.deepEqual(n, { first: 120, second: 109, open: 11, sumFirst: 109, sumBoth: 91 }); console.log(`조후 120칸: 본문과 첫째 ${n.first}·둘째 ${n.second}칸 같음(둘째가 분명하지 않은 칸 ${n.open}). 뒤에 간추린 표와는 첫째 ${n.sumFirst}칸 같고 ${off.length}칸 다름: ${off.join(' ')}`); }
+// 글자끼리 엮어 읽는 규칙
+const xs = (i, n, p) => W.extraStars(i).some(x => x.name === n && x.pillars.includes(p)), PAIR10 = '甲乙丙丁戊己庚辛壬癸';
+for (const [s, z] of B['복성귀인'].cases) for (let b = 0; b < 12; b++) eq(xs({ year: null, month: any(2), day: ch.gz(S(s), S(s) % 2), hour: any(b) }, '복성귀인', 'hour'), z.includes(ch.BRANCHES[b]), s + b);
+for (let d = 0; d < 10; d++) for (let b = 0; b < 12; b++) eq(xs({ year: null, month: any(2), day: ch.gz(d, d % 2), hour: any(b) }, '천주귀인', 'hour'), t['십이운성'][t['십성 천간'][d].indexOf('식신')][b] === '건록');
+for (const [s, z] of B['천주귀인'].cases) assert.ok(xs({ year: null, month: any(2), day: ch.gz(S(s), S(s) % 2), hour: any(Z(z)) }, '천주귀인', 'hour'));
+for (const [k, n] of [['month', '월덕합'], ['heaven', '천덕합']]) for (const [m, c] of B['덕합'][k]) for (let h = 0; h < 60; h++) eq(xs({ year: null, month: any(Z(m)), day: 0, hour: h }, n, 'hour'), name(h).includes(c), n + m);
+for (const [ms, deok, su] of B['덕수'].cases) for (const m of ms) for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) { const p = PAIR10[a], q = PAIR10[b], i = { year: null, month: any(Z(m)), day: ch.gz(a, a % 2), hour: ch.gz(b, b % 2) }, ms2 = ch.STEMS[i.month % 10], all3 = [p, q, ms2]; eq(W.extraStars(i).some(x => x.name === '덕수귀인'), all3.some(x => deok.includes(x) && all3.some(y => y !== x && su.includes(y)))); }
+for (const [ms, d] of B['천사'].cases) for (const m of ms) for (let i = 0; i < 60; i++) eq(xs({ year: null, month: any(Z(m)), day: i, hour: null }, '천사', 'day'), name(i) === d);
+for (let i = 0; i < 60; i++) { for (const n of ['일덕', '일귀']) eq(xs({ year: null, month: any(2), day: i, hour: null }, n, 'day'), B[n].days.includes(name(i))); for (let d = 0; d < 60; d++) eq(xs({ year: null, month: any(2), day: d, hour: i }, '금신', 'hour'), B['금신'].stems.includes(name(d)[0]) && B['금신'].hours.includes(name(i))); }
+{ const O = B['오행의 치우침'], bal = (a, b, x = 4) => { const el = Object.fromEntries(ch.ELEMENTS.map(e => [e, 12])); el[a] = 60; el[b] = x; return W.oversOf(el, { wood: 1, fire: 1, earth: 1, metal: 1, water: 1 }); };
+  for (const [a, b, , ko] of O.cases) { const g = bal(EL[a], EL[b]); eq(g.length, 1); eq(M.OVER[EL[a]][g[0].way][0], ko); }
+  for (const [a, b] of O.weak) eq(bal(EL[a], EL[b])[0].way, 3); for (const [a, b] of O.strong) eq(bal(EL[a], EL[b], 25)[0].way, 4); }
+{ const G = B['개두 절각'], kind = k => Array.from({ length: 60 }, (_, i) => i).filter(i => W.stackOf(i) === k).map(name), cut = kind('cut'), book = G.cut.split(' '); eq(kind('cover').sort(), G.cover.split(' ').sort()); eq(cut.length, 12); eq(cut.filter(x => !book.includes(x)).sort(), ['壬戌', '癸丑', '辛巳'].sort()); }
+for (let d = 0; d < 60; d++) { eq(W.dayMeet(d, d), '복음'); eq(Array.from({ length: 60 }, (_, i) => i).filter(i => W.dayMeet(i, d) === '반음').every(i => R['육충'].some(p => p.includes(name(i)[1]) && p.includes(name(d)[1])) && Math.abs(i - d) % 60 !== 0), true); }
+{ const X = B['이름 붙은 모양']; for (const [c, n] of X.cases) assert.ok(W.shapesOf(chart(c)).includes(n), c + n), checks++;
+  for (const [c, n, yes] of [['甲辰 戊辰 壬辰 辛亥', '임기용배', true], ['甲辰 丙寅 壬辰 辛亥', '임기용배', false], ['丙子 庚子 庚子 丁亥', '비천록마', true], ['丙子 辛卯 庚子 丁亥', '비천록마', false], ['丙子 丙申 庚辰 丁亥', '정란차', true], ['丙子 丙寅 庚辰 丁亥', '정란차', false], ['丙子 庚寅 辛卯 戊子', '육음조양', false]]) eq(W.shapesOf(chart(c)).includes(n), yes, c);
+  for (let d = 0; d < 60; d++) for (let h = 0; h < 12; h++) { const hour = ch.gz((d % 5 * 2 + h) % 10, h), i = { year: any(4), month: any(6), day: d, hour }, got = W.shapesOf(i), z = name(d) + name(hour);
+    eq(got.includes('일록귀시'), X.return.cases.includes(name(d)[0] + name(hour)[1])); for (const [s, hn, n] of X.rules) eq(got.includes(n), name(d)[0] === s && name(hour) === hn, z);
+    for (const n of ['공록', '공귀']) { const w = X.gap[n].includes(z), gap = w && [4, 6].includes(W.gapOf(d % 12, h)); eq(got.includes(n), w && !gap, z); } } }
+// 십성의 만남: 겉글자에 두 십성이 다 있을 때만 나오고, 이름과 문장이 하나씩 짝을 이룬다
+assert.deepEqual([...W.PAIR_NAMES].sort(), Object.keys(M.PAIR).sort()); for (const p of ch.PILLARS) assert.deepEqual(Object.keys(M.SEAT[p]).sort(), Object.keys(T.GOD).sort()); assert.equal(new Set(Object.values(M.SEAT).flatMap(x => Object.values(x))).size, 40);
+{ const FIND = { 식신생재: ['식신', '재성'], 상관생재: ['상관', '재성'], 재생관: ['재성', '정관'], 재생살: ['재성', '편관'], 관인상생: ['정관', '인성'], 편관생인: ['편관', '인성'], 식신제살: ['식신', '편관'], 상관견관: ['상관', '정관'], 상관패인: ['상관', '인성'], 재극인: ['재성', '인성'], 효신탈식: ['편인', '식신'], 관살혼잡: ['정관', '편관'], 식상혼잡: ['식신', '상관'], 재성혼잡: ['정재', '편재'], 인성혼잡: ['정인', '편인'] };
+  for (let k = 0; k < 3000; k++) { const i = Object.fromEntries(ch.PILLARS.map(p => [p, rnd(60)])), gods = [...['year', 'month', 'hour'].map(p => t['십성 천간'][i.day % 10][i[p] % 10]), ...ch.PILLARS.map(p => t['십성 지지'][i.day % 10][i[p] % 12])], got = W.pairingsOf(i, ch.balance(i).groups, '중화').map(x => x.name); for (const [n, w] of Object.entries(FIND)) eq(got.includes(n), w.every(x => gods.some(g => within2(g, [x]))), n); } }
 // 합과 충의 차례는 우리가 택한 기준이라 규칙대로 도는지만 본다
 const relief = (...z) => D.clashRelief(rel(z.map(x => any(ch.BRANCHES.indexOf(x))))).map(x => [x.clash.charsKo, x.by?.type ?? null, x.effect]);
 assert.deepEqual(relief('子', '午'), [['자오', null, 'stay']]); assert.deepEqual(relief('子', '午', '未'), [['자오', '육합', 'soft']]); assert.deepEqual(relief('子', '酉', '午', '未'), [['자오', '육합', 'free']]); assert.deepEqual(relief('子', '午', '寅', '戌'), [['자오', '삼합', 'free']]); assert.deepEqual(relief('子', '午', '酉', '未'), [['자오', '육합', 'stay']]);
@@ -101,7 +132,7 @@ console.log(`출처와 견준 ${checks}가지 모두 같음, 다르게 나오는
 
 // 3. 짜임새, 말, 속도
 const BAN = /과학적으로|입증|증명|진단|질병|암\b|사망|죽|이혼|파산|단명|흉|액운|저주|재앙|반드시|틀림없이|무조건|100%|운명입니다|될 것입니다|하게 됩니다|에 있어서|으로 하여금|가지고 있습니다|MBTI|성격검사|수명|사고가|수술/;
-const flat = v => typeof v === 'string' ? [v] : Object.values(v).flatMap(flat); for (const x of flat({ ...T })) assert.ok(!BAN.test(x), x);
+const flat = v => typeof v === 'string' ? [v] : Object.values(v).flatMap(flat); for (const x of flat({ ...T, more: { ...M } })) assert.ok(!BAN.test(x) && !/살인/.test(x), x);
 // 다른 일로 바쁜 컴퓨터에서는 기다린 시간까지 재어져 가끔 튄다. 한도를 넘긴 생일은 다섯 번 다시 재고, 그 가운데 값도 넘으면 느린 것으로 본다. 처음 잰 값은 그대로 적는다.
 let again = 0; const clock = f => { const t0 = performance.now(); f(); return performance.now() - t0; };
 const within = (f, first, what) => { if (first > 50) { again++; assert.ok([1, 2, 3, 4, 5].map(() => clock(f)).sort((a, b) => a - b)[2] <= 50, '느림 ' + JSON.stringify(what)); } return first; };
@@ -119,6 +150,7 @@ for (let k = 0; k < N; k++) {
   }
   items += d.reduce((a, g) => a + g.items.length, 0); if (k < 200) bytes += JSON.stringify(d).length;
 }
+for (const n of [...Object.keys(M.STAR_MORE).map(x => '신살/' + x), ...W.PAIR_NAMES.map(x => '십성/십성의 만남: ' + x), '십성/보이지 않는 만남', '십성/채움과 내보냄', '십성/월지의 십성', '음양과 오행/오행의 치우침', '음양과 오행/외딴 오행', '여덟 글자/천간 병존', '글자 사이의 관계/창고 글자(묘고)', '격국과 용신/틀을 쓰는 방법', '격국과 용신/이름 붙은 모양', '격국과 용신/조후의 까닭', ...['지금 대운과 년주', '지금 대운과 월주', '지금 대운과 일주', '지금 대운과 시주', '지금 대운과 네 기둥', '지금 대운이 채우는 합', '지금 대운과 도움 되는 기운', '지금 대운과 사주의 틀', '지금 대운이 드러내는 글자', '지금 대운과 나의 뿌리', '지금 대운의 위아래', '지금 대운과 세운', '세운과 태어난 날', '세운의 십이신살', '세운과 일주'].map(x => '운의 흐름/' + x)]) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);
 assert.deepEqual(details({ ok: false }), []); assert.deepEqual(details(null), []);
 for (const n of [...Object.keys(T.STAR).map(x => '신살/' + x), ...['삼형', '합화', '자좌합', '암합', '천간합', '천간충', '육합', '육충', '형', '파', '해', '원진', '삼합', '반합', '방합'].map(x => '글자 사이의 관계/' + x), '격국과 용신/외격 후보', '격국과 용신/다르게 볼 수 있는 격', '운의 흐름/일진', '운의 흐름/월운', '운의 흐름/세운', '운의 흐름/소운']) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);
 times.sort((a, b) => a - b); assert.ok(times[N >> 1] <= 5, '전체가 느려짐'); // 가운데 값은 바쁜 컴퓨터에서도 0.2~0.3ms였다
