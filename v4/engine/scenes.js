@@ -4,7 +4,7 @@
 
 import { RECALLS } from './scenes-recall.js';
 
-export const DATA_VERSION = 'v4-1223-5';
+export const DATA_VERSION = 'v4-1223-6';
 
 export const VOCAB = Object.freeze({
   place: ['yard', 'mountain_path', 'forest', 'market', 'ferry', 'eaves', 'feast', 'fork', 'campfire', 'bridge', 'field', 'village', 'well', 'temple', 'workshop', 'pass', 'riverside', 'inn', 'stone_stairs', 'flood_village', 'star_pass', 'dawn_pass'],
@@ -985,7 +985,7 @@ const CHOICE_SCENES = RAW.map(build).map((scene) => ({
 
 // 회상 이야기. 마지막 질문(memory)은 그 무렵의 큰일이며 성향에 넣지 않는다.
 const RECALL_SCENES = REGIONS.map((r) => {
-  const { title, intro, imagined, memory, items } = RECALLS[r.id];
+  const { title, intro, imagined, memory, young, items } = RECALLS[r.id];
   return {
     id: `${r.id}_recall`, region: r.id, kind: 'recall', stage: r.stage, place: r.place,
     time: r.id === 'market' ? 'dusk' : 'night', weather: 'clear',
@@ -993,8 +993,16 @@ const RECALL_SCENES = REGIONS.map((r) => {
     props: [thing('well', 'well', 'center_far', 'glowing'), thing('stones', 'stone_pile', 'left_near'), thing('cover', 'box', 'right_near')],
     caption: intro,
     choices: [],
-    recall: { title, intro, imagined, items: [...items, { id: 'memory', text: memory, memory: { ages: [...r.ages], kinds: MEMORY_KINDS } }] },
+    recall: { title, intro, imagined, young, items: [...items, { id: 'memory', text: memory, now: '요즈음까지, 큰일이 있었던 때를 우물에 돌로 놓아 본다.', memory: { ages: [...r.ages], kinds: MEMORY_KINDS } }] },
   };
+});
+
+// 「조금 더 걷기」. 결과를 본 뒤 아직 모르는 쪽을 물어볼 때만 나온다. 질문은 일곱 편에서 아직 안 물은 것을 쓴다.
+export const MORE_SCENE = Object.freeze({
+  id: 'more_recall', region: 'starpass', kind: 'recall', stage: 'last', place: 'star_pass', time: 'night', weather: 'clear',
+  cast: [], props: RECALL_SCENES[0].props, choices: [],
+  caption: '별이 가라앉은 우물에 아직 꺼내지 않은 날들이 떠오른다.',
+  recall: { title: '조금 더 걷기', intro: '별이 가라앉은 우물에 아직 꺼내지 않은 날들이 떠오른다.', items: [] },
 });
 
 export const SCENES = Object.freeze([...CHOICE_SCENES, ...RECALL_SCENES]);

@@ -125,5 +125,7 @@
 "starpass_recall/where_live": {"pros":{"TF":1,"SN":1},"wait":{"JP":-1},"fit":{"steer":-1},"say":{"steer":1}},
 "starpass_recall/bright_night": {"with":{"warmth":1,"beyond":-0.6},"find":{"SN":1},"walk":{"SN":-1,"newness":1},"after":{"beyond":1}},
 "starpass_recall/to_young": {"keep":{"endure":1},"own":{"steer":1},"loose":{"JP":-1},"look":{"warmth":1,"beyond":-0.5}},
-"starpass_recall/table": {"spare":{"warmth":1,"EI":0.5},"neat":{"JP":1,"endure":1},"mine":{"EI":-1},"call":{"EI":1,"warmth":1,"together":-1}}
+"starpass_recall/table": {"spare":{"warmth":1,"EI":0.5},"neat":{"JP":1,"endure":1},"mine":{"EI":-1},"call":{"EI":1,"warmth":1,"together":-1}},
+"market_recall/rain_home": {"under":{"EI":-0.8,"SN":-0.5,"warmth":-0.4},"mix":{"SN":-0.8,"newness":0.8,"together":0.7},"together":{"EI":0.9,"warmth":0.8,"steer":-0.3},"row":{"SN":0.4,"JP":0.8,"warmth":-0.4}},
+"market_recall/puddle": {"stick":{"risk":-0.9,"together":0.8},"sky":{"SN":-0.8,"newness":0.4,"beyond":0.4},"warn":{"warmth":0.9,"risk":-0.5,"together":-0.5},"jump":{"risk":0.9,"newness":0.7,"SN":-0.4}}
 }

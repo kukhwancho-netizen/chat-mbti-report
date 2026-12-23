@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { computeSaju } from '../engine/saju.js';
+import { packBundle } from '../engine/saju-bundle.js';
 import * as P from '../engine/persona.js';
 import { PLANS, AXES, TRAITS } from '../engine/scenes.js';
-import { fuse, THEMES } from '../engine/fusion.js';
+import { fuse, THEMES, CARRY, GAIT } from '../engine/fusion.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function walk(seed, plan = PLANS.full, untilAge = 45, pickAt = null) {
@@ -43,8 +44,9 @@ test('견준 말에는 사주 근거와 실제 고른 근거가 따로 붙고, �
       assert.equal(x.saju.length, 1); assert.ok(x.choices.length >= 1 && x.choices.every((c) => said.has(c)));
       const lean = (persona.axes[x.dim] ?? persona.traits[x.dim]).lean;
       assert.equal(THEMES.find((t) => t.id === x.theme).read(saju).lean > 0 === lean > 0, match);
-      assert.equal((persona.axes[x.dim] ?? persona.traits[x.dim]).decided, x.sure);
-      if (!x.sure) assert.match(x.text, /아직 또렷하지 않습니다/);
+      const { tier } = persona.axes[x.dim] ?? persona.traits[x.dim];
+      assert.equal(tier, x.sure ? 'clear' : 'leaning');
+      assert.equal(/조금 기운 정도입니다/.test(x.text), !x.sure);
       if (match) same++; else apart++;
     }
   }
@@ -70,12 +72,13 @@ test('한쪽이 비어도 멈추지 않는다', () => {
   const persona = walk(8);
   for (const s of [null, undefined, { ok: false, code: 'invalid_date' }]) {
     const f = fuse(s, persona);
-    assert.match(f.title, /나그네$/); assert.match(f.sameness[0].text, /견주지 못했습니다/); assert.ok(f.elderLines.length >= 3);
+    assert.match(f.title, /^보따리 메고 .*(나그네|길동무)$/); assert.match(f.sameness[0].text, /견주지 못했습니다/); assert.ok(f.elderLines.length >= 3);
     assert.ok(![...f.sameness, ...f.difference, ...f.advice, ...f.cards].some((x) => x.saju.length));
   }
   for (const p of [null, P.result(P.createSession())]) assert.ok(fuse(born(1), p).elderLines.length >= 3);
   const first = fuse(born(5), walk(5, PLANS.first, 36));
-  assert.ok([...first.sameness, ...first.difference].every((x) => !x.sure));
+  assert.ok([...first.sameness, ...first.difference].every((x) => x.theme === null), '맛보기에서는 견주지 않는다');
+  assert.match(first.title, /나그네$|길동무$/);
   const noHour = fuse(computeSaju({ year: 1990, month: 5, day: 15, gender: 'F' }), persona);
   assert.match(noHour.cards.find((c) => c.id === 'bundle').text, /여섯 글자/);
 });
@@ -83,4 +86,33 @@ test('한쪽이 비어도 멈추지 않는다', () => {
 test('대조표는 있는 갈래만 가리키고 양쪽 말을 모두 갖췄다', () => {
   assert.equal(new Set(THEMES.map((t) => t.dim)).size, THEMES.length);
   for (const t of THEMES) { assert.ok(AXES[t.dim] || TRAITS[t.dim]); for (const k of ['same', 'differ', 'act']) assert.equal(t[k].length, 2); }
+});
+
+test('이름 220가지: 사람을 부르는 말이고, 공유 카드에서 두 줄 안에 든다', () => {
+  // 공유 카드는 76px 글자를 880px 폭에서 낱말 단위로 넘긴다. 한글 한 자를 1em, 띄어쓰기를 0.3em으로 넉넉히 잡는다
+  const lines = (title) => title.split(' ').reduce((l, w) => { const next = l.at(-1) + (l.at(-1) ? 0.3 : 0) + w.length; if (next * 76 > 880 && l.at(-1)) l.push(w.length); else l[l.length - 1] = next; return l; }, [0]).length;
+  const all = Object.values(CARRY).flatMap((c) => Object.values(GAIT).flat().map((g) => `${c} ${g}`));
+  assert.equal(new Set(all).size, 220);
+  for (const t of all) {
+    assert.match(t, /(나그네|길동무)$/); assert.ok(lines(t) <= 2, t);
+    const verbs = t.match(/(들|지|메|품|차|쥐|짚|달)고 /g); assert.equal(verbs.length, 1, t);
+  }
+  for (const d of [...Object.keys(AXES), ...Object.keys(TRAITS)]) assert.equal(GAIT[d].length, 2);
+  // 이름 속 물건이 보따리에서 받은 것과 같다
+  for (let i = 0; i < 40; i++) { const s = born(i); const item = packBundle(s).find((b) => b.pillar === 'day' && b.part === 'stem').item.name; assert.ok(item.includes(CARRY[s.dayMaster.stem].split(' ').slice(0, -1).join(' ')), item); }
+});
+
+test('다른 읽기는 실제로 바뀌는 기둥만 말한다', () => {
+  const said = (input) => fuse(computeSaju({ gender: 'F', ...input }), walk(2)).cards.find((c) => c.id === 'bundle').text;
+  assert.match(said({ year: 1988, month: 7, day: 9, hour: 14, minute: 20 }), /태어난 시의 글자가 달라질 수/);
+  assert.doesNotMatch(said({ year: 1988, month: 7, day: 9, hour: 14, minute: 20 }), /날|달의|달과/);
+  assert.match(said({ year: 1963, month: 2, day: 4 }), /여섯 글자로만.*태어난 해와 달의 글자가/);
+  assert.match(said({ year: 1950, month: 1, day: 4, hour: 23, minute: 20 }), /태어난 날과 시의 글자가/);
+  const names = { year: '해', month: '달', day: '날', hour: '시' };
+  for (let i = 0; i < 120; i++) {
+    const s = born(i); const text = fuse(s, null).cards.find((c) => c.id === 'bundle').text;
+    const changed = new Set((s.alternatives ?? []).flatMap((a) => a.changed));
+    const told = text.match(/태어난 ([해달날시과와, ]+)의 글자가/)?.[1] ?? '';
+    for (const [k, n] of Object.entries(names)) assert.equal(told.includes(n), changed.has(k), `${text} / ${[...changed]}`);
+  }
 });
