@@ -236,8 +236,8 @@ function stoneStairs(c) {
   const hump = new THREE.Group(); hump.add(hp.mesh({ lift: .2 }), glowMesh(glowP)); hump.userData.tick = (t) => { const s = 1 + Math.sin(t * .85) * .013; hump.scale.y = s; hump.position.y = (s - 1) * y0; }; c.live(hump);
   // 뒤돌아보는 거북의 머리: 천천히 고개를 돌리고 눈을 껌벅인다
   const hx = tall ? 3.5 : 6.2, hz = z1 - 2.6, head = new THREE.Group(), hd = new Part(), ey = new Part();
-  hd.add(G.ball(16), TS.skin, 0, 0, 0, 1.4, 1.1, 1.7).add(G.ball(14), TS.skin, 0, -.2, 1.15, 1.08, .76, .98).add(G.ball(12), TS.belly, 0, -.62, .95, .95, .4, .9).add(G.torus(.1, 12, Math.PI), 0x4a6a60, 0, -.36, 1.98, .34, .2, .2, .3, 0, Math.PI);
-  for (const sx of [-1, 1]) hd.add(G.ball(8), 0xf9b8c8, sx * .98, -.22, 1.25, .26, .17, .12, 0, sx * .9).add(G.ball(6), 0x4a6a60, sx * .22, -.04, 2.1, .045);
+  hd.add(G.ball(16), TS.skin, 0, 0, 0, 1.45, 1.25, 1.4).add(G.ball(14), TS.skin, 0, -.24, .78, 1.12, .82, .8).add(G.ball(12), TS.belly, 0, -.66, .62, .98, .42, .78).add(G.torus(.1, 12, Math.PI), 0x4a6a60, 0, -.4, 1.5, .34, .2, .2, .3, 0, Math.PI); /* 길쭉한 주둥이를 줄여 둥근 얼굴로 */
+  for (const sx of [-1, 1]) hd.add(G.ball(8), 0xf9b8c8, sx * 1.02, -.26, .98, .26, .17, .12, 0, sx * .9).add(G.ball(6), 0x4a6a60, sx * .2, -.08, 1.56, .045);
   for (const [x, y, z, s2] of [[-.5, .98, -.3, .5], [.35, 1.03, -.6, .42], [0, 1.05, .1, .34]]) hd.add(G.ball(8), TS.moss[(s2 * 10 | 0) % 3], x, y, z, s2 * 1.5, s2 * .5, s2 * 1.3);
   tree(hd, -.35, -.55, .45, TS.leaf, 0xc79a72, 4, .95); tree(hd, .5, -.2, .32, [0xf9b8c8, 0xf5a0b6, 0xfdd3dc], 0xc79a72, 6, .9);
   const lids = [];
@@ -346,7 +346,7 @@ function campfire(c) {
 }
 
 // ---------- 물이 든 마을: 옥빛 물 위의 지붕들 ----------
-const FV = { water: 0x7fd6d8, waterL: 0xb4ecec, straw: 0xffe08a, strawD: 0xf2c868, strawL: 0xfff0b4, rope: 0xe0a860, wood: [0xe6b98a, 0xd9a878], wall: 0xfff3dc, bulb: [0xffe08a, 0xffb8a0, 0xfff0b0, 0xf9b8c8] };
+const FV = { water: 0x7fd6d8, waterL: 0xb4ecec, straw: 0xefc46a, strawD: 0xdcae54, strawL: 0xf5d488, rope: 0xe0a860, wood: [0xe6b98a, 0xd9a878], wall: 0xfff3dc, bulb: [0xffe08a, 0xffb8a0, 0xfff0b0, 0xf9b8c8] };
 const FLOOD_MOOD = { ...DAY, top: 0x5ab8e8, mid: 0xa8e4f0, hor: 0xf0fbf4, fog: 0xdcf4f0, fogNear: 36, fogFar: 150, hemiGround: 0xa8e0dc, ridge: [0xa8dcdc, 0xbce8e4, 0xd0f0ec] };
 // 발 디디는 지붕: 윗면이 평평한 볏짚 더미
 function raft(p, x, z, rx, rz, seed) {
@@ -418,7 +418,7 @@ function starPass(c) {
   // 고갯마루: 가운데는 평평하고 양옆은 둥근 바위 어깨로 솟는다. 벼랑 너머는 뚝 떨어진다.
   const gp = new Part(); gp.add(G.box(), SP.ground[0], 0, -.3, zE + 14, 60, .6, 28);
   for (let i = 0; i < 30; i++) gp.add(G.disc(7), r() > .5 ? SP.ground[1] : SP.ground[2], (r() - .5) * XF * 2.4, .004 + i * .0003, zE + 1 + r() * 18, .4 + r() * .9, 1, .22 + r() * .4, 0, r() * 3);
-  path(gp, 0, 9.5, 0, zE + .6, 1.5, [0xf3ecff, 0xdcd2f6, 0xffffff], 2);
+  path(gp, 0, 9.5, 0, zE + .6, 1.5, [0xd8cdf0, 0xc6bae6, 0xe4dbf7], 2); /* 하얗게 날아가 자리 표시가 묻히던 길을 한 단 낮췄다 */
   for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) { const z = zE - 1 + i * 2.6, d = 2 + r() * 3.5 + i * .15, k = sx < 0 ? 1.25 : .9; gp.add(G.ball(9), SP.rock[i % 3], sx * (XF + d), -.2, z + (r() - .5), 2.6 + d * .7, (1.2 + d * .8) * k, 2.4 + r()); }
   live(c, gp.mesh({ shadow: false, lift: .18 }));
   // 발아래: 지나온 고장들이 별자리와 작은 불빛으로 보인다

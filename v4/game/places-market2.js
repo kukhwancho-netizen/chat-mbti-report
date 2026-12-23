@@ -112,7 +112,7 @@ export function market2(c, { portrait = true } = {}) {
   bunting(bg, -3.0 * w, -3.9, .2, -4.9, 2.9, 8); bunting(bg, .2, -4.9, 3.3 * w, -4.2, 2.9, 8);
   const r = rng(9); for (let i = 0; i < 14; i++) { const x = (r() - .5) * 9 * w, z = 2.5 - r() * 9; if (Math.abs(x) < 2.6 * w && z > -4 && z < 3.4) continue; far.add(G.ball(6), [S.coral, 0xffffff, S.butter, S.lilac][i % 4], x, .1, z, .07).add(G.cyl(1, 1, 5), S.leafD, x, .05, z, .015, .1, .015); } // 들꽃
   c.live(bg.mesh({ lift: .2 })); c.live(far.mesh({ lift: .2, shadow: false }));
-  const k = kite(S.coral); k.position.set(-1.7 * w, 3.5, -5.5); k.rotation.set(-.35, .3, .2); k.userData.tick = (t) => { k.position.y = 3.5 + Math.sin(t * .9) * .2; k.position.x = -1.7 * w + Math.sin(t * .5) * .3; k.rotation.z = .2 + Math.sin(t * 1.3) * .14; }; c.live(k);
+  const k = kite(S.coral); k.position.set(1.5 * w, 3.5, -5.5); k.rotation.set(-.35, -.3, -.2); /* 왼쪽 위의 멈춤·되돌리기 단추를 가리지 않게 오른쪽 하늘에 띄운다 */ k.userData.tick = (t) => { k.position.y = 3.5 + Math.sin(t * .9) * .2; k.position.x = 1.5 * w + Math.sin(t * .5) * .3; k.rotation.z = -.2 + Math.sin(t * 1.3) * .14; }; c.live(k);
   return { spots };
 }
 // 고르기 마당: 볏짚 지붕 집, 돌담, 감나무

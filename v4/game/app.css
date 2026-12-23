@@ -368,3 +368,18 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 .bar .readout.leave{font:400 13px/1.5 var(--sans);color:#fff6e2;text-shadow:0 1px 3px rgba(0,0,0,.8);text-align:center;word-break:keep-all;max-width:420px}
 .res-top .tb{padding:0 8px;white-space:nowrap}.res-top{padding-left:16px}
 .sheet .tr li b{font-size:14.5px;color:var(--ink)}.sheet .tr li em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:2px}
+/* ── 새 모습: 밝은 고장 위의 글과 단추 ── */
+#ui>.cap,.cap{background:none;color:var(--ck);padding:16px 14px calc(var(--sb) + 16px);font:600 16px/1.58 var(--gothic)}
+.cap p{background:#fffaf0;border:3px solid var(--ck);border-radius:20px;box-shadow:0 5px 0 var(--ck);padding:11px 16px 12px;max-width:520px}
+.cap .coach{color:#fffaf0;opacity:1;text-shadow:0 1px 0 var(--ck),0 0 6px rgba(40,26,20,.9);font-weight:600}.cap .more{background:var(--ck);color:#fffaf0;border-radius:999px;padding:7px 12px;opacity:1}
+.ib{background:#fffaf0;color:var(--ck);border:2.5px solid var(--ck);box-shadow:0 3px 0 var(--ck);font-family:var(--round);font-size:15px}
+.where{color:var(--ck);background:#fffaf0;border:2.5px solid var(--ck);border-radius:999px;padding:8px 13px 7px;text-shadow:none;font:400 15px/1 var(--round);letter-spacing:0;box-shadow:0 3px 0 var(--ck)}
+.hud .dots.num{background:#fffaf0;border:2.5px solid var(--ck);border-radius:999px;padding:6px 11px;box-shadow:0 3px 0 var(--ck);color:var(--ck);text-shadow:none}.hud .dots.num b,.hud .dots.num small{color:var(--ck);text-shadow:none;opacity:1;font-family:var(--round)}
+.bubble{background:#fffaf0;border:3px solid var(--ck);border-radius:22px;box-shadow:0 6px 0 var(--ck)}.bubble::after{display:none}
+.bubble .who{position:absolute;left:16px;top:-15px;margin:0;background:var(--cr);color:#fff;border:2.5px solid var(--ck);border-radius:999px;padding:5px 12px 4px;font:400 14px/1 var(--round);letter-spacing:0}
+.bubble .tx{font:400 18px/1.55 var(--round);color:var(--ck);padding-top:3px}
+.go{background:var(--cr);border:3px solid var(--ck);box-shadow:0 5px 0 var(--ck);font:400 18px/1 var(--round);letter-spacing:0;color:#fff}.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ck)}
+.chip{background:#fffaf0;border:2.5px solid var(--ck);box-shadow:0 3px 0 var(--ck);font-family:var(--round);font-weight:400;color:var(--ck)}.chip.ghost{background:rgba(255,250,240,.86);color:var(--ck);border-color:var(--ck)}
+.chip[aria-pressed=false]{background:rgba(255,250,240,.86);color:var(--ck);border-color:var(--ck);font-weight:400}.chip[aria-pressed=true]{background:var(--cy);color:var(--ck);border-color:var(--ck);box-shadow:0 3px 0 var(--ck);font-weight:400}
+.tgt .hint{background:#fffaf0;color:var(--ck);border:2.5px solid var(--ck);border-radius:999px;font-family:var(--round);font-weight:400;opacity:.96;box-shadow:0 3px 0 var(--ck)}
+.bar .readout.leave{background:rgba(255,250,240,.92);color:var(--ck);text-shadow:none;border-radius:12px;padding:7px 12px;font-weight:600}

@@ -3,6 +3,14 @@
 import { makeHero, makeNpc, heroName, NPC, ZODIAC, SPECIES } from './animals.js';
 import { STEM_COLORS } from './look.js';
 import { makeCharacter } from './people.js';
+import { THREE } from './kit.js';
+
+/** 눈에 보이는 몸의 크기. 숨겨 둔 봇짐과 바닥 그림자(비치는 것)는 세지 않는다. */
+export function bodyBox(root) {
+  const box = new THREE.Box3(), tmp = new THREE.Box3(); root.updateWorldMatrix(true, true);
+  const walk = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } for (const c of o.children) walk(c); };
+  walk(root); if (box.isEmpty()) box.setFromObject(root); return box;
+}
 
 export const LOOK = { animal: null, color: null };
 const DEFAULT = { animal: 'rabbit', color: 'white' }; // 고르기 전에도 막히지 않게 쓰는 모습

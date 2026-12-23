@@ -375,7 +375,8 @@ class Run:
                 pg.evaluate("(() => { const p = document.querySelector('#panel-saju'), t = [...p.querySelectorAll('h2')].find(h => h.textContent.includes('미리 짚은')); p.scrollTo(0, t.closest('.pg').offsetTop); })()"); time.sleep(.4); self.shot('result_saju_compare')
         # 공유 이미지
         with pg.expect_download(timeout=10000) as dl:
-            self.click_text('이미지로 저장', '.res-top .tb'); pg.wait_for_selector('.sheet.on'); time.sleep(.3); self.shot('share_sheet'); self.click_text('저장', '.sheet .btn')
+            pg.locator('.res-top [data-a=share]').click(); pg.wait_for_selector('.sheet.on')  # 단추는 이름이 아니라 표식으로 찾는다
+            pass; time.sleep(.3); self.shot('share_sheet'); self.click_text('저장', '.sheet .btn')
         assert dl.value.suggested_filename.endswith('.png')
         if self.shots and self.name == 'phone':
             from PIL import Image

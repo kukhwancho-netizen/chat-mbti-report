@@ -1,7 +1,7 @@
 // 여정: 갈림길에서 행동으로 고르고, 우물에서 어린 날을 떠올리고, 동트는 고개에서 이름을 받는다.
 import { THREE, glow, lerp, clamp, ease, canvasTex, FONT_SERIF, at, sc } from './kit.js';
 import { moodFor, mixMood } from './stage.js';
-import { hero, sideOf } from './cast.js';
+import { hero, sideOf, bodyBox } from './cast.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
 import { twoLines, recallCompare, josa } from './labels.js';
@@ -118,13 +118,13 @@ export class Journey {
   // 나그네가 설 자리(x)에서 가려지는 것들
   // 주인공 몸 전체의 크기(귀·보따리까지)와, 그 몸이 (x, z)에 섰을 때 화면에서 차지하는 네모
   // 숨쉬기로 키가 조금씩 흔들리니, 설 자리를 고를 때는 넉넉히(pad) 잡아 나중에 재도 같은 답이 나오게 한다
-  heroSize(pad = 1) { const pl = this.stage.player, p = pl.root.position, bx = new THREE.Box3().setFromObject(pl.root); return { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x, .3) * pad, h: Math.max(bx.max.y - p.y, .6) * pad }; }
+  heroSize(pad = 1) { const pl = this.stage.player, p = pl.root.position, bx = bodyBox(pl.root); return { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x, .3) * pad, h: Math.max(bx.max.y - p.y, .6) * pad }; }
   // 장면의 기본 자리에서 본 눈(가까이 당겨 찍는 중에도 설 자리는 이 눈으로 잰다)
   viewCam() { const st = this.stage, R = st.baseRig || { pos: st.cam.pos, look: st.cam.look, fov: st.cam.fov }, c = this._vc || (this._vc = new THREE.PerspectiveCamera()); c.fov = R.fov || st.cam.fov; c.aspect = st.w / st.h; c.position.copy(R.pos); c.lookAt(R.look); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c; }
   heroRect(x, z, sz = this.heroSize(), cam = this.viewCam()) { const st = this.stage, v = V(0, 0, 0); let l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
     for (const [X, Y] of [[x - sz.hw, 0], [x + sz.hw, 0], [x - sz.hw, sz.h], [x + sz.hw, sz.h]]) { v.set(X, Y, z).project(cam); const ox = (v.x * .5 + .5) * st.w, oy = (-v.y * .5 + .5) * st.h; l = Math.min(l, ox); r = Math.max(r, ox); t = Math.min(t, oy); bt = Math.max(bt, oy); }
     return { l, t, r, b: bt }; }
-  rectOf(a) { const p = a.root.position, bx = new THREE.Box3().setFromObject(a.root); return this.heroRect(p.x, p.z, { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x), h: bx.max.y - p.y }); }
+  rectOf(a) { const p = a.root.position, bx = bodyBox(a.root); return this.heroRect(p.x, p.z, { hw: Math.max(bx.max.x - p.x, p.x - bx.min.x), h: bx.max.y - p.y }); }
   inView(x, z, sz, m = 6) { const R = this.heroRect(x, z, sz), st = this.stage; return R.l >= m && R.r <= st.w - m && R.t >= 0 && R.b <= st.h; }
   /** 화면 옆으로 잘리지 않는 가장 가까운 x */
   keepIn(x, z) { const st = this.stage, sz = this.heroSize(), cam = this.viewCam(); for (let i = 0; i < 40; i++) { const R = this.heroRect(x, z, sz, cam); if (R.l >= 6 && R.r <= st.w - 6) break; x += (R.l < 6 ? 1 : -1) * .08; } return x; }
@@ -139,15 +139,14 @@ export class Journey {
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
-      const black = new THREE.MeshBasicMaterial({ color: 0x24160a, transparent: true, opacity: .46, fog: false, depthWrite: false }), W = hooks.shadowWall;
+      const black = new THREE.MeshBasicMaterial({ color: 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);
-      // 그림자는 사람을 통째로 한 벌 더 만들지 않고 여섯 조각짜리 그림자 인형으로 그린다(그리기 호출을 줄인다). 둘까지만 비춘다.
-      const part = (g, x, y) => { const m = new THREE.Mesh(g, black); m.position.set(x, y, 0); return m; };
-      owners.slice(0, 2).forEach((a, i, arr) => { const root = new THREE.Group(), lean = new THREE.Group(), armL = new THREE.Group(), armR = new THREE.Group();
-        lean.add(part(new THREE.SphereGeometry(.31, 14, 10), 0, 1.3), part(new THREE.CylinderGeometry(.17, .3, .62, 12), 0, .78)); root.add(part(new THREE.BoxGeometry(.34, .5, .2), 0, .25), lean);
-        for (const [g, sx] of [[armL, -1], [armR, 1]]) { g.position.set(sx * .24, 1.02, 0); g.add(part(new THREE.CylinderGeometry(.06, .075, .5, 8), 0, -.25)); g.rotation.z = sx * .25; lean.add(g); }
+      // 그림자는 그 자리에 있는 동물의 윤곽 그대로다(귀·꼬리까지). 몸의 조각을 검은 한 겹으로 다시 그려 벽에 납작하게 붙이고, 주인과 다르게 기웃거리고 뛴다. 둘까지만 비춘다.
+      const outline = (a) => { const g = new THREE.Group(); a.root.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert(); let n = 0;
+        a.root.traverse(o => { if (!o.isMesh || !o.visible || n >= 8 || (o.material && (o.material.side === THREE.BackSide || o.material.transparent))) return; const m = new THREE.Mesh(o.geometry, black); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); g.add(m); n++; }); return g; };
+      owners.slice(0, 2).forEach((a, i, arr) => { const root = new THREE.Group(), lean = new THREE.Group(); lean.add(outline(a)); root.add(lean);
         const k = 1.3; root.scale.set(k, k, .02); root.position.set(lerp(W.x0, W.x1, arr.length > 1 ? i / (arr.length - 1) : .5), .28, W.z + .1); st.world.add(root);
-        st.tickers.push(t => { const ph = t * .5 + i * 2.1, m = Math.floor(ph / 3.14) % 3, u = Math.abs(Math.sin(ph * 2)); armR.rotation.z = m === 0 ? 2.3 + Math.sin(t * 6) * .35 : m === 1 ? .9 + u * 1.2 : .25; armL.rotation.z = m === 1 ? -.9 - u * 1.2 : -.25; lean.rotation.z = m === 2 ? Math.sin(ph * 2) * .22 : 0; root.rotation.y = Math.sin(ph * .7) * .5; root.position.y = .28 + Math.abs(Math.sin(ph * 1.3)) * .08; }); });
+        st.tickers.push(t => { const ph = t * .5 + i * 2.1, m = Math.floor(ph / 3.14) % 3; lean.rotation.z = m === 2 ? Math.sin(ph * 2) * .22 : Math.sin(ph * 1.1) * .06; root.rotation.y = Math.sin(ph * .7) * .5; root.position.y = .28 + Math.abs(Math.sin(ph * 1.3)) * (m === 0 ? .16 : .06); }); });
     }
     if (hooks.planks) st.tickers.push(() => { const pz = st.player.root.position.z, base = hooks.planks[0].parent, tt = performance.now() / 1000; for (const p of hooks.planks) { if (!p.userData.on && p.userData.i > 3 && p.userData.i < 8 && pz > base.position.z + p.position.z + 1.25) { const k = Math.max(0, Math.sin(tt * 1.5 - (p.userData.i - 4) * .8)); p.material.opacity = k * (.5 - (p.userData.i - 4) * .11); p.position.y = p.userData.y0 - .5 + k * .5; } // 고르기 전에도 널이 생겼다 사라지는 것이 보인다
       const wz = base.position.z + p.position.z, on = pz < wz + 1.25 || p.userData.on; if (on && p.material.opacity < 1) { p.userData.on = true; p.material.opacity = Math.min(1, p.material.opacity + .09); p.position.y = lerp(p.position.y, p.userData.y0, .2); if (p.material.opacity > .5 && !p.userData.rang) { p.userData.rang = true; this.app.audio.tick(); } } } });
