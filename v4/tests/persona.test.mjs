@@ -5,6 +5,7 @@ import test from 'node:test';
 import * as P from '../engine/persona.js';
 import { SCENES, REGIONS, PLANS, AXES, TRAITS } from '../engine/scenes.js';
 
+const { RECALLS } = await import('../engine/scenes-recall.js');
 const freeze = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(freeze); Object.freeze(x); } return x; };
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // choose(보여 준 것, 차례)는 장면이면 choices, 회상 질문이면 answers에서 하나를 고른다
@@ -167,14 +168,17 @@ test('결과 글은 실제로 한 선택에서만 나온다', () => {
 });
 
 test('모두 한 번쯤은 나오는 장면이고, 앞 선택이 뒤에서 돌아온다', () => {
-  const count = {}; let echoes = 0; const runs = 400; let noEcho = 0;
+  const count = {}; const items = {}; let echoes = 0; const runs = 400; let noEcho = 0;
   for (let seed = 0; seed < runs; seed++) {
-    const { seen } = walk({ seed }, randomly(seed + 77));
+    const { seen, asked } = walk({ seed }, randomly(seed + 77));
+    for (const q of asked) { const k = `${q.region}/${q.id}`; items[k] = (items[k] ?? 0) + 1; }
     const n = seen.filter((c) => c.echo).length; echoes += n; if (!n) noEcho++;
     for (const c of seen) count[c.id] = (count[c.id] ?? 0) + 1;
   }
   const missing = SCENES.filter((s) => s.kind === 'choice' && (count[s.id] ?? 0) < runs * 0.05).map((s) => `${s.id}:${count[s.id] ?? 0}`);
   assert.deepEqual(missing, [], '거의 안 나오는 장면');
+  const rare = Object.entries(RECALLS).flatMap(([r, { items: list }]) => list.map((it) => `${r}/${it.id}`)).filter((k) => (items[k] ?? 0) < runs * 0.05).map((k) => `${k}:${items[k] ?? 0}`);
+  assert.deepEqual(rare, [], '거의 안 나오는 회상 질문');
   assert.ok(echoes / runs >= 3, `한 판 평균 ${echoes / runs}번`);
   assert.ok(noEcho / runs < 0.02, `되돌아옴이 없는 판 ${noEcho}`);
 });
@@ -186,7 +190,6 @@ test('축과 갈래의 이름이 겹치지 않고, 갈래에서 글자를 만들
   for (const e of r.evidence) assert.equal(e.kind, e.dim in AXES ? 'axis' : 'trait');
 });
 
-const { RECALLS } = await import('../engine/scenes-recall.js');
 // 한 축을 한쪽으로만 답하는 사람
 const leaning = (dim, sign, weightOf) => (shown, list) => [...list].sort((x, y) => sign * ((weightOf(shown, y)[dim] ?? 0) - (weightOf(shown, x)[dim] ?? 0)))[0];
 const { WEIGHTS } = await import('../engine/scenes.js');

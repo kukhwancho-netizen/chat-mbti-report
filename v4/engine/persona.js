@@ -25,6 +25,7 @@ export const CONFIG = Object.freeze({
   band: 1.2816, // 80% 구간
   sources: SOURCE_WEIGHTS, // 행동과 회상을 합칠 때의 비중
   jitter: 0.8, // 비슷하게 쓸모 있는 장면 사이에서 판마다 다르게 고르는 정도
+  itemJitter: 1.7, // 회상 질문에서 같은 구실. 차례마다 후보가 둘셋뿐이라 더 크게 섞어야 고루 나온다
   echoBonus: 1.35, // 앞 선택이 돌아오는 장면을 조금 더 좋아한다
 });
 
@@ -138,7 +139,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   }
 
   /** 후보 가운데 지금 헷갈리는 축과 갈래의 폭을 가장 많이 줄일 것을 고른다. */
-  function mostTelling(session, pool, keyFor, boost = () => 1) {
+  function mostTelling(session, pool, keyFor, { boost = () => 1, jitter = config.jitter } = {}) {
     if (pool.length < 2) return pool[0] ?? null;
     const answered = session.history.filter(counted);
     const { mean, cov } = posterior(answered, config.sources);
@@ -157,7 +158,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const after = invert(H);
       let gain = 0;
       for (let i = 0; i < N; i++) gain += need[i] * (cov[i][i] - after[i][i]);
-      gain *= boost(one) * (1 - config.jitter / 2 + config.jitter * hash(session.seed, answered.length, key));
+      gain *= boost(one) * (1 - jitter / 2 + jitter * hash(session.seed, answered.length, key));
       if (!best || gain > best.gain) best = { one, gain };
     }
     return best.one;
@@ -195,7 +196,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const used = new Set(session.history.map((h) => h.sceneId));
     const open = choiceScenes.filter((s) => s.region === step.region && !used.has(s.id) && matches(s.requires, session.state));
     const part = open.filter((s) => s.part === step.part);
-    return mostTelling(session, part.length ? part : open, (s) => s.id, (s) => (s.requires || echoOf(s, session.state) ? config.echoBonus : 1));
+    return mostTelling(session, part.length ? part : open, (s) => s.id, { boost: (s) => (s.requires || echoOf(s, session.state) ? config.echoBonus : 1) });
   }
 
   // 앞 선택에 맞춰 자막·사람·날씨를 바꾼 장면
@@ -313,7 +314,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const open = items.filter((it) => it.at && !it.follow && it.at > (before?.at ?? 0) && turns - it.at >= rest - 1);
     const { at, when, follow, answers, ...item } = linked
       ? items.find((it) => it.id === linked)
-      : mostTelling(session, open, (it) => `${sceneId}/${it.id}`);
+      : mostTelling(session, open, (it) => `${sceneId}/${it.id}`, { jitter: config.itemJitter });
     // 첫 답만 고르는 습관이 한쪽으로 쌓이지 않게 판마다 답의 차례를 섞는다
     const shuffled = answers.map(({ id, text, weights: own11 }) => ({ id, text, weights: own11 }))
       .sort((x, y) => hash(session.seed, item.id, x.id) - hash(session.seed, item.id, y.id));
