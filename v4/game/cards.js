@@ -8,6 +8,7 @@ import { THREE } from './kit.js';
 import { hero, npc } from './cast.js';
 import { NPC } from './animals.js';
 import { STEM_COLORS } from './look.js';
+import { imageSaver, shareLink, LINK_LABEL, LINK_NOTE } from './share.js';
 
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
 // 카드 위로 내다보는 얼굴. 누구를 그릴지: 별호는 내가 고른 동물, 증언은 말한 이, 길동무는 강아지, 사주는 할아버지.
@@ -64,7 +65,7 @@ function cardHtml(c, asks, askable, head = '') {
   const why = [...whyLines(c), ...open.flatMap(whyLines)].filter((t, i, a) => a.indexOf(t) === i);
   const ask = (a, html, cls) => { if (!askable) return ''; asks.push(a); return `<button type="button" class="${cls}" data-ask="${asks.length - 1}">${html}</button>`; };
   const jarHtml = jars.map((it) => (askable ? ask(it.ask, `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
-  const share = c.kind === 'share' ? `<div class="spick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>` : '';
+  const share = c.kind === 'share' ? `<div class="spick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div><button type="button" class="cbtn sm b2 linkb" data-link>${LINK_LABEL}</button><p class="fine2 lk">${esc(LINK_NOTE)}</p>` : '';
   return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}">${head ? `<p class="gname">${esc(head)}</p>` : ''}<h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
     ${c.kind === 'share' ? `<p class="say">${esc(c.text || '')}</p>` : frontHtml(c)}${share}${jarHtml}
     ${c.text && c.kind !== 'share' && !shown.has(c.text) ? `<p class="fine2">${esc(c.text)}</p>` : ''}
@@ -90,6 +91,7 @@ export function showCards(app) {
       num.textContent = `${at + 1} / ${cards.length}`; prev.disabled = at === 0; next.textContent = last ? '자세한 풀이 보기' : '다음 장'; next.classList.toggle('green', last);
       el.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => { app.moreOpt = asks[+b.dataset.ask]; done('more'); }; });
       el.querySelectorAll('[data-share]').forEach((b) => { b.onclick = () => shareCardSheet(app, b.dataset.share); });
+      el.querySelectorAll('[data-link]').forEach((b) => { b.onclick = () => shareLink(app); });
       app.ui.announce(`${c.title}, ${at + 1}번째 카드. ${list(c.front).map((f) => f.big).join(' ')}`); if (focus) el.querySelector('.ribbon').focus({ preventScroll: true });
     };
     const go = (d) => { if (d > 0 && at === cards.length - 1) return done('detail'); if (d < 0 && at === 0) return; show(at + d, d); };
@@ -115,10 +117,11 @@ export function shareCardSheet(app, kind0 = 'nickname') {
     const an = sh.querySelector('#sk-an'), co = sh.querySelector('#sk-co'), pv = sh.querySelector('#sk-pv');
     const look = () => ({ animal: an && an.checked ? app.look.animal : null, color: an && an.checked && co && co.checked ? app.look.color : null });
     const kind = () => (sh.querySelector('input[name=sk]:checked') || {}).value || 'nickname';
-    const upd = () => { if (co) co.disabled = !an.checked; const c = cardById(buildCards(app, look()), kind()); pv.textContent = c ? `그림에 들어갈 이름: ${c.name || list(c.front).map((f) => f.big)[0] || ''}` : ''; };
+    const saver = imageSaver(sh, close, { draw: () => drawCard(app, kind(), look()), name: () => `bottari-${kind()}.png` }); /* 휴대폰은 공유 창으로, 안 되면 화면에 띄워 길게 눌러 저장(share.js) */
+    const upd = () => { if (co) co.disabled = !an.checked; const c = cardById(buildCards(app, look()), kind()); pv.textContent = c ? `그림에 들어갈 이름: ${c.name || list(c.front).map((f) => f.big)[0] || ''}` : ''; saver.prep(); };
     sh.querySelectorAll('input').forEach((i) => { i.onchange = upd; }); upd();
     sh.querySelector('[data-x=c]').onclick = () => close(null);
-    sh.querySelector('[data-x=s]').onclick = async () => { const cv = await drawCard(app, kind(), look()); cv.toBlob((b) => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `bottari-${kind()}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); close(true); }, 'image/png'); };
+    sh.querySelector('[data-x=s]').onclick = () => saver.save();
   });
 }
 
