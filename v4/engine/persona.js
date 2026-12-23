@@ -1,6 +1,7 @@
 // 길에서 고른 행동으로 네 축과 일곱 갈래를 읽는다. 외부 호출·난수·시계 없이 같은 입력이면 같은 결과.
 // 방법과 한계는 docs/persona.md. 가중치는 사람이 정한 값이며 실제 사람 자료로 검증하지 않았다.
 import { AXES, TRAITS, REGIONS, SCENES, MORE_SCENE, WEIGHTS, PLANS, SOURCE_WEIGHTS, MEMORY_KINDS, MEMORY_ESCAPES, DATA_VERSION } from './scenes.js';
+import { WELLS as WELL_DATA } from './scenes-recall.js';
 
 export const AXIS_KEYS = Object.freeze(Object.keys(AXES));
 export const TRAIT_KEYS = Object.freeze(Object.keys(TRAITS));
@@ -30,7 +31,15 @@ export const CONFIG = Object.freeze({
   itemJitter: 1.7, // 회상 질문에서 같은 구실. 차례마다 후보가 둘셋뿐이라 더 크게 섞어야 고루 나온다
   more: 8, // 「조금 더 걷기」 한 번에 묻는 수
   echoBonus: 1.35, // 앞 선택이 돌아오는 장면을 조금 더 좋아한다
+  // 깊은 우물. 주제마다 세 갈래를 따로 재고 위의 값과 섞지 않는다
+  well: Object.freeze({ count: 12, minAnswers: 6, minEvidence: 3, leaningEvidence: 2, share: 1, sure: 0.75, leaning: 0.55 }),
 });
+
+/** 깊은 우물의 주제. 결과를 본 뒤 openWell(session, id)로 연다. count는 한 번에 묻는 수. */
+export const WELLS = Object.freeze(WELL_DATA.map(({ id, title, about }) => Object.freeze({ id, title, about, count: CONFIG.well.count })));
+const WELL_SCENE = Object.freeze({ ...MORE_SCENE, id: 'well' });
+const wellById = new Map(WELL_DATA.map((w) => [w.id, w]));
+const wellHome = (id) => `well_${id}`;
 
 const REGION_ORDER = Object.fromEntries(REGIONS.map((r, i) => [r.id, i]));
 const imagined = (region, untilAge) => (untilAge === null ? null : untilAge < REGIONS[REGION_ORDER[region]].ages[0]);
@@ -52,20 +61,23 @@ function hash(...parts) {
 
 const sourceOf = (h) => (h.itemId ? 'recall' : 'action');
 const counted = (h) => h.index >= 0; // 기억·「기억 안 남」·「말하지 않음」은 세지 않는다
+// 깊은 우물의 답은 네 글자와 일곱 갈래를 셈하는 데 넣지 않는다
+const onRoad = (h) => counted(h) && h.sceneId !== WELL_SCENE.id;
 // 「조금 더 걷기」에서 답한 것은 home에 원래 회상의 id를 적어 둔다
 const homeOf = (h) => h.home ?? h.sceneId;
 const keyOf = (h) => (h.itemId ? `${homeOf(h)}/${h.itemId}` : h.sceneId);
 
 /** scenes·weights를 바꿔 끼울 수 있는 엔진. 보정한 가중치를 시험할 때 쓴다. */
 export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONFIG } = {}) {
-  const byId = new Map([...scenes, MORE_SCENE].map((s) => [s.id, s]));
+  const byId = new Map([...scenes, MORE_SCENE, WELL_SCENE].map((s) => [s.id, s]));
   const choiceScenes = scenes.filter((s) => s.kind === 'choice');
   const recallOf = new Map(scenes.filter((s) => s.kind === 'recall').map((s) => [s.region, s]));
-  const itemById = new Map([...recallOf.values()].flatMap((s) => s.recall.items.map((it) => [`${s.id}/${it.id}`, it])));
+  const roadItems = [...recallOf.values()].flatMap((s) => s.recall.items.map((it) => [`${s.id}/${it.id}`, it]));
+  const itemById = new Map([...roadItems, ...WELL_DATA.flatMap((w) => w.items.map((it) => [`${wellHome(w.id)}/${it.id}`, it]))]);
   const vector = (w) => DIMS.map((d) => w[d] ?? 0);
   const vectors = new Map([
     ...choiceScenes.map((s) => [s.id, s.choices.map((c) => vector({ ...weights[s.id][c.id].axes, ...weights[s.id][c.id].traits }))]),
-    ...[...itemById].filter(([, it]) => it.answers).map(([key, it]) => [key, it.answers.map((x) => vector(x.weights))]),
+    ...roadItems.filter(([, it]) => it.answers).map(([key, it]) => [key, it.answers.map((x) => vector(x.weights))]),
   ]);
 
   // ── 추정: 선택 확률을 softmax로 두고 가장 그럴듯한 값과 그 둘레의 폭을 구한다
@@ -148,7 +160,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   /** 후보 가운데 지금 헷갈리는 축과 갈래의 폭을 가장 많이 줄일 것을 고른다. */
   function mostTelling(session, pool, keyFor, { boost = () => 1, jitter = config.jitter, focus = null } = {}) {
     if (pool.length < 2) return pool[0] ?? null;
-    const answered = session.history.filter(counted);
+    const answered = session.history.filter(onRoad);
     const { mean, cov } = posterior(answered, config.sources);
     const need = DIMS.map((d, i) => {
       const settled = Math.abs(mean[i]) / Math.sqrt(cov[i][i]) >= config.settled;
@@ -181,7 +193,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const turns = new Set(recallOf.get(region).recall.items.filter((it) => it.at).map((it) => it.at)).size;
       out.push({ region, recall: recallOf.get(region).id, memory, questions: Math.min(turns, memory ? recall - 1 : recall) });
     }
-    for (const { count, focus } of extra) out.push({ region: plan.at(-1).region, recall: MORE_SCENE.id, questions: count, memory: false, focus });
+    for (const { count, focus, well } of extra) out.push({ region: plan.at(-1).region, recall: (well ? WELL_SCENE : MORE_SCENE).id, questions: count, memory: false, focus, well });
     return out;
   }
 
@@ -232,8 +244,10 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     if (recall) {
       const more = scene.id === MORE_SCENE.id;
       const young = recall.young && session.untilAge !== null && session.untilAge <= recall.young.until && !out.imagined;
-      if (more) Object.assign(out, { region: session.state.region, stage: session.state.stage, imagined: null }); // 질문마다 시기가 다르다
+      const well = wellById.get(at.step?.well);
+      if (more || well) Object.assign(out, { region: session.state.region, stage: session.state.stage, imagined: null }); // 질문마다 시기가 다르다
       out.recall = { title: (young ? recall.young : recall).title, intro: young ? recall.young.intro : out.imagined ? recall.imagined : recall.intro, count: at.size, more };
+      if (well) Object.assign(out.recall, { title: well.title, intro: well.intro, well: well.id });
       out.caption = out.recall.intro;
     }
     out.step = at.done + 1;
@@ -313,6 +327,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const { items } = byId.get(sceneId).recall;
     const rest = step.questions - own.length;
     if (step.focus) return moreItem(session, step, own, size);
+    if (step.well) return wellItem(session, step.well, own.length, size);
     const base = { index: own.length + 1, count: size, imagined: imagined(step.region, session.untilAge), escapes: clone(MEMORY_ESCAPES) };
     if (rest <= 0) {
       const { memory, now, ...item } = items.find((it) => it.memory);
@@ -381,6 +396,55 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: [...clone(session.extra ?? []), { count: size, focus: aims }] });
   }
 
+  // ── 깊은 우물
+  /** 결과를 본 뒤 주제 하나를 골라 더 답한다. 그다음은 여느 회상과 같다. 한 주제는 한 번만 열고, 답하지 않고 undo하면 열기 전으로 돌아간다. */
+  function openWell(session, wellId) {
+    if (!wellById.has(wellId)) throw new RangeError(`모르는 주제입니다: ${wellId}`);
+    if (progress(session).step) throw new RangeError('길을 다 걸은 뒤에 우물을 열 수 있습니다');
+    if ((session.extra ?? []).some((x) => x.well === wellId)) throw new RangeError(`이미 연 우물입니다: ${wellId}`);
+    return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: [...clone(session.extra ?? []), { well: wellId, count: config.well.count }] });
+  }
+
+  // 써 둔 차례대로 묻는다. 준비된 질문이 묻는 수보다 많으면 판마다 다른 것을 뺀다
+  function wellItem(session, wellId, at, size) {
+    const { items } = wellById.get(wellId);
+    const out = [...items].sort((x, y) => hash(session.seed, wellId, x.id) - hash(session.seed, wellId, y.id)).slice(size);
+    const item = items.filter((it) => !out.includes(it))[at];
+    return shape(session, item, { index: at + 1, count: size, imagined: false, escapes: clone(MEMORY_ESCAPES), home: wellHome(wellId), well: wellId });
+  }
+
+  /** 우물 하나에서 읽은 것. 세 갈래를 촘촘한 눈금 위에서 한꺼번에 추정한다. */
+  function wellCard(session, wellId) {
+    const { id, title, about, sides, pairs, items } = wellById.get(wellId);
+    const keys = Object.keys(sides);
+    const own = session.history.filter((h) => counted(h) && h.home === wellHome(id));
+    const picks = own.map((h) => {
+      const item = items.find((it) => it.id === h.itemId);
+      return { h, item, X: item.answers.map((x) => keys.map((k) => x.weights[k] ?? 0)) };
+    });
+    const read = wellReading(picks, config);
+    const out = keys.map((key, k) => {
+      const { mean, sd, sure } = read[k];
+      const evidence = picks.map(({ h, item, X }) => ({ h, item, pull: X[h.index][k] - X.reduce((s, x) => s + x[k], 0) / X.length })).filter((e) => Math.abs(e.pull) >= 0.2);
+      const enough = own.length >= config.well.minAnswers && evidence.length >= config.well.leaningEvidence && round(mean) !== 0;
+      const tier = !enough ? 'open' : sure >= config.well.sure && evidence.length >= config.well.minEvidence ? 'clear' : sure >= config.well.leaning ? 'leaning' : 'open';
+      const side = mean > 0 ? 'plus' : 'minus';
+      const rank = (plus) => evidence.filter((e) => e.pull > 0 === plus).sort((x, y) => Math.abs(y.pull) - Math.abs(x.pull));
+      const show = tier === 'open' ? [...rank(true).slice(0, 1), ...rank(false).slice(0, 1)] : [...rank(mean > 0).slice(0, 2), ...rank(mean < 0).slice(0, 1)];
+      const words = sides[key];
+      return {
+        key, name: words.name, tier, lean: round(clamp(mean)), low: round(clamp(mean - config.band * sd)), high: round(clamp(mean + config.band * sd)),
+        value: tier === 'open' ? '' : words[side].name,
+        text: tier === 'open' ? (evidence.length < config.well.leaningEvidence ? '이쪽을 볼 만한 답이 적어 비워 두었습니다.' : show.length > 1 ? '두 모습이 섞여 나와 비워 두었습니다.' : '한쪽 모습이 보였지만 정하기에는 모자라 비워 두었습니다.') : words[side].text,
+        tip: tier === 'open' ? '' : words[side].tip,
+        basis: show.map(({ h, item, pull }) => ({ source: 'recall', sceneId: wellHome(id), itemId: h.itemId, answerId: h.answerId, moment: `${item.when}에`, text: `${tier !== 'open' && pull > 0 !== mean > 0 ? '다만 ' : ''}${item.when}에 “${item.answers[h.index].text}”라고 답했습니다.`, toward: words[pull > 0 ? 'plus' : 'minus'].name, other: tier !== 'open' && pull > 0 !== mean > 0 })),
+      };
+    });
+    const [first, second] = out;
+    const pair = first.tier !== 'open' && second.tier !== 'open' ? pairs[`${first.lean > 0 ? '+' : '-'}${second.lean > 0 ? '+' : '-'}`] : '';
+    return { id, title, about, count: own.length, sides: out, pair, complete: session.history.filter((h) => h.home === wellHome(id)).length === (session.extra.find((x) => x.well === id)?.count) };
+  }
+
   // 모르는 축 먼저, 그다음 조금 기운 축. 축이 다 뚜렷하면 뚜렷하지 않은 갈래
   function aimsOf({ axes, traits }) {
     const unclear = (group) => ['open', 'leaning'].flatMap((tier) => Object.keys(group).filter((d) => group[d].tier === tier));
@@ -427,9 +491,9 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
 
   function undo(session) {
     const extra = clone(session.extra ?? []);
-    // 더 걷기로 하고 아직 답하지 않았으면 그 결정을 먼저 되돌린다
+    // 더 걷기나 우물을 열고 아직 답하지 않았으면 그 결정을 먼저 되돌린다
     const { step, own } = progress(session);
-    if (step?.focus && !own.length) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: extra.slice(0, -1) });
+    if ((step?.focus || step?.well) && !own.length) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: extra.slice(0, -1) });
     return refresh({ ...session, plan: clone(session.plan), history: clone(session.history).slice(0, -1), extra });
   }
 
@@ -439,11 +503,11 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const raw = typeof saved === 'string' ? JSON.parse(saved) : saved;
       if (raw.v !== 1 || raw.data !== DATA_VERSION) return null;
       let s = createSession({ seed: raw.seed, plan: raw.plan, untilAge: raw.untilAge });
-      const early = raw.history.filter((h) => h.sceneId !== MORE_SCENE.id);
+      const early = raw.history.filter((h) => h.sceneId !== MORE_SCENE.id && h.sceneId !== WELL_SCENE.id);
       const later = raw.history.slice(early.length);
       const replay = (list) => { for (const h of list) s = h.itemId ? answerItem(s, h.sceneId, h.itemId, h.memory ?? h.answerId) : applyChoice(s, h.sceneId, h.choiceId); };
       replay(early);
-      for (const { focus, count } of raw.extra ?? []) { s = extendSession(s, { focus, count }); replay(later.splice(0, count)); }
+      for (const { focus, count, well } of raw.extra ?? []) { s = well ? openWell(s, well) : extendSession(s, { focus, count }); replay(later.splice(0, count)); }
       return later.length ? null : s;
     } catch {
       return null;
@@ -452,7 +516,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
 
   // ── 결과
   function result(session) {
-    const answered = session.history.filter(counted);
+    const answered = session.history.filter(onRoad);
     const actions = answered.filter((h) => !h.itemId);
     const evidence = collectEvidence(session);
     const enough = answered.length >= config.minAnswers;
@@ -526,6 +590,8 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       // 「조금 더 걷기」를 권할 수 있는가
       more: left ? { count: Math.min(config.more, left), left, focus: aimsOf({ axes, traits }) } : null,
       gaps: gaps.map((d) => gapText(d, sources, evidence)),
+      // 연 우물마다 카드 하나. 네 글자와 일곱 갈래에는 더하지 않는다
+      wells: (session.extra ?? []).filter((x) => x.well).map((x) => wellCard(session, x.well)),
       arc, recallArc, changes: enough ? changesOf(evidence) : [],
       notes, complete: session.state.step === session.state.total, seed: session.seed,
     };
@@ -552,7 +618,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
 
   function collectEvidence(session) {
     const out = [];
-    session.history.filter(counted).forEach((h) => {
+    session.history.filter(onRoad).forEach((h) => {
       const s = byId.get(homeOf(h));
       const X = vectors.get(keyOf(h));
       const source = sourceOf(h);
@@ -684,7 +750,39 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     return { title: line.title, text: parts.join(' '), basis: [first, second, counter].filter(Boolean).map(ref) };
   }
 
-  return { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, memories, undo, restoreSession, result };
+  return { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, memories, undo, restoreSession, result };
+}
+
+// 세 갈래를 눈금 위에서 추정한다. 축과 같은 선택 규칙과 폭을 쓰되 셋뿐이라 근사 없이 그대로 셈한다.
+const STEPS = Array.from({ length: 17 }, (_, i) => (i - 8) / 5);
+const GRID = STEPS.flatMap((x) => STEPS.flatMap((y) => STEPS.map((z) => [x, y, z])));
+function wellReading(picks, { gain, spreads, well }) {
+  // 눈금마다 폭 네 가지의 사전 확률을 더해 둔 것에, 답 하나하나의 가능도를 곱해 간다
+  const total = new Float64Array(GRID.length);
+  for (const sd of spreads) {
+    const prior = GRID.map(([x, y, z]) => Math.exp(-(x * x + y * y + z * z) / (2 * sd * sd)));
+    const all = prior.reduce((s, v) => s + v, 0);
+    for (let i = 0; i < prior.length; i++) total[i] += prior[i] / all;
+  }
+  for (const { h, X } of picks) {
+    const [cx, cy, cz] = X[h.index];
+    for (let i = 0; i < GRID.length; i++) {
+      const [x, y, z] = GRID[i];
+      let sum = 0; // 고른 답 자신(=1)까지 더하므로 정확히 1 ÷ 고른 답의 확률
+      for (const w of X) sum += Math.exp(gain * ((w[0] - cx) * x + (w[1] - cy) * y + (w[2] - cz) * z));
+      total[i] *= sum ** -well.share;
+    }
+  }
+  const all = total.reduce((s, v) => s + v, 0);
+  return [0, 1, 2].map((k) => {
+    let mean = 0; let square = 0; let plus = 0; let minus = 0;
+    for (let i = 0; i < GRID.length; i++) {
+      const p = total[i] / all; const v = GRID[i][k];
+      mean += p * v; square += p * v * v;
+      if (v > 0) plus += p; else if (v < 0) minus += p;
+    }
+    return { mean, sd: Math.sqrt(Math.max(0, square - mean ** 2)), sure: Math.max(plus, minus) };
+  });
 }
 
 const ref = (e) => ({ source: e.source, sceneId: e.sceneId, ...(e.itemId ? { itemId: e.itemId, answerId: e.answerId } : { choiceId: e.choiceId }), moment: e.moment, toward: e.toward });
@@ -797,4 +895,4 @@ const WORDS = {
 };
 
 const engine = createEngine();
-export const { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, memories, undo, restoreSession, result } = engine;
+export const { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, memories, undo, restoreSession, result } = engine;

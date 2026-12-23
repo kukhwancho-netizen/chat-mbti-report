@@ -68,7 +68,7 @@ test('자세히 보기: 모양이 같고, 비운 자리는 값도 근거 단정�
         assert.equal(it.tier === 'open', it.value === '');
         assert.doesNotMatch(`${it.name} ${it.value} ${it.meaning}`, /undefined|null|\[object|쪽으로에/);
         if (it.tier === 'open' && !it.ask) assert.match(it.meaning, /묶지 않았습니다/);
-        if (it.ask) assert.ok(it.ask.focus.every((d) => DIMS.includes(d)) && it.tier === 'open');
+        if (it.ask) assert.ok(it.tier === 'open' && (it.ask.well ? P.WELLS.some((w) => w.id === it.ask.well) : it.ask.focus.every((d) => DIMS.includes(d))));
       }
     }
   }
@@ -122,4 +122,22 @@ test('자세히 보기의 글: 못 박는 말, 병 이름, 검사 이름이 없�
   const bad = /반드시|틀림없|운명|진단|우울|불안장애|장애|MBTI|유형 검사|빅\s?파이브|에니어그램|애착|신경증|내향|외향|그녀/i;
   const words = JSON.stringify([MEETS, AREAS, SIDES, WIDE, ASKS, LETTERS, POWERS, FACETS]);
   assert.doesNotMatch(words, bad);
+});
+
+test('자세히 보기: 우물을 열지 않으면 권하는 빈자리가, 열면 그 카드가 제자리에 들어간다', () => {
+  let { s } = play(engine, { plan: PLANS.short, who: 'clear', how: 'near', i: 2, salt: 77 });
+  const before = personaDetails(engine.result(s));
+  for (const id of ['bond', 'rift', 'work', 'rest', 'wish', 'wave']) assert.ok(before.find((g) => g.id === id).items.some((x) => x.ask?.well), id);
+  assert.equal(before.find((g) => g.id === 'wide').items.length, 5);
+  for (const well of ['wave', 'bond']) {
+    s = engine.openWell(s, well);
+    for (let q; (q = engine.nextItem(s, 'well'));) s = engine.answerItem(s, 'well', q.id, [...q.answers].sort((x, y) => (Object.values(y.weights)[0] - Object.values(x.weights)[0]))[0].id);
+  }
+  const groups = personaDetails(engine.result(s));
+  const wave = groups.find((g) => g.id === 'wave');
+  assert.ok(!wave.items.some((x) => x.ask) && wave.items.some((x) => x.tier !== 'open'));
+  assert.ok(!groups.find((g) => g.id === 'bond').items.some((x) => x.ask?.well));
+  const wide = groups.find((g) => g.id === 'wide').items.at(-1);
+  assert.equal(wide.name, '마음의 출렁임');
+  assert.equal(wide.value, wave.items.find((x) => x.name === '움직이는 크기').value);
 });

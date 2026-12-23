@@ -1,16 +1,19 @@
 // 결과 하나(result)를 「자세히 보기」로 펼친다. 새로 셈하지 않고, 이미 정한 것과 그 근거만 다시 놓는다.
 // 정해지지 않은 자리는 양쪽을 늘어놓지 않고 비운 채, 무엇을 더 물으면 알 수 있는지 적는다.
 import { AXES, TRAITS } from './scenes.js';
+import { WELLS } from './persona.js';
 import { FACETS, facetOf } from './persona-facets.js';
 import { LETTERS, POWERS, POWER_NOTE, LAST_POWER, MEETS, AREAS, SIDES, WIDE, WIDE_NOTE, ASKS } from './persona-detail-text.js';
 
 const AXIS_KEYS = Object.keys(AXES);
 const TRAIT_KEYS = Object.keys(TRAITS);
 const PARTS = { bond: ['EI', 'TF', 'warmth', 'together'], rift: ['EI', 'TF', 'JP', 'steer'], work: ['JP', 'endure', 'steer', 'together', 'SN', 'EI', 'newness', 'risk'], speak: ['EI', 'SN', 'TF', 'JP'], rest: ['EI', 'JP', 'endure', 'together'] };
+const DEEPER = { bond: 'bond', rift: 'rift', work: 'craft', rest: 'tired' }; // 영역마다 이어지는 깊은 우물
 
 /** result → [{ id, group, summary, items:[{ name, value, tier, meaning, basis[], ask? }] }]
  *  tier: clear · leaning · open(비움, value는 '') · seen(그런 순간이 있었음. 판정이 아님)
- *  ask: 더 물으면 알 수 있는 빈자리에만 있다(아는 두 쪽이 엇갈려 묶지 않은 자리에는 없다). { focus:[축이나 갈래] }를 extendSession에 그대로 넘기면 그쪽을 더 묻는다. */
+ *  ask: 더 물으면 알 수 있는 빈자리에만 있다(아는 두 쪽이 엇갈려 묶지 않은 자리에는 없다). { focus:[축이나 갈래] }면 extendSession(session, ask)로,
+ *  { well:주제 }면 openWell(session, ask.well)로 그쪽을 더 묻는다. */
 export function personaDetails(result) {
   const read = { ...result.axes, ...result.traits };
   const nameOf = (d) => (AXES[d] ?? TRAITS[d]).name;
@@ -38,6 +41,17 @@ export function personaDetails(result) {
     name, value: '', tier: 'open', basis: [], ask: { focus: dims },
     meaning: `${lead}${(dims.length > 1 ? dims.slice(0, 2).map((d) => ASKS[d].split(', ')[0]) : [ASKS[dims[0]]]).join(', ')}를 더 들려주면 알 수 있습니다.`,
   });
+
+  // 깊은 우물에서 답한 것. 아직 열지 않았으면 그 우물을 권하는 빈자리 하나를 둔다
+  const wellItems = (id) => {
+    const { title, about, count } = WELLS.find((w) => w.id === id);
+    const card = (result.wells ?? []).find((w) => w.id === id);
+    if (!card) return [{ name: `깊은 우물 「${title}」`, value: '', tier: 'open', basis: [], ask: { well: id }, meaning: `${about}는 우물에서 ${count}가지를 더 떠올리면 볼 수 있습니다.` }];
+    const sides = card.sides.map((s) => ({ name: s.name, value: s.value && soft(s.value, s.tier), tier: s.tier, meaning: [s.text, s.tip].filter(Boolean).join(' '), basis: s.basis, well: id }));
+    if (!card.pair) return sides;
+    const two = card.sides.slice(0, 2);
+    return [{ name: '둘이 만났을 때', value: two.map((s) => s.value).join(' · '), tier: two.every((s) => s.tier === 'clear') ? 'clear' : 'leaning', meaning: card.pair, basis: [], well: id }, ...sides];
+  };
 
   const groups = [];
   const add = (id, group, items, summary) => groups.push({ id, group, summary: summary ?? summaryOf(items), items });
@@ -101,8 +115,9 @@ export function personaDetails(result) {
     });
     const dark = PARTS[id].filter((d) => !known(d));
     if (dark.length) items.push(blank('아직 모르는 것', dark));
-    add(id, title, items);
+    add(id, title, [...items, ...(DEEPER[id] ? wellItems(DEEPER[id]) : [])]);
   }
+  for (const id of ['wish', 'wave']) add(id, WELLS.find((w) => w.id === id).title, wellItems(id));
 
   // ── 강점과 자주 걸리는 곳, 자라는 방향
   const strongTraits = TRAIT_KEYS.filter(known).sort((a, b) => Math.abs(read[b].lean) - Math.abs(read[a].lean)).slice(0, 2);
@@ -114,15 +129,16 @@ export function personaDetails(result) {
   add('trip', '자주 걸려 넘어지는 곳', orBlank([...whole('trip', '네 글자로 본 걸림돌'), ...singles.map((d) => row(d, 1, ''))]));
   add('grow', '자라는 방향', orBlank([...whole('grow', '네 글자로 본 다음 걸음'), ...singles.map((d) => row(d, 2, ''))]));
 
-  // ── 넓게 본 다섯 가지 가운데 길에서 볼 수 있는 넷. 다섯째 「마음의 출렁임」은 따로 물어야 안다
-  add('wide', '넓게 본 모습', WIDE.map(({ name, dims, high, low }) => {
+  // ── 넓게 본 다섯 가지. 넷은 길에서 보고, 다섯째 「마음의 출렁임」은 우물을 연 사람만 안다
+  const wave = wellItems('wave').find((x) => x.ask || x.name === '움직이는 크기');
+  add('wide', '넓게 본 모습', [...WIDE.map(({ name, dims, high, low }) => {
     const signs = dims.map(([d, sign]) => (known(d) ? Math.sign(read[d].lean) * sign : 0));
     if (signs.includes(0)) return blank(name, dims.map(([d]) => d).filter((d) => !known(d)));
     if (new Set(signs).size > 1) return { name, value: '', tier: 'open', basis: dims.flatMap(([d]) => moments(along(d), 1)), meaning: `「${sideOf(dims[0][0], plus(dims[0][0]))}」이면서 「${sideOf(dims[1][0], plus(dims[1][0]))}」이라 한마디로 묶지 않았습니다.` };
     const tier = dims.every(([d]) => read[d].tier === 'clear') ? 'clear' : 'leaning';
     const [value, meaning] = signs[0] > 0 ? high : low;
     return { name, value: soft(value, tier), tier, meaning: `${meaning} ${WIDE_NOTE}`, basis: dims.flatMap(([d]) => moments(along(d), 1)) };
-  }));
+  }), { ...wave, name: '마음의 출렁임' }]);
   return groups;
 }
 
