@@ -1,9 +1,11 @@
-// 새로 쓴 뼈대 글이 말투 길잡이의 선을 지키는지 본다: 할아버지의 말, 쉬는 자리와 고개의 속말, 대답 단추, 고장 이름과 때, 계단 쓸기 장면.
+// 새로 쓴 글이 말투 길잡이의 선을 지키는지 본다: 할아버지의 말, 쉬는 자리와 고개의 속말, 대답 단추, 고장 이름과 때, 계단 쓸기 장면,
+// 장터 한 고장의 장면 글(글 둘째 묶음), 보따리 물건마다의 한 줄과 사주 풀이 머리말(할아버지 말풍선으로 나오는 두 군데).
 // 실행: node --test v4/tests/story_text.test.mjs
-// 여기서 보지 않는 글(아직 손대지 않은 묶음): 일곱 고장의 장면 글 전반, 우물, 짧은 물음, 결과 카드(사주 한마디의 옛 말투 포함), 보따리 물건마다의 한 줄과 사주 풀이 머리말.
+// 여기서 보지 않는 글(아직 손대지 않은 묶음): 나머지 여섯 고장의 장면 글, 우물, 짧은 물음, 결과 카드(사주 한마디의 옛 말투 포함).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { STORY, NEXT } from '../game/story.js';
 import { REGIONS, ENDING, TRAVELER, NAME_TITLE, SCENES, SCENE_BY_ID, WEIGHTS, PLANS } from '../engine/scenes.js';
 import { fuse, nameParts, GAIT, CARRY } from '../engine/fusion.js';
@@ -11,6 +13,8 @@ import { WITNESSES } from '../engine/persona-cards-witness.js';
 import { BLANKS } from '../engine/persona-cards-text.js';
 import { resultCards } from '../engine/persona-cards.js';
 import { computeSaju } from '../engine/saju.js';
+import { packBundle, BUNDLE_CHARS } from '../engine/saju-bundle.js';
+import { HEAD } from '../engine/data/saju-text.js';
 import * as P from '../engine/persona.js';
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -189,4 +193,208 @@ test('아직 화면에 붙이지 않은 글(NEXT)은 어느 화면도 읽지 않
   for (const t of Object.values(NEXT.leave)) assert.ok(!/건너|건넜/.test(t), `떠날 때의 글은 건넘을 말하지 않는다: ${t}`);
   for (const t of Object.values(NEXT.enter)) assert.ok(!/하얗|하얀|노란|노랗|파란|파랗|붉|빨간|검은|까만|푸른/.test(t), `문패의 한 줄은 빛깔을 못 박지 않는다: ${t}`);
   assert.equal(NEXT.nameHalf(nameParts(born(1), null).front), `앞쪽 절반은 지금도 있어. 「${CARRY[born(1).dayMaster.stem]}」. 올 때부터 들고 있던 거니까.`);
+});
+
+// ───────── 글 둘째 묶음: 장터 한 고장 ─────────
+// 등급(말투 길잡이 9절 나): 답 글은 군말만 던다, 장면 설명과 대체 설명은 곁말만 바꾼다, 뒷일은 자유롭게 쓴다,
+// 자리 이름표·결과에 붙는 때 말·결과 한 줄과 까닭·점수·id·깃발은 손대지 않는다.
+const market = SCENES.filter((s) => s.kind === 'choice' && s.region === 'market');
+const marketText = market.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes || []).map((e, i) => [`${s.id} 대체 설명 ${i}`, e.caption]),
+  ...s.choices.flatMap((c) => [[`${s.id}/${c.id} 답`, c.label], [`${s.id}/${c.id} 뒷일`, c.consequence.caption]])]);
+const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+const after = (scene, id) => SCENE_BY_ID[scene].choices.find((c) => c.id === id).consequence.caption;
+const label = (scene, id) => SCENE_BY_ID[scene].choices.find((c) => c.id === id).label;
+// 바꾸기 전(e5eb9b0)의 값. 장면의 차례, 들머리(a)와 떠날 무렵(b), 답의 차례와 점수
+const MARKET_WAS = {
+  market_tent: ['a', { tent: { newness: 0.9 }, soup: { EI: 0.6, newness: -0.8 }, watch: { EI: -0.7 } }],
+  market_lost: ['a', { back: { SN: 0.7, newness: -0.6, risk: -0.4 }, alley: { SN: -0.5, newness: 0.8, risk: 0.6 }, ask: { EI: 0.6, steer: -0.6 } }],
+  market_drum: ['a', { play: { EI: 0.8, newness: 0.5 }, listen: { EI: -0.8, endure: 0.4 }, request: { newness: -0.8 } }],
+  market_errands: ['a', { order: { JP: 0.9, newness: -0.4 }, smell: { JP: -0.8, newness: 0.6 }, ask: { EI: 0.4, steer: -0.8 } }],
+  market_strange: ['b', { handle: { SN: 0.7, newness: 0.4 }, hear: { newness: -0.3, steer: -0.6 }, guess: { SN: -0.9, newness: 0.3 } }],
+  market_coin: ['b', { moon: { JP: -0.3, newness: 0.9, risk: 0.5 }, taffy: { newness: -0.9, risk: -0.4 }, save: { JP: 0.8 } }],
+  market_broken: ['b', { tell: { TF: 0.8, warmth: -0.3 }, hand: { TF: -0.8, warmth: 0.6 }, sound: { SN: -0.4, newness: 0.8 } }],
+  market_price: ['b', { fair: { TF: 0.9, steer: 0.3 }, reason: { TF: -0.8, warmth: 0.6 }, other: { JP: -0.6, newness: 0.7 } }],
+};
+// 바꾸기 전(e5eb9b0)의 지문: 장면마다 「손대지 않는다」 등급의 글과 값(자리 이름표 hint, 결과에 붙는 때 말 moment, 결과 한 줄 read와 까닭 why,
+// 행동·대상·깃발·주운 것, 나오는 이와 소품, 대체 설명이 걸린 깃발)을 묶어 뜬 sha256 앞 16자
+const MARKET_KEPT = {
+  market_tent: 'db8772505dde33dc', market_lost: 'b0ed32b28a23f70f', market_drum: '1875a9df69a76698', market_errands: 'a651ab2e44733acf',
+  market_strange: '11e160818bad8fe8', market_coin: '198d54c799106982', market_broken: 'e02f3e3ed043ca61', market_price: 'e7d3e062d0313393',
+};
+const MARKET_MET = '38c7cad7d64395f6'; // 장터에서 만난 이들의 말(persona-cards-witness.js) 스물네 줄. 이 묶음에서는 고치지 않았다
+
+test('장터: 쓰지 않는 낱말과 입버릇이 없다', () => {
+  // 「상자네!」의 「자네」와 「맛있느냐고」의 「느냐」는 옛 말투가 아니라서 낱말 머리와 따옴말을 가려 본다
+  none(marketText, /(?<![가-힣])자네|일세|구먼|허허|느냐(?!고)|겠나|는가\?|겠는가|걸세|다네|[가-힣]시오|품삯|책력|큰코다치/, '옛 말투와 옛말 농담');
+  none(marketText, /나그네|넘어야|동트기 전에|끝없는|마지막까지|길의 끝|용케|밤길|잃었|되찾/, '순례와 시련의 말');
+  none(marketText, /표지|징조|운명|팔자|자아|신화|우주|순례|구원|죄|축복|시련|시험|통과|심판|지옥|벌을|벌로/, '화면에 쓰지 않는 낱말');
+  none(marketText, /싸움|싸웠|싸우|기도|신령|부처|하느님|천국|저승/, '싸움과 신앙의 색');
+  none(marketText, /무겁|다리 아|허리|반평생|분하지만/, '어른의 푸념');
+  none(marketText, /반드시|틀림없|타고났|될 것입니다|한 사람입니다|진단|검사/, '진단, 예언, 확정');
+  none(marketText, /내려간다|내려가|내려갔|떨어진다|떨어지|아래로|층|지하|깊은 곳|가장 낮은/, '깊어짐을 층이나 내려감으로 말하지 않는다');
+  none(marketText, /하필|갑자기|벌써|자꾸|분명히|이제 와서|기로 했다|걸로 하자|인 척|결국|진정한|비로소|하는 법이다/, '서술의 입버릇과 명언투');
+  none(marketText, /다들 [^.]*본다/, '「다들 ~만 본다」는 게임 전체에 한 번(짧은 물음에 남겨 둔다)');
+  none(marketText, /별(?!난|일|명|호)|그림자|밤(?!톨)/, '별은 정해 둔 네 자리에만, 그림자는 주막에만, 고장 안에서 밤이라고 말하지 않는다');
+  none(marketText, /벚꽃|종이 등|석등|요괴|신사|[가-힣]짱/, '일본 느낌');
+  none(marketText, /그녀|그는 |그가 |그의 |그를 /, '성별 대명사');
+  none(marketText, /…|\.\.\.|!!|\?!|ㅋ|ㅎㅎ|\p{Extended_Pictographic}/u, '글 밖의 것');
+  // 길 위 장면은 주인공의 손과 발을 짚지 않는다(띠 동물 가운데 뱀과 용이 있다). 답 글에 원래 있던 「소매를 잡고」「손부터 잡는다」는 재는 글이라 둔다
+  none(marketText, /내 손|손을 놓|손바닥|내 발|걸음마다/, '주인공의 손과 발');
+  // 큰따옴표 대사는 한 글에 한 줄까지
+  for (const [p, t] of marketText) assert.ok((t.match(/“/g) || []).length <= 1, `${p}: ${t}`);
+});
+
+test('장터: 답 글은 34자 안에서 「~다」로 끝나고, 설명·대체 설명·뒷일은 62자와 세 문장 안이다', () => {
+  for (const s of market) {
+    for (const c of s.choices) { assert.ok(c.label.length <= 34, `${s.id}/${c.id}: 답 ${c.label.length}자`); assert.match(c.label, /다$/, `${s.id}/${c.id}`); assert.ok(!/[.,!?]/.test(c.label), `${s.id}/${c.id}: 답 글에 문장 부호 ${c.label}`); }
+    // 한 물음의 답들은 길이가 고르다(가장 긴 것과 짧은 것의 차이가 바꾸기 전보다 벌어지지 않았다: 가장 벌어진 곳이 깨진 단지의 11자)
+    const len = s.choices.map((c) => c.label.length); assert.ok(Math.max(...len) - Math.min(...len) <= 11, `${s.id}: 답 길이 ${len}`);
+  }
+  for (const [p, t] of marketText.filter(([q]) => !/ 답$/.test(q))) {
+    assert.ok(t.length <= 62, `${p}: ${t.length}자 ${t}`); assert.ok((t.match(/[.?!”](\s|$)/g) ?? []).length <= 3, `${p}: 문장이 많다 ${t}`);
+    // 한 문장은 띄어쓰기를 빼고 스물다섯 자 안쪽
+    for (const one of t.split(/(?<=[.?!”])\s/)) assert.ok(one.replace(/\s/g, '').length <= 25, `${p}: 긴 문장 ${one}`);
+  }
+});
+
+test('장터: 장면 id, 답 id, 점수는 바꾸기 전 그대로다', () => {
+  assert.deepEqual(market.map((s) => [s.id, s.part]), Object.entries(MARKET_WAS).map(([id, [part]]) => [id, part]));
+  for (const s of market) {
+    const was = MARKET_WAS[s.id][1];
+    assert.deepEqual(s.choices.map((c) => c.id), Object.keys(was), s.id);
+    for (const c of s.choices) { assert.deepEqual(c.weights, was[c.id], `${s.id}/${c.id}`); assert.deepEqual({ ...WEIGHTS[s.id][c.id].axes, ...WEIGHTS[s.id][c.id].traits }, was[c.id], `${s.id}/${c.id}`); }
+  }
+});
+
+test('장터: 「손대지 않는다」 등급의 글이 바꾸기 전과 글자 그대로 같다', () => {
+  for (const s of market) {
+    const kept = { part: s.part, time: s.time, weather: s.weather, cast: s.cast, props: s.props, echoWhen: (s.echoes || []).map((e) => e.when),
+      choices: s.choices.map((c) => ({ id: c.id, action: c.action, target: c.target, hint: c.hint, moment: c.moment, sets: c.consequence.sets, read: WEIGHTS[s.id][c.id].read, why: WEIGHTS[s.id][c.id].why ?? null })) };
+    assert.equal(sha(kept), MARKET_KEPT[s.id], `${s.id}: 자리 이름표·때 말·결과 한 줄·깃발·소품 가운데 바뀐 것이 있다`);
+  }
+  assert.equal(sha(market.map((s) => [s.id, WITNESSES[s.id].who, WITNESSES[s.id].lines])), MARKET_MET, '장터에서 만난 이들의 말이 바뀌었다(일부러 고쳤다면 뒷일과 다시 대조하고 지문을 새로 뜬다)');
+});
+
+test('장터: 답 글은 군말만 덜었다 — 동사와 가르는 낱말은 그대로', () => {
+  // 손댄 답은 소리 천막의 셋뿐이다(길잡이 본보기 S5). 나머지 스물한 답은 바꾸기 전과 같다
+  assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리를 판다는 천막에 들어가 본다', '늘 가던 국밥집에서 옆 손님과 한 상에 앉는다', '의자에 올라앉아 장터 돌아가는 모양을 본다']);
+  assert.equal(sha(market.filter((s) => s.id !== 'market_tent').map((s) => s.choices.map((c) => c.label))), '3ed76037009d8a74', '소리 천막 밖의 답 글이 바뀌었다');
+  // 가르는 낱말
+  for (const [scene, id, re] of [['market_tent', 'tent', /소리를 판다는 천막.*들어가 본다$/], ['market_tent', 'soup', /^늘 가던 국밥집.*옆 손님과 한 상에 앉는다$/], ['market_tent', 'watch', /^의자에 올라앉아 .*모양을 본다$/],
+    ['market_lost', 'back', /아까 지나온 .*되짚어 간다$/], ['market_lost', 'alley', /모르는 골목으로 가 본다$/], ['market_drum', 'play', /처음 듣는 가락에 맞춰 친다$/], ['market_drum', 'listen', /끝날 때까지 듣는다$/], ['market_drum', 'request', /자장가로 듣던 노래를 청한다$/],
+    ['market_errands', 'order', /아는 가게부터 차례로 들른다$/], ['market_strange', 'handle', /직접 살핀다$/], ['market_strange', 'hear', /듣고 나서 살펴본다$/], ['market_strange', 'guess', /그림만 보고 .*떠올려 본다$/],
+    ['market_coin', 'moon', /맛을 모르는 .*산다$/], ['market_coin', 'taffy', /맛있는 줄 아는 .*산다$/], ['market_broken', 'tell', /^본 대로 말하고/], ['market_broken', 'sound', /처음 듣는 소리를 따라간다$/], ['market_price', 'fair', /같은 값을 청한다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
+});
+
+test('장터: 장면 설명은 곁말만 바꿨다 — 무엇이 놓였고 무엇 사이에서 고르는지는 그대로', () => {
+  const cap = (id) => SCENE_BY_ID[id].caption;
+  assert.equal(cap('market_tent'), '나보다 큰 솥에서 국밥이 끓는다. 옆 천막에는 「소리 팝니다」라고 적혀 있다. 마침 내 배에서도 소리가 난다.'); // 길잡이 본보기 S1
+  assert.match(cap('market_lost'), /어른을 놓쳤다\. 사방이 모르는 다리다\./);
+  assert.match(cap('market_drum'), /너구리 악사가 처음 듣는 가락을 켜/); assert.match(cap('market_drum'), /북 칠 이/);
+  assert.match(cap('market_errands'), /^첫 심부름이다\. 살 것은 셋\./); assert.match(cap('market_errands'), /처음 맡는 단내/);
+  assert.equal(cap('market_strange'), '작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.'); assert.equal(SCENE_BY_ID.market_strange.echoes[0].caption, `천막에서 본 병처럼 ${cap('market_strange')}`);
+  assert.match(cap('market_coin'), /^엽전이 딱 하나다\. 달빛 사탕은 처음 보고, 엿은 맛있는 걸 안다\./);
+  assert.match(cap('market_broken'), /^옆집 아이가 소리 단지를 깼다\. “누가 그랬니\?” 주인이 묻/);
+  assert.match(cap('market_price'), /등불을 판다\. 앞 아이한테 부른 값이랑 내 값이 다르다\./);
+  // 고를 것들이 같은 무게로: 설명이 답 하나의 대상만 따로 꾸미지 않는다. 깨진 단지는 주인의 물음, 떠는 아이, 새는 소리 셋을 다 말한다
+  for (const re of [/주인이 묻/, /아이는 떨고/, /깨진 틈에서는 소리가 샌다/]) assert.match(cap('market_broken'), re);
+  for (const re of [/살 것은 셋/, /단내/, /상인은 손짓한다/]) assert.match(cap('market_errands'), re);
+  // 설명이 말하는 이와 물건은 그 장면에 놓인 것이다(엔진이 화면에 넘기는 낱말로 본다)
+  const has = (id, ...kinds) => { const s = SCENE_BY_ID[id], all = [...s.cast.map((c) => c.role), ...s.props.map((p) => p.kind)]; for (const k of kinds) assert.ok(all.includes(k), `${id}: ${k}이(가) 없다`); };
+  has('market_tent', 'pot', 'gate', 'bench', 'merchant'); has('market_drum', 'musician', 'drum', 'bench', 'basket'); has('market_errands', 'merchant', 'letter', 'food');
+  has('market_strange', 'box', 'letter', 'merchant'); has('market_broken', 'child', 'merchant', 'pot'); has('market_price', 'lantern', 'merchant', 'table'); has('market_lost', 'merchant', 'lantern', 'pot');
+});
+
+test('장터: 뒷일에 뒤 고장에서 다시 불리는 낱말과 만난 이의 말이 기대는 낱말이 남아 있다', () => {
+  assert.equal(after('market_tent', 'tent'), '병마다 소리가 하나씩 들었다. 빈 병에는 「아직 안 난 소리」라고 적혀 있다. 흔들어 봤는데 정말 안 났다.'); // 길잡이 본보기 S6
+  // [깃발이나 주운 것, 그것을 세우는 답, 남아 있어야 하는 낱말, 그 낱말에 기대는 뒤쪽 글]
+  const back = [['saw_tent', 'market_tent', 'tent', /병/, /천막에서 본 병/], ['heard_bridge', 'market_tent', 'soup', /옆 손님이 .*다리 이야기/, /국밥집에서 들은 그 다리/], ['floating_lamp', 'market_lost', 'alley', /등불/, /어릴 적 따라간 그 등불/],
+    ['on_shoulders', 'market_lost', 'ask', /곰 상인이 나를 어깨에 태운다/, /목말을 태워 준 상인/], ['named_box', 'market_strange', 'guess', /구름 재우는 상자.*받아 적는다/, /내가 이름 지은 상자/]];
+  for (const [flag, scene, id, re, later] of back) {
+    assert.match(after(scene, id), re, `${scene}/${id}`); assert.ok(SCENE_BY_ID[scene].choices.find((c) => c.id === id).consequence.sets.flags.includes(flag));
+    const echo = SCENES.flatMap((s) => (s.echoes || []).filter((e) => (e.when.flags || []).includes(flag)).map((e) => e.caption)); assert.ok(echo.length && echo.some((t) => later.test(t)), `${flag}: ${echo}`);
+  }
+  assert.match(after('market_strange', 'handle'), /때가 되면 열린다며 그냥 가져가란다/); assert.ok(SCENES.some((s) => (s.echoes || []).some((e) => (e.when.items || []).includes('box') && /빗소리 상자가 저절로 열린다\. 이제 때가 됐나/.test(e.caption))));
+  assert.match(label('market_drum', 'request'), /자장가/); assert.ok(SCENES.some((s) => (s.echoes || []).some((e) => (e.when.flags || []).includes('old_song') && /장터에서 청했던 그 자장가/.test(e.caption))));
+  for (const t of SCENES.flatMap((s) => (s.echoes || []).filter((e) => (e.when.flags || []).includes('kid_met')).map((e) => e.caption))) assert.match(t, /옆집 (살던 )?아이/);
+  // 만난 이의 말과 맞는가: [뒷일이나 설명에 있어야 하는 낱말, 만난 이의 말에 있는 낱말]
+  const met = (scene, id) => WITNESSES[scene].lines[id];
+  for (const [mine, re, scene, id, theirs] of [[after('market_tent', 'soup'), /국은 식었다/, 'market_tent', 'soup', /국이 다 식었/], [after('market_tent', 'watch'), /하나도 안 샀는데/, 'market_tent', 'watch', /하나도 안 샀/],
+    [SCENE_BY_ID.market_drum.caption, /북 칠 이/, 'market_drum', 'play', /북 칠 이가 없느냐고/], [after('market_drum', 'listen'), /끝까지 들은 손님이 나뿐/, 'market_drum', 'listen', /끝까지 들은 손님은 그날 하나/],
+    [after('market_errands', 'order'), /가게 이름마다 줄을 그었다/, 'market_errands', 'order', /가게를 하나씩 지우/], [after('market_errands', 'smell'), /떡이/, 'market_errands', 'smell', /떡집/], [after('market_errands', 'ask'), /순서를 적어 준다/, 'market_errands', 'ask', /순서를 다 적어 줬/],
+    [after('market_strange', 'handle'), /안 열린다\. 돌려 봐도/, 'market_strange', 'handle', /돌려 보고 흔들어 보던데/], [after('market_coin', 'save'), /주머니에 넣었다/, 'market_coin', 'save', /주머니에 넣었/],
+    [after('market_broken', 'tell'), /아이랑 둘이 쓸었/, 'market_broken', 'tell', /마당은 같이 쓸어 줬/], [after('market_broken', 'hand'), /같이 고개를 숙였다/, 'market_broken', 'hand', /같이 혼났/], [after('market_broken', 'sound'), /혼나던 아이도 한참 같이 들었다/, 'market_broken', 'sound', /혼나고 있는데/],
+    [after('market_price', 'fair'), /같은 값이요/, 'market_price', 'fair', /바로 깎아 드렸/], [after('market_price', 'reason'), /상인 얼굴이 조금 펴졌다/, 'market_price', 'reason', /오늘 힘드셨어요/]]) { assert.match(mine, re); assert.match(met(scene, id), theirs, `${scene}/${id}`); }
+  // 뒷일은 상이나 벌로 읽히지 않게: 한 답만 이겼다고 말하지 않는다
+  for (const [p, t] of marketText.filter(([q]) => / 뒷일$/.test(q))) assert.ok(!/통했다|내 것이다|혼도 |혼났다|말했을 뿐인데|위로만 하고|이겼|잘했다|칭찬/.test(t), `${p}: ${t}`);
+});
+
+// ───────── 글 둘째 묶음: 첫 3분에 남아 있던 옛 말투 두 군데 ─────────
+// 보따리 물건마다의 한 줄(saju-bundle.js)과 사주 풀이의 머리말(data/saju-text.js의 HEAD)은 할아버지 말풍선으로 나온다(game/intake.js, game/flat.js).
+// 글자마다 [첫 줄, 겹칠 때의 줄, 셋일 때, 넷일 때]
+const bundleLines = BUNDLE_CHARS.map((ch) => { const p = { stem: ch, branch: ch }; return [ch, packBundle({ ok: true, pillars: { year: p, month: p } }).map((x) => x.line)]; });
+const pack = bundleLines.flatMap(([ch, lines]) => lines.map((t, i) => [`보따리 ${ch}[${i}]`, t]));
+const head = HEAD.flatMap((row, d) => row.map((t, k) => [`머리말 [${d}][${k}]`, t]));
+
+test('보따리 물건 줄과 사주 머리말은 할아버지 말풍선으로 나오는 줄이다', () => {
+  const intake = read('../game/intake.js'), flatJs = read('../game/flat.js');
+  assert.match(intake, /ui\.say\(\[[^;]*app\.reading\.headline[^;]*\{ actor: e \}\)/); assert.match(intake, /ui\.say\(l\.ent\.line, \{ hold: true, actor: e \}\)/);
+  assert.match(flatJs, /app\.reading\.headline/); assert.match(flatJs, /ui\.say\(b\.line/);
+  assert.equal(pack.length, 22 * 4); assert.equal(head.length, 40); assert.equal(new Set(head.map(([, t]) => t)).size, 40);
+  for (const [, lines] of bundleLines) assert.equal(new Set(lines).size, 4); // 한 보따리 안에서 같은 줄이 되풀이되지 않는다
+});
+
+test('보따리 물건 줄과 사주 머리말: 옛 말투가 없고 낮고 다정한 반말이다', () => {
+  const all = [...pack, ...head];
+  none(all, /자네|일세|구먼|허허|느냐|겠나|는가\?|겠는가|겠네|걸세|다네|부르마|[가-힣]시오/, '옛 말투');
+  none(all, /거라[.?!,]|쳐라|어라[.?!,]|게다[.?!,]|게지[.?!,]|로구나|로다[.?!,]|이니라|느니라/, '「~거라·~쳐라·~게다·~로구나·~로다」');
+  none(all, /[가-힣]네[.?!,]|(가|주|하|보|누르|멈추|두|쉬|오|넘|말)게[.?!,]|(보|짓|가|하|읽)세[.?!,]/, '하게체 말끝');
+  // 「골랐다.」「끈이다.」「번쩍한다.」처럼 적어 두는 말끝으로 맺지 않는다. 짐작의 「~겠다」「~보다」와 일러 주는 「~단다·~란다」는 둔다
+  none(all, /(?<![겠보단란])다[.?!]/, '적어 두는 「~다.」 말끝');
+  for (const [p, t] of all) {
+    assert.ok(!/습니다|세요[.?!]|어요[.?!]|아요[.?!]/.test(t), `${p}: 높임말이 섞였다 ${t}`);
+    const soft = (t.match(/단다|란다|렴/g) || []).length, exclaim = (t.match(/구나/g) || []).length;
+    assert.ok(soft <= 1, `${p}: 「~단다·~란다·~렴」이 둘 이상 ${t}`); assert.ok(exclaim <= 1, `${p}: 「~구나」가 둘 이상 ${t}`);
+    assert.ok(!/당신|그대여|얘야|아가야|여행자|나그네/.test(t), `${p}: 부름말 ${t}`);
+    assert.ok((t.match(/[.?!](\s|$)/g) ?? []).length <= 2, `${p}: 두 문장까지 ${t}`);
+  }
+  none(all, /무겁|무거|다리 아|허리|벌써|먼 길|길이 머/, '짐의 무게와 먼 길로 길을 말하지 않는다');
+  none(all, /반드시|틀림없|타고났|될 것입니다|한 사람입니다|운명|팔자/, '진단, 예언, 확정');
+  // 길이는 고치기 전의 기준 안: 물건 줄은 가장 길던 30자, 머리말은 가장 길던 28자
+  for (const [p, t] of pack) assert.ok(t.length <= 30, `${p}: ${t.length}자 ${t}`);
+  for (const [p, t] of head) assert.ok(t.length <= 28, `${p}: ${t.length}자 ${t}`);
+});
+
+test('보따리 물건 줄: 글자의 그림은 그대로 두고, 물건의 쓰임을 시키는 말은 하지 않는다', () => {
+  // 글자마다 첫 줄에 남아 있어야 하는 그림(바꾸기 전의 줄에 있던 낱말)
+  const KEEP = { 甲: /곧은/, 乙: /칡을 꼬아 만든 끈.*휘어도 잘 안 끊어/, 丙: /볕 받으면 멀리까지 번쩍/, 丁: /작아도 발밑은 환/, 戊: /묵직하지\? 뭘 담아도 흔들리지 않는 항아리/, 己: /씨앗 몇 줌/, 庚: /날은 갈아 두었/, 辛: /소리가 맑지\? 잘 닦아 두면 늘 이 소리가/,
+    壬: /물부터/, 癸: /새벽 이슬 받아 마시던 잔/, 子: /밤에 떠오른 생각은 금방 달아나/, 丑: /소걸음에 맞춰 삼은 짚신/, 寅: /새벽에 패 둔 장작.*첫 불/, 卯: /비어 있는 바구니.*길에서 뭘 담을지는 네 몫/, 辰: /하늘이 자주 바뀌는 때.*우산 하나/, 巳: /딱 치면 불이 튀/,
+    午: /한낮/, 未: /볕에 바싹 말려 둔 담요/, 申: /어느 문.*나도 몰라/, 酉: /윤이 나게 닦아 두었/, 戌: /불씨를 재로 덮어 두었/, 亥: /내가 깎은 배/ };
+  assert.deepEqual(Object.keys(KEEP), BUNDLE_CHARS);
+  for (const [ch, [first, second, three, four]] of bundleLines) {
+    assert.match(first, KEEP[ch], `${ch}: ${first}`);
+    assert.match(second, /(더|또|둘|하나 더|한 벌|두 개)/, `${ch}: 겹칠 때의 줄은 하나 더 있다는 말이다 ${second}`);
+    assert.match(three, /만 셋이야\. 그만큼 손에 익겠지\.$/); assert.match(four, /만 넷이야\. /);
+  }
+  // 새 말 「어디에 쓰는지는 나도 모른단다」와 어긋나지 않게: 시키는 말끝(~어라, ~거라, ~해야지, ~라고 주는)이 없다
+  assert.match(STORY.packItems, /어디에 쓰는지는 나도 모른단다/);
+  none(pack, /보거라|두거라|담거라|들거라|다니거라|쓰거라|걸어라|넣어라|쳐라|해야지|어야지|라고 주는|못 간다/, '물건의 쓰임을 단정해 시키는 말');
+});
+
+test('사주 머리말: 글자가 가리키는 뜻(일간과 철의 그림)은 그대로이고 말끝만 바뀌었다', () => {
+  // [일간][봄, 여름, 가을, 겨울]마다 앞머리의 그림과 뒤쪽 풀이의 줄기 낱말(바꾸기 전의 줄에 있던 것)
+  const STEM = [
+    [['봄 숲에 선 나무', '자라는 소리가 다 들'], ['한여름 나무라 그늘이 넓', '목은 자주 축이'], ['가을 나무', '군가지를 쳐 낼 줄 아는'], ['겨울 나무', '속으로 나이테를 감고 있']],
+    [['봄 덩굴', '어디든 손을 뻗는'], ['볕 좋은 날', '꽃이 먼저 눈에 띄지'], ['가을 덩굴은 질기', '네가 꼭 그렇'], ['눈 밑에서도 파란 풀', '바로 너']],
+    [['봄볕', '네가 들면 방이 환해지겠다'], ['한낮', '숨기고는 못 사는 성미지'], ['가을볕이라 곡식을 익', '뒤가 든든하'], ['겨울 해가 반갑지', '사람들이 널 그']],
+    [['봄밤 등불', '가까이 앉은 이가 먼저 알'], ['여름밤 불빛', '모여드는 게 많겠어'], ['가을밤 등잔', '책장 넘기기 좋은 불이지'], ['겨울 아랫목 불씨', '작아도 오래가']],
+    [['봄 산', '풀이 돋느라 속이 간지럽겠다'], ['여름 산', '품은 게 많아 말이 적지'], ['가을 산', '내어 줄 게 많'], ['겨울 산', '가만있어도 다들 올려다']],
+    [['봄 밭', '뭐든 심어 보고 싶지'], ['여름 밭', '손이 쉴 새가 없겠다'], ['가을걷이 마친 밭', '살림이 야물'], ['언 밭 밑에 씨앗이', '서두를 것 없']],
+    [['봄에 난 쇠', '아직 쓰임을 찾는 중'], ['여름 불에 달군 쇠', '맞을수록 모양이 나'], ['가을 쇠', '한번 정하면 두말이 없지'], ['찬물에 담근 쇠', '머리가 맑고 차']],
+    [['봄날의 은붙이', '고운 걸 알아보는 눈이 있어'], ['볕에 반짝이는 은', '눈이 부'], ['서리 맞은 은빛', '말끝이 참 맑'], ['눈밭의 은방울', '작은 소리도 멀리 가']],
+    [['봄 강물', '얼음 풀리니 갈 데가 많지'], ['여름 강', '지나는 데마다 살려 놓는'], ['가을 강물이라 깊고 맑', '안 보여'], ['겨울 바다', '겉은 고요해도 아래는 흘']],
+    [['봄비', '온 줄도 모르게 다 적셔 놓지'], ['여름 소나기 끝의 이슬', '귀한 물이'], ['가을 이슬이라 맑', '눈썰미가 보통이 아니야'], ['첫눈 같은 물', '소리 없이 쌓이는 사람이지']],
+  ];
+  assert.equal(HEAD.length, 10);
+  HEAD.forEach((row, d) => row.forEach((t, k) => { const [front, back] = STEM[d][k]; assert.ok(t.startsWith(front), `[${d}][${k}] ${t}`); assert.ok(t.includes(back), `[${d}][${k}] ${t}`); }));
 });
