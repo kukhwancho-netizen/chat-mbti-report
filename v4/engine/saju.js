@@ -4,6 +4,7 @@ import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
 export { readSaju } from './saju-reading.js';
 export { packBundle } from './saju-bundle.js';
+export { details } from './saju-details.js';
 export { forecastPeriods, comparePeriods } from './saju-life.js';
 
 // 절입 시각의 최대 오차(초). 2035년까지는 천문연구원 발표 시각과 견준 실측(최대 39초, 발표값의 분 반올림 포함)이고,
