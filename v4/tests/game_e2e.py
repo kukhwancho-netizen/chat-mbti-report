@@ -751,6 +751,10 @@ def main():
                     cq = pg.evaluate(CONTRAST, ['.cap p', '.cap .more', '.where', '.bubble .tx', '.bubble .who', '.go', '.chip']); low = [q for q in cq if q['ratio'] < 4.5]; assert not low, f'글씨가 바탕에 묻힌다 {low}'; rep[nm + '_coach'] = [q for q in cq if q['sel'] == '.cap p']
                     r.shot('pick_walk'); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('flatdeep'):  # 글자 화면의 깊은 길: 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결과가 나온다
+                r = Run(br, base, 'flatdeep', (390, 844), 'nogl=1&rm=1&nosw=1&plan=deepLetters', a.shots); r.intake(flat=True); assert r.journey(flat=True, stop_at_rest=1, limit=150) == 'rest', '글자 화면에서 쉬는 자리에 닿지 못했다'
+                bn = r.pg.locator('.bar button', has_text='여기까지로 결과 보기'); assert bn.count() == 1, '글자 화면의 쉬는 자리에 멈추는 단추가 없다'; r.shot('rest_stop'); bn.click(); r.journey(flat=True, limit=60); time.sleep(.9); r.result_seen()
+                out['flatdeep'] = r.pg.evaluate("({ asked: __app.persona.grains.asked, rows: document.querySelectorAll('#panel-me .pg.grains .sc').length })"); assert out['flatdeep']['rows'] == 20 and out['flatdeep']['asked'] >= 4, out['flatdeep']; r.checks(privacy=True); r.close(); r.ctx.close()
             if want('deeppick'):  # 첫 화면 쪽에서 등불 셋을 눈으로 보고 깊은 길 → 성향 스무 결을 골라 첫 쉬는 자리까지
                 r = Run(br, base, 'deeppick', (390, 844), 'q=high&nosw=1&rm=1&at=pack', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate('__app.planFixed = false')  # 주소로 들어오면 길이 정해져 있으므로 고르는 자리를 연다
                 t0 = time.time()

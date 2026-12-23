@@ -94,7 +94,8 @@ function showDetail(app) {
     const gz = (x) => ['year', 'month', 'day', 'hour'].filter(k => x.pillars && x.pillars[k]).map(k => `${x.pillars[k].stemKo || ''}${x.pillars[k].branchKo || ''}`).join(' ');
     const altItems = alts.map(x => `<details class="alt"><summary><span>${esc(x.label || '다르게 보면')}</span> <b>${esc(x.summary || gz(x))}</b></summary><p>${esc(txt(x.reason) || '')}</p>${list(x.differs).length ? `<p>${list(x.differs).map(d => `${esc(d.name)}: ${esc(d.now)} → ${esc(d.other)}`).join(' · ')}</p>` : ''}${list(x.affects).length ? `<p>달라지는 글: ${list(x.affects).map(f => esc((secs.find(q => q.id === f.id) || f).title)).join(', ')}</p>` : ''}</details>`).join('');
     const altLead = unk ? (uncText('hour_unknown_late') || '태어난 시각을 몰라 일주(날의 두 글자)는 그날 낮을 기준으로 적었습니다.') : alts.length ? { term: '절기가 바뀌는 때 가까이에 태어나, 달리 읽힐 수 있습니다.', edge: '시가 바뀌는 때 가까이에 태어나, 달리 읽힐 수 있습니다.', place: '태어난 곳에 따라 시의 두 글자가 달라질 수 있습니다.', school: '시계를 맞추는 방식에 따라 달리 읽는 곳도 있습니다.' }[altKind(S)] : '';
-    const luckNote = S.luck && S.luck.approx && S.luck.range ? `<p class="fine">${esc(S.luck.range.text)}${S.luck.yearSure === false ? ' 아래 글에 적힌 대운의 해는 모두 「무렵」으로 읽어 주세요.' : ''}</p>` : '';
+    const edgeNote = S.luck && S.luck.yearEdge && S.luck.yearSure !== false ? '<p class="fine">대운이 시작되는 날이 해가 바뀌는 무렵입니다. 만세력마다 한 해 다르게 적기도 하니, 아래 글에 적힌 대운의 해는 모두 「무렵」으로 읽어 주세요.</p>' : '';
+    const luckNote = edgeNote + (S.luck && S.luck.approx && S.luck.range ? `<p class="fine">${esc(S.luck.range.text)}${S.luck.yearSure === false ? ' 아래 글에 적힌 대운의 해는 모두 「무렵」으로 읽어 주세요.' : ''}</p>` : '');
     const sureBlock = (altLead || altItems || luckNote) ? `<div class="sure${unk ? ' unk' : ''}">${altLead ? `<p class="lead">${esc(altLead)}</p>` : ''}${altItems ? `<p class="fine">눌러 보면 까닭이 나옵니다.</p>${altItems}` : ''}${luckNote}</div>` : '';
     const dst = dstLine(a, S);
     const moved = new Map(); for (const x of alts) for (const f of list(x.affects)) if (!moved.has(f.id)) moved.set(f.id, x.label);
