@@ -4,10 +4,13 @@ import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex
 import { moodFor, moodAtHour, mixMood } from './stage.js';
 import { makePerson, makeBundleMesh } from './people.js';
 import { makeItem, makeEnvelope } from './props.js';
-import { STORY, CITIES, COAST, EL_KO } from './story.js';
+import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { timeText, summarize } from './labels.js';
+import { timeText, summarize, sajuInput, altKind } from './labels.js';
+import { Save } from './save.js';
+import { makeProp } from './props.js';
 
+const LABEL_PX = 31; // 지도 이름: 휴대폰에서 11px 넘게 보이는 크기
 const BRANCH = '子丑寅卯辰巳午未申酉戌亥', BRANCH_KO = '자축인묘진사오미신유술해';
 const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 const pad = n => String(n).padStart(2, '0');
@@ -35,7 +38,7 @@ export class Intake {
     this.bindPointer();
   }
   layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
-  destroy() { this.unbind && this.unbind(); this.stage.camera.remove(this.hand); this.stage.onResize = null; }
+  destroy() { this.active = null; this.drag = null; this.onChange = null; this._resolve = null; this.unbind && this.unbind(); this.unbind = null; this.stage.camera.remove(this.hand); this.stage.onResize = null; } // 앞 판의 것이 다음 판에 손대지 못하게 다 뗀다
 
   // ---------- 달력 두루마리 ----------
   makeScroll() {
@@ -116,11 +119,11 @@ export class Intake {
     const [ux, uy] = this.mapXY(130.87, 37.5); g.beginPath(); g.arc(ux, uy, 6, 0, 7); g.fill(); g.stroke(); const [dx, dy] = this.mapXY(131.3, 37.24); g.beginPath(); g.arc(dx, dy, 4, 0, 7); g.fill(); g.stroke();
     g.strokeStyle = 'rgba(90,110,80,.4)'; g.lineWidth = 3; g.beginPath(); [[128.3, 41.2], [127.6, 40.3], [128.1, 39.2], [128.5, 38.3], [128.7, 37.4], [128.9, 36.6], [128.2, 36.0], [127.7, 35.4]].forEach(([lo, la], i) => { const [x, y] = this.mapXY(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); // 백두대간
     g.textAlign = 'left'; g.textBaseline = 'middle';
-    const LB = { 서울: [10, -14], 인천: [-50, 8], 부산: [12, 8], 대구: [12, -4], 광주: [-50, 6], 대전: [-50, -4], 강릉: [12, 0], 제주: [-22, 34], 평양: [-52, -4], 전주: [-50, 0], 함흥: [12, -4], 청진: [12, 0] };
-    for (const [n, lo, la] of CITIES) { const [x, y] = this.mapXY(lo, la), o2 = LB[n]; g.fillStyle = '#6a6156'; g.beginPath(); g.arc(x, y, o2 ? 4.5 : 2.5, 0, 7); g.fill(); if (o2) { g.font = `700 20px ${FONT_SERIF}`; g.lineWidth = 5; g.strokeStyle = 'rgba(243,234,210,.95)'; g.strokeText(n, x + o2[0], y + o2[1]); g.fillStyle = '#3a342c'; g.fillText(n, x + o2[0], y + o2[1]); } }
+    const LB = { 서울: [12, -16], 부산: [14, 12], 대구: [14, -4], 광주: [-74, 10], 대전: [-74, -2], 강릉: [14, 2], 제주: [-30, 44], 평양: [-76, -4], 함흥: [14, -4], 청진: [14, 2] }; o.labels = [];
+    for (const [n, lo, la] of CITIES) { const [x, y] = this.mapXY(lo, la), o2 = LB[n]; g.fillStyle = '#6a6156'; g.beginPath(); g.arc(x, y, o2 ? 4.5 : 2.5, 0, 7); g.fill(); if (o2) { g.font = `700 ${LABEL_PX}px ${FONT_SERIF}`; o.labels.push({ n, lo, la, x0: x + o2[0] - 6, x1: x + o2[0] + g.measureText(n).width + 6, y0: y + o2[1] - LABEL_PX, y1: y + o2[1] + 8 }); g.lineWidth = 6; g.strokeStyle = 'rgba(243,234,210,.95)'; g.strokeText(n, x + o2[0], y + o2[1]); g.fillStyle = '#3a342c'; g.fillText(n, x + o2[0], y + o2[1]); } }
     g.save(); g.translate(W - 62, 66); g.strokeStyle = '#b5493a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 22); g.lineTo(0, -22); g.moveTo(-8, -10); g.lineTo(0, -24); g.lineTo(8, -10); g.stroke(); g.fillStyle = '#b5493a'; g.font = `700 22px ${FONT_SERIF}`; g.textAlign = 'center'; g.fillText('北', 0, 42); g.restore();
     o.tex.needsUpdate = true;
-    if (a.place) { const [x, y] = this.mapXY(a.place.lon, a.place.lat ?? 36.5); o.pin.position.set((x / W - .5) * o.w, (.5 - y / H) * o.h, 0); o.pin.visible = true; } else o.pin.visible = false;
+    if (a.place && !a.place.abroad) { const [x, y] = this.mapXY(a.place.lon, a.place.lat ?? 36.5); o.pin.position.set((x / W - .5) * o.w, (.5 - y / H) * o.h, 0); o.pin.visible = true; } else o.pin.visible = false;
   }
   placeFrom(lon, lat) { let best = null, bd = 9; for (const [n, lo, la] of CITIES) { const d = Math.hypot((lo - lon) * .8, la - lat); if (d < bd) { bd = d; best = n; } } return { name: bd < .12 ? best : bd < .9 ? `${best} 근처` : `동경 ${lon.toFixed(1)}°`, lon: Math.round(lon * 100) / 100, lat: Math.round(lat * 100) / 100 }; }
 
@@ -132,22 +135,24 @@ export class Intake {
       const act = this.active; if (!act) return;
       if (act === 'scroll') { const o = this.objs.scroll, p = hitPlane(e, o.paper); if (!p || Math.abs(p.x) > .25 || Math.abs(p.y) > .22) return; const u = p.x / .46 + .5; const col = u < .46 ? 0 : u < .74 ? 1 : 2; this.drag = { kind: 'scroll', col, y0: e.clientY, off0: o.off[col], moved: 0, lastY: e.clientY, lastT: performance.now(), ly: p.y, px: this.pxPerRow(o) }; o.vel[col] = 0; }
       if (act === 'dial') { if (this.answers.timeUnknown) return; const o = this.objs.dial, p = hitPlane2(e, o.face); if (!p || Math.hypot(p.x, p.z) > o.R * 1.5) return; this.drag = { kind: 'dial' }; this.dialTo(p); }
-      if (act === 'map') { const o = this.objs.map, p = hitPlane(e, o.paper); if (!p || Math.abs(p.x) > o.w / 2 || Math.abs(p.y) > o.h / 2) return; this.drag = { kind: 'map' }; this.mapTo(p); }
+      if (act === 'map') { const o = this.objs.map, p = hitPlane(e, o.paper); if (!p || Math.abs(p.x) > o.w / 2 || Math.abs(p.y) > o.h / 2) return; this.drag = { kind: 'map' }; const cx = (p.x / o.w + .5) * o.W, cy = (.5 - p.y / o.h) * o.H, lb = (o.labels || []).find(l => cx >= l.x0 && cx <= l.x1 && cy >= l.y0 && cy <= l.y1); if (lb) { this.answers.place = this.placeFrom(lb.lo, lb.la); this.drawMap(); this.app.audio.tick(); this.onChange && this.onChange(); } else this.mapTo(p); }
       if (this.drag) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); }
     };
     // 해시계 판은 눕혀 있어 판의 윗면(y축)을 기준으로 맞춘다
     const hitPlane2 = (e, face) => { const g = this.objs.dial.g; n.set(0, 1, 0).transformDirection(g.matrixWorld); g.getWorldPosition(v); plane.setFromNormalAndCoplanarPoint(n, v); const ray = st.pick(e.clientX, e.clientY); const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? g.worldToLocal(p) : null; };
     const move = (e) => {
       const d = this.drag; if (!d) return;
-      if (d.kind === 'scroll') { const o = this.objs.scroll, dy = e.clientY - d.y0; d.moved = Math.max(d.moved, Math.abs(dy)); o.off[d.col] = d.off0 - dy / d.px; const now = performance.now(); o.vel[d.col] = -(e.clientY - d.lastY) / d.px / Math.max(1, now - d.lastT) * 1000; d.lastY = e.clientY; d.lastT = now; this.settle(d.col, false); }
+      if (d.kind === 'scroll') { const o = this.objs.scroll, dy = e.clientY - d.y0; d.moved = Math.max(d.moved, Math.abs(dy)); const step = -(e.clientY - d.lastY) / d.px, now = performance.now(); o.off[d.col] += step; d.v = clamp(step / Math.max(8, now - d.lastT) * 1000, -9, 9); d.lastY = e.clientY; d.lastT = now; this.settle(d.col, false); }
       if (d.kind === 'dial') { const p = hitPlane2(e); if (p) this.dialTo(p); }
       if (d.kind === 'map') { const p = hitPlane(e, this.objs.map.paper); if (p) this.mapTo(p); }
     };
-    const up = () => { const d = this.drag; if (!d) return; this.drag = null; if (d.kind === 'scroll') { const o = this.objs.scroll; if (d.moved < 6) { const step = d.ly > .045 ? -1 : d.ly < -.075 ? 1 : 0; if (step) { o.off[d.col] += step; o.vel[d.col] = 0; } } this.coast = true; } if (d.kind === 'dial') this.stage.cam.sway = 1; };
+    const up = () => { const d = this.drag; if (!d) return; this.drag = null; if (d.kind === 'scroll') { const o = this.objs.scroll; if (d.moved < 6) { const step = d.ly > .045 ? -1 : d.ly < -.075 ? 1 : 0; if (step) { o.off[d.col] = step; o.vel[d.col] = 0; this.settle(d.col, true); } } else { const fresh = performance.now() - d.lastT < 90 && Math.abs(d.v || 0) > 2.5; o.vel[d.col] = fresh ? d.v * .6 : 0; if (!fresh) this.settle(d.col, true); } this.coast = true; } if (d.kind === 'dial') this.stage.cam.sway = 1; };
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     this.unbind = () => { cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); };
   }
   pxPerRow(o) { const d = 1.2, st = this.stage; const ppm = st.h / (2 * d * Math.tan(st.camera.fov * Math.PI / 360)); return ppm * (.383 * o.rowH / o.H) * this.handScale * .9; }
+  // 시험용: 두루마리 세 칸의 화면 위치와 한 줄 높이(px)
+  scrollProbe() { const o = this.objs.scroll, st = this.stage, v = new THREE.Vector3(), pt = (x, y) => { v.set(x, y, 0); o.paper.localToWorld(v); const p = st.project(v, {}); return [p.x, p.y]; }; return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
   // 두루마리: 밀린 만큼 값을 옮기고 남은 만큼만 어긋나게 그린다
   settle(col, snap) {
     const o = this.objs.scroll, a = this.answers, keys = ['year', 'month', 'day']; let moved = false;
@@ -169,9 +174,10 @@ export class Intake {
     for (let c = 0; c < 3; c++) { if (Math.abs(o.vel[c]) > .4) { o.off[c] += o.vel[c] * dt; o.vel[c] *= Math.pow(.02, dt); this.settle(c, false); } else if (o.off[c] !== 0) { o.vel[c] = 0; o.off[c] = Math.abs(o.off[c]) < .02 ? 0 : o.off[c] * Math.pow(.0005, dt); this.drawScroll(); } }
   }
   async show(name) {
-    const st = this.stage; this.active = null;
+    const st = this.stage, my = this.showSeq = (this.showSeq || 0) + 1; this.active = null; // 뒤에 부른 것만 손 닿는 물건을 정한다
     for (const [k, o] of Object.entries(this.objs)) if (k !== name && o.g.visible) { const g = o.g, y0 = g.position.y; await st.tweens.run(.22, t => { g.position.y = y0 - t * .5; }, ease.in); g.visible = false; g.position.y = y0; }
     if (!name) return; this.layoutHand(name); const g = this.objs[name].g; if (!g.visible) { g.visible = true; const s0 = 1; await st.tweens.run(.45, t => { g.position.y = -.5 * (1 - t); g.scale.setScalar(s0 * (.8 + .2 * t)); }, ease.back); g.position.y = 0; }
+    if (my !== this.showSeq) return;
     this.active = name;
   }
 
@@ -188,6 +194,18 @@ export class Intake {
       await ui.fade(false, { ms: 900 });
       st.camTo(st.rig('yard'), app.reduced ? 0 : 3.6, ease.io);
       await ui.sleep(1300); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
+      // 쉬었다 간 사람은 할아버지가 알아본다
+      const sv = Save.read();
+      if (sv) {
+        const RN = (STORY.regions[sv.next] || {}).name || '길'; e.feel('surprise', 1.2);
+        await ui.say(STORY.resume.hello(RN), { actor: e, hold: true }); e.feel('smile', 3);
+        const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: STORY.resume.go, on: () => res('go') }], [{ kind: 'ghost', text: STORY.resume.wipe, on: () => res('wipe') }]], {})); ui.setBar(null);
+        if (pick === 'go') {
+          Object.assign(this.answers, sv.answers); const ses = safe(() => app.engines.persona.restoreSession(sv.session), null);
+          if (ses && this.calc()) { this.seal(); app.session = ses; app.planName = sv.plan; app.plan = app.engines.plans[sv.plan] || app.engines.plan; e.nod(2); await ui.say(STORY.resume.going, { actor: e }); ui.hush(); return 'resume'; }
+          Save.clear(); Object.assign(this.answers, { year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null, calendar: 'solar', leap: false }); await ui.say(STORY.resume.broken, { actor: e });
+        } else { Save.clear(); e.nod(1); await ui.say(STORY.resume.wiped, { actor: e }); }
+      }
       await ui.say(STORY.intro, { actor: e });
     } else { st.setCam(st.rig('yard')); await ui.fade(false); }
     e.lookAt(st.camera.position);
@@ -214,13 +232,13 @@ export class Intake {
           refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [{ kind: 'ghost', text: '‹ 10년', label: '10년 앞으로', on: () => { a.year = Math.max(yearMin(a), a.year - 10); this.settle(0, true); render(); } }, quick, { kind: 'ghost', text: '10년 ›', label: '10년 뒤로', on: () => { a.year = Math.min(YEAR_MAX, a.year + 10); this.settle(0, true); render(); } }], [{ kind: 'go', text: '이날이오', label: `${s.date} 이날이오`, on: () => { this.done.date = true; fin('next'); } }], tags], {});
         } else if (name === 'time') {
           refs = ui.setBar([[{ text: '시각을 모른다', pressed: a.timeUnknown, on: () => { a.timeUnknown = !a.timeUnknown; this.setDial(); if (a.timeUnknown) ui.say(STORY.timeUnknown, { hold: true, actor: e }); else ui.say(STORY.ask.time, { hold: true }); render(); } }, quick], [{ kind: 'go', text: a.timeUnknown ? '모르는 대로 두오' : '이때요', on: () => { this.done.time = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))}</small>`;
+          refs.readout.innerHTML = a.timeUnknown ? '시각 모름 <small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))} <small>${esc(branchOf(a.hour))}</small>`;
         } else if (name === 'gender') {
           refs = ui.setBar([[{ text: '여자', pressed: a.gender === 'F', on: () => { a.gender = 'F'; this.done.gender = true; fin('next'); } }, { text: '남자', pressed: a.gender === 'M', on: () => { a.gender = 'M'; this.done.gender = true; fin('next'); } }], tags], { readout: '', inBubble: true });
           refs.readout.innerHTML = '<small>큰 운(대운)이 흐르는 방향을 셈하는 데만 씁니다</small>';
         } else if (name === 'place') {
-          refs = ui.setBar([[{ text: '모른다 · 나라 밖', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, quick], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.place ? `${esc(a.place.name)}<small>동경 ${a.place.lon.toFixed(1)}°</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
+          refs = ui.setBar([[{ text: '모른다', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, { text: '나라 밖', label: '나라 밖에서 태어났다', pressed: !!(a.place && a.place.abroad), on: async () => { const ok = await this.keypad('abroad'); if (ok) { ui.say(a.place && a.place.tz ? STORY.placeAbroad : STORY.placeAbroadUnknown, { hold: true, actor: e }); render(); } } }, { ...quick, text: '목록에서 고르기', label: '도시 목록에서 고르기' }], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
+          refs.readout.innerHTML = a.place ? `${esc(a.place.name)} <small>${a.place.abroad ? (a.place.tz ? '그 고장의 시계로 셈한다' : '적은 시계 그대로 셈한다') : `동경 ${a.place.lon.toFixed(1)}°`}</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
         } else if (name === 'confirm') {
           refs = ui.setBar([this.tagsRow(null), [{ kind: 'go', text: '보따리를 싸 주시오', on: () => fin('compute') }]], {});
         }
@@ -237,11 +255,12 @@ export class Intake {
   keypad(name) {
     const a = this.answers;
     return this.ui.sheet((sh, close) => {
-      const T = { date: ['태어난 날', '숫자로 바로 적습니다.'], time: ['태어난 시각', '24시간으로 적습니다. 모르면 비워 두고 「모름」을 누릅니다.'], gender: ['성별', '큰 운이 흐르는 방향을 셈하는 데만 씁니다.'], place: ['태어난 곳', '가까운 고장을 고릅니다. 해 뜨는 때를 맞추는 데 씁니다.'] }[name];
+      const T = { date: ['태어난 날', '숫자로 바로 적습니다.'], time: ['태어난 시각', '24시간으로 적습니다. 모르면 비워 두고 「모름」을 누릅니다.'], gender: ['성별', '큰 운이 흐르는 방향을 셈하는 데만 씁니다.'], place: ['태어난 곳', '가까운 고장을 고릅니다. 해 뜨는 때를 맞추는 데 씁니다.'], abroad: ['나라 밖에서 태어난 곳', '가까운 큰 도시를 고릅니다. 그 고장의 시계와 자리에 맞춰 셈합니다. 목록에 없으면 적은 시계 그대로 셈합니다.'] }[name];
       let h = `<h3>${T[0]}</h3><p class="d">${T[1]}</p>`;
       if (name === 'date') h += `<div class="seg" role="group" aria-label="달력"><button type="button" data-cal="solar">양력</button><button type="button" data-cal="lunar">음력</button><button type="button" data-cal="leap">음력 윤달</button></div><div class="f-row" style="margin-top:14px"><div class="f"><label for="kp-y">년</label><input id="kp-y" inputmode="numeric" maxlength="4" value="${a.year}"></div><div class="f"><label for="kp-m">월</label><input id="kp-m" inputmode="numeric" maxlength="2" value="${a.month}"></div><div class="f"><label for="kp-d">일</label><input id="kp-d" inputmode="numeric" maxlength="2" value="${a.day}"></div></div>`;
       if (name === 'time') h += `<div class="f-row"><div class="f"><label for="kp-h">시 (0~23)</label><input id="kp-h" inputmode="numeric" maxlength="2" value="${a.timeUnknown ? '' : a.hour}"></div><div class="f"><label for="kp-mi">분</label><input id="kp-mi" inputmode="numeric" maxlength="2" value="${a.timeUnknown ? '' : a.minute}"></div></div>`;
-      if (name === 'place') h += `<div class="f"><label for="kp-p">고장</label><select id="kp-p"><option value="">모름 · 나라 밖</option>${CITIES.map(c => `<option value="${c[0]}"${a.place && a.place.name.startsWith(c[0]) ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
+      if (name === 'place') h += `<div class="f"><label for="kp-p">고장</label><select id="kp-p"><option value="">모름</option>${CITIES.map(c => `<option value="${c[0]}"${a.place && a.place.name.startsWith(c[0]) ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
+      if (name === 'abroad') h += `<div class="f"><label for="kp-a">도시</label><select id="kp-a"><option value="">목록에 없음</option>${ABROAD.map(c => `<option value="${c[0]}"${a.place && a.place.abroad && a.place.name === c[0] ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`;
       h += `<p class="err" role="alert"></p><div class="acts"><button type="button" class="btn sub" data-x="cancel">닫기</button>${name === 'time' ? '<button type="button" class="btn sub" data-x="unknown">모름</button>' : ''}<button type="button" class="btn" data-x="ok">넣기</button></div>`;
       sh.innerHTML = h; const q = (s) => sh.querySelector(s), err = q('.err');
       let cal = a.calendar === 'lunar' ? (a.leap ? 'leap' : 'lunar') : 'solar';
@@ -251,30 +270,63 @@ export class Intake {
       const ok = () => {
         if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; const lo = cal === 'solar' ? 1950 : 1949; if (!(y >= lo && y <= YEAR_MAX)) { err.textContent = `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요.`; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
         if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); this.stage.applyMood(moodAtHour(h2 + mi / 60)); }
+        if (name === 'abroad') { const c = ABROAD.find(x => x[0] === q('#kp-a').value); a.place = c ? { name: c[0], lon: c[1], lat: null, tz: c[2], abroad: true } : { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true }; this.placeTouched = true; this.drawMap(); }
         if (name === 'place') { const c = CITIES.find(x => x[0] === q('#kp-p').value); a.place = c ? { name: c[0], lon: c[1], lat: c[2] } : null; this.placeTouched = true; this.drawMap(); }
         close(true);
       };
       q('[data-x=ok]').onclick = ok; sh.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); }));
     });
   }
-  async compute() {
-    const { app, ui, answers: a } = this;
-    const input = { calendar: a.calendar, leapMonth: !!a.leap, year: a.year, month: a.month, day: a.day, hour: a.timeUnknown ? null : a.hour, minute: a.timeUnknown ? 0 : a.minute, gender: a.gender, longitude: a.place ? a.place.lon : null, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: !!a.place } };
+  // 사주를 셈해 app에 채운다. 실패하면 false
+  calc() {
+    const { app, answers: a } = this;
+    const input = sajuInput(a);
     let r; try { r = app.engines.saju.computeSaju(input); } catch (_) { r = { ok: false, code: 'unknown' }; }
-    if (!r || !r.ok) { this.errorLine = STORY.errors[r && r.code] || STORY.errors.unknown; return { jump: 'date' }; }
+    if (!r || !r.ok) { this.errorLine = STORY.errors[r && r.code] || STORY.errors.unknown; return false; }
     app.saju = r; app.reading = safe(() => app.engines.saju.readSaju(r, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }), { headline: '', sections: [] });
     app.bundle = safe(() => app.engines.saju.packBundle(r), []);
     // 기억을 듣기 전에 먼저 짚어 봉한다
     app.untilAge = Math.max(0, new Date().getFullYear() - a.year);
     app.forecast = safe(() => app.engines.saju.forecastPeriods(r, { untilAge: app.untilAge }), []);
+    return true;
+  }
+  // 확인을 누른 뒤에는 답을 얼린 사본으로 바꾼다. 결과와 저장은 이것만 읽고, 두루마리·해시계·지도는 손에서 뗀다.
+  seal() { const a = this.answers; this.active = null; this.drag = null; this.unbind && this.unbind(); this.unbind = null; const o = this.objs.scroll; if (o) for (let c = 0; c < 3; c++) { o.off[c] = 0; o.vel[c] = 0; }
+    if (!Object.isFrozen(a)) this.answers = this.app.answers = Object.freeze({ ...a, place: a.place ? Object.freeze({ ...a.place }) : null }); }
+  // 다시 고칠 때만 새 사본으로 푼다
+  thaw() { const a = this.answers; this.answers = this.app.answers = { ...a, place: a.place ? { ...a.place } : null }; if (!this.unbind) this.bindPointer(); }
+  async compute() {
+    const { app, ui } = this; app.mark && app.mark('calc-start'); if (!this.calc()) return { jump: 'date' }; app.mark && app.mark('calc-end'); this.seal(); const r = app.saju;
     ui.setBar(null); await this.show(null);
-    await this.pack(r);
+    // 보따리 싸는 연출은 화면 아무 데나 누르면 하던 움직임을 바로 끝낸다(말은 ui.say가 따로 넘긴다)
+    const cv = this.stage.canvas, hurry = () => { const T = this.stage.tweens; if (T.flush && !document.querySelector('.bubble.wait')) T.flush(); }; cv.addEventListener('pointerdown', hurry);
+    try { await this.pack(r); } finally { cv.removeEventListener('pointerdown', hurry); } app.mark && app.mark('pack-end');
     return 'packed';
+  }
+
+  // ---------- 어느 길로 갈지: 마당 양쪽의 길등 가운데 하나를 고른다 ----------
+  async pickRoad() {
+    const { app, ui, stage: st } = this, e = this.elder, T = st.tweens, RD = STORY.road, P0 = st.portrait;
+    const posts = ['full', 'short'].map((k, i) => { const o = makeProp('lantern'), x = (i ? 1 : -1) * (P0 ? .6 : 1.45), z = P0 ? -.25 : 1.0; o.position.set(x, 0, z); o.scale.setScalar(.01); st.world.add(o); st.registerTicks && st.registerTicks(o); const g = glow(i ? 0xffc27a : 0xffe2a8, 1.5, .0); g.position.set(x, .75, z); st.world.add(g); return { k, o, g, x }; });
+    T.run(.7, t => posts.forEach(p => { p.o.scale.setScalar(lerp(.01, P0 ? .8 : 1, ease.out(t))); p.g.material.opacity = t * .5; }));
+    e.gesture = 1; await ui.say(RD.ask, { actor: e, hold: true }); e.gesture = 0;
+    const wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '어느 길로 갈지'); wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.layer.append(wrap);
+    const tmp = new THREE.Vector3(), pos = {};
+    const picked = await new Promise(res => {
+      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(RD[p.k].note)}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${RD[p.k].note}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
+      st.onFrame = () => { for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos); p.el.style.transform = `translate(${Math.round(clamp(q.x, 84, st.w - 84))}px,${Math.round(q.y)}px)`; } }; st.onFrame();
+    });
+    st.onFrame = null; wrap.remove(); app.audio.chime(4);
+    app.planName = picked; app.plan = app.engines.plans[picked] || app.engines.plan;
+    const win = posts.find(p => p.k === picked); T.run(.6, t => posts.forEach(p => { if (p !== win) { p.o.scale.setScalar(lerp(P0 ? .8 : 1, .01, t)); p.g.material.opacity = (1 - t) * .5; } else p.g.material.opacity = .5 + t * .4; }));
+    e.nod(2); e.feel('smile', 2.5); await ui.say(RD.picked[picked], { actor: e }); ui.hush();
+    posts.forEach(p => { st.world.remove(p.o); st.world.remove(p.g); });
   }
 
   // ---------- 여덟 글자 → 여덟 물건 → 보따리 ----------
   skipIntro() { this.ui.fast = true; this.stage.tweens.speed = 100; if (this.ui._advance) this.ui._advance(); }
   async pack(r) {
+    this.app.mark && this.app.mark('pack-start');
     const { app, ui, stage: st, elder: e } = this, T = st.tweens; ui.fast = false; if (!app.reduced) T.speed = 1;
     ui.setHud(app.hudItems({ skip: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }));
     ui.hush(); e.lookAt(new THREE.Vector3(0, 1.0, 1.6));
@@ -297,7 +349,7 @@ export class Intake {
     const names = keys.filter(k => r.pillars[k]).map(k => `${r.pillars[k].stemKo}${r.pillars[k].branchKo}`).join(' ');
     ui.announce(`떠오른 글자: ${names}`);
     e.lookAt(st.camera.position);
-    await ui.say([r.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, (r.alternatives && r.alternatives.length) ? STORY.alternatives : null, STORY.packItems], { actor: e });
+    await ui.say([r.pillars.hour ? STORY.packStart : STORY.packStart6, app.reading.headline, altKind(r) ? STORY.alt[altKind(r)] : null, STORY.packItems], { actor: e });
     // 글자마다 물건이 되어 보자기로 들어간다
     const items = []; let n = 0; e.lookAt(new THREE.Vector3(0, .95, 1.6));
     for (const l of lamps) {
@@ -330,10 +382,11 @@ export class Intake {
     const choice = await new Promise(res => { ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], {}); });
     ui.setBar(null);
     if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); st.moodTo(moodFor('dusk'), .8); const r2 = await this.reedit(); return r2; }
+    if (!app.planFixed) await this.pickRoad();
     const cam = st.camera.position.clone();
     await T.run(.8, t => { bm.position.lerpVectors(new THREE.Vector3(0, 1.0, .75), new THREE.Vector3(cam.x, cam.y - .5, cam.z - .3), t); bm.scale.setScalar(lerp(1.5, 2.4, t)); }, ease.in);
     app.audio.chime(3);
   }
-  async reedit() { let step = 'confirm'; for (;;) { const r = await this.step(step); if (r === 'packed') return; if (r === 'next') step = 'confirm'; else if (r && r.jump) step = r.jump; } }
+  async reedit() { this.thaw(); let step = 'confirm'; for (;;) { const r = await this.step(step); if (r === 'packed') return; if (r === 'next') step = 'confirm'; else if (r && r.jump) step = r.jump; } }
 }
 function safe(f, d) { try { const v = f(); return v == null ? d : v; } catch (_) { return d; } }

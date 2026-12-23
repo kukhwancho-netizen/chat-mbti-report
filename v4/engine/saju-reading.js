@@ -23,11 +23,12 @@ const idx = p => ch.gz(ch.STEMS.indexOf(p.stem), ch.BRANCHES.indexOf(p.branch));
 const G = god => ch.TEN_GOD_GROUP[god];
 const SPOT = { stem: { year: '년간', month: '월간', day: '일간', hour: '시간' }, branch: { year: '년지', month: '월지', day: '일지', hour: '시지' } };
 
-function makeWriter(result) {
+// plain이면 같은 뜻의 문장 가운데 늘 첫 문장을 쓴다(두 명식에서 뜻이 달라지는 갈래만 견줄 때)
+function makeWriter(result, plain) {
   const P = result.pillars, settled = {}, day = idx(P.day), month = idx(P.month), year = idx(P.year), hour = P.hour ? idx(P.hour) : 0;
   let turn = 0;
   // 같은 뜻의 문장이 둘 이상이면 명식의 다른 글자로 고른다(난수 아님)
-  const choose = (v, salt) => Array.isArray(v) ? v[ch.mod(year * 7 + month * 5 + day * 3 + hour + salt, v.length)] : v;
+  const choose = (v, salt) => Array.isArray(v) ? v[plain ? 0 : ch.mod(year * 7 + month * 5 + day * 3 + hour + salt, v.length)] : v;
   const agrees = axes => axes.every(([a, s]) => !settled[a] || settled[a] === s);
   return {
     settled,
@@ -56,7 +57,7 @@ export const turnNotice = (when, t) => `${when.year}년 ${when.month}월${t.day 
 export function readSaju(result, when) {
   if (!result?.ok) return { headline: '', sections: [] };
   const stage = stageOf(result, when ?? {}), T = stage === 'adult' ? TEXT : YOUNG_TEXT, section = (id, parts) => compose(stage, id, parts);
-  const P = result.pillars, W = makeWriter(result), d = ch.STEMS.indexOf(result.dayMaster.stem), mb = ch.BRANCHES.indexOf(P.month.branch), season = Math.floor(ch.mod(mb - 2, 12) / 3);
+  const P = result.pillars, W = makeWriter(result, when?.plain), d = ch.STEMS.indexOf(result.dayMaster.stem), mb = ch.BRANCHES.indexOf(P.month.branch), season = Math.floor(ch.mod(mb - 2, 12) / 3);
   const at = (pillar, part) => `${SPOT[part][pillar]} ${P[pillar][part + 'Ko']}(${P[pillar][part]})`;
   const g = result.tenGods, rank = Object.keys(g).sort((a, b) => g[b] - g[a] || T.GROUPS.indexOf(a) - T.GROUPS.indexOf(b)), sure = result.strength.certain;
   const band = !sure ? 'mid' : ['신강', '태강'].includes(result.strength.label) ? 'strong' : ['신약', '태약'].includes(result.strength.label) ? 'weak' : 'mid';

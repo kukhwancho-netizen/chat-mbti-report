@@ -15,6 +15,7 @@ const q = new URLSearchParams(location.search);
     set(86, '등불을 켜는 중');
     await m.start({ gl, query: q, progress: set });
     set(100, '');
+    if (window.__app && window.__app.mark) window.__app.mark('loaded');
     document.getElementById('loading').classList.add('out');
     setTimeout(() => document.getElementById('loading').remove(), 900);
   } catch (e) {

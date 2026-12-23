@@ -19,9 +19,11 @@ export const ROLE_STYLE = {
 export function ageStyle(age) {
   if (age <= 9) return { scale: .56, head: 1.32, hat: null, hair: 'tufts', top: 0xe6b84f, pants: 0xb5493a, gait: 1.5, ageBand: 'child' };
   if (age <= 17) return { scale: .84, head: 1.1, hat: null, hair: 'tail', top: 0xdfe3d2, pants: 0x55708a, gait: 1.15, ageBand: 'youth' };
-  if (age <= 45) return { scale: 1, head: 1, hat: 'satgat', gait: 1, ageBand: 'adult' };
-  if (age <= 62) return { scale: 1, head: 1, hat: 'satgat', gait: .92, ageBand: 'mid', top: 0xd9d2c2 };
-  return { scale: .95, head: 1, hat: null, hair: 'white', old: true, gait: .7, staff: true, top: 0xe9e4d8, pants: 0x8a8f96, ageBand: 'old' };
+  if (age <= 29) return { scale: 1, head: 1, hat: 'satgat', gait: 1, ageBand: 'adult' };
+  if (age <= 45) return { scale: 1.03, head: .98, hat: 'satgat', gait: 1, ageBand: 'work', top: 0xcfd3c0, pants: 0x4d5f72 };
+  if (age <= 54) return { scale: 1.02, head: 1, hat: 'satgat', gait: .92, ageBand: 'mid', top: 0xd9d2c2, stoop: .07 };
+  if (age <= 66) return { scale: .99, head: 1, hat: 'satgat', gait: .82, ageBand: 'later', top: 0xddd6c8, pants: 0x7a8088, stoop: .15, greyHair: true };
+  return { scale: .93, head: 1.02, hat: null, hair: 'white', old: true, gait: .7, staff: true, top: 0xe9e4d8, pants: 0x8a8f96, ageBand: 'old', stoop: .27 };
 }
 // ── 부드러운 곡면으로 만드는 사람. 각진 면을 그대로 두지 않는다(smooth normal).
 const SM = new Map();
@@ -108,7 +110,7 @@ export function makePerson(role = 'friend', opt = {}) {
   // 머리카락과 쓰개
   const hair = st.hair || (st.old ? 'white' : 'short');
   if (hair !== 'none') {
-    const hc = st.old ? 0xe8e4dc : HAIR;
+    const hc = st.old ? 0xe8e4dc : st.greyHair ? 0x8d8a86 : HAIR;
     head.add(at(sc(M(new THREE.SphereGeometry(.134, D, 14, 0, Math.PI * 2, 0, Math.PI * .5), hc), .97, 1.04, 1.0), 0, .112, -.012, -.5, 0, 0));
     if (hair === 'bun') head.add(at(sph(.05, hc, 12), 0, .1, -.14));
     if (hair === 'tail') { head.add(at(M(new THREE.CylinderGeometry(.03, .014, .36, 10), hc), 0, -.04, -.15, .16, 0, 0), at(box(.05, .09, .012, 0xb5493a), 0, -.21, -.19, .16, 0, 0)); }
@@ -172,7 +174,7 @@ export function makePerson(role = 'friend', opt = {}) {
     if (P.goal) {
       const dx = P.goal.x - root.position.x, dz = P.goal.z - root.position.z, d = Math.hypot(dx, dz);
       if (d <= P.goal.stop + .03) { const r = P.goal.res; P.goal = null; r(); }
-      else { const stp = Math.min(d - P.goal.stop, P.speed * Math.max(S, .82) * dt * (still ? 30 : 1)); root.position.x += dx / d * stp; root.position.z += dz / d * stp; moving = true;
+      else { const stp = P.rush ? d - P.goal.stop : Math.min(d - P.goal.stop, P.speed * Math.max(S, .82) * dt * (still ? 30 : 1)); /* rush: 누르면 바로 도착 */ root.position.x += dx / d * stp; root.position.z += dz / d * stp; moving = true;
         let da = Math.atan2(dx, dz) - root.rotation.y; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; root.rotation.y += da * Math.min(1, dt * 9); }
     }
     P.walkAmt = lerp(P.walkAmt, moving ? 1 : 0, Math.min(1, dt * 8));
@@ -181,7 +183,7 @@ export function makePerson(role = 'friend', opt = {}) {
     const amp = still ? 0 : 1;
     // 숨
     chest.scale.set(1 + br * .012 * amp, 1 + br * .016 * amp, 1 + br * .03 * amp);
-    const stoop = (st.old ? .13 : .03) + (P.pose === 'sleep' ? .5 : 0) + P.bow * .5 + P.crouch * .7 + P.strike * .12 + P.tie * .3;
+    const stoop = (st.stoop != null ? st.stoop : st.old ? .13 : .03) + (P.pose === 'sleep' ? .5 : 0) + P.bow * .5 + P.crouch * .7 + P.strike * .12 + P.tie * .3;
     spine.rotation.x = stoop + w * .06 + br * .006 * amp; spine.rotation.z = sw * .03 * w + Math.sin(t * 9) * .03 * P.strike * amp;
     P.hopT = Math.max(0, (P.hopT || 0) - dt * 2.6); const hop = Math.abs(Math.sin(P.hopT * Math.PI * 2)) * P.hopT * (sit ? .05 : .16); // 반응할 때 통통 튄다
     hips.position.y = (sit ? .2 : HIP - P.crouch * .22) + Math.abs(Math.cos(P.phase)) * .04 * w + hop; body.scale.set(S * (1 - hop * .5), S * (1 + hop * .7), S * (1 - hop * .5));

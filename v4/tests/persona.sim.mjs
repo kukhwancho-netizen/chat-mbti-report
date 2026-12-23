@@ -1,11 +1,12 @@
 // 가상 사용자 시험. 짧은 길과 긴 길에서 행동만·회상만·둘 다를 나란히 잰다.
 // 실행: node v4/tests/persona.sim.mjs [한 줄 사람 수=40]  (1분 안쪽)
 //       node v4/tests/persona.sim.mjs full [한 줄 사람 수=200]  (문서에 적은 큰 시험, 여러 분)
+//       node v4/tests/persona.sim.mjs wells [한 줄 사람 수=400]  (깊은 우물만)
 // 가상 사용자는 실제 사람이 아니다. 여기 나온 수치는 「이런 규칙으로 고르는 사람이라면」이라는 뜻일 뿐이다.
 import { readFileSync } from 'node:fs';
 import { createEngine, CONFIG, AXIS_KEYS, TRAIT_KEYS } from '../engine/persona.js';
 import { SCENES, WEIGHTS, PLANS } from '../engine/scenes.js';
-import { RECALLS } from '../engine/scenes-recall.js';
+import { RECALLS, WELLS } from '../engine/scenes-recall.js';
 
 const DIMS = [...AXIS_KEYS, ...TRAIT_KEYS];
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -64,15 +65,16 @@ const PEOPLE = {
 };
 
 /** 가상 사용자 한 명이 길을 걷는다. more: 결과를 본 뒤 「조금 더 걷기」를 몇 번 하는가 */
-export function play(engine, { plan, who, how, i, salt = 0, more = 0 }, saw = () => {}) {
+export function play(engine, { plan, who, how, i, salt = 0, more = 0, untilAge = null }, saw = () => {}) {
   const r = rng(i * 7919 + salt * 104729 + 13);
   const z = PEOPLE[who](i, r);
   const pick = chooser(how, z, r);
-  let s = engine.createSession({ seed: `${salt}-${i}`, plan });
+  let s = engine.createSession({ seed: `${salt}-${i}`, plan, untilAge });
   for (let round = 0; ; round++) {
     for (let c; (c = engine.nextScene(s));) {
       if (c.kind === 'recall') {
         for (let q; (q = engine.nextItem(s, c.id));) {
+          if (q.kind === 'memory') { s = engine.answerItem(s, c.id, q.id, 'skip'); continue; }
           q.key = `${q.home ?? c.id}/${q.id}`; q.choices = q.answers;
           const a = q.answers[pick(q)].id;
           saw(q.key, a);
@@ -119,13 +121,73 @@ export function simulate(engine, { count, ...opts }) {
   return t;
 }
 
+/** 깊은 우물 하나에 답하는 사람. who: clear(세 갈래 모두 뚜렷) one(하나만) mixed none */
+export function playWell(engine, { well, who, how, i, salt = 0 }) {
+  const r = rng(i * 7919 + salt * 104729 + 29);
+  const { id, sides, items } = WELLS.find((w) => w.id === well);
+  const keys = Object.keys(sides);
+  const z = { clear: () => keys.map(() => (r() < 0.5 ? -1 : 1) * (0.6 + 0.4 * r())), one: () => keys.map((_, k) => (k === i % 3 ? (i % 6 < 3 ? 0.9 : -0.9) : 0)), mixed: () => keys.map(() => 2 * r() - 1), none: () => keys.map(() => 0) }[who]();
+  let s = engine.createSession({ seed: `${salt}-${i}`, plan: [{ region: 'market', count: 1, recall: 0 }] });
+  const scene = engine.nextScene(s);
+  s = engine.openWell(engine.applyChoice(s, scene.id, scene.choices[0].id), id);
+  for (let q; (q = engine.nextItem(s, 'well'));) {
+    const all = items.find((it) => it.id === q.id).answers;
+    const u = q.answers.map((x) => {
+      const base = how === 'blind' ? blind[`well_${id}/${q.id}`][x.id] : all.find((y) => y.id === x.id).weights;
+      return 0.5 * gauss(r) + CONFIG.gain * keys.reduce((sum, k, j) => sum + ((base[k] ?? 0) * (0.3 + 1.2 * r()) + 0.12 * gauss(r)) * z[j], 0);
+    });
+    let pick = Math.floor(r() * u.length);
+    if (how === 'first') pick = 0;
+    else if (how !== 'random' && r() >= 0.12) {
+      const e = u.map((v) => Math.exp(v)); let k = r() * e.reduce((a, b) => a + b, 0);
+      pick = e.length - 1;
+      for (let j = 0; j < e.length; j++) if ((k -= e[j]) <= 0) { pick = j; break; }
+    }
+    s = engine.answerItem(s, 'well', q.id, q.answers[pick].id);
+  }
+  return { z, card: engine.result(s).wells[0] };
+}
+
+export function simulateWell(engine, { count, ...opts }) {
+  const t = { ...blank(), any: 0, n: 0 };
+  for (let i = 0; i < count; i++) {
+    const { z, card } = playWell(engine, { ...opts, i });
+    t.n++; if (card.sides.some((x) => x.tier === 'clear')) t.any++;
+    card.sides.forEach((x, j) => {
+      t.all++;
+      const strong = Math.abs(z[j]) >= 0.5; const flat = Math.abs(z[j]) < 0.15;
+      if (strong) t.strong++; if (flat) t.flat++;
+      if (x.tier === 'open') return;
+      const k = t[x.tier]; const ok = Math.sign(x.lean) === Math.sign(z[j]);
+      k.n++; if (ok) k.hit++; if (strong) k[ok ? 'right' : 'wrong']++; if (flat) k.flat++;
+    });
+  }
+  return t;
+}
+
 const pct = (a, b) => (b ? (100 * a / b).toFixed(1) : '-').padStart(5);
 const only = (plan, what) => plan.map((p) => ({ ...p, ...(what === 'recall' ? { count: 0 } : what === 'action' ? { recall: 0 } : {}) }));
 const WHO = { clear: '모두 뚜렷', axis: '한 축만', trait: '한 갈래만', mixed: '섞임' };
 const HOW = { same: '엔진과 같은', near: '조금 흔든', other: '많이 흔든', blind: '따로 매긴' };
 const HABIT = { random: '아무렇게나', left: '늘 왼쪽', right: '늘 오른쪽', people: '늘 사람에게', still: '늘 가만히' };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function printWells(engine, count, salt) {
+  console.log(`\n■ 깊은 우물 | 한 줄 ${count}명, 단위 %`);
+  console.log('  주제 / 규칙                | 뚜렷한 갈래: 뚜렷(맞음 틀림) 기움(맞음 틀림) 모름 · 섞인 사람 방향 맞음(뚜렷/기움) | 아무렇게나: 뚜렷 기움 (갈래마다) 하나라도 뚜렷 · 늘 첫 답: 뚜렷 기움');
+  for (const { id, title } of WELLS.filter((w) => w.kind !== 'moments')) { // 결만 적는 우물은 정하는 것이 없어 잴 것도 없다
+    const run = (who, how) => simulateWell(engine, { well: id, who, how, count, salt: salt++ });
+    const random = run('none', 'random'); const first = run('none', 'first');
+    for (const how of ['near', 'blind']) {
+      const g = run('clear', how); const m = run('mixed', how);
+      const tail = how === 'near' ? ` | ${pct(random.clear.n, random.all)} ${pct(random.leaning.n, random.all)}  ${pct(random.any, random.n)} · ${pct(first.clear.n, first.all)} ${pct(first.leaning.n, first.all)}` : '';
+      console.log(`  ${`${title} / ${HOW[how]}`.padEnd(20)} | ${pct(g.clear.right, g.strong)} ${pct(g.clear.wrong, g.strong)}  ${pct(g.leaning.right, g.strong)} ${pct(g.leaning.wrong, g.strong)}  ${pct(g.strong - g.clear.right - g.clear.wrong - g.leaning.right - g.leaning.wrong, g.strong)} · ${pct(m.clear.hit, m.clear.n)} /${pct(m.leaning.hit, m.leaning.n)}${tail}`);
+    }
+  }
+}
+
+if (process.argv[2] === 'wells' && import.meta.url === `file://${process.argv[1]}`) {
+  printWells(createEngine(), Number(process.argv[3]) || 400, 5000);
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   // 기본: 1분 안쪽의 짧은 시험.  full [사람 수]: 문서에 적은 큰 시험
   const full = process.argv[2] === 'full';
   const count = Number(process.argv[full ? 3 : 2]) || (full ? 200 : 40);

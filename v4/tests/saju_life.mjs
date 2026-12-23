@@ -1,4 +1,5 @@
 // 일생의 길 시험: 짚기 규칙, 견주기, 우연 수준 확인. 실행: node v4/tests/saju_life.mjs
+// 기본은 표본을 줄여 20초 안에 끝난다. 전체(5,000명, 6,000명×4)는 node v4/tests/saju_life.mjs --full
 import assert from 'node:assert/strict';
 import { computeSaju, forecastPeriods, comparePeriods } from '../engine/saju.js';
 import { placementDistribution, FIRST_AGE } from '../engine/saju-life.js';
@@ -7,7 +8,7 @@ const chart = () => computeSaju({ year: 1950 + rnd(71), month: 1 + rnd(12), day:
 
 const chartFixed = () => computeSaju({ year: 1985, month: 3, day: 20, hour: 8, gender: 'F' });
 // 1. 짚는 규칙
-let years = 0, lived = 0, none = 0; const N = 5000;
+let years = 0, lived = 0, none = 0; const FULL = process.argv.includes('--full'), N = FULL ? 5000 : 800;
 for (let i = 0; i < N; i++) {
   const r = chart(), untilAge = 10 + rnd(80), f = forecastPeriods(r, { untilAge }), sum = f.reduce((s, p) => s + p.ageTo - p.ageFrom + 1, 0);
   assert.ok(sum <= untilAge / 3, `${sum}/${untilAge}`); years += sum; lived += untilAge; if (!f.length) none++;
@@ -61,7 +62,7 @@ const cases = {
   '최근에 몰린 기억': u => Math.max(FIRST_AGE, u - rnd(12))
 };
 for (const [name, pick] of Object.entries(cases)) {
-  const n = 6000; let c = 0, le05 = 0, le10 = 0, le30 = 0, ag = 0, ex = 0, own = 0;
+  const n = FULL ? 6000 : 700; let c = 0, le05 = 0, le10 = 0, le30 = 0, ag = 0, ex = 0, own = 0;
   for (let i = 0; i < n; i++) {
     const r = chart(), untilAge = 20 + rnd(60), mem = Array.from({ length: 3 + rnd(6) }, () => { const a = pick(untilAge), w = rnd(4); return { kind: kinds[rnd(7)], ageFrom: a, ageTo: Math.min(untilAge, a + w) }; });
     const f = forecastPeriods(r, { untilAge }), q = comparePeriods(f, mem, { untilAge }); if (q.chance === null) continue;
