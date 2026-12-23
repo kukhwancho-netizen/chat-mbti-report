@@ -1,6 +1,7 @@
 // 장소 조립 부품과 장소별 조립법. 조립법은 slot 자리(S)를 받아 그 둘레에 풍경을 놓는다.
 import { THREE, mat, box, cyl, cone, ball, lathe, plane, at, sc, grp, jitter, glow, rng, canvasTex, textTex } from './kit.js';
 import { hangingLantern, makeProp } from './props.js';
+import { LATE } from './places-late.js'; // 뒤쪽 네 고장(돌계단·나루·물이 든 마을·별 뜨는 고개)
 
 const WOOD = 0x7a5638, WOOD_D = 0x4e3628, WOOD_L = 0xa98058, STRAW = 0xc9a560, STRAW_D = 0xa5823f, WALL = 0xe9dcc0, STONE = 0x8d8a84, STONE_D = 0x66646a, PINE = 0x3d6e58, PINE_D = 0x2f5a4a, LEAF = 0x5d8a5c, RED = 0xb5493a, INDIGO = 0x2f4468;
 const lit = (c, ei = 1) => mat(c, { emissive: c, ei });
@@ -226,8 +227,6 @@ R.mountain_path = mountainFamily();
 R.forest = mountainFamily(c => { for (let i = 0; i < 6; i++) c.add(at(broadleaf(3.6 + c.rnd() * 2, 0x4d7a5a, i + 20), (i % 2 ? 1 : -1) * (3 + c.rnd() * 3), 0, -2 - i * 1.6)); });
 R.fork = mountainFamily(c => { const { S } = c; c.add(pathStrip({ x: 0, z: S.center_near.z + 1 }, { x: S.left_far.x - 5, z: S.left_far.z - 4 }, 1.3, 0x9a8a6a, 5), pathStrip({ x: 0, z: S.center_near.z + 1 }, { x: S.right_far.x + 5, z: S.right_far.z - 4 }, 1.3, 0x9a8a6a, 7), at(makeProp('signpost'), 0, 0, S.center_near.z - 1.2)); });
 R.pass = mountainFamily(c => { const { S } = c; c.add(at(makeProp('stone_pile'), S.right_far.x + 1.4, 0, S.right_far.z - .4), at(oldPine(4), S.left_far.x - 1.8, 0, S.left_far.z - .6)); });
-R.star_pass = R.pass;
-R.stone_stairs = mountainFamily(c => { const { S } = c; c.add(at(stairs(16, 2.2), 0, 0, S.center_far.z - .5)); });
 R.campfire = mountainFamily(c => { const { S } = c; const f = at(makeProp('fire'), 0, 0, S.center_near.z - .6); c.live(f); c.light(0, .7, S.center_near.z - .6, 0xff8a40, 9, 9); });
 R.temple = mountainFamily(c => { const { S } = c; c.add(at(makeProp('gate'), 0, 0, S.center_far.z - 3), at(sc(makeProp('stone_pile'), 1.6), S.right_far.x + 1.6, 0, S.right_far.z - .6)); c.live(at(makeProp('bell'), S.left_far.x - 1.4, 0, S.left_far.z - .8)); });
 R.field = (c) => { const { S } = c; c.ground(...GROUND.field); c.add(pathStrip({ x: 0, z: 9 }, { x: 0, z: S.center_far.z - 6 }, 1.4, 0xc7b08a, 2), at(broadleaf(5, 0x6a9a5a, 3), S.left_far.x - 2.8, 0, S.left_far.z - 2), at(grass(40, 16, 0xa8b868, 3), 0, 0, -2), at(grass(30, 14, 0xc2c070, 6), 1, 0, -6), at(rocks(3, .8, 2), S.right_near.x + 2.6, 0, S.right_near.z)); };
@@ -235,9 +234,8 @@ R.village = villageFamily();
 R.eaves = villageFamily();
 R.feast = villageFamily(c => { const { S } = c; c.add(at(pyeongsang(2.6, 1.7, .36), 0, 0, S.center_far.z - .4)); c.liveGroup(lanternString([S.left_far.x - 2, 3, S.left_far.z - 1], [S.right_far.x + 2, 3, S.right_far.z - 1], 8)); });
 R.workshop = villageFamily(c => { const { S } = c; c.add(at(makeProp('loom'), S.left_far.x - 1.5, 0, S.left_far.z - .6, 0, .4, 0)); });
-R.ferry = waterFamily(c => { const { S } = c; const z0 = S.center_far.z + .8; c.add(at(box(1.5, .12, 3.2, WOOD_L), 0, .28, z0 - 1.2), at(cyl(.07, .08, 1.3, WOOD_D, 5), -.7, .4, z0 - 2.6), at(cyl(.07, .08, 1.3, WOOD_D, 5), .7, .4, z0 - 2.6)); });
 R.riverside = waterFamily();
-R.flood_village = waterFamily(c => { const { S } = c; for (let i = 0; i < 3; i++) { const h = at(choga({ w: 4, seed: i + 3 }), (i - 1) * 7.5, -1.5, S.center_far.z - 5 - i * 1.4, 0, (i - 1) * .2, 0); c.add(h); } });
+Object.assign(R, LATE);
 export const RECIPES = R;
 const FALLBACK = { yard: 'village', pass: 'mountain_path' };
 export function recipeFor(place) { return R[place] || R[FALLBACK[place]] || (/(pass|path|stair|hill|mount)/.test(place) ? R.mountain_path : /(river|sea|ferry|water|flood|lake)/.test(place) ? R.riverside : R.village); }
