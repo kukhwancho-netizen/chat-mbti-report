@@ -51,7 +51,8 @@ export async function runFlat(app) {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };
     if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prev = STORY.regions[doneRegion] || { name: '' }; doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems()); await ui.say([STORY.rest.passed(prev.name), STORY.rest.grown(R.stage)], { who: '모닥불', hold: true });
-      for (;;) { const pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.trail, v: 'trail' }]]); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); } }
+      const stop = /^deep/.test(app.planName || '') && P.canStop && P.stopHere && P.canStop(app.session); let pick; for (;;) { pick = await ask([[{ kind: 'go', text: STORY.rest.go, v: 'go' }], [{ kind: 'ghost', text: STORY.rest.trail, v: 'trail' }].concat(stop ? [{ kind: 'ghost', text: STORY.rest.stop, v: 'stop' }] : [])]); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); }
+      if (pick === 'stop') { app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기 */ }
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !(app.session.history || []).length, on: () => app._flatUndo && app._flatUndo() }, 'sp', { where: R.name }, 'sp']);
     if (sc.kind === 'recall') {
       scene('well', '기억의 우물'); let it, left = false;
