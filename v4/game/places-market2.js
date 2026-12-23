@@ -126,6 +126,7 @@ export function yard(c) {
   bush(bg, -2.3, .3, .8, S.coral); bush(bg, 2.4, .2, .8, S.butter); mat(bg, 0, .75, 2.4, 1.1);
   c.live(bg.mesh({ lift: .2 }));
 }
+const RIPPLE = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false })); // 물결 고리 둘(장면이 바뀌어도 다시 쓴다)
 // 우물: 둥근 돌 우물을 위에서 들여다본다. 물 위에 떠오르는 장면은 따로 얹는다.
 export function well(c) {
   const gp = new Part(); gp.add(G.disc(40), S.grass, 0, 0, 0, 40); const r = rng(4);
@@ -137,7 +138,7 @@ export function well(c) {
   c.live(p.mesh({ lift: .2 }));
   const wp = new Part(); wp.add(G.disc(40), S.water, 0, .2, 0, R).add(G.disc(30), 0xa8e0f6, -.3, .204, -.3, R * .7, 1, R * .55);
   const wm = wp.mesh({ shadow: false, lift: .45 }); c.live(wm);
-  for (let i = 0; i < 2; i++) { const g = new THREE.RingGeometry(.97, 1, 48); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false })); m.position.y = .21; m.userData.live = true; m.userData.tick = (t) => { const k = (t * .25 + i * .5) % 1; m.scale.setScalar(.5 + k * 1.7); m.material.opacity = .55 * (1 - k); }; c.live(m); }
+  for (let i = 0; i < 2; i++) { const g = new THREE.RingGeometry(.97, 1, 48); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, RIPPLE[i]); m.position.y = .21; m.userData.live = true; m.userData.tick = (t) => { const k = (t * .25 + i * .5) % 1; m.scale.setScalar(.5 + k * 1.7); m.material.opacity = .55 * (1 - k); }; c.live(m); }
   return { R, y: .2 };
 }
 // 장난감(우물 질문에 쓰는 작은 물건)

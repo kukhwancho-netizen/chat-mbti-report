@@ -23,7 +23,8 @@ const add = (e) => { e.style.pointerEvents = 'auto'; layer.append(e); return e; 
 function bubble(who, text, cls = '') { layer.querySelectorAll('.bubble').forEach(b => b.remove()); const b = $('div', 'bubble ' + cls, `<span class="who">${who}</span>${text}`); b.setAttribute('role', 'status'); return add(b); }
 function follow(el, getPos) { const p = {}; frameFns.push(() => { st.project(getPos(), p); el.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)` + (el.classList.contains('above') ? ' translate(-50%,-100%)' : el.classList.contains('under') ? ' translate(-50%,0)' : ''); }); }
 const actor = (h, x, z, ry) => { h.root.position.set(x, 0, z); if (ry != null) h.root.rotation.y = ry; st.addActor(h); return h; };
-const dropActor = (h) => { st.world.remove(h.root); const i = st.actors.indexOf(h); if (i >= 0) st.actors.splice(i, 1); };
+// 장면에서 뺀 이는 도형도 함께 버린다(재질은 여럿이 나눠 쓰는 것이라 두고, Stage.clear는 이미 뺀 것을 치우지 못한다)
+const dropActor = (h) => { st.world.remove(h.root); h.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); const i = st.actors.indexOf(h); if (i >= 0) st.actors.splice(i, 1); };
 const hero = (opt = {}) => makeHero(me.kind, me.color, { age: me.age, ...opt });
 const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
 
@@ -118,7 +119,7 @@ async function wellStep() {
 }
 
 // ---------- 5) 결과 카드 둘 ----------
-function cardBase(html) { const c = add($('div', 'card low', html)); c.setAttribute('role', 'dialog'); const why = c.querySelector('.why'), wb = c.querySelector('.whybtn'); why.hidden = true; wb.onclick = () => { why.hidden = !why.hidden; wb.textContent = why.hidden ? '왜?' : '접기'; }; return c; }
+function cardBase(html) { const c = add($('div', 'card low', html)); c.setAttribute('role', 'region'); c.setAttribute('aria-label', c.querySelector('.ribbon').textContent + ': ' + c.querySelector('h2').textContent); setTimeout(() => { const b = c.querySelector('.whybtn'); if (b && c.isConnected) b.focus({ preventScroll: true }); }, 500); const why = c.querySelector('.why'), wb = c.querySelector('.whybtn'); why.hidden = true; wb.onclick = () => { why.hidden = !why.hidden; wb.textContent = why.hidden ? '왜?' : '접기'; }; return c; }
 const picked = () => `장터에서 고른 것: "${(me.choice || MARKET.drum).label}". 우물에서 고른 것: "${(me.answer || WELL.answers[3]).text}".`;
 async function cardName() {
   reset(); st.setCam(lookRig(st.portrait, 'card')); ground(ctx, { yard: [0, 0, 1.6, 1.3], seed: 5 }); skyline(ctx);
@@ -142,16 +143,16 @@ async function cardGukbap() {
     <div class="row"><button class="btn b2 whybtn">왜?</button><button class="btn next">처음부터</button></div><div class="sample">본보기 · 글과 값은 미리 정해 둔 것입니다</div>`);
   const items = [...c.querySelectorAll('.gukbap li')]; items.forEach(li => li.classList.add('wait'));
   const next = new Promise(r => c.querySelector('.next').onclick = r);
-  const bc = new THREE.Color(0xfbeed2), geo = new THREE.SphereGeometry(1, 8, 6), bits = [];
+  const bc = new THREE.Color(0xfbeed2), geo = new THREE.SphereGeometry(1, 8, 6), bits = [], mats = GUK.map(g => new THREE.MeshBasicMaterial({ color: g.c }));
   (async () => { await sleep(500);
     for (let i = 0; i < GUK.length; i++) { if (gen !== my) return; const g = GUK[i]; items[i].classList.remove('wait');
-      for (let k = 0; k < g.n; k++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: g.c })); const a = Math.random() * 6.28, rr = Math.random() * .6, s = i === 3 ? .07 : .045 + Math.random() * .03; m.scale.set(s, i === 3 ? s * .5 : s, s); m.userData.live = true; pot.add(m); bits.push({ m, a, rr, ph: Math.random() * 6 });
+      for (let k = 0; k < g.n; k++) { const m = new THREE.Mesh(geo, mats[i]); const a = Math.random() * 6.28, rr = Math.random() * .6, s = i === 3 ? .07 : .045 + Math.random() * .03; m.scale.set(s, i === 3 ? s * .5 : s, s); m.userData.live = true; pot.add(m); bits.push({ m, a, rr, ph: Math.random() * 6 });
         st.tweens.run(.5, t => { m.position.set(Math.cos(a) * rr * (.4 + t * .6), 3 - (3 - .93) * t * t, Math.sin(a) * rr * (.4 + t * .6)); }, x => x); }
       await sleep(430); if (gen !== my) return; boing(st, pot, .08, .35); burst(st, V(PX, .85, 0), 'dust', { n: 4, size: .5, up: .6 }); if (i === 0) st.tweens.run(1.2, t => { broth.material.color.copy(bc).lerp(new THREE.Color(0xffc9a0), t); }); await sleep(380); }
     if (gen !== my) return; h.feel('smile', 3); h.hop(1); boil = 1; })();
   let boil = 0; frameFns.push((dt, t) => { for (const b of bits) { b.m.position.y = .93 + Math.sin(t * 6 + b.ph) * .015 * boil; const a = b.a + t * .25 * boil; b.m.position.x = Math.cos(a) * b.rr; b.m.position.z = Math.sin(a) * b.rr; } pot.scale.y = 1 + Math.sin(t * 14) * .012 * boil; });
   const fx = setInterval(() => { if (gen !== my) return clearInterval(fx); if (boil && !document.hidden) burst(st, V(PX + (Math.random() - .5) * .7, .8, (Math.random() - .5) * .4), 'dust', { n: 2, size: .55, up: 1.3, life: 1.1 }); }, 420);
-  await next;
+  await next; clearInterval(fx); mats.forEach(m => m.dispose()); geo.dispose();
 }
 
 // 생김새 확인용 화면: compare = 호랑이를 비율 세 가지로, lineup = 동물 넷과 악사
