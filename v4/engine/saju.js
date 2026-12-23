@@ -122,7 +122,6 @@ export function computeSaju(raw) {
     let open = null, last = null;
     const put = (i, m) => { if (open) open.to = hm(m); if (i) hourCandidates.push(open = { from: hm(m), to: '24:00', name: ch.gzKo(i.hour) + '시', changed: ch.PILLARS.filter(p => p !== 'hour' && i[p] !== idx[p]), pillars: Object.fromEntries(ch.PILLARS.map(p => [p, ch.describe(i[p], i.day % 10, p === 'day')])) }); else open = null; };
     for (let m = 0; m < 1440; m++) { const i = at(m), k = i ? keyOf(i) : ''; if (k !== last) { put(i, m); last = k; } }
-    doubt('hour_unknown', '태어난 시각을 몰라 시주 두 글자를 비워 두었습니다. 오행 비중과 강약, 신살은 여섯 글자로만 셈한 값이라 시각을 알면 달라질 수 있습니다.');
     doubt('hour_unknown_late', opt.dayBoundary === '23' ? '밤 11시 무렵 뒤에 태어났다면 일주가 다음 날 것으로 바뀝니다.' : '시각을 모르면 늦은 밤 태생의 시주를 정할 수 없습니다.');
     doubt('hour_unknown_luck', '대운이 시작되는 때는 정오에 태어난 것으로 셈해 두 달쯤 앞뒤로 움직일 수 있습니다.');
   } else {
@@ -141,8 +140,17 @@ export function computeSaju(raw) {
   for (const a of alternatives) delete a.key;
 
   // ── 4. 명식 풀이 ──
-  const dayStem = idx.day % 10, bal = ch.balance(idx), strength = ch.strengthOf(idx, bal), v = ch.voidBranches(idx.day);
-  if (strength.label === '태약' || strength.label === '태강') doubt('extreme', '한쪽으로 크게 기운 명식입니다. 유파에 따라 기운을 거스르지 않고 따라가는 종격으로 보아 도움 되는 기운을 반대로 잡기도 합니다.');
+  const dayStem = idx.day % 10, bal = ch.balance(idx), strength = { ...ch.strengthOf(idx, bal), certain: true, possible: [], topCertain: true }, v = ch.voidBranches(idx.day);
+  const topOf = g => Object.keys(g).reduce((a, b) => g[b] > g[a] ? b : a);
+  strength.possible = [strength.label];
+  if (noHour) {
+    // 시주가 무엇이든 강약과 가장 짙은 기운이 그대로인지 열두 시를 모두 넣어 본다
+    const labels = new Set([strength.label]), tops = new Set([topOf(bal.groups)]);
+    for (let b = 0; b < 12; b++) { const i = { ...idx, hour: ch.gz((dayStem % 5 * 2 + b) % 10, b) }, x = ch.balance(i); labels.add(ch.strengthOf(i, x).label); tops.add(topOf(x.groups)); }
+    strength.possible = ['태약', '신약', '중화', '신강', '태강'].filter(l => labels.has(l)); strength.certain = labels.size === 1; strength.topCertain = tops.size === 1;
+    doubt('hour_unknown', `태어난 시각을 몰라 시주 두 글자를 비웠습니다. 시주의 십성과 신살, 시주와 맺는 합·충은 빠져 있고, ${strength.certain ? '강약은 어느 시에 태어났어도 같습니다' : `강약은 시각에 따라 ${strength.possible.join('·')} 가운데 하나로 갈립니다`}.`);
+  }
+  if (strength.certain && (strength.label === '태약' || strength.label === '태강')) doubt('extreme', '한쪽으로 크게 기운 명식입니다. 유파에 따라 기운을 거스르지 않고 따라가는 종격으로 보아 도움 되는 기운을 반대로 잡기도 합니다.');
   if (ym.prev && lunar.year > cal.LUNAR_KASI_TO && calendar === 'lunar') doubt('lunar_future', '2051년 이후 음력은 공식 자료가 아직 없어 천문 계산으로 만든 날짜입니다.');
   const daysIn = (t.utc - ym.prev.utc) / 86400;
   let acc = 0; const hid = ch.HIDDEN[idx.month % 12], cmd = hid.find(h => (acc += h[1]) > daysIn) ?? hid.at(-1);
@@ -176,7 +184,7 @@ export function computeSaju(raw) {
     method: { termSource: TERM_SOURCE, termErrorSec: termError, termMarginSec: margin, dayBoundary: opt.dayBoundary, trueSolarTime: opt.trueSolarTime, longitude, timeZone, utcOffset: t.std / 60, dst: t.dst > 0, lines },
     solarDate: { ...solar, iso: cal.isoDate(solar) }, lunarDate: { ...lunar, label: `음력 ${lunar.year}년 ${lunar.leap ? '윤' : ''}${lunar.month}월 ${lunar.day}일` },
     usedClock: { kst: noHour ? null : cal.isoMinute(t.utc + 32400), corrected: noHour ? null : cal.isoMinute(clock.sec), notes },
-    pillars: full(idx), elements: bal.elements, elementCount: bal.count, tenGods: bal.groups, dayMaster: { stem: ch.STEMS[dayStem], stemKo: ch.STEMS_KO[dayStem], element: ch.stemEl(dayStem), elementKo: ch.ELEMENT_KO[ch.stemEl(dayStem)], yinYang: dayStem % 2 ? '음' : '양' },
+    pillars: full(idx), elements: bal.elements, elementCount: bal.count, tenGods: bal.groups, tenGodDetail: Object.fromEntries(Object.entries(bal.detail).map(([k, w]) => [k, Math.round(w * 10) / 10])), dayMaster: { stem: ch.STEMS[dayStem], stemKo: ch.STEMS_KO[dayStem], element: ch.stemEl(dayStem), elementKo: ch.ELEMENT_KO[ch.stemEl(dayStem)], yinYang: dayStem % 2 ? '음' : '양' },
     season: { term: ym.prev.name, termKst: cal.isoMinute(ym.prev.utc + 32400), nextTerm: ym.next.name, nextTermKst: cal.isoMinute(ym.next.utc + 32400), commander: ch.STEMS[cmd[0]], commanderKo: ch.STEMS_KO[cmd[0]] },
     strength, favorable: ch.favorableOf(idx, bal, strength), interactions: ch.relationsBetween(ch.PILLARS.filter(p => idx[p] !== null).map(p => ({ pillar: p, idx: idx[p] }))),
     stars: ch.starsOf(idx), gongmang: v.map(b => ({ branch: ch.BRANCHES[b], branchKo: ch.BRANCHES_KO[b], pillars: ch.PILLARS.filter(p => p !== 'day' && idx[p] !== null && idx[p] % 12 === b) })),

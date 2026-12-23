@@ -172,7 +172,7 @@ test('실패 구분 네 가지', () => {
   assert.equal(c({ year: 2000, month: 1, day: 1, timeZone: 'No/Where' }), 'data_missing');
 });
 test('무작위 5만 건: 예외 없음, 같은 입력 같은 결과, 구조', () => {
-  let x = 20261223; const rnd = n => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor(x / 2147483648 * n); };
+  let seed = 20261223; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
   let ok = 0; const N = 50000, codes = {};
   for (let i = 0; i < N; i++) {
     const o = { calendar: rnd(3) ? 'solar' : 'lunar', leapMonth: rnd(9) === 0, year: 1899 + rnd(203), month: 1 + rnd(12), day: 1 + rnd(31), hour: rnd(6) ? rnd(24) : null, minute: rnd(60), gender: 'MF'[rnd(2)], longitude: rnd(3) ? 124 + rnd(80) / 10 : null, options: { dayBoundary: rnd(2) ? '23' : '00', trueSolarTime: !rnd(2) } };

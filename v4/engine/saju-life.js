@@ -18,9 +18,9 @@ function yearSigns(result, age) {
   const yi = idxOf(y), cycle = result.luck.cycles.find(c => c.startYear === y.year);
   if (cycle) {
     add(3, 'turn', [`${cycle.name} 대운이 시작되는 해`]);
-    const hit = ch.relationsBetween([{ pillar: 'luck', idx: idxOf(cycle) }, { pillar: 'month', idx: idxOf(result.pillars.month) }]).find(r => r.type === '육충');
-    const hitDay = ch.relationsBetween([{ pillar: 'luck', idx: idxOf(cycle) }, { pillar: 'day', idx: idxOf(result.pillars.day) }]).find(r => r.type === '육충');
-    if (hit || hitDay) add(1, 'turn', [`대운과 ${hitDay ? '일지' : '월지'}의 충 ${(hitDay || hit).charsKo}`]);
+    // 여섯째 대운은 언제나 월지와 부딪친다(쉰 살 안팎, 누구나 같음). 그래서 일지와의 충만 센다.
+    const hit = ch.relationsBetween([{ pillar: 'luck', idx: idxOf(cycle) }, { pillar: 'day', idx: idxOf(result.pillars.day) }]).find(r => r.type === '육충');
+    if (hit) add(1, 'turn', [`대운과 일지의 충 ${hit.charsKo}`]);
   }
   for (const p of ['month', 'day', 'hour']) {
     const q = result.pillars[p]; if (!q) continue;
@@ -52,23 +52,15 @@ export function forecastPeriods(result, { untilAge } = {}) {
   if (!result?.ok || !validAge(untilAge)) return [];
   const last = Math.min(untilAge, 100), budget = Math.floor(last * MAX_SHARE), years = [];
   for (let a = FIRST_AGE; a <= last; a++) { const s = yearSigns(result, a); years.push({ age: a, signs: s, score: s.reduce((t, x) => t + x.w, 0) }); }
+  // 이웃한 두 해를 한 시기로 보고, 두 해의 점수 합이 큰 시기부터 고른다. 시기를 통째로 견주므로
+  // 첫해나 마지막 해가 더 자주 뽑히지 않고, 견줄 때 쓰는 「아무 데나 놓기」와 같은 자리에서 고르는 셈이 된다.
   // 점수가 같을 때 어린 나이부터 고르면 어린 시절 기억과 겹치기 쉬워진다. 나이와 상관없는 간지 번호로 순서를 정한다.
   const no = p => ch.gz(ch.STEMS.indexOf(p.stem), ch.BRANCHES.indexOf(p.branch)), salt = no(result.pillars.day) * 17 + no(result.pillars.month) * 29;
-  const tie = y => ch.mod((no(result.years[y.age]) * 37 + y.age * 53 + salt) * 71, 1009);
-  const at = a => years[a - FIRST_AGE], used = new Set(), picks = [];
-  let left = budget;
-  for (const y of [...years].sort((a, b) => b.score - a.score || tie(a) - tie(b))) {
-    if (picks.length >= MAX_PERIODS || left < 1 || y.score < MIN_SCORE) break;
-    if ([y.age - 1, y.age, y.age + 1].some(a => used.has(a))) continue;
-    // 두 해를 한 시기로 묶는다. 앞뒤 가운데 점수가 높은 쪽.
-    let from = y.age, to = y.age;
-    if (left >= 2) {
-      const prev = at(y.age - 1), next = at(y.age + 1), okPrev = prev && !used.has(y.age - 2), okNext = next && !used.has(y.age + 2);
-      if (okNext && (!okPrev || next.score > prev.score || next.score === prev.score && tie(next) < tie(prev))) to++; else if (okPrev) from--;
-    }
-    for (let a = from; a <= to; a++) { used.add(a); left--; }
-    picks.push({ from, to, main: y });
-  }
+  const tie = age => ch.mod((no(result.years[age]) * 37 + age * 53 + salt) * 71, 1009);
+  const spans = [], picks = [];
+  for (let i = 0; i + 1 < years.length; i++) { const [p, q] = [years[i], years[i + 1]]; if (Math.max(p.score, q.score) >= MIN_SCORE) spans.push({ from: p.age, to: q.age, score: p.score + q.score, main: q.score > p.score ? q : p }); }
+  spans.sort((a, b) => b.score - a.score || tie(a.from) - tie(b.from));
+  for (const s of spans) { if (picks.length >= MAX_PERIODS || (picks.length + 1) * 2 > budget) break; if (picks.every(p => s.from > p.to + 1 || s.to < p.from - 1)) picks.push(s); }
   const birth = result.solarDate.year, count = {};
   return picks.sort((a, b) => a.from - b.from).map((p, n) => {
     const signs = [...p.main.signs].sort((a, b) => b.w - a.w), key = signs[0].tag, [theme, lines] = THEME[key], k = count[key] = (count[key] ?? -1) + 1;

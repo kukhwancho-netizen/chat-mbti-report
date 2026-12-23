@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { computeSaju, forecastPeriods, comparePeriods } from '../engine/saju.js';
 import { placementDistribution, FIRST_AGE } from '../engine/saju-life.js';
-let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
+let seed = 7; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
 const chart = () => computeSaju({ year: 1930 + rnd(80), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(8) ? rnd(24) : null, gender: 'MF'[rnd(2)] });
 
+const chartFixed = () => computeSaju({ year: 1985, month: 3, day: 20, hour: 8, gender: 'F' });
 // 1. 짚는 규칙
 let years = 0, lived = 0, none = 0; const N = 5000;
 for (let i = 0; i < N; i++) {
@@ -47,6 +48,7 @@ for (const [name, pick] of Object.entries(cases)) {
   console.log(`${name}: ${c}건, 어울린 수 실제 ${(ag / c).toFixed(3)} 우연 기대 ${(ex / c).toFixed(3)}, chance≤5% ${(le05 / c * 100).toFixed(2)}%, ≤10% ${(le10 / c * 100).toFixed(2)}%, ≤30% ${(le30 / c * 100).toFixed(2)}%`);
   assert.ok(le05 / c < 0.06 && le10 / c < 0.115, name); assert.ok((ag - ex) / ex < 0.03, name + ' 유리하게 기울었다');
 }
+assert.deepEqual(forecastPeriods(chartFixed(), { untilAge: 41, memories: [{ kind: 'win', ageFrom: 20, ageTo: 20 }] }), forecastPeriods(chartFixed(), { untilAge: 41 }));
 // 4. 모자란 기억, 모름, 앞날
 const r = computeSaju({ year: 1985, month: 3, day: 20, hour: 8, gender: 'F' }), f = forecastPeriods(r, { untilAge: 41 });
 const few = comparePeriods(f, [{ kind: 'move', ageFrom: 9, ageTo: 10 }], { untilAge: 41 }); assert.equal(few.chance, null); assert.match(few.text, /모이지 않았/);
