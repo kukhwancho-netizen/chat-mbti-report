@@ -38,7 +38,19 @@
 - 결과는 겹친 것, 빗나간 것, 짚지 못한 것을 모두 보여 주고, **아무렇게나 짚어도 이만큼 겹칠 가능성**을 쉬운 말로 함께 적는다. 사주가 맞다/틀리다를 증명했다고 쓰지 않는다.
 - E1: `forecastPeriods(result, { untilAge }) → [{ id, ageFrom, ageTo, yearFrom, yearTo, theme, line, basis[] }]` (기억을 인자로 받지 않는다. 짚는 시기의 합은 산 세월의 1/3을 넘지 않는다), `comparePeriods(forecast, memories, { untilAge }) → { items[], hits, misses, unforeseen, chance, text }`.
 - E2: Scene.kind 'choice'|'memory', Scene.stage. `applyMemory(session, sceneId, [{ kind, ageFrom, ageTo }] | 'unknown' | 'skip') → session`, `memories(session)`. createSession에 `untilAge`를 받아 살지 않은 시기의 기억 장면은 뺀다.
-- 첫 완성본: 할아버지(보따리와 봉투) + market·bridge·inn 선택 각 1장면 + 어린 시절 기억 1장면 + dawn(봉투 열기) + 결과.
+
+### 회상 이야기 (형님 말씀 2026-12-23, 기억 장면을 넓힌 것)
+형님 말씀: 「더 세부적이어도 될 것 같아 … 어릴 때의 기억을 떠올려 가면서 친구들이랑 어땠는지 … 쭉 답변을 하는 내용들을 글로 묘사 … MBTI 세부적으로 물어보는 것 정도 … 비슷한 유사한 질문들의 정도 … 질문으로 구현이 되어도」
+- 고장마다 있는 기억 장면을 회상 이야기로 만든다. 글로 그 시절을 그려 주고 이어서 6개쯤 묻는다. 길 위의 선택 장면은 지금처럼 행동으로 고르고, 글로 묻고 답하는 것은 회상에서만 한다(「제품」 3의 글자 보기 금지는 회상에는 적용하지 않는다).
+- 한 판 기준: 행동 선택 21 + 회상 질문 약 42. 짧은 길은 행동 14 + 회상 질문 약 14.
+- 질문은 그 시절에 정말 있었을 법한 구체적인 순간이다. 예: 「비가 와서 운동장에 못 나간 날, 교실은 시끌시끌했다. 그때 나는 —」 답은 2~4개, 모두 있을 법한 한 문장. 「나는 외향적이다」처럼 성격을 직접 묻는 문장, 뻔한 정답, 이상적인 답은 쓰지 않는다. 늘 「기억 안 남」「넘어가기」를 둔다.
+- 앞 답에 따라 다음 질문이 달라져 한 편의 이야기로 읽힌다. 마지막 질문은 그 무렵 있었던 일(기억 kind)이라 사주 맞춰 보기로 이어진다.
+- 아직 살지 않은 시기는 회상 대신 「그때의 나라면」으로 묻고 사주 맞춰 보기에서 뺀다.
+- 기존 심리검사 문항을 옮기거나 말만 바꿔 쓰지 않는다. 촘촘함만 참고하고 질문은 모두 새로 쓴다.
+- 회상(말로 떠올린 나)과 행동(길에서 고른 나)은 근거를 따로 쌓고, 어긋나면 결과에서 그대로 보여 준다. 어린 시절과 지금이 다르면 그 변화도 보여 준다(result.arc). 둘을 합칠 때의 비중은 자료로 분리한다.
+- Scene.kind에 'recall'을 더한다(앞의 'memory'를 대신한다). recall = { title, intro, items:[{ id, text, answers:[{ id, text, weights }], next?, memory? }] }. `nextItem(session, sceneId) → item | null`, `answerItem(session, sceneId, itemId, answerId|'unknown'|'skip') → session`. 기억 항목의 답은 [{ kind, ageFrom, ageTo }]. undo는 질문 하나씩 되돌린다. result에 sources:{ recall, action }(각각 axes·traits)를 더한다.
+
+- 첫 완성본: 할아버지(보따리와 봉투) + market·bridge·inn 선택 각 1장면 + 어린 시절 회상 이야기 1편(질문 6개쯤) + dawn(봉투 열기) + 결과.
 
 ## 이야기 뼈대 (신사업부 확정, 2026-12-23)
 고장별 장면 기준은 v4/docs/story.md. 고장마다 그 표의 ①②를 바탕으로 한 장면을 반드시 두고, 나머지 후보는 같은 기준의 변형으로 만든다.
