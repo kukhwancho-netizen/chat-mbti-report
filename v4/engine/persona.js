@@ -23,6 +23,9 @@ export const CONFIG = Object.freeze({
   minEvidence: 3, // 같은 축을 가른 장면 수
   minRegions: 2, // 그 장면들이 걸친 고장 수
   minAnswers: 12, // 행동과 회상을 합쳐 이보다 적게 답한 판은 아무것도 정하지 않는다
+  then: 2, // 어린 때와 그 뒤를 견주려면 양쪽에 근거가 저마다 이만큼은 있어야 한다
+  thenSame: 0.2, // 양쪽 평균이 저마다 이만큼은 같은 쪽이고 지금 읽은 쪽과도 맞아야 「그대로」라고 한다
+  thenGap: 0.35, // 서로 반대쪽으로 이만큼은 갈려야 「달라짐」이라고 한다
   minAlone: 8, // 행동만, 회상만 따로 볼 때의 최소 수
   clash: 0.75, // 행동과 회상이 서로 반대쪽일 가능성이 저마다 이 이상이면 어긋났다고 본다
   band: 1.2816, // 80% 구간
@@ -415,7 +418,8 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
 
   /** 우물 하나에서 읽은 것. 세 갈래를 촘촘한 눈금 위에서 한꺼번에 추정한다. */
   function wellCard(session, wellId) {
-    const { id, title, about, sides, pairs, items } = wellById.get(wellId);
+    const { id, title, about, kind, sides, pairs, items } = wellById.get(wellId);
+    if (kind === 'moments') return momentCard(session, wellId);
     const keys = Object.keys(sides);
     const own = session.history.filter((h) => counted(h) && h.home === wellHome(id));
     const picks = own.map((h) => {
@@ -443,6 +447,27 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const [first, second] = out;
     const pair = first.tier !== 'open' && second.tier !== 'open' ? pairs[`${first.lean > 0 ? '+' : '-'}${second.lean > 0 ? '+' : '-'}`] : '';
     return { id, title, about, count: own.length, sides: out, pair, complete: session.history.filter((h) => h.home === wellHome(id)).length === (session.extra.find((x) => x.well === id)?.count) };
+  }
+
+  /** 결마다 두 번씩만 물은 우물. 어느 쪽이라 정하지 않고(tier 'seen') 그렇게 답한 순간만 적는다. */
+  function momentCard(session, wellId) {
+    const { id, title, about, sides, items } = wellById.get(wellId);
+    const all = session.history.filter((h) => h.home === wellHome(id));
+    const own = all.filter(counted).map((h) => ({ h, item: items.find((it) => it.id === h.itemId) }));
+    const out = Object.entries(sides).map(([key, { of, name, plus, minus }]) => {
+      const mine = own.map((x) => ({ ...x, w: x.item.answers[x.h.index].weights[key] ?? 0 })).filter((x) => x.w !== 0);
+      const base = { key, of, name, low: -1, high: 1, lean: 0 };
+      if (!mine.length) return { ...base, tier: 'open', value: '', text: '이쪽을 물은 두 번에 답이 없어 비워 두었습니다.', tip: '', basis: [] };
+      const both = mine.some((x) => x.w > 0) && mine.some((x) => x.w < 0);
+      const side = mine[0].w > 0 ? plus : minus;
+      return {
+        ...base, tier: 'seen', value: both ? `${plus.name} / ${minus.name}` : side.name,
+        text: both ? '한 번은 이쪽, 한 번은 저쪽이었습니다. 그날 형편에 따라 달라지는 자리로 보입니다.' : `${mine.length > 1 ? '두 번 다 이쪽이었습니다.' : '한 번 그렇게 답했습니다.'} ${side.text}`,
+        tip: both ? '' : side.tip,
+        basis: mine.map(({ h, item, w }) => ({ source: 'recall', sceneId: wellHome(id), itemId: h.itemId, answerId: h.answerId, moment: `${item.when}에`, text: `${item.when}에 “${item.answers[h.index].text}”라고 답했습니다.`, toward: (w > 0 ? plus : minus).name, other: false })),
+      };
+    });
+    return { id, title, about, kind: 'moments', count: own.length, sides: out, pair: '', complete: all.length === session.extra.find((x) => x.well === id)?.count };
   }
 
   // 모르는 축 먼저, 그다음 조금 기운 축. 축이 다 뚜렷하면 뚜렷하지 않은 갈래
@@ -584,9 +609,13 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       if (tiers.includes('leaning')) notes.push('옅은 글자는 조금 기울어 보이는 정도입니다. 다시 걸으면 바뀔 수 있습니다.');
       if (tiers.includes('open')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
     }
+    const since = Object.fromEntries(TRAIT_KEYS.map((d) => [d, sinceOf(d, readings[d], evidence, session, enough)]));
     const left = session.state.step === session.state.total ? unasked(session).length : 0;
     return {
-      axes, type, letters, traits, highlights: enough ? highlightsOf(traits, evidence) : [], evidence, sources,
+      axes, type, letters, traits,
+      // 일곱 갈래를 타고난 기질 넷과 살며 기른 성품 셋으로 묶은 것. 점수는 traits와 같고 새로 셈하지 않는다
+      temperament: pillarOf('temperament', traits, since), character: pillarOf('character', traits, since),
+      highlights: enough ? highlightsOf(traits, evidence) : [], evidence, sources,
       // 「조금 더 걷기」를 권할 수 있는가
       more: left ? { count: Math.min(config.more, left), left, focus: aimsOf({ axes, traits }) } : null,
       gaps: gaps.map((d) => gapText(d, sources, evidence)),
@@ -668,6 +697,47 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
         return { dim: d, name: TRAITS[d].name, tier: 'open', label: side, title: '자주 보인 모습', basis: [ref(best)], text: `이 갈래를 볼 수 있던 ${own}번 가운데 ${most.length}번은 ${side.replace(/ 편$/, "")} 쪽이었습니다. ${best.text} 한쪽으로 정하기에는 아직 이릅니다.` };
       });
     return [...told, ...often];
+  }
+
+  function pillarOf(id, traits, since) {
+    const { title, about, dims, mixDims, mixes } = PILLARS[id];
+    const items = dims.map((d) => ({ dim: d, name: traits[d].name, tier: traits[d].tier, side: traits[d].tier === 'open' ? null : traits[d].lean > 0 ? 'plus' : 'minus', lean: traits[d].lean, low: traits[d].low, high: traits[d].high, label: traits[d].label, title: traits[d].title, text: traits[d].text, basis: traits[d].basis, since: since[d] }));
+    const missing = mixDims.filter((d) => traits[d].tier === 'open');
+    // 셋 가운데 하나라도 모르면 묶지 않는다
+    if (missing.length) return { id, title, about, items, mix: { id: null, tier: 'open', name: '', text: `${missing.map((d) => `「${traits[d].name}」`).join(', ')} 자리가 비어 있어 아직 하나로 묶지 않았습니다.`, basis: [], missing } };
+    const key = mixDims.map((d) => (traits[d].lean > 0 ? '+' : '-')).join('');
+    const tier = mixDims.every((d) => traits[d].tier === 'clear') ? 'clear' : 'leaning';
+    const [name, text] = mixes[key];
+    return { id, title, about, items, mix: { id: key, tier, name, text: tier === 'clear' ? text : `조금 기운 갈래가 섞여 있어 어림으로 읽습니다. ${text}`, basis: mixDims.flatMap((d) => traits[d].basis.slice(0, 1)), missing } };
+  }
+
+  // 어린 시절·열몇 살 고장에서 답한 것과 그 뒤 고장에서 답한 것을 견준다. 떠올린 답만으로는 근거가 거의 모이지 않아
+  // 그 시절 고장에서 고른 행동도 함께 본다. 다만 뚜렷하다고 하려면 양쪽 모두에 떠올린 답이 있어야 한다.
+  // kind: always(그대로) · changed(달라짐) · mixed(뚜렷하지 않음) · unknown(견줄 수 없음)
+  function sinceOf(d, r, evidence, session, enough) {
+    const own = evidence.filter((e) => e.dim === d && e.imagined === false);
+    const before = own.filter((e) => YOUNG_STAGES.includes(e.stage));
+    const after = own.filter((e) => !YOUNG_STAGES.includes(e.stage));
+    const mean = (list) => (list.length ? list.reduce((sum, e) => sum + e.pull, 0) / list.length : 0);
+    const [x, y] = [mean(before), mean(after)];
+    const none = (kind, text) => ({ kind, tier: 'open', from: null, to: null, text });
+    if (session.untilAge === null) return none('unknown', '나이를 몰라 어린 때와 지금을 견주지 않았습니다.');
+    if (session.untilAge < REGIONS[2].ages[0]) return none('unknown', '아직 자라는 중이라 견줄 뒷이야기가 없습니다.');
+    if (!enough || Math.min(before.length, after.length) < config.then) return none('unknown', '어린 때나 그 뒤의 답이 모자라 견주지 않았습니다.');
+    const same = x * y > 0;
+    if (Math.min(Math.abs(x), Math.abs(y)) < (same ? config.thenSame : config.thenGap) || (same && (r.tier === 'open' || r.lean * y < 0))) return none('mixed', '어린 때와 그 뒤의 답이 저마다 섞여 있어 한마디로 하지 않습니다.');
+    const pick = (list, m) => strongest(list.filter((e) => e.pull * m > 0));
+    const [from, to] = [pick(before, x), pick(after, y)];
+    const agree = (list, m) => list.filter((e) => e.pull * m > 0).length / list.length;
+    const told = (list) => list.some((e) => e.source === 'recall');
+    const tier = Math.min(before.length, after.length) > config.then && told(before) && told(after) && agree(before, x) >= 0.75 && agree(after, y) >= 0.75 ? 'clear' : 'leaning';
+    const [a, b] = [sideName(d, x > 0), sideName(d, y > 0)];
+    return {
+      kind: same ? 'always' : 'changed', tier,
+      from: { side: x > 0 ? 'plus' : 'minus', label: a, count: before.length, basis: { ...ref(from), text: from.text } },
+      to: { side: y > 0 ? 'plus' : 'minus', label: b, count: after.length, basis: { ...ref(to), text: to.text } },
+      text: `${same ? `어린 때도 그 뒤에도 「${b}」에 가까운 답이 많았습니다.` : `어린 때는 「${a}」, 그 뒤로는 「${b}」에 가까운 답이 많았습니다.`} 그 시절을 떠올리며 고른 것이라 실제와 다를 수 있습니다.`,
+    };
   }
 
   const strongest = (list) => [...list].sort((x, y) => Math.abs(y.pull) - Math.abs(x.pull))[0];
@@ -834,6 +904,38 @@ function normal(x) {
 }
 
 // ── 결과에 쓰는 글
+// 어린 때로 치는 시기. 그 뒤의 시기와 견준다
+const YOUNG_STAGES = ['childhood', 'youth'];
+// 두 번째 기둥. 묶어 읽기의 부호는 mixDims의 차례이고, 어느 모습도 더 낫지 않다.
+const PILLARS = {
+  temperament: {
+    title: '타고난 기질', about: '생각하기 전에 저절로 나오는 쪽', dims: ['newness', 'risk', 'warmth', 'endure'], mixDims: ['newness', 'risk', 'warmth'],
+    mixes: {
+      '+++': ['같이 뛰어드는 모습', '새로운 것이 보이면 발이 먼저 나가고, 가면서 옆 사람 손까지 잡습니다. 혼자 뛰면 심심해서 그렇습니다. 끌려간 쪽은 놀랐다가 대체로 즐거워합니다.'],
+      '++-': ['혼자 먼저 가 보는 모습', '궁금하면 말하지 않고 다녀옵니다. 숨기려던 것은 아닙니다. 설명하는 사이에 늦을까 봐 그랬습니다. 다녀와서 들려주는 이야기는 짧고 굵습니다.'],
+      '+-+': ['떨면서도 같이 가는 모습', '새로운 것은 궁금한데 앞이 안 보이면 멈칫합니다. 그래서 “같이 갈래?”가 먼저 나옵니다. 함께 갈 사람이 정해지면 생각보다 멀리 갑니다.'],
+      '+--': ['멀리서 오래 구경하는 모습', '궁금한 것은 많은데 바로 만지지는 않습니다. 알아볼 것을 다 알아보고도 관심 없는 척합니다. 마음은 이미 여러 번 다녀왔습니다.'],
+      '-++': ['내 사람 일이면 뛰는 모습', '평소에는 하던 것을 하며 지냅니다. 그러다 아끼는 사람 일이 되면 앞뒤를 덜 봅니다. 그럴 때마다 본인이 제일 놀랍니다.'],
+      '-+-': ['하던 일은 겁 없이 하는 모습', '새것에는 별로 흔들리지 않고, 아는 일은 망설임 없이 해치웁니다. 힘든 내색도 잘 안 합니다. 그래서 남들은 쉬운 일인 줄 압니다.'],
+      '--+': ['가까운 사람을 오래 챙기는 모습', '낯선 자리보다 늘 보던 얼굴이 좋습니다. 그 사람들에게 무슨 일이 생길까 미리 걱정까지 해 둡니다. 걱정이 곧 인사입니다.'],
+      '---': ['제자리에서 단단한 모습', '아는 길로, 확인하고, 조용히 갑니다. 심심하다는 말을 들어도 급할 때 다들 찾는 쪽은 여기입니다.'],
+    },
+  },
+  character: {
+    title: '살며 기른 성품', about: '겪으며 몸에 붙인 쪽', dims: ['steer', 'together', 'beyond'], mixDims: ['steer', 'together', 'beyond'],
+    mixes: {
+      '+++': ['스스로 정하고 직접 남기는 모습', '할 일을 정하고, 손수 하고, 다음 사람 몫까지 남깁니다. 쉬라는 말은 잘 안 들립니다. 남기는 것 가운데 본인이 쉴 자리도 하나 있으면 좋겠습니다.'],
+      '++-': ['제 손으로 제 길을 쌓는 모습', '묻기보다 정하고, 시키기보다 합니다. 그렇게 해 온 일들이 곧 본인의 이야기입니다. 누가 알아주지 않아도 본인은 다 기억합니다.'],
+      '+-+': ['판을 짜서 넘겨주는 모습', '어디로 갈지는 스스로 정하고, 일은 잘하는 사람에게 이어 줍니다. 본인이 빠져도 굴러가야 마음이 놓입니다. 막상 잘 굴러가면 조금 서운합니다.'],
+      '+--': ['제 길을 가며 사람을 잇는 모습', '중심은 제 안에 두고, 함께할 사람은 그때그때 잇습니다. 멀리 남길 것보다 지금까지의 제 이야기가 소중합니다. 같이 있으면 오늘이 또렷해집니다.'],
+      '-++': ['들은 것을 보태어 물려주는 모습', '먼저 묻고, 들은 것에 제 손을 보태고, 다음 사람에게 건넵니다. 누가 잘했느냐고 하면 남의 이름부터 나옵니다. 본인 이름은 맨 끝에, 그것도 작게 말합니다.'],
+      '-+-': ['부르면 와서 손을 보태는 모습', '방향은 함께 정해도 손은 제일 먼저 나갑니다. 함께 고생한 날을 오래 간직합니다. “그때 힘들었지”로 시작하는 이야기를 좋아합니다.'],
+      '--+': ['여럿을 이어 멀리 보내는 모습', '혼자 정하지 않고 혼자 하지도 않습니다. 사람을 모아 오래갈 것을 만듭니다. 누가 했느냐고 물으면 “다 같이요”라고 합니다.'],
+      '---': ['곁의 사람들과 오늘을 모으는 모습', '물어보고, 나눠 하고, 함께 지낸 날을 간직합니다. 거창한 말은 낯간지러워합니다. 대신 누가 무엇을 잘하는지는 다 압니다.'],
+    },
+  },
+};
+
 const SHORT = '짧은 길이라 여기서는 정하지 않습니다.';
 const NONE = '이번 길에서는 이 쪽을 볼 만한 장면을 거의 만나지 않았습니다.';
 const FEW = [

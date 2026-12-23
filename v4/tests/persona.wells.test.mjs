@@ -13,11 +13,15 @@ const done = (i = 1, plan = PLANS.short) => play(engine, { plan, who: 'mixed', h
 const fill = (s, pick = () => 0) => { for (let q; (q = P.nextItem(s, 'well'));) { const i = pick(q); s = P.answerItem(s, 'well', q.id, typeof i === 'string' ? i : q.answers[i].id); } return s; };
 const road = ({ wells, notes, more, complete, ...rest }) => rest;
 
+// 세 갈래를 재는 우물 여섯과, 결만 적는 우물 둘(kind: moments)
+const READ = WELLS.filter((w) => w.kind !== 'moments');
+const MOMENTS = WELLS.filter((w) => w.kind === 'moments');
+
 test('자료: 주제 여섯, 주제마다 새 질문 10~14개, 세 갈래를 양쪽으로 똑같이 묻는다', () => {
-  assert.deepEqual(P.WELLS.map((w) => w.title), ['관계', '다툼', '지칠 때', '일과 공부', '바라는 것과 두려운 것', '마음의 출렁임']);
+  assert.deepEqual(P.WELLS.map((w) => w.title), ['관계', '다툼', '지칠 때', '일과 공부', '바라는 것과 두려운 것', '마음의 출렁임', '타고난 것', '기른 것']);
   const old = new Set(Object.values(RECALLS).flatMap((r) => r.items.flatMap((it) => [it.text, ...(it.answers ?? []).map((x) => x.text)])));
   const seen = new Set();
-  for (const w of WELLS) {
+  for (const w of READ) {
     const keys = Object.keys(w.sides);
     assert.equal(keys.length, 3);
     assert.ok(w.items.length >= 10 && w.items.length <= 14 && P.CONFIG.well.count >= 8 && P.CONFIG.well.count <= 12);
@@ -37,11 +41,50 @@ test('자료: 주제 여섯, 주제마다 새 질문 10~14개, 세 갈래를 양
   }
 });
 
+test('자료: 결만 적는 우물 둘은 결 여섯을 두 번씩, 양쪽 답을 둘씩 묻는다', () => {
+  assert.equal(MOMENTS.length, 2);
+  const seen = new Set(READ.flatMap((w) => w.items.flatMap((it) => [it.text, ...it.answers.map((x) => x.text)])));
+  for (const w of MOMENTS) {
+    assert.equal(Object.keys(w.sides).length, 6);
+    assert.equal(w.items.length, P.CONFIG.well.count);
+    for (const { of } of Object.values(w.sides)) assert.ok(P.TRAIT_KEYS.includes(of));
+    const asked = Object.fromEntries(Object.keys(w.sides).map((k) => [k, 0]));
+    for (const it of w.items) {
+      assert.match(it.text, /나는 —$/);
+      const keys = new Set(it.answers.flatMap((x) => Object.keys(x.weights)));
+      assert.equal(keys.size, 1); asked[[...keys][0]]++;
+      assert.equal(it.answers.filter((x) => Object.values(x.weights)[0] > 0).length, 2);
+      assert.equal(it.answers.length, 4);
+      const long = it.answers.map((x) => x.text.length);
+      assert.ok(Math.max(...long) - Math.min(...long) <= 10, `${it.id}: 답의 길이가 고르지 않다`);
+      for (const t of [it.text, ...it.answers.map((x) => x.text)]) { assert.ok(!seen.has(t), t); seen.add(t); }
+      for (const x of it.answers) assert.ok(x.text.length <= 34 && x.text.endsWith('다.'), x.text);
+    }
+    assert.ok(Object.values(asked).every((n) => n === 2));
+  }
+});
+
+test('결만 적는 우물은 어느 쪽이라 정하지 않고, 답한 그대로만 적는다', () => {
+  const s = done();
+  for (const w of MOMENTS) {
+    const card = P.result(fill(P.openWell(s, w.id), () => 'skip')).wells[0];
+    assert.ok(card.sides.every((x) => x.tier === 'open' && x.value === '' && !x.basis.length));
+    const wanted = Object.keys(w.sides)[0];
+    const mix = P.result(fill(P.openWell(s, w.id), (q) => (Object.keys(q.answers[0].weights)[0] === wanted ? q.answers.find((x) => x.weights[wanted] > 0 === q.index <= 6).id : q.answers.find((x) => Object.values(x.weights)[0] > 0).id))).wells[0];
+    assert.ok(mix.complete && mix.sides.every((x) => x.tier === 'seen' && x.lean === 0));
+    for (const x of mix.sides) {
+      const { plus, minus } = w.sides[x.key];
+      assert.equal(x.value, x.key === wanted ? `${plus.name} / ${minus.name}` : plus.name);
+      assert.equal(x.basis.length, 2);
+    }
+  }
+});
+
 test('글: 병을 가리거나 상처를 캐묻는 말, 못 박는 말, 검사 이름이 없다', () => {
   const bad = /그녀|(^|\s)그(는|가|의|에게)\s|성격|성향|운명|반드시|틀림없|진단|우울|불안|장애|증상|공황|자해|학대|폭력|사고|장례|죽음|때리|애착|회피형|MBTI|아버지|어머니|엄마|아빠|남편|아내/;
   for (const w of WELLS) {
     for (const it of w.items) for (const t of [it.when, it.text, ...it.answers.map((x) => x.text)]) assert.doesNotMatch(t, bad, t);
-    for (const t of [w.title, w.about, w.intro, ...Object.values(w.pairs), ...Object.values(w.sides).flatMap((s) => [s.name, ...Object.values(s.plus), ...Object.values(s.minus)].filter((x) => typeof x === 'string'))]) assert.doesNotMatch(t, bad, t);
+    for (const t of [w.title, w.about, w.intro, ...Object.values(w.pairs ?? {}), ...Object.values(w.sides).flatMap((s) => [s.name, ...Object.values(s.plus), ...Object.values(s.minus)].filter((x) => typeof x === 'string'))]) assert.doesNotMatch(t, bad, t);
   }
 });
 
@@ -70,7 +113,7 @@ test('우물에서 무엇을 답해도 네 글자, 갈래, 근거, 견주기는 
     assert.equal(JSON.stringify(road(after)), before);
     assert.deepEqual(after.more, more);
     assert.deepEqual(P.memories(s), seen);
-    assert.equal(after.wells.length, 6);
+    assert.equal(after.wells.length, 8);
     assert.ok(after.complete);
     // 우물을 연 뒤에 더 걸어도 우물을 안 연 사람과 같은 질문을 받는다
     const a = P.extendSession(s); const b = P.extendSession(done(i));
@@ -121,7 +164,7 @@ test('카드: 근거가 적으면 비우고, 정한 쪽에는 그 쪽 답이 근
   assert.equal(quiet.count, 0);
   assert.ok(quiet.complete && quiet.pair === '' && quiet.sides.every((x) => x.tier === 'open' && x.value === '' && !x.basis.length));
   let told = 0;
-  for (let i = 0; i < 24; i++) for (const { id } of P.WELLS) {
+  for (let i = 0; i < 24; i++) for (const { id } of READ) {
     const { card } = playWell(engine, { well: id, who: 'clear', how: 'near', i, salt: 50 });
     const { sides } = WELLS.find((w) => w.id === id);
     for (const x of card.sides) {
@@ -145,7 +188,7 @@ test('가상 사용자: 뚜렷한 사람은 되찾고, 아무렇게나 고르거
     for (const [how, none] of Object.entries(nones)) assert.ok(none.sure < 0.13, `${id} ${how} ${none.sure}`);
   };
   const count = BIG ? 60 : 10;
-  const all = P.WELLS.map(({ id }) => ({
+  const all = READ.map(({ id }) => ({
     id, clear: rate(simulateWell(engine, { well: id, who: 'clear', how: 'near', count, salt: 61 })),
     nones: Object.fromEntries(['random', 'first'].map((how) => [how, rate(simulateWell(engine, { well: id, who: 'none', how, count, salt: 62 }))])),
   }));

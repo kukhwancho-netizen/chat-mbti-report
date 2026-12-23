@@ -78,10 +78,20 @@ export function personaDetails(result) {
   } else letters.push(blank('네 글자가 만났을 때', missing, `${['한', '두', '세', '네'][missing.length - 1]} 글자가 비어 있어 아직 잇지 않았습니다. `));
   add('letters', '네 글자 자세히', letters, four ?? AXIS_KEYS.map((d) => (known(d) ? (plus(d) ? AXES[d].plus : AXES[d].minus) : '빈칸')).join(' · '));
 
-  // ── 일곱 갈래
-  add('traits', '일곱 갈래 자세히', TRAIT_KEYS.map((d) => (known(d)
-    ? { name: nameOf(d), value: soft(sideOf(d, plus(d)), read[d].tier), tier: read[d].tier, meaning: sidesOf(d, plus(d)).slice(0, 2).join(' 다만 '), basis: moments(along(d)) }
-    : blank(nameOf(d), [d], reasonOf(result, d)))));
+  // ── 일곱 갈래. 타고난 기질 넷과 살며 기른 성품 셋을 나누고, 묶어 읽은 모습을 앞에 둔다
+  for (const id of ['temperament', 'character']) {
+    const { title, items, mix } = result[id];
+    const quoteRef = (b) => quote(result.evidence.find((e) => e.sceneId === b.sceneId && e.itemId === b.itemId));
+    add(id, title, [
+      mix.id ? { name: '묶어 읽은 모습', value: mix.name, tier: mix.tier, meaning: mix.text, basis: mix.basis.map(quoteRef) } : { name: '묶어 읽은 모습', value: '', tier: 'open', meaning: mix.text, basis: [], ask: { focus: mix.missing } },
+      ...items.map(({ dim: d, since }) => {
+        const then = since.kind === 'always' || since.kind === 'changed' ? ` ${since.text}` : '';
+        return known(d)
+          ? { name: nameOf(d), value: soft(sideOf(d, plus(d)), read[d].tier), tier: read[d].tier, meaning: sidesOf(d, plus(d)).slice(0, 2).join(' 다만 ') + then, basis: moments(along(d)), since: since.kind }
+          : { ...blank(nameOf(d), [d], reasonOf(result, d)), since: since.kind };
+      }),
+    ], mix.name || undefined);
+  }
 
   // ── 세부 결. 몇 점인지가 아니라 어느 순간에 드러났는지만 말한다
   const facets = [...AXIS_KEYS, ...TRAIT_KEYS].flatMap((d) => FACETS[d].flatMap((facet) => {
@@ -104,6 +114,12 @@ export function personaDetails(result) {
   if (unseen.length) {
     const names = unseen.slice(0, 2).map(({ x }) => `「${x.plus.name}${x.minus ? ` / ${x.minus.name}` : ''}」`).join(', ');
     facets.push({ name: '아직 만나지 않은 결', value: '', tier: 'open', basis: [], ask: { focus: [...new Set(unseen.map(({ d }) => d))] }, meaning: `${names}${unseen.length > 2 ? ` 같은 결 ${unseen.length}가지` : ''}는 볼 만한 순간이 아직 없었습니다. 조금 더 걸으면 만날 수 있습니다.` });
+  }
+  // 길에서는 묻지 않는 결 열두 가지. 우물 「타고난 것」, 「기른 것」을 연 사람만 본다
+  for (const id of ['born', 'raised']) {
+    const card = (result.wells ?? []).find((w) => w.id === id);
+    if (!card) { facets.push(...wellItems(id)); continue; }
+    for (const s of card.sides) facets.push({ name: s.name, value: s.value, tier: s.tier, dim: s.of, facet: `${id}:${s.key}`, often: s.value.includes(' / ') ? 0 : s.basis.length, meaning: [s.text, s.tip].filter(Boolean).join(' '), basis: s.basis, well: id });
   }
   add('facets', '세부 결', facets, facets.filter((x) => x.tier === 'seen' && x.often > 0).sort((a, b) => b.often - a.often).slice(0, 3).map((x) => x.value).join(' · ') || undefined);
 

@@ -65,15 +65,16 @@ const PEOPLE = {
 };
 
 /** 가상 사용자 한 명이 길을 걷는다. more: 결과를 본 뒤 「조금 더 걷기」를 몇 번 하는가 */
-export function play(engine, { plan, who, how, i, salt = 0, more = 0 }, saw = () => {}) {
+export function play(engine, { plan, who, how, i, salt = 0, more = 0, untilAge = null }, saw = () => {}) {
   const r = rng(i * 7919 + salt * 104729 + 13);
   const z = PEOPLE[who](i, r);
   const pick = chooser(how, z, r);
-  let s = engine.createSession({ seed: `${salt}-${i}`, plan });
+  let s = engine.createSession({ seed: `${salt}-${i}`, plan, untilAge });
   for (let round = 0; ; round++) {
     for (let c; (c = engine.nextScene(s));) {
       if (c.kind === 'recall') {
         for (let q; (q = engine.nextItem(s, c.id));) {
+          if (q.kind === 'memory') { s = engine.answerItem(s, c.id, q.id, 'skip'); continue; }
           q.key = `${q.home ?? c.id}/${q.id}`; q.choices = q.answers;
           const a = q.answers[pick(q)].id;
           saw(q.key, a);
@@ -173,7 +174,7 @@ const HABIT = { random: '아무렇게나', left: '늘 왼쪽', right: '늘 오�
 function printWells(engine, count, salt) {
   console.log(`\n■ 깊은 우물 | 한 줄 ${count}명, 단위 %`);
   console.log('  주제 / 규칙                | 뚜렷한 갈래: 뚜렷(맞음 틀림) 기움(맞음 틀림) 모름 · 섞인 사람 방향 맞음(뚜렷/기움) | 아무렇게나: 뚜렷 기움 (갈래마다) 하나라도 뚜렷 · 늘 첫 답: 뚜렷 기움');
-  for (const { id, title } of WELLS) {
+  for (const { id, title } of WELLS.filter((w) => w.kind !== 'moments')) { // 결만 적는 우물은 정하는 것이 없어 잴 것도 없다
     const run = (who, how) => simulateWell(engine, { well: id, who, how, count, salt: salt++ });
     const random = run('none', 'random'); const first = run('none', 'first');
     for (const how of ['near', 'blind']) {
