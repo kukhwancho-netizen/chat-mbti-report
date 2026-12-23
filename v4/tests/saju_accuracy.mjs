@@ -19,6 +19,9 @@ const S = o => { const r = computeSaju(o); assert.ok(r.ok, r.message); return r;
 const kst = (y, mo, d, h, mi) => ({ year: y, month: mo, day: d, hour: h, minute: mi });
 const fromWall = sec => { const o = cal.unwall(sec); return kst(o.year, o.month, o.day, o.hour, o.minute); };
 
+const json = f => JSON.parse(readFileSync(new URL(`./saju_fixtures/${f}`, import.meta.url), 'utf8'));
+function dice(seed) { return n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); }; }
+
 console.log('절기');
 const terms = load('kasi_terms');
 test('천문연구원 절기 시각과 40초(반올림 30초 포함) 안', () => {
@@ -115,7 +118,7 @@ test('절입 시각과 (실측 오차+입력 1분) 안이면 두 후보, 밖이�
   }); return `두 후보 ${two}건, 하나 ${one}건`;
 });
 test('시각을 모르고 그날 절입이 있으면 두 후보', () => {
-  let n = 0; for (const [y, rows] of terms) if (BORN(y)) rows.forEach((r, i) => { if (i % 2) return; const q = S({ year: y, month: r[0], day: r[1] }); if (r[2] === 0 && r[3] === 0) return; assert.ok(q.alternatives.some(a => a.kind === 'term_day' && a.changed.includes('month'))); assert.equal(q.pillars.hour, null); n++; const x = S({ year: y, month: r[0], day: r[1] + 3 }); assert.ok(!x.alternatives.length); }); return `${n}일`;
+  let n = 0; for (const [y, rows] of terms) if (BORN(y)) rows.forEach((r, i) => { if (i % 2) return; const q = S({ year: y, month: r[0], day: r[1] }); if (r[2] === 0 && r[3] === 0) return; assert.ok(q.alternatives.some(a => a.kinds.includes('term_day') && a.changed.includes('month'))); assert.equal(q.pillars.hour, null); n++; const x = S({ year: y, month: r[0], day: r[1] + 3 }); assert.deepEqual(x.alternatives.flatMap(a => a.changed), ['day']); }); return `${n}일`;
 });
 
 console.log('일주·시주와 시계');
@@ -169,8 +172,50 @@ test('갈리는 후보: 해시계 차이, 앞뒤 1분, 지역 대푯값, 모르�
   assert.equal(has(un(15, 20, { longitude: 129.08 })), ''); assert.equal(un(15, 20, { timeZone: 'Asia/Tokyo' }).usedClock.corrected, '1990-05-15 15:20'); // 다른 시간대는 짐작하지 않는다
   const raw = un(15, 20, { options: { placeTime: false } }); assert.equal(raw.pillars.hour.name, '갑신'); assert.ok(raw.alternatives.some(x => x.kinds.includes('correction'))); assert.equal(raw.method.lines[4], '태어난 곳의 경도와 계절별 해시계 차이는 넣지 않고, 시계에 적힌 시각 그대로 썼습니다.');
   assert.equal(computeSaju({ ...kst(1990, 5, 15, 15, 20), options: { placeTime: false, trueSolarTime: true } }).code, 'invalid_date');
-  const N = 5000, cnt = {}; let any = 0; for (let k = 0; k < N; k++) { const q = S({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), minute: rnd(60), longitude: 125 + rnd(65) / 10 }), keys = q.alternatives.map(x => x.summary); assert.equal(new Set(keys).size, keys.length); for (const x of q.alternatives) for (const z of new Set(x.kinds)) cnt[z] = (cnt[z] ?? 0) + 1; if (keys.length) any++; for (const x of q.alternatives) { assert.equal(new Set(x.kinds).size, x.kinds.length); assert.ok(x.reason.split('니다.').length - 1 >= x.kinds.length); } }
+  const N = 5000, cnt = {}, rnd = dice(77); let any = 0; for (let k = 0; k < N; k++) { const q = S({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), minute: rnd(60), longitude: 125 + rnd(65) / 10 }), keys = q.alternatives.map(x => x.summary); assert.equal(new Set(keys).size, keys.length); for (const x of q.alternatives) for (const z of new Set(x.kinds)) cnt[z] = (cnt[z] ?? 0) + 1; if (keys.length) any++; for (const x of q.alternatives) { assert.equal(new Set(x.kinds).size, x.kinds.length); assert.ok(x.reason.split('니다.').length - 1 >= x.kinds.length); } }
   return `무작위 ${N}명 가운데 후보가 하나라도 있는 사람 ${(any / N * 100).toFixed(1)}%: ${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / N * 100).toFixed(1)}%`).join(', ')}`;
+});
+test('시각을 모를 때: 앞날·다음 날 일주, 절입으로 갈리는 월주·년주, 그날의 시주 (기대값은 tzdb와 천문연구원 절입)', () => {
+  const F = json('local_time.json'), ko = c => { const [h, m] = c.split(':').map(Number); return `${h === 0 ? '0' : '밤 ' + (h - 12)}시${m ? ` ${m}분` : ''}`; }; let n = 0;
+  for (const c of F.unknown) {
+    const [year, month, day] = c.date, q = S({ year, month, day, longitude: c.longitude, gender: 'F' }), tag = c.date.join('-') + c.place, three = p => [p.year.name, p.month.name, p.day.name].join(' ');
+    assert.equal(three(q.pillars), c.base.join(' '), tag); assert.deepEqual(q.alternatives.map(a => three(a.pillars)).sort(), c.others.map(o => o.pillars.join(' ')).sort(), tag);
+    for (const o of c.others) {
+      const a = q.alternatives.find(x => three(x.pillars) === o.pillars.join(' ')), dayOff = o.pillars[2] !== c.base[2], termOff = o.pillars[1] !== c.base[1]; n++;
+      assert.deepEqual(a.changed, ['year', 'month', 'day'].filter((p, k) => o.pillars[k] !== c.base[k]), tag); assert.equal(a.pillars.hour, null);
+      assert.equal(a.kinds.includes('next_day') || a.kinds.includes('prev_day'), dayOff, tag); assert.equal(a.kinds.includes('term_day'), termOff, tag);
+      if (dayOff) assert.ok(a.label.includes(o.first === '00:00' ? `자정부터 ${ko(o.last)} 사이` : `${ko(o.first)}부터 자정 사이`), tag + a.label); assert.ok(a.affects.length && a.affects.every(x => x.id && x.title)); if (dayOff) assert.ok(a.differs.some(d => d.name === '일간'));
+    }
+    const hours = []; for (const h of q.hourCandidates) { const k = [h.from, h.pillars.day.name, h.pillars.hour.name]; if (hours.at(-1)?.slice(1).join() !== k.slice(1).join()) hours.push(k); } assert.deepEqual(hours, c.hours, tag);
+    const late = q.uncertainty.find(u => u.code === 'hour_unknown_late')?.text ?? ''; for (const o of c.others) if (o.pillars[2] !== c.base[2] && o.pillars[1] === c.base[1]) assert.ok(late.includes(ko(o.first === '00:00' ? o.last : o.first)), tag);
+  }
+  // 1954-03-20은 밤 11시 30분~자정이 두 번 지나갔고, 1955-09-08은 되돌린 뒤 밤 11시 3분(표준시 +8:30, 서울 2분 5초)부터 다음 날이다. 손계산
+  const back = S({ year: 1955, month: 9, day: 8 }).alternatives.find(a => a.kinds.includes('next_day')); assert.match(back.label, /^시계를 되돌린 뒤 밤 11시 3분부터 자정 사이/);
+  // 자정에 날이 바뀐다고 보면 보정한 자정(서울 시계로 0시 33분) 전이 앞날이다
+  const z = S({ year: 1990, month: 5, day: 15, options: { dayBoundary: '00' } }); assert.deepEqual(z.alternatives.map(a => a.label), ['자정부터 0시 32분 사이에 태어났다면']); assert.equal(z.alternatives[0].pillars.day.name, '기묘'); assert.ok(z.uncertainty.find(u => u.code === 'hour_unknown_late').text.includes('밤 11시 33분부터 다음 날'));
+  assert.deepEqual(S({ year: 1990, month: 5, day: 15, options: { dayBoundary: '00', placeTime: false } }).alternatives, []); assert.match(S({ year: 1990, month: 5, day: 15, options: { placeTime: false } }).alternatives[0].label, /^밤 11시부터 자정/);
+  return `${F.unknown.length}일, 갈리는 묶음 ${n}개`;
+});
+test('대운이 시작되는 때의 폭 (기대값은 천문연구원 절입까지 날수 ÷ 3)', () => {
+  const near = (a, b, tag) => assert.ok(Math.abs(Date.parse(a) - Date.parse(b)) <= 86400000, `${tag} ${a} ${b}`), F = json('local_time.json').luck;
+  for (const c of F) { const [year, month, day] = c.date, L = S({ year, month, day, gender: c.gender }).luck, tag = c.date.join('-') + c.gender; near(L.startDate, c.start, tag); near(L.range.from, c.own[0], tag); near(L.range.to, c.own[1], tag); assert.equal(!!L.range.jump, !!c.jump); if (c.jump) { near(L.range.jump.from, c.jump[0], tag); near(L.range.jump.to, c.jump[1], tag); }
+    assert.equal(L.approx, true); assert.equal(L.yearSure, new Set([...c.own, ...(c.jump ?? [])].map(x => x.slice(0, 4))).size === 1, tag); }
+  const rnd = dice(5), N = 3000, stat = { known: [0, 0, 0], unknown: [0, 0, 0] };
+  for (let i = 0; i < N * 2; i++) {
+    const known = i % 2 === 0, o = { year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), gender: 'MF'[rnd(2)], longitude: 127 }, L = S({ ...o, hour: known ? rnd(24) : null, minute: rnd(60) }).luck, s = stat[known ? 'known' : 'unknown'];
+    // 시각을 몰랐을 때의 폭은 그날 아무 시각에 태어난 사람의 실제 대운 시작을 모두 품는다
+    if (!known) { const T = S({ ...o, hour: rnd(24), minute: rnd(60) }).luck, inR = r => r && T.startDate >= r.from && T.startDate <= r.to && T.startAge >= r.ageFrom && T.startAge <= r.ageTo; assert.ok(inR(L.range) || inR(L.range.jump), JSON.stringify(o)); if (L.yearSure) assert.equal(T.cycles[0].startYear, L.cycles[0].startYear); }
+    assert.ok(L.startDate >= L.range.from && L.startDate <= L.range.to); s[0]++; if (!L.yearSure) s[1]++; s[2] = Math.max(s[2], L.range.days);
+  }
+  { const w = S({ ...kst(1987, 10, 11, 2, 32), gender: 'M', longitude: 127 }).luck; assert.ok(w.approx && w.range.days >= 5 && w.range.days <= 6 && w.range.text.includes('되돌리던 밤')); } // 한 시간은 닷새쯤(1시간 ÷ 3일 × 1년)
+  assert.ok(stat.known[2] <= 1); assert.ok(stat.unknown[2] <= 70); assert.equal(S({ year: 1990, month: 5, day: 15 }).luck.range, null);
+  return Object.entries(stat).map(([k, [n, y, d]]) => `${k === 'known' ? '시각을 알 때' : '모를 때'} 앞뒤 최대 ${d}일, 연도가 갈리는 사람 ${(y / n * 100).toFixed(1)}%`).join(' / ');
+});
+test('후보마다 달라지는 갈래', () => {
+  const by = (o, kind) => S(o).alternatives.find(a => a.kinds.includes(kind)), ids = a => a.affects.map(x => x.id);
+  const h = by({ ...kst(1990, 5, 15, 15, 20), longitude: 129.08 }, 'true_solar'); assert.ok(ids(h).includes('rest') && !ids(h).includes('flow') && !ids(h).includes('relation')); // 시주만 다르면 일지·대운에 기대는 갈래는 그대로다
+  const d = by({ year: 1990, month: 5, day: 15 }, 'next_day'); assert.deepEqual(d.differs[0], { name: '일간', now: '경금', other: '신금' }); for (const id of ['nature', 'work', 'relation', 'flow']) assert.ok(ids(d).includes(id), id);
+  const m = by(kst(2016, 2, 4, 18, 46), 'term'); assert.ok(ids(m).includes('nature') && ids(m).includes('work') && ids(m).includes('flow') && !ids(m).includes('relation') || ids(m).length === 6);
 });
 test('균시차: 2월 중순 약 -14분, 11월 초 약 +16분, 4월 15일·9월 1일 무렵 0', () => {
   // 널리 알려진 해시계 값(NOAA Solar Calculator의 균시차 정의와 같은 부호)
@@ -212,7 +257,7 @@ test('실패 구분 네 가지', () => {
   assert.equal(c({ year: 2000, month: 1, day: 1, timeZone: 'No/Where' }), 'data_missing');
 });
 test('무작위 5만 건: 예외 없음, 같은 입력 같은 결과, 구조', () => {
-  let seed = 20261223; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
+  const rnd = dice(20261223);
   let ok = 0; const N = 50000, codes = {};
   for (let i = 0; i < N; i++) {
     const o = { calendar: rnd(3) ? 'solar' : 'lunar', leapMonth: rnd(9) === 0, year: 1948 + rnd(75), month: 1 + rnd(12), day: 1 + rnd(31), hour: rnd(6) ? rnd(24) : null, minute: rnd(60), gender: 'MF'[rnd(2)], longitude: rnd(3) ? 124 + rnd(80) / 10 : null, options: { dayBoundary: rnd(2) ? '23' : '00', trueSolarTime: !rnd(2) } };

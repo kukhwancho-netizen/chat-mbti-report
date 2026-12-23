@@ -113,13 +113,20 @@ function resolveSeoul(w) {
   return out.sort((a, b) => a.utc - b.utc);
 }
 // 다른 나라 시간대는 실행 환경의 시간대 자료(Intl)를 빌린다.
+const formats = new Map(); // 만드는 데 오래 걸려 시간대마다 한 번만 만든다
 function intlOffset(zone) {
-  let fmt;
-  try { fmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch { return null; }
+  let fmt = formats.get(zone);
+  if (!fmt) try { formats.set(zone, fmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })); } catch { return null; }
   return utc => {
     const p = Object.fromEntries(fmt.formatToParts(new Date(utc * 1000)).map(x => [x.type, x.value]));
     return wall(+p.year, +p.month, +p.day, +p.hour, +p.minute, +p.second) - utc;
   };
+}
+// 그 순간에 쓰던 표준시와 서머타임
+export function offsetAt(utc, zone) {
+  if (zone === 'Asia/Seoul') return seoulOffset(utc);
+  const off = intlOffset(zone), year = unwall(utc).year, total = off(utc), std = Math.min(total, off(wall(year, 1, 5)), off(wall(year, 7, 5)));
+  return { std, dst: total - std, total };
 }
 export function resolveWall(w, zone) {
   if (zone === 'Asia/Seoul') {
