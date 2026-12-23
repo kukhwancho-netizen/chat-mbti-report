@@ -53,15 +53,16 @@ export const TRAITS = Object.freeze({
   beyond: { name: '뜻을 둘 때', plus: '나 다음의 일까지 잇는 편', minus: '내가 지나온 길에 모으는 편' },
 });
 
-// 고장 순서와 이름, 겹쳐 놓은 일생의 시기. 화면에 보이는 이름은 여기서만 고친다.
+// 고장 순서와 이름, 겹쳐 놓은 일생의 시기. 화면에 보이는 이름은 여기서만 고친다(game/story.js의 regions도 이 표에서 꺼내 쓴다).
+// 결과에 붙는 때 말(각 선택의 moment: 「거북 계단에서 …」「물 든 마을에서 …」)은 따로 적혀 있으니 이름을 바꾸면 그쪽도 함께 본다.
 export const REGIONS = Object.freeze([
-  { id: 'market', title: '불 켜진 장터', place: 'market', trait: 'newness', stage: 'childhood', stageTitle: '어린 시절', ages: [3, 12] },
+  { id: 'market', title: '불 켜진 장터', place: 'market', trait: 'newness', stage: 'childhood', stageTitle: '어린 날', ages: [3, 12] },
   { id: 'bridge', title: '안개 낀 다리', place: 'bridge', trait: 'risk', stage: 'youth', stageTitle: '열몇 살', ages: [13, 19] },
-  { id: 'inn', title: '주막의 밤', place: 'inn', trait: 'warmth', stage: 'twenties', stageTitle: '스무 살 무렵', ages: [20, 29] },
-  { id: 'stairs', title: '끝없는 돌계단', place: 'stone_stairs', trait: 'endure', stage: 'thirties', stageTitle: '일하는 나이', ages: [30, 44] },
-  { id: 'ferry', title: '사공 없는 나루', place: 'ferry', trait: 'steer', stage: 'midlife', stageTitle: '삶의 한가운데', ages: [45, 59] },
-  { id: 'flood', title: '물이 든 마을', place: 'flood_village', trait: 'together', stage: 'later', stageTitle: '돌보고 나누는 나이', ages: [60, 74] },
-  { id: 'starpass', title: '별 뜨는 고개', place: 'star_pass', trait: 'beyond', stage: 'last', stageTitle: '늙어서 마지막까지', ages: [75, 120] },
+  { id: 'inn', title: '그림자 주막', place: 'inn', trait: 'warmth', stage: 'twenties', stageTitle: '스무 살 무렵', ages: [20, 29] },
+  { id: 'stairs', title: '거북 계단', place: 'stone_stairs', trait: 'endure', stage: 'thirties', stageTitle: '일하는 날들', ages: [30, 44] },
+  { id: 'ferry', title: '사공 없는 나루', place: 'ferry', trait: 'steer', stage: 'midlife', stageTitle: '반쯤 건너온 날들', ages: [45, 59] },
+  { id: 'flood', title: '물 든 마을', place: 'flood_village', trait: 'together', stage: 'later', stageTitle: '나누며 지내는 날들', ages: [60, 74] },
+  { id: 'starpass', title: '별 뜨는 고개', place: 'star_pass', trait: 'beyond', stage: 'last', stageTitle: '머리가 하얘진 날들', ages: [75, 120] },
 ]);
 
 // 길의 길이. count는 행동으로 고르는 장면 수, recall은 회상에서 묻는 수(산 시기면 마지막 하나는 그 무렵의 큰일).
@@ -78,7 +79,12 @@ export const PLANS = Object.freeze({
 // 행동과 회상을 합칠 때의 비중. 말로 떠올린 답은 실제로 고른 행동보다 조금 가볍게 친다.
 export const SOURCE_WEIGHTS = Object.freeze({ action: 1, recall: 0.7 });
 
-export const ENDING = Object.freeze({ id: 'dawn', title: '동트는 고개', place: 'dawn_pass' });
+export const ENDING = Object.freeze({ id: 'dawn', title: '동트는 고개', stageTitle: '동틀 무렵', place: 'dawn_pass' });
+
+// 걷는 이를 부르는 말. 고개에서 읽는 이름의 꼬리(fusion.js의 GAIT), 동물을 고르기 전의 별호(persona-cards.js, game/cast.js), 모자랄 때의 이름(game/story.js)이 모두 여기서 꺼내 쓴다.
+export const TRAVELER = '여행자';
+// 이름 카드의 머리말. 고개의 이름 카드(game/story.js의 dawn.name), 결과 머리와 공유 그림(game/result.js), 결과의 이름 카드(fusion.js)가 같은 말을 쓴다.
+export const NAME_TITLE = '걷다 보니 생긴 이름';
 
 // 보따리·소지품을 글로 부를 때 쓰는 이름
 export const ITEM_NAMES = Object.freeze({
@@ -117,7 +123,7 @@ function build(raw) {
    echoes: 앞 시기의 선택이 돌아오는 자막·사람·날씨. 먼저 맞는 하나만 쓴다.
    fixedWeather: 자막이 날씨를 말하므로 앞 선택의 날씨로 덮지 않는다. */
 const RAW = [
-  // ───────── 1. 불 켜진 장터 · 어린 시절 : 새로움
+  // ───────── 1. 불 켜진 장터 · 어린 날 : 새로움
   {
     id: 'market_tent', region: 'market', part: 'a', story: 1, time: 'dusk', weather: 'clear',
     cast: [who('cook', 'merchant', 'right_far', 'wave', 'giant')],
@@ -288,7 +294,7 @@ const RAW = [
     ],
   },
 
-  // ───────── 3. 주막의 밤 · 스무 살 무렵 : 사람의 기색
+  // ───────── 3. 그림자 주막 · 스무 살 무렵 : 사람의 기색
   {
     id: 'inn_silent', region: 'inn', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [who('guest', 'traveler', 'right_far', 'sit')],
@@ -361,7 +367,7 @@ const RAW = [
     ],
   },
 
-  // ───────── 4. 끝없는 돌계단 · 일하는 나이 : 먼 길을 가는 법
+  // ───────── 4. 거북 계단 · 일하는 날들 : 먼 길을 가는 법
   {
     id: 'stairs_pace', region: 'stairs', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [], props: [thing('seat', 'bench', 'left_near'), thing('sign', 'signpost', 'right_near')],
@@ -410,14 +416,16 @@ const RAW = [
     ],
   },
   {
+    // 끝이 안 나는 일을 맡은 장면. 일은 계단 쓸기다(등불 켜기에서 바꿨다. 장면 id·답 id·표시 이름·점수는 옛 그대로 둔다). 계단의 등불은 배경으로만 남는다.
+    // 빗자루와 잎 모형이 아직 없어 쓸어 담는 바구니를 세워 둔다. 모형이 생기면 props의 kind만 바꾼다.
     id: 'stairs_lamps', region: 'stairs', part: 'b', time: 'night', weather: 'clear',
     cast: [who('keeper', 'craftsman', 'right_far', 'work')],
-    props: [thing('lamp', 'lantern', 'left_near'), thing('seat', 'bench', 'center_near')],
-    caption: '계단 등불 켜는 일을 맡았다. 하나를 켜면 하나가 더 생긴다. 품삯도 그러면 좋겠다.',
+    props: [thing('leaves', 'basket', 'left_near'), thing('seat', 'bench', 'center_near')],
+    caption: '계단 쓰는 일을 맡았다. 한 칸을 쓸면 윗칸에 잎이 또 내려앉는다.',
     choices: [
-      act('all', 'pick', 'prop:lamp', '꺼진 등불', '눈에 보이는 등불은 오늘 다 켠다', '거북 계단에서 보이는 등불을 다 켰을', '끝까지 켰다. 뒤돌아보니 강처럼 빛난다. 내일 또 생긴다는 건 잊기로 했다.', { flags: ['lit_all'] }),
-      act('share', 'approach', 'cast:keeper', '등불지기', '다른 등불지기를 불러 층을 나눠 켠다', '거북 계단에서 등불지기와 층을 나눴을', '위에서 하나, 아래에서 하나. 가운데서 만났다. 반만 했는데 다 한 기분이다.', { flags: ['shared_lamps'] }),
-      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 켜고 내일 자리를 표시해 둔다', '거북 계단에서 오늘 켤 몫을 정해 두었을', '남은 데에 동그라미를 치고 접었다. 등불은 도망 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
+      act('all', 'pick', 'prop:leaves', '잎 바구니', '눈에 보이는 잎은 오늘 다 쓸어 낸다', '거북 계단에서 보이는 잎을 다 쓸었을', '끝까지 쓸었다. 뒤돌아보니 계단이 한 줄로 훤하다. 잎 하나가 그 위로 또 날아든다.', { flags: ['lit_all'] }),
+      act('share', 'approach', 'cast:keeper', '계단지기', '다른 계단지기를 불러 칸을 나눠 쓸어 낸다', '거북 계단에서 계단지기와 칸을 나눴을', '위에서 한 칸, 아래에서 한 칸. 가운데서 만났다. 반만 했는데 다 한 기분이다.', { flags: ['shared_lamps'] }),
+      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 쓸고 내일 자리를 표시해 둔다', '거북 계단에서 오늘 쓸어 낼 몫을 정해 두었을', '남은 데에 동그라미를 치고 접었다. 잎은 어디 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
     ],
   },
   {
@@ -442,7 +450,7 @@ const RAW = [
     ],
   },
 
-  // ───────── 5. 사공 없는 나루 · 삶의 한가운데 : 방향을 정하는 법
+  // ───────── 5. 사공 없는 나루 · 반쯤 건너온 날들 : 방향을 정하는 법
   {
     id: 'ferry_empty', region: 'ferry', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [], props: [thing('boat', 'boat', 'center_far', 'glowing'), thing('sign', 'signpost', 'left_near'), thing('seat', 'bench', 'right_near')],
@@ -524,7 +532,7 @@ const RAW = [
     ],
   },
 
-  // ───────── 6. 물이 든 마을 · 돌보고 나누는 나이 : 함께하는 법
+  // ───────── 6. 물 든 마을 · 나누며 지내는 날들 : 함께하는 법
   {
     id: 'flood_loads', region: 'flood', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [], props: [thing('load', 'bag', 'right_near'), thing('cart', 'cart', 'left_far', 'floating'), thing('staff', 'staff', 'center_near')],
@@ -555,7 +563,7 @@ const RAW = [
     caption: '물에 잠긴 길을 등불로 이었다. 딱 한 자리가 비어 아이가 못 건넌다. 다들 서로 본다.',
     echoes: [
       { when: { flags: ['carved_mark'] }, caption: '물에 잠긴 길을 등불로 잇는다. 젊은 날 난간에 새긴 내 표시가 물 밑에서 빛난다.' },
-      { when: { flags: ['lit_all'] }, caption: '계단에서 켰던 등불들이 물 위로 내려왔다. 딱 한 자리가 비어 아이가 못 건넌다.' },
+      { when: { flags: ['lit_all'] }, caption: '계단에서 쓸어 낸 잎들이 물 위로 떠내려왔다. 마을이 등불로 이은 길에 딱 한 자리가 비어 아이가 못 건넌다.' }, // lit_all은 거북 계단에서 잎을 다 쓸었다는 표시다(옛 이름 그대로). 등불은 이 마을의 것이다
     ],
     choices: [
       act('stand', 'pick', 'prop:lamp', '내 등불', '내 등불을 들고 빈 가운데에 직접 선다', '물 든 마을에서 등불을 들고 빈자리에 섰을', '물이 무릎까지 온다. “차가워!”는 아이가 다 건넌 다음에 했다.', { flags: ['stood_light'] }),
@@ -610,7 +618,7 @@ const RAW = [
     ],
   },
 
-  // ───────── 7. 별 뜨는 고개 · 늙어서 마지막까지 : 뜻을 두는 곳
+  // ───────── 7. 별 뜨는 고개 · 머리가 하얘진 날들 : 뜻을 두는 곳
   {
     id: 'star_open', region: 'starpass', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [], props: [thing('bundle', 'bag', 'right_near', 'glowing'), thing('lamp', 'lantern', 'left_far'), thing('flower', 'flower', 'left_near')],
@@ -852,7 +860,7 @@ export const WEIGHTS = {
   },
   stairs_lamps: {
     all: w({ SN: 0.3 }, { endure: 0.9, together: 0.4 }, '보이는 데까지는 오늘 끝을 냈습니다'),
-    share: w({ EI: 0.6 }, { together: -0.7 }, '혼자 다 하지 않고 층을 나눴습니다'),
+    share: w({ EI: 0.6 }, { together: -0.7 }, '혼자 다 하지 않고 칸을 나눴습니다'), // 답 글의 「칸을 나눠」와 같은 낱말(점수는 그대로)
     mark: w({ JP: 0.6 }, { endure: -0.6, steer: 0.4 }, '오늘 멈출 자리를 스스로 정했습니다'),
   },
   stairs_house: {

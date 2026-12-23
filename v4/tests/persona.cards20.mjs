@@ -46,7 +46,7 @@ function page() {
     say('', `## ${i + 1}. ${c.nickname.name}`, '', `${p.age}세 · ${p.short ? '지름길' : '긴 길'}${p.more ? ' + 조금 더 걷기' : ''} · ${WHO[p.who]}`, '',
       '### 별호', ...head(c.nickname), ...fold([quote(c.nickname).trim()].filter(Boolean)), '',
       '### 나라는 국밥', ...head(c.gukbap), ...fold(c.gukbap.items.map((x) => (x.dims ? `- ${x.name} — ${x.text}` : `- ${x.name}: ${x.amount}. ${x.text} [${SURE[x.tier]}]${quote(x)}`))), '',
-      '### 길에서 만난 이들의 증언', ...head(c.witness), ...fold([`*실제로 고른 것: ${c.witness.items[0].value}*`, '', ...c.witness.items.slice(1).map((x) => `- ${x.who} — ${x.text} *실제로 고른 것: ${x.value}*`)]), '',
+      '### 길에서 만난 이들이 본 나', ...head(c.witness), ...fold([`*실제로 고른 것: ${c.witness.items[0].value}*`, '', ...c.witness.items.slice(1).map((x) => `- ${x.who} — ${x.text} *실제로 고른 것: ${x.value}*`)]), '',
       '### 이럴 때 나는', ...head(c.daily), ...fold([...c.daily.items.filter((x) => !x.folded && x.why.length).map((x) => `- ${x.title}${quote(x)}`), ...c.daily.items.filter((x) => x.folded).map(row)]), '',
       '### 길동무', ...head(c.mates), ...fold(c.mates.items.map((x, k) => (k ? row(x) : `- ${x.title}${quote(x)}`))));
     if (c.grown) say('', '### 살며 기른 것', ...head(c.grown), ...fold([`*그때: ${c.grown.then.why[0].text} / 지금: ${c.grown.now.why[0].text}*`]));

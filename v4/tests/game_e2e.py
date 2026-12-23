@@ -181,7 +181,7 @@ class Run:
         if flat:
             return self.intake_flat()
         vw, vh = pg.viewport_size['width'], pg.viewport_size['height']
-        self.until(lambda p: '이날이오' in p['go'])
+        self.until(lambda p: '이날이에요' in p['go'])
         time.sleep(.8)
         # 두루마리를 손으로 밀어 본다(해가 바뀌어야 한다)
         y0 = pg.evaluate('__app.answers.year')
@@ -194,7 +194,7 @@ class Run:
         self.click_text('10년 ›'); self.click_text('‹ 10년')
         self.keypad({'#kp-y': BIRTH['year'], '#kp-m': BIRTH['month'], '#kp-d': BIRTH['day']})
         time.sleep(.5); self.shot('date_scroll')
-        self.click_text('이날이오')
+        self.click_text('이날이에요')
         self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
         # 해시계를 돌려 본다(시각이 바뀌어야 한다)
         h0 = pg.evaluate('__app.answers.hour * 60 + __app.answers.minute')
@@ -218,14 +218,14 @@ class Run:
         self.shot('place_map')
         self.keypad(select=('#kp-p', BIRTH['city']))
         self.click_text('여기요')
-        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+        self.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5)
         # 답한 뒤 고치기: 날 쪽지를 눌러 돌아갔다가 다시 온다
         self.click_text('날', '.bar .tag')
-        self.until(lambda p: '이날이오' in p['go'], advance=False); time.sleep(.6)
-        self.click_text('이날이오')
-        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.4)
+        self.until(lambda p: '이날이에요' in p['go'], advance=False); time.sleep(.6)
+        self.click_text('이날이에요')
+        self.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.4)
         self.shot('confirm_edit')
-        self.click_text('보따리를 싸 주시오')
+        self.click_text('보따리를 싸 주세요')
         time.sleep(3.4); self.shot('eight_lanterns')
         got = {'mid': False}
         def cond(p):
@@ -251,7 +251,7 @@ class Run:
                 if p['wait']: pg.evaluate("document.querySelector('.bubble').click()")
                 time.sleep(.05)
             raise AssertionError('단추를 기다리다 멈춤: ' + text)
-        wait_btn('.bar .go', '이날이오').click(); wait_btn('.bar .go', '이때요').click(); wait_btn('.bar .chip', '여자').click()
+        wait_btn('.bar .go', '이날이에요').click(); wait_btn('.bar .go', '이때요').click(); wait_btn('.bar .chip', '여자').click()
         seen = set()
         for _ in range(40):
             seen.add(pg.evaluate("document.querySelector('.bubble .tx').textContent")); time.sleep(.1)
@@ -263,7 +263,7 @@ class Run:
     def scroll_checks(self):
         """날짜 두루마리: 한 줄 높이만큼 밀면 1, 세 줄이면 3이 바뀌고, 위아래 숫자를 누르면 1이 바뀐다(해·달·날 모두)."""
         pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
-        self.until(lambda p: any('이날이오' in g for g in p['go']), timeout=40); time.sleep(1.5)
+        self.until(lambda p: any('이날이에요' in g for g in p['go']), timeout=40); time.sleep(1.5)
         pr = pg.evaluate("__app.intake.scrollProbe()"); px = pr['px']; assert 12 < px < 200, px
         val = lambda: pg.evaluate("[__app.answers.year, __app.answers.month, __app.answers.day]")
         def drag(pt, rows, parts):
@@ -284,7 +284,7 @@ class Run:
         self.until(lambda p: p['sheet'])
         pg.fill('#fy', BIRTH['year']); pg.fill('#fm', BIRTH['month']); pg.fill('#fd', BIRTH['day']); pg.fill('#fh', BIRTH['hour']); pg.fill('#fmi', BIRTH['minute'])
         pg.select_option('#fp', BIRTH['city']); self.shot('flat_form')
-        self.click_text('보따리를 싸 주시오', '.sheet .btn')
+        self.click_text('보따리를 싸 주세요', '.sheet .btn')
         pg.wait_for_selector('.sheet', state='detached')
 
     # ---------- 여정 → 고개 → 결과 ----------
@@ -479,7 +479,7 @@ class Run:
                     if gap(t, b['tgt']) < 8: bad.append(f"{r['id']}: 누르는 자리 틈 {gap(t, b['tgt']):.0f}px — {a['name']} / {b['name']}")
                     if gap(lb, b['label']) < 0: bad.append(f"{r['id']}: 이름표 겹침 {-gap(lb, b['label']):.0f}px — {a['name']} / {b['name']}")
                     if gap(lb, b['tgt']) < 0 or gap(t, b['label']) < 0: bad.append(f"{r['id']}: 이름표가 남의 누르는 자리를 덮음 — {a['name']} / {b['name']}")
-            if r['hidden']: bad.append(f"{r['id']}: 나그네에게 가림 {r['hidden']} 설 자리 {r.get('spots')}")
+            if r['hidden']: bad.append(f"{r['id']}: 걷는 이에게 가림 {r['hidden']} 설 자리 {r.get('spots')}")
             hb = r['hero']  # 주인공이 화면 안에 온전히 있다: 걸어 들어온 자리, 고를 것 앞에 가서 서는 자리
             if hb['l'] < 0 or hb['r'] > r['w'] or hb['t'] < 0 or hb['b'] > r['h']: bad.append(f"{r['id']}: 주인공이 화면에서 잘린다 {hb}")
             for e in r['heroEnds']:
@@ -497,22 +497,22 @@ class Run:
         pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
         vw, vh = pg.viewport_size['width'], pg.viewport_size['height']; log = []; self.leap = {'answers': log}
         ans = lambda tag: log.append([tag, pg.evaluate("JSON.stringify(__app.answers)")]) or json.loads(log[-1][1])
-        self.until(lambda p: '이날이오' in p['go']); time.sleep(.8); ans('처음')
+        self.until(lambda p: '이날이에요' in p['go']); time.sleep(.8); ans('처음')
         self.keypad({'#kp-y': '1987', '#kp-m': '6', '#kp-d': '3'}, seg='음력 윤달'); time.sleep(.4); ans('날을 넣은 뒤')
-        self.click_text('이날이오'); self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.8)
+        self.click_text('이날이에요'); self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.8)
         self.keypad({'#kp-h': '5', '#kp-mi': '30'}); ans('시각을 넣은 뒤')
         self.click_text('이때요'); self.until(lambda p: '여자' in p['chips'], advance=False); time.sleep(.5)
         self.click_text('여자', '.bar .chip'); self.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.8)
         self.click_text('모른다', '.bar .chip'); time.sleep(.4); pg.locator('.bar .go').first.click()
-        self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+        self.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5)
         # 쪽지를 잇달아 눌러 물건 바꾸기가 겹쳐도, 보이지 않는 두루마리가 손에 남아서는 안 된다
         if pg.locator('.bar .tag').count() >= 3:
             pg.evaluate("(() => { const t = document.querySelectorAll('.bar .tag'); t[0].click(); setTimeout(() => t[2].click(), 120); })()"); time.sleep(1.6)
             self.leap['active_after_quick_tags'] = pg.evaluate("__app.intake ? __app.intake.active : null")
-            self.click_text('여자', '.bar .chip'); self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
+            self.click_text('여자', '.bar .chip'); self.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5)
         chip = pg.inner_text('.bar').replace('\n', ' '); self.leap['confirm'] = chip
         want = ans('확인 쪽지')
-        self.click_text('보따리를 싸 주시오'); time.sleep(2.5)
+        self.click_text('보따리를 싸 주세요'); time.sleep(2.5)
         self.leap['frozen'] = pg.evaluate("Object.isFrozen(__app.answers)")
         cx, cy = (vw * .3, vh * .56) if vw < 600 else (vw * .66, vh * .5)  # 두루마리가 있던 자리를 누르고 민다
         for dy in (0, -60, 90):
@@ -536,9 +536,9 @@ class Run:
     def unknown_case(self):
         """시각 모름·곳 모름으로 끝까지: 확정처럼 보이지 않는지, 건너뛰면 2초 안에 다음 화면이 뜨는지, 구간마다 얼마나 걸리는지."""
         pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); said = []; rep = self.unknown = {}
-        self.until(lambda p: '이날이오' in p['go']); time.sleep(.8)
+        self.until(lambda p: '이날이에요' in p['go']); time.sleep(.8)
         self.keypad({'#kp-y': '1987', '#kp-m': '7', '#kp-d': '28'}, seg='양력'); time.sleep(.3)
-        self.click_text('이날이오'); self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.8)
+        self.click_text('이날이에요'); self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.8)
         self.keypad(press='모름'); time.sleep(.3); assert pg.evaluate('__app.answers.timeUnknown') is True
         ro = pg.evaluate("document.getElementById('ui').textContent"); assert '시각 모름' in ro and '시각 모름시각' not in ro, f'글이 붙었다: {ro[:200]!r}'
         pg.locator('.bar .go').first.click(); self.until(lambda p: '남자' in p['chips'], advance=False); time.sleep(.5)
@@ -549,13 +549,13 @@ class Run:
         self.click_text('나라 밖', '.bar .chip'); pg.wait_for_selector('.sheet.on'); pg.select_option('#kp-a', ''); self.click_text('넣기', '.sheet .btn'); pg.wait_for_selector('.sheet', state='detached'); time.sleep(.3)
         pl = pg.evaluate('__app.answers.place'); assert pl['abroad'] and pl['tz'] is None and pl['lon'] is None, pl
         self.shot('place_abroad'); self.click_text('모른다', '.bar .chip'); time.sleep(.4); assert pg.evaluate('__app.answers.place') is None
-        pg.locator('.bar .go').first.click(); self.until(lambda p: '보따리를 싸 주시오' in p['go'], advance=False); time.sleep(.5)
-        self.click_text('보따리를 싸 주시오'); t0 = time.time()
+        pg.locator('.bar .go').first.click(); self.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5)
+        self.click_text('보따리를 싸 주세요'); t0 = time.time()
         while time.time() - t0 < 60:  # 할아버지 말을 모으며 넘긴다
             p = self.probe()
             if p['wait'] and p['bubbleText'] and p['bubbleText'] not in said: said.append(p['bubbleText'])  # 다 찍힌 말만 모은다
             if any('길을 떠난다' in g for g in p['go']): break
-            if (any('낮에 난 것으로' in x for x in said) or len(said) >= 6) and 'skip' not in rep:  # 건너뛰기를 누르면 2초 안에 다음 화면(길을 떠나는 단추)이 떠야 한다
+            if (any('낮에 태어난 것으로' in x for x in said) or len(said) >= 6) and 'skip' not in rep:  # 건너뛰기를 누르면 2초 안에 다음 화면(길을 떠나는 단추)이 떠야 한다
                 t1 = time.time(); pg.get_by_role('button', name='이 대목 건너뛰기').click()
                 while not any('길을 떠난다' in g for g in self.probe()['go']):
                     assert time.time() - t1 < 6, '건너뛰었는데 다음 화면이 뜨지 않는다'
@@ -584,7 +584,7 @@ class Run:
         assert rep['alts'] and rep['marked_sections'] >= 1 and len(rep['reason']) > 10, rep
         assert any('정오' in x for x in rep['luck']), f"대운이 어림이라는 말이 없다: {rep['luck']}"
         assert '서머타임' not in rep['footer'], rep['footer']
-        assert any('낮에 난 것으로' in x for x in said) and not any('문턱' in x for x in said), f'할아버지 말: {said}'
+        assert any('낮에 태어난 것으로' in x for x in said) and not any('문턱' in x for x in said), f'할아버지 말: {said}'
         assert rep.get('skip') is not None and rep['skip'] <= 2.0, f"건너뛰기 뒤 다음 화면까지 {rep.get('skip')}초"
 
     def walk_road(self, road, steps, regions=7):
@@ -908,7 +908,7 @@ def main():
                 pg.locator('.pick.naming [data-a=roll]').click(); rep['rolled'] = pg.input_value('#pk-name'); assert rep['rolled']; pg.locator('.pick.naming [data-a=roll]').click(); assert pg.input_value('#pk-name') != rep['rolled']
                 r.shot('name_ask'); raw = '<b>굵게</b>"\'😀 끝까지 긴 이름'; pg.fill('#pk-name', raw); r.must_see(['.pick.naming [data-a=ok]']); pg.locator('.pick.naming [data-a=ok]').click(); time.sleep(.3)
                 nm = rep['name'] = pg.evaluate("__app.name"); assert nm == '<b>굵게</b', nm  # 여덟 글자에서 끊긴다(손으로 센 값)
-                r.until(lambda p: p['bubble'] and nm in p['bubbleText'] and '좋구먼' in p['bubbleText'], timeout=10, advance=False); rep['line'] = r.probe()['bubbleText']
+                r.until(lambda p: p['bubble'] and nm in p['bubbleText'] and '좋구나' in p['bubbleText'], timeout=10, advance=False); rep['line'] = r.probe()['bubbleText']
                 assert pg.evaluate("document.querySelectorAll('.bubble b, .bubble .tx *').length") == 0, '이름이 꾸밈말로 읽혔다'; assert nm + '라.' in rep['line'], rep['line']; r.until(lambda p: p['wait'], timeout=10, advance=False); time.sleep(.3); r.shot('name_said')  # 글이 다 나온 뒤에 찍는다
                 assert pg.evaluate("!('name' in __app.answers)"), '이름이 태어난 때와 섞였다'
                 r.keep_name = False; r.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=90); rep['depart_ok'] = True
@@ -916,7 +916,7 @@ def main():
                 r.checks(); r.close(); r.ctx.close()
                 for word, expect in (('보름', '보름아'), ('나루', '나루야'), ('달7', '달7아'), ('😀', '😀야')):  # 받침에 맞는 토씨(손으로 적은 기대값)
                     r = Run(br, base, 'name_j', (390, 844), 'q=low&nosw=1&rm=1&plan=first&at=dawn&name=' + urllib.parse.quote(word), None); r.pg.goto(r.url)
-                    r.until(lambda p: p['bubble'] and '왔구먼' in p['bubbleText'], timeout=40, advance=False); t = r.probe()['bubbleText']; rep.setdefault('josa', []).append(t); assert t.startswith(expect + ','), t; r.close(); r.ctx.close()
+                    r.until(lambda p: p['bubble'] and '오는 길은' in p['bubbleText'], timeout=40, advance=False); t = r.probe()['bubbleText']; rep.setdefault('josa', []).append(t); assert t.startswith(expect + ','), t; r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
             if want('dawnskip'):  # 동트는 고개의 「건너뛰기」: 걷기 전·걷는 중·말하는 중 어디서 눌러도 2초 안에 「이야기 펼쳐 보기」, 끝난 뒤에는 보통 걸음
                 rep = out['dawnskip'] = {}

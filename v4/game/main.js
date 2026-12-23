@@ -107,7 +107,7 @@ function setupSweep(app) {
     const mates = st.companions.map((c) => { return rr(J.rectOf(c)); });
     return { spots: J.hiddenBy(b, hm.x).length ? spots : null, hero: rr(J.heroRect(hm.x, hm.z, sz)), heroEnds: ends, mates, castKinds: st.actors.filter(a => a.spec).map(a => `${a.spec.id}:${a.tag || ''}`), id, region: sc.region, place: sc.place, choices: sc.choices.length, targets: b.targets.size, pts, rects, cap: capP ? box(capP) : null, capLen: (capText || sc.caption || '').length, hudBox, w: st.w, h: st.h, hiddenBefore: hid0, hidden: J.hiddenBy(b, b.S.home.x).map(p => p.name), offscreen: J.viewPoints(b).filter(p => !p.vis || p.x < 0 || p.x > st.w || p.y < 0 || p.y > st.h).map(p => p.name), calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles, cast: sc.cast.length, companions: st.companions.length }; };
 }
-export function finish(app) { const E = app.engines; app.memories = E.persona.memories(app.session); app.compare = recallCompare(E, app.forecast, app.memories, app.untilAge); /* 물은 나이 끝은 labels.js의 askedRange 하나로 센다 */ app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona); }
+export function finish(app, { stopped = false } = {}) { const E = app.engines; app.memories = E.persona.memories(app.session); app.compare = recallCompare(E, app.forecast, app.memories, app.untilAge); /* 물은 나이 끝은 labels.js의 askedRange 하나로 센다 */ app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona, { stopped }); /* stopped: 깊은 길을 쉬는 자리에서 그친 판(고개의 첫 말에만 쓰인다) */ }
 export function seedOf(a) { return ((a.year * 372 + a.month * 31 + a.day) * 24 + (a.timeUnknown ? 25 : a.hour)) >>> 0; }
 
 function pauseMenu(app) {

@@ -123,7 +123,7 @@ def t_touch(br, base, shots, out):
     FONT = """(() => { const host = document.createElement('div'); host.innerHTML = '<div class="pk-in"><input></div><div class="f"><input><select><option>가</option></select></div><div class="sheet"><div class="f"><input></div><input class="urlbox"></div><input><input type="text"><textarea></textarea>'; document.body.append(host);
       const v = [...host.querySelectorAll('input,select,textarea')].map((e) => parseFloat(getComputedStyle(e).fontSize)); host.remove(); return v; })()"""
     kinds = rep['field_px_by_kind'] = pg.evaluate(FONT); assert min(kinds) >= 16, f'16px보다 작은 글 칸이 있다: {kinds}'
-    r.until(lambda p: '이날이오' in p['go']); time.sleep(.6)
+    r.until(lambda p: '이날이에요' in p['go']); time.sleep(.6)
     pg.locator('button', has_text='숫자로 넣기').first.click(); pg.wait_for_selector('.sheet.on'); time.sleep(.4)
     LIVE = "[...document.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea')].filter((e) => e.getClientRects().length).map((e) => [e.id, parseFloat(getComputedStyle(e).fontSize)])"
     live = rep['keypad_fields'] = pg.evaluate(LIVE); assert live and all(v >= 16 for _, v in live), live
@@ -148,7 +148,7 @@ def t_touch(br, base, shots, out):
     r = G.Run(br, base, 'touch_flat', (320, 568), 'nogl=1&rm=1&nosw=1', shots); pg = r.pg; pg.goto(r.url); wait_ready(pg); r.until(lambda p: p['sheet']); time.sleep(.4)
     live = rep['flat_fields'] = pg.evaluate(LIVE); assert len(live) >= 6 and all(v >= 16 for _, v in live), live
     bad = pg.evaluate("(() => { const s = document.querySelector('.sheet'), r = s.getBoundingClientRect(); return r.top < -.5 || r.bottom > innerHeight + .5 || s.scrollWidth > s.clientWidth + 1; })()"); assert not bad, '글자 화면의 태어난 때 종이가 320 너비에서 넘친다'
-    pg.evaluate("document.querySelector('.sheet [data-x=ok]').scrollIntoView()"); time.sleep(.3); assert not pg.evaluate(INVIEW, ['.sheet [data-x=ok]']), '「보따리를 싸 주시오」가 화면 밖이다'
+    pg.evaluate("document.querySelector('.sheet [data-x=ok]').scrollIntoView()"); time.sleep(.3); assert not pg.evaluate(INVIEW, ['.sheet [data-x=ok]']), '「보따리를 싸 주세요」가 화면 밖이다'
     r.shot('flat_form_320'); quiet_errors(r); r.close(); r.ctx.close()
 
 
@@ -165,12 +165,12 @@ def t_sizes(br, base, shots, out, only=None):
             assert want or G.PHONE['engine'] != 'chromium', f'[{nm}] 눕힌 휴대폰인데 안내가 뜰 조건이 아니다'
             if want: bad = pg.evaluate(INVIEW, ['#turn p', '#turn i']); assert seen['covers'] and seen['top'] == 'turn' and not bad, f'[{nm}] 안내가 화면을 덮지 않거나 글이 화면 밖: {seen} {bad}'
             pg.set_viewport_size({'width': h, 'height': w}); time.sleep(.9); assert not pg.evaluate(TURN)['shown'], f'[{nm}] 세웠는데 안내가 남아 있다'
-            r.until(lambda p: '이날이오' in p['go']); time.sleep(.6); one['plays_upright'] = True; r.shot('upright'); quiet_errors(r); r.close(); r.ctx.close()
+            r.until(lambda p: '이날이에요' in p['go']); time.sleep(.6); one['plays_upright'] = True; r.shot('upright'); quiet_errors(r); r.close(); r.ctx.close()
             print(nm, json.dumps(one, ensure_ascii=False), flush=True); continue
         # 첫 화면과 날짜 고르기
         r = G.Run(br, base, nm, (w, h), 'q=high&nosw=1&rm=1', shots, offline_ctx=touch_ctx(br, (w, h))); pg = r.pg; pg.goto(r.url); wait_ready(pg)
         r.until(lambda p: p['bubble'], timeout=30, advance=False); time.sleep(1.0); r.shot('first')
-        r.until(lambda p: '이날이오' in p['go']); time.sleep(.9)
+        r.until(lambda p: '이날이에요' in p['go']); time.sleep(.9)
         bad = pg.evaluate(INVIEW, ['.hud button', '.bar button', '.bubble']); assert not bad, f'[{nm}] 날짜 고르기에서 화면 밖: {bad[:4]}'
         lap = pg.evaluate("(() => { const b = document.querySelector('.bubble').getBoundingClientRect(); return [...document.querySelectorAll('.bar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.height && q.top < b.bottom - 2 && q.bottom > b.top + 2 && q.left < b.right && q.right > b.left; }).map((e) => e.textContent.trim()); })()"); assert not lap, f'[{nm}] 말풍선이 단추를 덮는다: {lap}'
         small = pg.evaluate("[...document.querySelectorAll('.hud button, .bar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.height && (q.height < 43.5 || q.width < 43.5); }).map((e) => e.textContent.trim() || e.getAttribute('aria-label'))"); assert not small, f'[{nm}] 44px보다 작은 단추: {small}'
@@ -274,7 +274,7 @@ def t_lost(br, base, shots, out):
     quiet_errors(r, NOISE); r.close(); r.ctx.close()
     # 4) 첫 화면에서: 새 그림판을 깐 뒤에도 두루마리를 손으로 밀 수 있다(손길은 처음 그림판이 받는다)
     r = G.Run(br, base, 'lost_intake', (390, 844), 'q=high&nosw=1&rm=1', shots); pg = r.pg; pg.goto(r.url); wait_ready(pg)
-    r.until(lambda p: '이날이오' in p['go']); time.sleep(.9); pg.evaluate(LOSE); t0 = time.time()
+    r.until(lambda p: '이날이에요' in p['go']); time.sleep(.9); pg.evaluate(LOSE); t0 = time.time()
     while not pg.evaluate("(__app.glRevived || 0) > 0"):
         assert time.time() - t0 < 9, '첫 화면에서 새 그림판을 깔지 않았다'; time.sleep(.2)
     time.sleep(1.0); y0 = pg.evaluate('__app.answers.year'); cx, cy = 390 * .3, 844 * .56
@@ -309,7 +309,7 @@ def t_back(br, base, shots, out):
     t1 = pg.evaluate("__app.stage.t"); time.sleep(.6); t2 = pg.evaluate("__app.stage.t"); rep['stage_running'] = t2 > t1; assert t2 > t1, '돌아온 뒤 3D 그림이 멈춰 있다'
     assert not pg.evaluate("!!document.getElementById('loading')"), '돌아온 뒤 기다리는 화면이 남아 있다'
     if kept: rep['came_back_real'] = pg.evaluate("__app.cameBack || 0")
-    r.until(lambda p: '이날이오' in p['go'], timeout=40); rep['plays_on'] = True; r.shot('after_back')
+    r.until(lambda p: '이날이에요' in p['go'], timeout=40); rep['plays_on'] = True; r.shot('after_back')
     quiet_errors(r); r.close(); r.ctx.close()
 
 

@@ -1,6 +1,6 @@
 // 결과를 넘겨 보는 카드로 만든다. 새로 셈하지 않고 persona.js의 결과에서 고르기만 한다.
 // 같은 결과와 같은 옵션이면 늘 같은 카드. 외부 호출·난수·시계 없음. 사주는 사주 카드에만 쓴다.
-import { AXES, TRAITS } from './scenes.js';
+import { AXES, TRAITS, TRAVELER } from './scenes.js';
 import { NICKNAMES, BLANK_NICKNAMES, DAILY, MATES, POT, POT_BLANK, BOWLS, HALF_BOWLS, GROWN, SAJU_LINES, SOMETIMES, BECAUSE, BLANKS } from './persona-cards-text.js';
 import { WITNESSES } from './persona-cards-witness.js';
 
@@ -95,8 +95,8 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
   const aims = DIMS.filter((d) => !known(d));
   const ask = (dims = aims) => ({ focus: dims.length ? dims : DIMS.filter((d) => read[d].tier !== 'clear') });
 
-  const animalName = ANIMALS[animal] ?? (/^[가-힣]+$/.test(animal ?? '') && animal !== '사람' ? animal : '나그네');
-  const colorName = animalName === '나그네' ? '' : COLORS[color] ?? (/^[가-힣]+$/.test(color ?? '') ? color : '');
+  const animalName = ANIMALS[animal] ?? (/^[가-힣]+$/.test(animal ?? '') && animal !== '사람' ? animal : TRAVELER);
+  const colorName = animalName === TRAVELER ? '' : COLORS[color] ?? (/^[가-힣]+$/.test(color ?? '') ? color : '');
   const who = [colorName, animalName].filter(Boolean).join(' ');
 
   // 1. 별호
@@ -139,7 +139,7 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
     return { id: 'gukbap', kind: 'gukbap', title: '나라는 국밥', tier, front: [{ big: name, small: text, tier }], name, text, value: mix.id ? { mix: mix.id, name: mix.name } : null, items, why: [], ...(mix.id ? {} : { ask: ask(mix.missing) }) };
   };
 
-  // 3. 증언. 실제로 고른 행동이라 모두 뚜렷하다. 성격을 말하지 않고 한 일만 말한다. 웃긴 하나를 앞에, 둘은 접어 둔다
+  // 3. 길에서 만난 이들이 본 나. 실제로 고른 행동이라 모두 뚜렷하다. 성격을 말하지 않고 한 일만 말한다. 웃긴 하나를 앞에, 둘은 접어 둔다
   const witness = () => {
     const pull = (step) => result.evidence.filter((e) => e.source === 'action' && e.sceneId === step.sceneId).reduce((sum, e) => sum + Math.abs(e.pull) * (known(e.dim) && e.pull * read[e.dim].lean > 0 ? 1.4 : 0.8), 0);
     const ranked = result.arc.filter((x) => WITNESSES[x.sceneId]?.lines[x.choiceId])
@@ -155,7 +155,7 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
       const { who: name, role, lines } = WITNESSES[x.sceneId];
       return { who: name, role, region: x.region, tier: 'clear', folded: i > 0, text: lines[x.choiceId], value: x.text, why: [{ source: 'action', sceneId: x.sceneId, choiceId: x.choiceId, moment: x.moment, text: `${x.moment}, ${x.text}` }] };
     });
-    return { id: 'witness', kind: 'witness', title: '길에서 만난 이들의 증언', tier: items.length ? 'clear' : 'open', front: [items.length ? { big: items[0].text, small: items[0].who, tier: 'clear' } : { big: BLANKS.witness[0], small: '', tier: 'open' }], text: items.length ? '모두 이번 길에서 실제로 고른 일입니다.' : BLANKS.witness[0], value: null, items, why: [] };
+    return { id: 'witness', kind: 'witness', title: '길에서 만난 이들이 본 나', tier: items.length ? 'clear' : 'open', front: [items.length ? { big: items[0].text, small: items[0].who, tier: 'clear' } : { big: BLANKS.witness[0], small: '', tier: 'open' }], text: items.length ? '모두 이번 길에서 실제로 고른 일입니다.' : BLANKS.witness[0], value: null, items, why: [] };
   };
 
   // 4. 이럴 때 나는. 뚜렷한 것부터 두 장면을 먼저 보이고 둘은 접는다. 뚜렷한 것이 없는 장면에서는 조금 기운 것을 「어떤 날은」으로 말한다

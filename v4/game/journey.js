@@ -29,7 +29,7 @@ export class Journey {
       const R = STORY.regions[scene.region] || { name: scene.region || '길', stage: '', age: 25 };
       await ui.fade(true); ui.clear();
       // 고장을 마칠 때마다 쉬어 간다(더 걷기와 되돌리기 뒤에는 쉬지 않는다)
-      if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); if (this.stopNow) { this.stopNow = false; app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기: 남은 고장은 걷지 않는다 */ }
+      if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); if (this.stopNow) { this.stopNow = false; this.stopped = true; app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기: 남은 고장은 걷지 않는다 */ }
       if (scene.region !== lastRegion && scene.kind !== 'recall') { lastRegion = scene.region; await ui.titleCard(R.name, R.stage); }
       const out = (scene.kind === 'recall' || scene.kind === 'memory') ? await this.recall(scene, R) : await this.choice(scene, R);
       if (out === 'undo') { app.session = P.undo(app.session); lastRegion = null; doneRegion = null; } else if (out !== 'home') doneRegion = scene.region;
@@ -40,7 +40,7 @@ export class Journey {
   }
 
   // ---------- 고장 사이 쉬어 가기 ----------
-  // 모닥불 곁에서 쉰다. 지나온 고장만큼 하늘의 별자리에 불이 켜지고, 걷는 사이 나그네가 자란다(나중엔 등이 굽는다).
+  // 모닥불 곁에서 쉰다. 지나온 고장만큼 하늘의 별자리에 불이 켜지고, 걷는 사이 걷는 이가 자란다(나중엔 등이 굽는다).
   async rest(prevId, nextId) {
     const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region);
     const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
@@ -406,7 +406,7 @@ export class Journey {
     await ui.say([app.name ? STORY.name.dawn(app.name, josa(app.name, '아/야')) : null, D.openLine], { actor: elder });
     if (!ui.fast) { const env = makeEnvelope(); env.position.set(ep.x, 1.25, ep.z + .6); env.rotation.x = 1.1; env.scale.setScalar(.01); st.world.add(env); elder.reach = 1; await T.run(.6, k => env.scale.setScalar(k * 1.6), ease.back); await ui.sleep(300); await this.letter(app.compare, fc); st.world.remove(env); elder.reach = 0; }
     // 이름
-    app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona), null) || { title: '고개를 넘은 나그네', sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
+    app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona, { stopped: !!this.stopped }), null) || { title: STORY.dawn.plain, sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
     st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);

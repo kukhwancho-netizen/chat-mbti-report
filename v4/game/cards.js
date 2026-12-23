@@ -11,7 +11,7 @@ import { STEM_COLORS } from './look.js';
 import { imageSaver, shareLink, LINK_LABEL, LINK_NOTE } from './share.js';
 
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
-// 카드 위로 내다보는 얼굴. 누구를 그릴지: 별호는 내가 고른 동물, 증언은 말한 이, 길동무는 강아지, 사주는 할아버지.
+// 카드 위로 내다보는 얼굴. 누구를 그릴지: 별호는 내가 고른 동물, 길에서 만난 이들이 본 나는 말한 이, 길동무는 강아지, 사주는 할아버지.
 function whoOf(c, app) {
   if (c.kind === 'nickname') return app.look && app.look.animal ? { key: `me:${app.look.animal}:${app.look.color}`, make: () => hero({ style: { pack: false } }), paw: hex((STEM_COLORS[app.look.color] || STEM_COLORS.white).light) } : null;
   const role = c.kind === 'witness' ? (((list(c.items)[0] || {}).role && NPC[list(c.items)[0].role] && !NPC[list(c.items)[0].role].human) ? list(c.items)[0].role : 'merchant') : c.kind === 'mates' ? 'dog' : c.kind === 'saju' ? 'elder' : null;
@@ -35,7 +35,7 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
 const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 
-// 고른 동물과 색(app.look)은 얼려 둔 답(app.answers)과 따로 담는다. 고르기 전이면 둘 다 비어 「나그네」로 나온다.
+// 고른 동물과 색(app.look)은 얼려 둔 답(app.answers)과 따로 담는다. 고르기 전이면 둘 다 비어 「여행자」(scenes.js의 TRAVELER)로 나온다.
 export function buildCards(app, look = app.look) {
   try { return list(app.engines.persona.resultCards(app.persona, { animal: (look && look.animal) || null, color: (look && look.color) || null, saju: app.saju || null, age: app.untilAge })); } catch (_) { return []; }
 }
@@ -53,7 +53,7 @@ function frontHtml(c) {
   return list(c.front).map((f) => {
     const big = esc(f.big || ''), small = esc(f.small || '');
     if (c.kind === 'nickname' || c.kind === 'gukbap') return `<div class="fr"><p class="nm">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
-    if (c.kind === 'witness') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="by">${small}의 증언</p>` : ''}</div>`;
+    if (c.kind === 'witness') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="by">${small}의 말</p>` : ''}</div>`;
     if (c.kind === 'saju') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
     return `<div class="fr">${small ? `<p class="lab">${small}</p>` : ''}<p class="big">${big}</p></div>`;
   }).join('');
