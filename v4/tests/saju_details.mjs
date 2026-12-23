@@ -148,6 +148,8 @@ for (let k = 0; k < N; k++) {
     for (const m of s.matchAll(/([가-힣])(은|는|이|가|을|를|과|와) /g)) if ('목금'.includes(m[1]) && '를와'.includes(m[2])) assert.fail(s);
     if (!q.pillars.hour) assert.ok(!/시간의 앉은|시주의|시주 [가-힣]{2}\(|시지 [가-힣]\(|시지·|·시지|·시간/.test(s), s); seen[g.group + '/' + i.name] = (seen[g.group + '/' + i.name] ?? 0) + 1;
   }
+  { const it = d.find(g => g.group === '십성').items, day = S(q.pillars.day.stem), val = n => it.find(i => i.name === n)?.value; // 자리마다의 십성이 빠짐없이 나온다. 위아래가 같으면 하나로 묶인다
+    for (const p of ch.PILLARS) if (q.pillars[p]) { const K = ch.PILLAR_KO[p], a = p === 'day' ? null : t['십성 천간'][day][S(q.pillars[p].stem)], b = t['십성 지지'][day][Z(q.pillars[p].branch)]; assert.deepEqual([val(K + '간의 십성'), val(K + '지의 십성'), val(K + '주의 십성')], a === b ? [undefined, undefined, a] : [a ?? undefined, b, undefined]); } }
   items += d.reduce((a, g) => a + g.items.length, 0); if (k < 200) bytes += JSON.stringify(d).length;
 }
 for (const n of [...Object.keys(M.STAR_MORE).map(x => '신살/' + x), ...W.PAIR_NAMES.map(x => '십성/십성의 만남: ' + x), '십성/보이지 않는 만남', '십성/채움과 내보냄', '십성/월지의 십성', '음양과 오행/오행의 치우침', '음양과 오행/외딴 오행', '여덟 글자/천간 병존', '글자 사이의 관계/창고 글자(묘고)', '격국과 용신/틀을 쓰는 방법', '격국과 용신/이름 붙은 모양', '격국과 용신/조후의 까닭', ...['지금 대운과 년주', '지금 대운과 월주', '지금 대운과 일주', '지금 대운과 시주', '지금 대운과 네 기둥', '지금 대운이 채우는 합', '지금 대운과 도움 되는 기운', '지금 대운과 사주의 틀', '지금 대운이 드러내는 글자', '지금 대운과 나의 뿌리', '지금 대운의 위아래', '지금 대운과 세운', '세운과 태어난 날', '세운의 십이신살', '세운과 일주'].map(x => '운의 흐름/' + x)]) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);

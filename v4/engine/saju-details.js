@@ -231,7 +231,7 @@ export function details(result, options) {
   const seat = {}, hid = {}; for (const p of ps) { if (p !== 'day') (seat[tenGod(dayStem, idx[p] % 10)] ??= []).push(place(p, 'stem')); (seat[tenGod(dayStem, mainStem(idx[p] % 12))] ??= []).push(place(p, 'branch')); for (const [s, , r] of HIDDEN[idx[p] % 12]) if (r !== '정기') (hid[tenGod(dayStem, s)] ??= []).push(place(p, 'branch')); }
   for (const g of Object.keys(T.GOD)) { const w = result.tenGodDetail[g] ?? 0, [mean, much, none] = T.GOD[g]; add(g, seat[g] ? `${seat[g].join('·')} (${w}점)` : hid[g] ? `숨어 있음 (${w}점)` : noHour ? '여섯 글자에는 없음' : '없음', `${mean} ${w >= 25 ? much : seat[g] ? '알맞게 있어 필요할 때 꺼내 쓰는 힘으로 봅니다.' : hid[g] ? T.GOD_HIDDEN : noHour ? '태어난 시각을 알면 시주에서 나타날 수도 있습니다.' : none}`, meBasis, seat[g] ?? (hid[g] ? [...new Set(hid[g])].map(x => x + ' 지장간') : []), blind); }
   for (const p of ps) {
-    const s = p === 'day' ? null : tenGod(dayStem, idx[p] % 10), b = tenGod(dayStem, mainStem(idx[p] % 12)), same = s === b;
+    const s = p === 'day' ? null : tenGod(dayStem, idx[p] % 10), b = tenGod(dayStem, mainStem(idx[p] % 12)), same = s === b; // 위아래가 같은 십성이면 같은 말을 되풀이하지 않게 한 항목으로 묶는다
     if (s) add(`${same ? PILLAR_KO[p] + '주' : place(p, 'stem')}의 십성`, s, `${T.PLACE[p]} ${M.SEAT[p][s]}${same ? ' ' + M.SEAT_PART.both : ''}`, gzBasis(p));
     if (!same) add(`${place(p, 'branch')}의 십성`, b, `${s ? M.SEAT_PART.branch : T.PLACE[p]} ${M.SEAT[p][b]}`, gzBasis(p));
   }
