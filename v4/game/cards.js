@@ -1,0 +1,130 @@
+// 결과 카드: 결과에 들어오면 먼저 한 장씩 넘겨 본다. 글과 차례는 engine/persona-cards.js가 정하고 여기서는 보이기만 한다.
+// 먼저 보이는 것은 front뿐이다. folded와 「왜?」는 접어 두고, 별호의 note(비유라는 안내)는 늘 보인다. 카드는 id로 찾는다(일곱 장일 수 있다).
+import { $, esc } from './ui.js';
+import { STORY } from './story.js';
+
+const list = (v) => (Array.isArray(v) ? v : []);
+const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
+const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+
+// 고른 동물과 색(app.look)은 얼려 둔 답(app.answers)과 따로 담는다. 고르기 전이면 둘 다 비어 「나그네」로 나온다.
+export function buildCards(app, look = app.look) {
+  try { return list(app.engines.persona.resultCards(app.persona, { animal: (look && look.animal) || null, color: (look && look.color) || null, saju: app.saju || null, age: app.untilAge })); } catch (_) { return []; }
+}
+export const cardById = (cards, id) => list(cards).find((c) => c.id === id) || null;
+
+// 까닭 줄: 첫 줄(because), 고른 일(why). 고른 일이 없을 때만 값(value)을 적는다.
+function whyLines(o) {
+  const out = [], push = (t) => { t = String(t || '').trim(); if (t && !out.includes(t)) out.push(t); };
+  push(o.because); const w = list(o.why); if (!w.length && typeof o.value === 'string') push(o.value); w.forEach((x) => push(x.text)); return out;
+}
+const whyBox = (lines, cls = 'why') => (lines.length ? `<details class="${cls}"><summary>왜?</summary>${lines.map((t) => `<p>${esc(t)}</p>`).join('')}</details>` : '');
+const itemHead = (it, kind) => (kind === 'gukbap' ? `${it.name || ''}${it.amount && it.amount !== '?' ? ` · ${it.amount}` : ''}` : (it.title || it.who || ''));
+
+function frontHtml(c) {
+  return list(c.front).map((f) => {
+    const big = esc(f.big || ''), small = esc(f.small || '');
+    if (c.kind === 'nickname' || c.kind === 'gukbap') return `<div class="fr"><p class="nm">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
+    if (c.kind === 'witness') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="by">${small}의 증언</p>` : ''}</div>`;
+    if (c.kind === 'saju') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
+    return `<div class="fr">${small ? `<p class="lab">${small}</p>` : ''}<p class="big">${big}</p></div>`;
+  }).join('');
+}
+
+function cardHtml(c, asks, askable) {
+  const shown = new Set(list(c.front).flatMap((f) => [f.big, f.small])), items = list(c.items);
+  const jars = items.filter((it) => it.ask), folded = items.filter((it) => it.folded && !it.ask), open = items.filter((it) => !it.folded && !it.ask);
+  const why = [...whyLines(c), ...open.flatMap(whyLines)].filter((t, i, a) => a.indexOf(t) === i);
+  const ask = (a, html, cls) => { if (!askable) return ''; asks.push(a); return `<button type="button" class="${cls}" data-ask="${asks.length - 1}">${html}</button>`; };
+  const jarHtml = jars.map((it) => (askable ? ask(it.ask, `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
+  const share = c.kind === 'share' ? `<div class="pick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>` : '';
+  return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}"><h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
+    ${c.kind === 'share' ? `<p class="say">${esc(c.text || '')}</p>` : frontHtml(c)}${share}${jarHtml}
+    ${c.text && c.kind !== 'share' && !shown.has(c.text) ? `<p class="fine2">${esc(c.text)}</p>` : ''}
+    ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
+    ${!jars.length && c.ask ? ask(c.ask, '우물에서 더 떠올리기', 'cbtn sm b2 askb') : ''}
+    ${folded.length ? `<details class="fold"><summary>${c.kind === 'gukbap' ? `들어간 것 ${folded.length}가지` : `더 보기 ${folded.length}`}</summary><ul>${folded.map((it) => { const h = itemHead(it, c.kind); return `<li>${h ? `<b>${esc(h)}</b>` : ''}<p>${esc(it.text || '')}</p>${whyBox(whyLines(it))}</li>`; }).join('')}</ul></details>` : ''}
+    ${whyBox(why, 'why top')}</article>`;
+}
+
+/** 카드를 한 장씩 넘겨 본다. 끝나면 'detail'(자세한 풀이), 우물로 가면 'more'(app.moreOpt에 무엇을 물을지 담는다). */
+export function showCards(app) {
+  const cards = buildCards(app); if (!cards.length) return Promise.resolve('detail');
+  const P = app.persona, askable = !!(P && P.more && P.more.left > 0 && app.engines.persona.extendSession);
+  return new Promise((resolve) => {
+    const root = $('div', 'cards'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', '결과 카드');
+    root.innerHTML = `<header class="cd-top"><span class="brand">${esc(STORY.title)}</span><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm b2" data-a="detail">자세한 풀이</button></header><div class="cd-stage"></div><nav class="cd-bar" aria-label="카드 넘기기"><button type="button" class="cbtn b2" data-a="prev">앞 장</button><button type="button" class="cbtn" data-a="next">다음 장</button></nav>`;
+    const stage = root.querySelector('.cd-stage'), num = root.querySelector('.cd-n'), prev = root.querySelector('[data-a=prev]'), next = root.querySelector('[data-a=next]');
+    let at = 0, asks = [], gone = false;
+    const done = (v) => { if (gone) return; gone = true; removeEventListener('keydown', key); root.remove(); resolve(v); };
+    const show = (i, dir = 1, focus = true) => {
+      at = Math.max(0, Math.min(cards.length - 1, i)); asks = []; const c = cards[at], last = at === cards.length - 1;
+      stage.innerHTML = cardHtml(c, asks, askable); const el = stage.firstElementChild; el.style.setProperty('--from', `${dir * 46}px`);
+      num.textContent = `${at + 1} / ${cards.length}`; prev.disabled = at === 0; next.textContent = last ? '자세한 풀이 보기' : '다음 장'; next.classList.toggle('green', last);
+      el.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => { app.moreOpt = asks[+b.dataset.ask]; done('more'); }; });
+      el.querySelectorAll('[data-share]').forEach((b) => { b.onclick = () => shareCardSheet(app, b.dataset.share); });
+      app.ui.announce(`${c.title}, ${at + 1}번째 카드. ${list(c.front).map((f) => f.big).join(' ')}`); if (focus) el.querySelector('.ribbon').focus({ preventScroll: true });
+    };
+    const go = (d) => { if (d > 0 && at === cards.length - 1) return done('detail'); if (d < 0 && at === 0) return; show(at + d, d); };
+    const key = (e) => { if (document.querySelector('.sheet')) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    prev.onclick = () => go(-1); next.onclick = () => go(1); root.querySelector('[data-a=detail]').onclick = () => done('detail'); addEventListener('keydown', key);
+    // 옆으로 밀어 넘기기(세로로 훑는 것과 헷갈리지 않게 가로가 뚜렷할 때만)
+    let sx = null, sy = 0; stage.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    stage.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) go(dx < 0 ? 1 : -1); });
+    stage.addEventListener('pointercancel', () => { sx = null; });
+    document.getElementById('ui').append(root); show(0, 1, false); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
+    requestAnimationFrame(() => { root.classList.add('on'); root.querySelector('.ribbon').focus({ preventScroll: true }); app.mark && app.mark('cards-shown'); });
+  });
+}
+
+// 공유 그림: 별호 카드나 국밥 카드 한 장. 동물과 색은 뺄 수 있다. 기기에 남는 것은 사용자가 내려받는 그림 한 장뿐이다.
+export function shareCardSheet(app, kind0 = 'nickname') {
+  const has = !!(app.look && app.look.animal);
+  return app.ui.sheet((sh, close) => {
+    sh.innerHTML = `<h3>그림으로 저장</h3><p class="d">카드 한 장을 그림으로 만듭니다. 태어난 날짜와 시각, 여덟 글자는 그림에 넣지 않습니다.</p>
+      <div class="f-row" role="radiogroup" aria-label="어느 카드로 만들까요"><label class="ck"><input type="radio" name="sk" value="nickname"${kind0 !== 'gukbap' ? ' checked' : ''}> 별호 카드</label><label class="ck"><input type="radio" name="sk" value="gukbap"${kind0 === 'gukbap' ? ' checked' : ''}> 국밥 카드</label></div>
+      ${has ? `<div class="f-row" style="margin-top:12px"><label class="ck"><input type="checkbox" id="sk-an" checked> 띠 동물 넣기</label><label class="ck"><input type="checkbox" id="sk-co" checked> 색 넣기</label></div><p class="d" style="margin-top:10px">띠 동물은 태어난 해에 따라 정해집니다. 그림을 본 사람이 태어난 해를 짐작할 수 있으니, 꺼리면 빼고 저장하세요.</p>` : ''}
+      <p class="d" id="sk-pv" role="status" style="margin-top:10px"></p><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button><button type="button" class="btn" data-x="s">그림 저장</button></div>`;
+    const an = sh.querySelector('#sk-an'), co = sh.querySelector('#sk-co'), pv = sh.querySelector('#sk-pv');
+    const look = () => ({ animal: an && an.checked ? app.look.animal : null, color: an && an.checked && co && co.checked ? app.look.color : null });
+    const kind = () => (sh.querySelector('input[name=sk]:checked') || {}).value || 'nickname';
+    const upd = () => { if (co) co.disabled = !an.checked; const c = cardById(buildCards(app, look()), kind()); pv.textContent = c ? `그림에 들어갈 이름: ${c.name || list(c.front).map((f) => f.big)[0] || ''}` : ''; };
+    sh.querySelectorAll('input').forEach((i) => { i.onchange = upd; }); upd();
+    sh.querySelector('[data-x=c]').onclick = () => close(null);
+    sh.querySelector('[data-x=s]').onclick = async () => { const cv = await drawCard(app, kind(), look()); cv.toBlob((b) => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `bottari-${kind()}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); close(true); }, 'image/png'); };
+  });
+}
+
+// 낱말 사이에서만 줄을 바꾼다(낱말 하나가 너무 길 때만 글자에서 끊는다)
+function wrap(g, text, maxW) {
+  const out = []; let line = '';
+  for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
+    const t = line ? `${line} ${w}` : w; if (g.measureText(t).width <= maxW) { line = t; continue; }
+    if (line) out.push(line); line = w; while (g.measureText(line).width > maxW) { let n = line.length - 1; while (n > 1 && g.measureText(line.slice(0, n)).width > maxW) n--; out.push(line.slice(0, n)); line = line.slice(n); }
+  }
+  if (line) out.push(line); return out;
+}
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+
+/** 카드 한 장을 그림으로 그린다. look에서 뺀 동물과 색은 그림에도 들어가지 않는다. */
+export async function drawCard(app, kind, look) {
+  const c = cardById(buildCards(app, look), kind) || cardById(buildCards(app, look), 'nickname') || { title: STORY.title, front: [{ big: (app.fusion && app.fusion.title) || '', small: '' }] };
+  try { await document.fonts.load('60px "Look Round"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#3a2a26', PAPER = '#fff6e2';
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#ffdfa8'); bg.addColorStop(1, '#f7b98a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const X = 70, Y = 110, CW = W - 140, CH = H - 250; g.fillStyle = INK; rr(g, X, Y + 26, CW, CH, 80); g.fill(); g.fillStyle = PAPER; rr(g, X, Y, CW, CH, 80); g.fill(); g.lineWidth = 14; g.strokeStyle = INK; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  // 머리띠
+  g.font = `44px ${ROUND}`; const rw = g.measureText(c.title).width + 90; g.fillStyle = '#3d6fb4'; rr(g, W / 2 - rw / 2, Y + 54, rw, 76, 38); g.fill(); g.lineWidth = 8; g.stroke(); g.fillStyle = '#fff'; g.fillText(c.title, W / 2, Y + 94);
+  // 이름: 흰 글자에 굵은 테두리
+  const f0 = list(c.front)[0] || {}; let fs = 92, lines; do { g.font = `${fs}px ${ROUND}`; lines = wrap(g, f0.big, CW - 150); fs -= 6; } while (lines.length > 4 && fs > 52); fs += 6;
+  let y = Y + 230; g.lineWidth = 22; g.strokeStyle = INK; for (const l of lines) { g.strokeText(l, W / 2, y); g.fillStyle = '#fff'; g.fillText(l, W / 2, y); y += fs * 1.28; }
+  // 한마디
+  g.font = `50px ${ROUND}`; g.fillStyle = INK; y += 24; for (const l of wrap(g, f0.small, CW - 170)) { g.fillText(l, W / 2, y); y += 68; }
+  // 국밥에 들어간 것
+  if (c.kind === 'gukbap') { const dots = ['#e0503c', '#f2c230', '#4f9d6b', '#3d6fb4']; y += 30; g.textAlign = 'left'; list(c.items).slice(0, 4).forEach((it, i) => { g.fillStyle = dots[i % 4]; g.beginPath(); g.arc(X + 130, y, 22, 0, 7); g.fill(); g.lineWidth = 7; g.stroke(); g.fillStyle = INK; g.font = `44px ${ROUND}`; g.fillText(itemHead(it, 'gukbap'), X + 176, y, CW - 260); y += 78; }); g.textAlign = 'center'; }
+  // 비유라는 안내(별호)와 꼬리말은 읽기 쉬운 고딕으로
+  g.fillStyle = '#6b574c'; g.font = `400 28px ${GOTHIC}`; if (c.note) { let ny = Y + CH - 60 - (wrap(g, c.note, CW - 170).length - 1) * 40; for (const l of wrap(g, c.note, CW - 170)) { g.fillText(l, W / 2, ny); ny += 40; } }
+  g.fillStyle = INK; g.font = `34px ${ROUND}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 62);
+  return cv;
+}

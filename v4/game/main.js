@@ -3,8 +3,9 @@ import { UI, $, esc } from './ui.js';
 import { Audio } from './audio.js';
 import * as engines from './engines.js';
 import { STORY } from './story.js';
-import { changedSlots, recallCompare } from './labels.js';
+import { changedSlots, recallCompare, cleanName } from './labels.js';
 import { Save } from './save.js';
+import { setLook, bornLooks } from './cast.js';
 import { showResult } from './result.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
@@ -38,7 +39,7 @@ export async function start({ gl, query, progress }) {
 function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계를 건너뛴다(주소에는 단계 이름만 들어간다)
   const E = app.engines, a = app.answers = { ...SAMPLE };
   app.saju = E.saju.computeSaju({ calendar: a.calendar, leapMonth: false, year: a.year, month: a.month, day: a.day, hour: a.hour, minute: a.minute, gender: a.gender, longitude: a.place.lon, timeZone: 'Asia/Seoul', options: { dayBoundary: '23', trueSolarTime: false } });
-  app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju);
+  app.reading = E.saju.readSaju(app.saju, { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: new Date().getDate() }); app.bundle = E.saju.packBundle(app.saju); app.name = cleanName(app.query.get('name') || ''); app.look = setLook(app.query.get('animal') ? { animal: app.query.get('animal'), color: app.query.get('color') } : null) || setLook(bornLooks(app.saju)[0] || null); /* 겉모습: 주소에 없으면 태어난 해의 동물 */
   app.untilAge = new Date().getFullYear() - a.year; app.forecast = E.saju.forecastPeriods(app.saju, { untilAge: app.untilAge }) || [];
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
@@ -49,7 +50,7 @@ function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
 async function loop3d(app) {
   const at = app.query.get('at');
   for (;;) {
-    app.session = null; app.saju = null; app.ui.clear(); app.ui.fast = false;
+    app.session = null; app.saju = null; app.look = setLook(null); app.name = ''; app.ui.clear(); app.ui.fast = false;
     let journey = new app.Journey(app), out = 'done';
     if (at && !app.restarted) {
       prepare(app); app.seed = seedOf(app.answers);

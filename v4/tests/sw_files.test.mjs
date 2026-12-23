@@ -39,3 +39,9 @@ test('game·engine·vendor·assets 폴더의 실행 파일은 모두 저장 목�
   const missing = need.filter(f => !listed.has(f));
   assert.deepEqual(missing, [], `sw.js 저장 목록에 빠진 파일: ${missing.join(', ')}`);
 });
+
+// 파일이 바뀌었는데 판 이름이 그대로면 옛 파일이 기기에 남는다. 판 이름은 파일 내용에서 찍는다(node v4/tests/sw_stamp.mjs --write).
+test('저장 목록의 파일이 바뀌면 VERSION도 바뀐다', async () => {
+  const { stamp } = await import('./sw_stamp.mjs'); const { want, have } = stamp();
+  assert.equal(have, want, 'sw.js의 VERSION이 지금 파일과 맞지 않는다. node v4/tests/sw_stamp.mjs --write 를 돌린다');
+});

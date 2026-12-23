@@ -42,3 +42,16 @@ export function recallCompare(E, forecast, mem, untilAge) {
 // 길 고르기에 적는 걸음 수와 걸리는 때. 걸음은 진행 표시와 같은 기준(고르는 장면 + 고장마다 우물 하나)으로 plan에서 센다. 분은 어림이다(고르는 장면 40초, 우물 물음 15초, 고장 넘어가기 25초).
 export function roadSteps(plan) { let n = 0; for (const p of (plan || [])) n += (p.count || 0) + (p.recall ? 1 : 0); return n; }
 export function roadNote(plan) { let sec = 0; for (const p of (plan || [])) sec += (p.count || 0) * 40 + (p.recall || 0) * 15 + 25; return `${roadSteps(plan)}걸음 · ${Math.max(5, Math.round(sec / 300) * 5)}분쯤`; }
+// 길에서 부를 이름: 여덟 글자까지(그림 글자도 한 글자로 센다), 줄바꿈과 보이지 않는 글자는 뺀다. 화면에 넣을 때는 늘 esc()나 textContent를 쓴다.
+export function cleanName(s) {
+  const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b\u200c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return '';
+  let parts; try { parts = [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(t)].map(x => x.segment); } catch (_) { parts = Array.from(t); }
+  return parts.slice(0, 8).join('').trim();
+}
+// 받침에 맞는 토씨. josa('보름이', '은/는') → '는'. 한글이 아니면 숫자는 읽는 소리로, 그 밖에는 받침이 없는 것으로 본다.
+export function hasBatchim(word) {
+  const w = String(word || '').replace(/[\s"'”’」』)\]!?.,~]+$/g, ''), ch = w.charCodeAt(w.length - 1); if (!w) return false;
+  if (ch >= 0xac00 && ch <= 0xd7a3) return (ch - 0xac00) % 28 > 0; if (/[0-9]$/.test(w)) return '013678'.includes(w[w.length - 1]); if (/[lmnrLMNR]$/.test(w)) return true; return false;
+}
+export function josa(word, pair) { const [a, b] = pair.split('/'); return hasBatchim(word) ? a : b; } /* pair는 '은/는', '이/가', '을/를', '아/야', '이라/라', '과/와' 처럼 받침 있는 쪽을 앞에 적는다 */
+export const withJosa = (word, pair) => `${word}${josa(word, pair)}`;

@@ -1,10 +1,10 @@
 // 여정: 갈림길에서 행동으로 고르고, 우물에서 어린 날을 떠올리고, 동트는 고개에서 이름을 받는다.
 import { THREE, glow, lerp, clamp, ease, canvasTex, FONT_SERIF, at, sc } from './kit.js';
 import { moodFor, mixMood } from './stage.js';
-import { makePerson } from './people.js';
+import { hero } from './cast.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
-import { twoLines, recallCompare } from './labels.js';
+import { twoLines, recallCompare, josa } from './labels.js';
 import { Save } from './save.js';
 import { $, esc } from './ui.js';
 
@@ -55,7 +55,7 @@ export class Journey {
     pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: '쉬어 가는 자리' }, 'sp']);
     ui.fade(false); ui.caption(RS.passed(A.name));
     // 걸어오는 동안 자란다
-    const k0 = pl.body.scale.y, np = makePerson('player', { age: B.age }), k1 = np.body.scale.y, same = np.style.ageBand === pl.style.ageBand;
+    const k0 = pl.body.scale.y, np = hero({ age: B.age }), k1 = np.body.scale.y, same = np.style.ageBand === pl.style.ageBand;
     const stopHurry = this.hurryWalks(); let skip = false; const grow = T.run(3.0, t => { pl.root.scale.setScalar(lerp(1, k1 / k0, skip ? 1 : ease.io(t))); });
     await pl.walkTo(-1.25, fz + .55, { speed: 1.35 }); skip = true; stopHurry(); await Promise.race([grow, ui.sleep(250)]); pl.root.scale.setScalar(k1 / k0);
     // 새 별이 켜진다
@@ -63,7 +63,7 @@ export class Journey {
     // 그 나이의 모습으로 바뀐다
     if (!same) { const g = glow(0xfff0cc, 2.2, 0); g.position.copy(pl.root.position).setY(.9 * k1); st.world.add(g); await T.run(.45, t => { g.material.opacity = t * .9; });
       np.root.position.copy(pl.root.position); np.root.rotation.y = pl.root.rotation.y; pl.root.visible = false; const ix = st.actors.indexOf(pl); if (ix >= 0) st.actors.splice(ix, 1); st.world.remove(pl.root); st.addActor(np); st.player = np; np.items = []; st.dressPlayer(app.session.state.items);
-      np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(RS.grown(B.stage)); }
+      np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(app.name ? STORY.name.grown(app.name, josa(app.name, '은/는'), B.stage) : RS.grown(B.stage)); }
     const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(same ? 900 : 2200); ui.caption('');
     const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.stay, on: () => res('stay') }]], {}));
     ui.setBar(null);
@@ -381,7 +381,7 @@ export class Journey {
     const walk = pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); if (skipped) rushAll(true); await walk; walked = true; rushAll(false); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
     // 봉투를 연다: 기억을 듣기 전에 짚어 둔 것과 견준다
     const mem = safe(() => E.persona.memories(app.session), []), fc = (app.forecast || []); app.memories = mem; app.compare = recallCompare(E, fc, mem, app.untilAge);
-    await ui.say(D.openLine, { actor: elder });
+    await ui.say([app.name ? STORY.name.dawn(app.name, josa(app.name, '아/야')) : null, D.openLine], { actor: elder });
     if (!ui.fast) { const env = makeEnvelope(); env.position.set(ep.x, 1.25, ep.z + .6); env.rotation.x = 1.1; env.scale.setScalar(.01); st.world.add(env); elder.reach = 1; await T.run(.6, k => env.scale.setScalar(k * 1.6), ease.back); await ui.sleep(300); await this.letter(app.compare, fc); st.world.remove(env); elder.reach = 0; }
     // 이름
     app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona), null) || { title: '고개를 넘은 나그네', sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
