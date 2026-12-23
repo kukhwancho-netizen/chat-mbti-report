@@ -28,3 +28,5 @@
 - 소리: 브라우저 안에서 합성한다 (`game/audio.js`). 녹음 파일이 없다. 기본값은 꺼짐.
 - 아이콘: 직접 그린 선 그림(SVG) 세 개. 이모지·바깥 아이콘 묶음을 쓰지 않았다.
 - 공유 이미지: 화면에서 직접 그린다 (`game/result.js`).
+- 링크 미리보기 그림과 아이콘 (`assets/share/`): `og.jpg`(1200x630), `icon-512.png`, `icon-192.png`, `apple-touch-icon.png`(180), `icon-48.png`. 게임을 열어 밝은 장터 장면과 띠 동물(호랑이·토끼·말·강아지)을 그대로 그리고, 게임 이름은 저장소에 든 주아 글꼴로 썼다. 바깥 그림·글꼴·캐릭터를 쓰지 않았다. 다시 그리는 법: `python3 v4/tests/make_share_art.py` (그린 뒤 `node v4/tests/sw_stamp.mjs --write`).
+- 매니페스트 (`manifest.webmanifest`): 이름, 아이콘 192·512, 바탕색. 주소는 모두 상대 주소다.

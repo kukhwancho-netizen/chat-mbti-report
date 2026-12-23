@@ -7,8 +7,89 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>나를 찾아가는 여행 — 여덟 글자를 메고 넘는 밤길</title>
+<meta name="description" content="귀여운 동물이 되어 장터에서 고개까지 걸어요. 고른 길을 따라 나만의 별호를 받는, 재미로 보는 이야기예요.">
+<!-- 링크 미리보기. 절대 주소 넷(canonical, og:url, og:image, twitter:image)은 v4/tests/share_meta.mjs 의 BASE에서 찍는다: node v4/tests/share_meta.mjs --write -->
+<link rel="canonical" href="https://kukhwancho-netizen.github.io/chat-mbti-report/v4/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="나를 찾아가는 여행">
+<meta property="og:title" content="나를 찾아가는 여행">
+<meta property="og:description" content="귀여운 동물이 되어 장터에서 고개까지 걸어요. 고른 길을 따라 나만의 별호를 받는, 재미로 보는 이야기예요.">
+<meta property="og:url" content="https://kukhwancho-netizen.github.io/chat-mbti-report/v4/">
+<meta property="og:image" content="https://kukhwancho-netizen.github.io/chat-mbti-report/v4/assets/share/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="밝은 장터에 나란히 선 호랑이, 토끼, 말, 강아지와 게임 이름">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="나를 찾아가는 여행">
+<meta name="twitter:description" content="귀여운 동물이 되어 장터에서 고개까지 걸어요. 고른 길을 따라 나만의 별호를 받는, 재미로 보는 이야기예요.">
+<meta name="twitter:image" content="https://kukhwancho-netizen.github.io/chat-mbti-report/v4/assets/share/og.jpg">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/share/icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/share/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/share/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="찾아가는 여행">
 <link rel="preload" href="assets/fonts/NanumMyeongjo-Bold.sub.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="game/app.css">
+<link rel="stylesheet" href="game/phone.css">
+<!-- preload:start 고치지 말고 node v4/tests/sw_stamp.mjs --write 로 찍는다 -->
+<link rel="modulepreload" href="vendor/three-0.170.0.module.min.js">
+<link rel="modulepreload" href="game/main.js">
+<link rel="modulepreload" href="game/ui.js">
+<link rel="modulepreload" href="game/audio.js">
+<link rel="modulepreload" href="game/engines.js">
+<link rel="modulepreload" href="game/story.js">
+<link rel="modulepreload" href="game/labels.js">
+<link rel="modulepreload" href="game/save.js">
+<link rel="modulepreload" href="game/cast.js">
+<link rel="modulepreload" href="game/result.js">
+<link rel="modulepreload" href="game/trail.js">
+<link rel="modulepreload" href="game/phone.js">
+<link rel="modulepreload" href="game/stage.js">
+<link rel="modulepreload" href="game/intake.js">
+<link rel="modulepreload" href="game/journey.js">
+<link rel="modulepreload" href="engine/saju.js">
+<link rel="modulepreload" href="engine/persona.js">
+<link rel="modulepreload" href="engine/scenes.js">
+<link rel="modulepreload" href="engine/fusion.js">
+<link rel="modulepreload" href="engine/persona-details.js">
+<link rel="modulepreload" href="engine/persona-cards.js">
+<link rel="modulepreload" href="game/animals.js">
+<link rel="modulepreload" href="game/look.js">
+<link rel="modulepreload" href="game/people.js">
+<link rel="modulepreload" href="game/kit.js">
+<link rel="modulepreload" href="game/cards.js">
+<link rel="modulepreload" href="game/props.js">
+<link rel="modulepreload" href="game/share.js">
+<link rel="modulepreload" href="game/places.js">
+<link rel="modulepreload" href="engine/saju-calendar.js">
+<link rel="modulepreload" href="engine/saju-chart.js">
+<link rel="modulepreload" href="engine/saju-reading.js">
+<link rel="modulepreload" href="engine/saju-bundle.js">
+<link rel="modulepreload" href="engine/saju-details.js">
+<link rel="modulepreload" href="engine/saju-life.js">
+<link rel="modulepreload" href="engine/scenes-recall.js">
+<link rel="modulepreload" href="engine/persona-grains.js">
+<link rel="modulepreload" href="engine/scenes-quick.js">
+<link rel="modulepreload" href="engine/quick-text.js">
+<link rel="modulepreload" href="engine/persona-grains-text.js">
+<link rel="modulepreload" href="engine/persona-facets.js">
+<link rel="modulepreload" href="engine/persona-detail-text.js">
+<link rel="modulepreload" href="engine/persona-cards-text.js">
+<link rel="modulepreload" href="engine/persona-cards-witness.js">
+<link rel="modulepreload" href="game/props-bright.js">
+<link rel="modulepreload" href="game/places-bright.js">
+<link rel="modulepreload" href="game/places-late.js">
+<link rel="modulepreload" href="engine/data/solar-terms.js">
+<link rel="modulepreload" href="engine/data/lunar-years.js">
+<link rel="modulepreload" href="engine/data/saju-text.js">
+<link rel="modulepreload" href="engine/data/saju-detail-text.js">
+<link rel="modulepreload" href="engine/data/saju-weave-text.js">
+<link rel="modulepreload" href="engine/saju-weave.js">
+<link rel="modulepreload" href="engine/data/saju-days.js">
+<link rel="modulepreload" href="game/places-market2.js">
+<!-- preload:end -->
 </head>
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
