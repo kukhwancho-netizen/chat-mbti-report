@@ -33,6 +33,21 @@
 | 일찍 시작과 막판 힘 | 언제 손을 대는가 | 일부 | 미리 챙겨 두기 / 지금을 먼저 누리기 | market:last_day, star_fire | A1 | 원문. 막판에 몰아서 하는 모습은 곧바로 묻지 않는다 |
 | 정돈 | 물건과 날짜를 가지런히 두는가 | 일부 | 가지런히 두기 | market:rain_home/row, flood:photos/dates | B1 C1 | 원문. 어질러 두는 쪽은 장면이 없다 |
 
+**네 글자 아래 스무 결로 나눈 것 (2026-12-23).** 위 표에서 하나로 묶였거나 한쪽만 있던 개념을 나누어 A1의 스무 개념에 하나씩 맞추었습니다. 표는 `persona-grains.md`, 코드는 `engine/persona-grains.js`입니다. 새로 나눈 결은 깊은 길을 걸어야 말할 수 있습니다. 지름길과 긴 길만으로는 대부분 모름으로 남습니다.
+
+| A1의 개념 | 우리 결 | 길 위의 근거 |
+|---|---|---|
+| Initiating–Receiving / Expressive–Contained / Gregarious–Intimate / Active–Reflective / Enthusiastic–Quiet | EI.start / EI.open / EI.circle / EI.join / EI.lively | 있음 |
+| Concrete–Abstract / Realistic–Imaginative / Experiential–Theoretical / Traditional–Original | SN.see / SN.real / SN.learn / SN.keep | 있음 |
+| Practical–Conceptual | SN.use | 없음. 깊은 길에서만 묻는다 |
+| Logical–Empathetic / Reasonable–Compassionate / Questioning–Accommodating | TF.head / TF.even / TF.ask | 있음(TF.ask는 회상 다섯 곳뿐) |
+| Critical–Accepting / Tough–Tender | TF.flaw / TF.firm | 없음. 깊은 길에서만 묻는다 |
+| Planful–Open-Ended / Scheduled–Spontaneous / Methodical–Emergent | JP.ahead / JP.day / JP.step | 있음 |
+| Systematic–Casual | JP.order | 가지런한 쪽만 있음 |
+| Early Starting–Pressure-Prompted | JP.early | 없음. 깊은 길에서만 묻는다 |
+
+개념과 결을 맞춘 것은 뜻을 읽고 사람이 정한 것입니다. 같은 것을 잰다는 확인이 아닙니다.
+
 ## 2. 일곱 갈래와 세부 결
 
 | 개념 | 뜻 | 엔진 | 우리 결 이름 | 근거 | 출처 | 확인 |
@@ -47,7 +62,7 @@
 
 ### 기질 넷과 성품 셋의 하위 결
 
-출처 E1이 다루는 하위 이름을 하나씩 견주었습니다. 우물 「타고난 것」「기른 것」은 결마다 두 번만 묻기 때문에 고른 순간만 보여 줍니다. 그래서 「일부」로 적습니다.
+출처 E1이 다루는 하위 이름을 하나씩 견주었습니다. 깊은 길에서는 이 가운데 묻지 않는 둘을 빼고 모두 결로 잽니다(`persona-grains.md`). 아래 표는 지름길과 긴 길을 기준으로 둡니다. 우물 「타고난 것」「기른 것」은 결마다 두 번만 묻기 때문에 고른 순간만 보여 줍니다. 그래서 「일부」로 적습니다.
 
 | 묶음 | 개념 | 엔진 | 자리 |
 |---|---|---|---|
