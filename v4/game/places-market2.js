@@ -86,8 +86,6 @@ export function drumSet() {
 export function stumpSeat() { const p = new Part(); p.add(G.cyl(.95, 1, 16), S.wood, 0, .19, 0, .46, .38, .46).add(G.cyl(1, 1, 16), S.woodL, 0, .385, 0, .42, .02, .42).add(G.cyl(1, 1, 12), S.wood, 0, .392, 0, .22, .012, .22).add(G.ball(11), S.lilac, 0, .45, 0, .34, .09, .34); const g = new THREE.Group(); g.add(p.mesh({ line: .022 })); g.userData.kind = 'seat'; return g; }
 // 동전 바구니
 export function coinBasket() { const p = new Part(); p.add(G.lathe([[.0001, 0], [.2, 0], [.3, .14], [.31, .24], [.27, .24], [.24, .08], [.0001, .06]], 14), 0xdcb45e, 0, 0, 0).add(G.torus(.08, 14), 0xf1cf7c, 0, .24, 0, .29, .29, .5, Math.PI / 2); for (let i = 0; i < 6; i++) p.add(G.cyl(1, 1, 10), P.yellow, Math.cos(i * 1.1) * .11, .11 + i * .012, Math.sin(i * 1.7) * .11, .075, .02, .075, .2 * Math.sin(i), 0, .2 * Math.cos(i)); const g = new THREE.Group(); g.add(p.mesh({ line: .02 })); g.userData.kind = 'basket'; return g; }
-// 해금(악사가 켠다)
-export function haegeum() { const p = new Part(); p.add(G.cyl(1, 1, 14), S.woodL, 0, -.05, .02, .15, .17, .15, Math.PI / 2).add(G.cyl(1, 1, 14), S.cream, 0, -.05, .11, .12, .02, .12, Math.PI / 2).rod(S.woodD, 0, .05, 0, 0, .78, 0, .028, 8).rod(S.woodD, -.09, .7, 0, .09, .7, 0, .022, 6).rod(S.cream, 0, .0, .12, 0, .68, .03, .008, 4).rod(S.coral, .34, .12, .16, -.3, .42, .16, .016, 6); return p.mesh({ line: .016 }); }
 
 // 바닥: 풀밭 위에 밝은 흙길과 마당. 풀·돌·꽃으로 면을 나눈다.
 export function ground(c, { w = 1, yard = [0, -1.5, 3.4, 5.4], seed = 3 } = {}) {

@@ -2,9 +2,9 @@
 // 글과 값은 보여 주기용으로 여기 적어 두었다(엔진을 부르지 않는다).
 import { THREE } from './kit.js';
 import { Stage, moodFor } from './stage.js';
-import { makeHero, makeNpc, heroName, SPECIES, ZODIAC } from './animals.js';
+import { makeHero, makeNpc, heroName, facePics, SPECIES, ZODIAC, NPC } from './animals.js';
 import { Part, G, STEM_COLORS, burst, boing, lookRig } from './look.js';
-import { market2, yard, well, ground, skyline, drumSet, stumpSeat, coinBasket, haegeum, blanketDen, gukbapPot, TOYS, SOFT } from './places-market2.js';
+import { market2, yard, well, ground, skyline, drumSet, stumpSeat, coinBasket, blanketDen, gukbapPot, TOYS, SOFT } from './places-market2.js';
 
 const q = new URLSearchParams(location.search), $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const ui = document.getElementById('ui'), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -41,13 +41,13 @@ async function pick() {
     choose(Math.min(sel, list.length - 1), list, true); };
   const choose = (i, list, quiet) => { sel = i; me.kind = list[i].kind; me.color = list[i].color; row.forEach((h, k) => { h.root.scale.setScalar(k === i ? 1.05 : .92); if (k === i) { h.hop(1); h.feel('smile', 1.2); h.flick = .6; } tags[k].classList.toggle('focus', k === i); }); if (!quiet) burst(st, V(row[i].root.position.x, 1.5, Z + .1), 'star'); say(); };
   const say = () => { bubble('할아버지', other ? `${heroName(me.kind, me.color)}${josa(SPECIES[me.kind].name, '라', '이라')}. 그것도 자네답구먼.` : '자네 난 해는 말, 난 달은 뱀일세. 어느 쪽으로 길을 나서겠나?'); elder.say(true); setTimeout(() => elder.say(false), 1500); };
-  const bar = add($('div', 'bar')), kinds = $('div', 'row'), sw = $('div', 'row'), btns = $('div', 'row'); sw.style.marginBottom = '22px'; kinds.hidden = sw.hidden = true; bar.append(kinds, sw, btns);
-  const showOther = () => { other = other || { kind: 'tiger', color: 'yellow', tag: '내가 고른' }; kinds.hidden = sw.hidden = false; sel = 0; mark(); stand([other]); more.textContent = '해와 달의 동물로'; };
-  const mark = () => { sw.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.dataset.c === other.color)); kinds.querySelectorAll('.btn').forEach(x => x.classList.toggle('on', x.dataset.k === other.kind)); };
-  KINDS.forEach(k => { const b = $('button', 'btn b2 sm', SPECIES[k].name); b.dataset.k = k; b.onclick = () => { other.kind = k; mark(); stand([other]); }; kinds.append(b); });
+  const bar = add($('div', 'bar')), kinds = $('div', 'kinds'), sw = $('div', 'row'), btns = $('div', 'row'); sw.style.marginBottom = '22px'; kinds.hidden = sw.hidden = true; bar.append(kinds, sw, btns);
+  const aim = () => { const r = lookRig(st.portrait, 'pick'); if (st.portrait && !kinds.hidden) { r.pos.set(0, 3.6, 10.4); r.look.set(0, -1.75, 0); } st.setCam(r); }; let pics = null; const showOther = () => { other = other || { kind: 'tiger', color: 'yellow', tag: '내가 고른' }; if (!pics) { pics = facePics(KINDS); kinds.querySelectorAll('img').forEach(im => { if (pics[im.dataset.k]) im.src = pics[im.dataset.k]; }); } kinds.hidden = sw.hidden = false; aim(); sel = 0; mark(); stand([other]); more.textContent = '해와 달의 동물로'; };
+  const mark = () => { sw.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.dataset.c === other.color)); kinds.querySelectorAll('.kind').forEach(x => x.classList.toggle('on', x.dataset.k === other.kind)); };
+  KINDS.forEach(k => { const b = $('button', 'kind', `<img alt="" data-k="${k}"><span>${SPECIES[k].name}</span>`); b.dataset.k = k; b.onclick = () => { other.kind = k; mark(); stand([other]); }; kinds.append(b); });
   COLORS.forEach(c => { const b = $('button', 'sw', `<span>${STEM_COLORS[c].name}</span>`); b.dataset.c = c; b.style.background = '#' + new THREE.Color(STEM_COLORS[c].fur).getHexString(); b.setAttribute('aria-label', STEM_COLORS[c].name + ' 빛'); b.onclick = () => { other.color = c; mark(); stand([other]); }; sw.append(b); });
   const more = $('button', 'btn b2', '다른 동물'), go = $('button', 'btn', '이 모습으로 떠나기'); btns.append(more, go);
-  more.onclick = () => { if (kinds.hidden) showOther(); else { other = null; kinds.hidden = sw.hidden = true; more.textContent = '다른 동물'; sel = 0; stand(BORN); } };
+  more.onclick = () => { if (kinds.hidden) showOther(); else { other = null; kinds.hidden = sw.hidden = true; aim(); more.textContent = '다른 동물'; sel = 0; stand(BORN); } };
   stand(BORN); if (q.get('other')) showOther();
   setTimeout(() => { const s = row.find(h => h.kind === 'snake'); if (s) s.flick = .5; }, 1300); // 뱀은 한 번은 꼭 혀를 날름
   await new Promise(r => go.onclick = r); row[sel].feel('smile', 1); burst(st, V(row[sel].root.position.x, 1.4, Z + .1), 'star', { n: 9 }); await sleep(650);
@@ -63,11 +63,11 @@ async function market() {
   reset(); const R = lookRig(st.portrait, 'stage'); st.setCam(R); const my = gen;
   const { spots } = market2(ctx, { portrait: st.portrait });
   const h = actor(hero(), spots.home[0], spots.home[1]); st.player = h; h.face(spots.home[0] - 3, spots.home[1] + .9); h.glance = R.pos.clone();
-  const mus = actor(makeNpc('musician', { pose: 'sit' }), spots.musician[0], spots.musician[1]); const shop = actor(makeNpc('merchant'), spots.merchant[0], spots.merchant[1]); shop.face(spots.home[0], spots.home[1]); mus.face(spots.home[0], spots.home[1] + 3); mus.hold(haegeum()); mus.gesture = 1;
+  const mus = actor(makeNpc('musician', { pose: 'sit' }), spots.musician[0], spots.musician[1]); const shop = actor(makeNpc('merchant'), spots.merchant[0], spots.merchant[1]); shop.face(spots.home[0], spots.home[1]); mus.face(spots.home[0], spots.home[1] + 3); mus.gesture = 1;
   const drum = ctx.live(drumSet()); drum.position.set(spots.drum[0], 0, spots.drum[1]); drum.rotation.y = .3;
   const seat = ctx.live(stumpSeat()); seat.position.set(spots.seat[0], 0, spots.seat[1]);
   const basket = ctx.live(coinBasket()); basket.position.set(spots.basket[0], 0, spots.basket[1]);
-  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [1.0, .35], top: .95 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
+  const T = { drum: { ...MARKET.drum, id: 'drum', obj: drum, pop: drum.userData.body, at: spots.drum, stand: [.8, -.7], top: .95 }, seat: { ...MARKET.seat, id: 'seat', obj: seat, pop: seat, at: spots.seat, stand: [.1, .62], top: .75 }, basket: { ...MARKET.basket, id: 'basket', obj: basket, pop: basket, at: spots.basket, stand: [-.6, .35], top: .55 } };
   const note = (from, n = 3) => burst(st, from, 'note', { n, colors: [0xff8a7a, 0x6fb4f0, 0xffd24a], size: .36, up: 1.5 });
   const playing = setInterval(() => { if (gen !== my) return clearInterval(playing); if (!document.hidden) note(V(spots.musician[0], 1.2, spots.musician[1]), 1); }, 1400);
   bubble('장터', '악사가 해금을 켠다. 옆에 북이 비어 있다. 눈이 마주쳤다. 망했다.', 'cap');
@@ -104,7 +104,7 @@ async function wellStep() {
   const put = (x, z, act, ry = 0) => { mini = hero(); mini.root.position.set(x, Y, z); mini.root.rotation.y = ry; st.addActor(mini); mini.setAct(act); };
   const toys = (list) => { const p = new Part(); list.forEach(([k, x, z]) => TOYS[k](p, x, z)); const g = new THREE.Group(); g.add(p.mesh({ line: .016, lift: .3 })); g.position.y = Y; props = g; ctx.live(g); return g; };
   const SHOW = {
-    together: () => { put(-.45, .1, 'talk', .7); const pal = makeHero('human', 'white', { outfit: 'child', scale: .9 }); pal.root.position.set(.5, Y, .1); pal.root.rotation.y = -.7; st.addActor(pal); pal.setAct('laugh'); extra.push(pal); toys([['ball', 0, .8], ['top', -.7, .75], ['duck', .7, .75]]); },
+    together: () => { put(-.45, .1, 'talk', .7); const pal = makeNpc('friend', { scale: .9 }); pal.root.position.set(.5, Y, .1); pal.root.rotation.y = -.7; st.addActor(pal); pal.setAct('laugh'); extra.push(pal); toys([['ball', 0, .8], ['top', -.7, .75], ['duck', .7, .75]]); },
     under: () => { put(0, .5, 'hide'); const d = blanketDen(); d.position.set(0, Y, -.15); props = d; ctx.live(d); },
     row: () => { put(0, -.1, 'peek'); toys([['top', -.84, .75], ['ball', -.42, .8], ['block', 0, .82], ['duck', .42, .8], ['ring', .84, .75]]); },
     mix: () => { put(-.35, .25, 'make', .5); const g = toys([['block', .45, .5], ['ring', .45, .5], ['duck', .1, .95]]); const p = new Part(); TOYS.ball(p, .45, .5); TOYS.top(p, .45, .5); const m = p.mesh({ line: .016, lift: .3 }); m.geometry.translate(0, .24, 0); g.add(m); sparkle = setInterval(() => { if (gen === my && !document.hidden) burst(st, V(.45, Y + .9, .5), 'star', { n: 3, size: .26, up: .9 }); }, 900); },
@@ -158,10 +158,10 @@ async function cardGukbap() {
 // 생김새 확인용 화면: compare = 호랑이를 비율 세 가지로, lineup = 동물 넷과 악사
 async function compare() { reset(); st.setCam({ pos: V(0, 2.2, 6.2), look: V(0, .55, 0), fov: st.portrait ? 40 : 26 }); ground(ctx, { yard: [0, 0, 3, 2] }); skyline(ctx);
   [0, 1, 2].forEach((b, i) => { const h = actor(makeHero('tiger', 'yellow', { baby: b }), (i - 1) * .78, .4); h.glance = null; const n = add($('div', 'nametag under', ['지금', '중간', '아기'][i])); follow(n, () => V((i - 1) * .78, -.05, .7)); }); await new Promise(() => {}); }
-async function lineup() { reset(); const cam = st.portrait ? { pos: V(0, 4.3, 7.8), look: V(0, .5, -.45), fov: 40 } : { pos: V(0, 2.6, 7.4), look: V(0, .55, 0), fov: 26 }; st.setCam(cam); ground(ctx, { yard: [0, -.3, 3, 3] }); skyline(ctx);
-  const L = st.portrait ? [['horse', 'white', -.5, 1.0, 0], ['snake', 'white', .5, 1.0, 0], ['tiger', 'yellow', -.95, -1.2, 1], ['musician', '', 0, -1.2, 1], ['rabbit', 'red', .95, -1.2, 1]] : [['horse', 'white', -2, .3, 0], ['snake', 'white', -1, .3, 0], ['tiger', 'yellow', 0, .3, 0], ['rabbit', 'red', 1, .3, 0], ['musician', '', 2, .3, 0]];
-  for (const [k, c, x, z, up] of L) { const m = k === 'musician' ? makeNpc(k) : makeHero(k, c, {}); actor(m, x, z); if (k === 'musician') { m.hold(haegeum()); m.gesture = 1; } m.lookAt(cam.pos); if (q.get('mood')) m.feel(q.get('mood'), 99);
-    const n = add($('div', 'nametag under', k === 'musician' ? '악사 너구리' : heroName(k, c))); follow(n, () => V(x, -.04, z + .4)); }
+async function lineup() { reset(); const P = st.portrait, cols = P ? 4 : 7, cam = P ? { pos: V(0, 9, 11.4), look: V(0, 0, -.6), fov: 40 } : { pos: V(0, 6.2, 10), look: V(0, .35, -.7), fov: 28 }; st.setCam(cam); ground(ctx, { yard: [0, -.6, P ? 2.8 : 5, P ? 5 : 3.4] }); skyline(ctx);
+  const NAMES = { ox: '소', dog: '강아지', cat: '고양이', musician: '악사', merchant: '상인', craftsman: '장인', traveler: '나그네', boatman: '사공', friend: '벗', child: '아이', monk: '스님', elder: '할아버지' }, L = [...Object.keys(NPC).map(r => [r, false]), ['friend', true]];
+  L.forEach(([r, old], i) => { const x = ((i % cols) - (cols - 1) / 2) * (P ? .95 : 1.25), z = (Math.floor(i / cols) - (P ? 1.5 : .5)) * (P ? 2.3 : 2.9) - .6, h = actor(makeNpc(r, { old }), x, z); h.lookAt(cam.pos); if (h.prop) h.gesture = 1;
+    const n = add($('div', 'nametag under', NAMES[r] + (old ? '(백발)' : ''))); follow(n, () => V(x, -.04, z + .42)); });
   await new Promise(() => {}); }
 // 띠 동물 열둘을 한 화면에
 async function twelve() { reset(); const P = st.portrait, cols = P ? 3 : 6, cam = P ? { pos: V(0, 10.4, 12.6), look: V(0, 0, -.7), fov: 40 } : { pos: V(0, 6.2, 10), look: V(0, .35, -.7), fov: 28 }; st.setCam(cam); ground(ctx, { yard: [0, -.6, P ? 2.8 : 5.4, P ? 6 : 3.4] }); skyline(ctx);
