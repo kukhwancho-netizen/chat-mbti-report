@@ -80,6 +80,10 @@ test('미리 받기 목록은 지금 불러오는 모듈과 같다', async () =>
   assert.ok(!common.includes('game/flat.js') && !common.includes('game/boot.js') && !common.includes('game/stage.js'), '글자 화면, boot.js, 3D 장면 모듈은 곧바로 받는 목록에 없다');
   assert.ok(gl.includes('game/stage.js') && gl.includes('game/intake.js') && gl.includes('game/journey.js') && gl.includes('game/places.js'), '3D 장면 모듈 목록이 비었다');
   assert.equal(head.match(/<meta name="preload-3d" content="([^"]*)"/)[1], gl.join(' '));
+  // link로 곧바로 받는 것은 3D 묶음 하나뿐이고, 나머지는 boot.js가 받기 시작한다(기다리는 화면의 꾸밈이 먼저 오게)
+  assert.deepEqual([...head.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]), [common[0]]);
+  assert.equal(head.match(/<meta name="preload-main" content="([^"]*)"/)[1], common.slice(1).join(' '));
+  const boot = readFileSync(join(root, 'game/boot.js'), 'utf8'); assert.ok(boot.includes("pre('preload-main')") && boot.includes("pre('preload-3d')"), 'boot.js가 미리 받기 목록을 쓰지 않는다');
   for (const f of [...common, ...gl]) assert.ok(listed.has(f), `미리 받는 파일이 서비스 워커 저장 목록에 없다: ${f}`);
 });
 
@@ -92,6 +96,16 @@ test('서비스 워커는 받을 때마다 서버에 새 판을 묻는다', () =
 test('보내는 주소를 만드는 곳은 share.js의 shareUrl 하나다', () => {
   const src = readFileSync(join(root, 'game/share.js'), 'utf8');
   assert.match(src, /export function shareUrl\(app\)/);
-  const body = src.slice(src.indexOf('export async function shareLink'), src.indexOf('export const LINK_LABEL'));
+  const from = src.indexOf('export async function shareLink'), to = src.indexOf('function download', from);
+  assert.ok(from > 0 && to > from, 'shareLink의 몸통을 찾지 못했다');
+  const body = src.slice(from, to);
   assert.ok(body.includes('shareUrl(app)') && !/location\./.test(body), '링크 보내기가 주소를 따로 만든다');
+  // 단추 이름과 「무엇이 담기는지」 안내도 share.js 한곳에만 적혀 있고, 카드와 풀이는 그것을 가져다 쓴다
+  assert.equal(src.match(/export const LINK_LABEL = /g).length, 1);
+  const label = src.match(/LINK_LABEL = '([^']+)'/)[1], note = src.match(/LINK_NOTE = '([^']+)'/)[1];
+  for (const f of ['game/cards.js', 'game/result.js']) {
+    const s = readFileSync(join(root, f), 'utf8');
+    assert.ok(/LINK_LABEL/.test(s) && /LINK_NOTE/.test(s) && !s.includes(label) && !s.includes(note), `${f}가 링크 글을 따로 적었다`);
+  }
+  assert.equal(src.split(note).length - 1, 1, '안내 글이 share.js에 두 번 적혔다');
 });
