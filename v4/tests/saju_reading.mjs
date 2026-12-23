@@ -66,6 +66,8 @@ for (let i = 0; i < 4000; i++) {
 }
 { const r = computeSaju({ year: 2014, month: 7, day: 9, hour: 9, gender: 'M' }), title = w => readSaju(r, w).sections[1].title, kid = w => readSaju(r, w).sections[0].text.startsWith('아이는 ');
   for (const [w, s] of [[{ year: 2025 }, 'child'], [{ year: 2026 }, 'teen'], [{ year: 2032 }, 'teen'], [{ year: 2033 }, 'adult'], [{ age: 11 }, 'child'], [{ age: 12 }, 'teen'], [{ age: 18, year: 2050 }, 'teen'], [{ age: 19, untilAge: 7 }, 'adult'], [{ untilAge: 7, year: 2050 }, 'child'], [{}, 'adult'], [undefined, 'adult'], [null, 'adult']]) { assert.equal(stageOf(r, w ?? {}), s); assert.equal(title(w), s === 'adult' ? '일하는 방식' : '공부하고 노는 방식'); assert.equal(kid(w), s === 'child'); } }
+{ const kid = { year: 2023, month: 1, day: 1 }, birth = { year: 2014, month: 7, day: 9, hour: 9 }, flow = gender => readSaju(computeSaju({ ...birth, gender }), kid).sections.at(-1).text; // 첫 대운 전에도 앞말을 붙이고, 대운을 세지 않으면 붙이지 않는다
+  assert.ok(flow('M').startsWith('아이에게 지금은 ')); assert.ok(!flow(null).startsWith('아이')); }
 // 바꾼 문장은 바꾸기 전 문장과 결이 같아야 앞뒤가 맞는다
 const pairs = (y, o, path) => { if (typeof y === 'string') { if (o !== undefined) assert.deepEqual(parseLine(y).axes, parseLine(o).axes, path + y); } else for (const k in y) pairs(y[k], o?.[k], path + k + ' '); };
 for (const k in T.YOUNG) if (k !== 'TITLE') { for (const j in T.YOUNG[k]) assert.ok(T[k][j] !== undefined, k + j); pairs(T.YOUNG[k], T[k], k + ' '); }

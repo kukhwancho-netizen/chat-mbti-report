@@ -4,7 +4,7 @@ import * as ch from './saju-chart.js';
 import * as TEXT from './data/saju-text.js';
 
 export const YOUNG_AGE = 18; // 이 나이까지는 직업·재물·배우자를 전제한 말 대신 공부·용돈·친구의 말을 쓴다
-export const CHILD_AGE = 11; // 이 나이까지는 보호자가 읽는다고 보고 기본 풀이의 갈래 첫머리를 「아이는」으로 연다(대운 갈래는 「아이에게 지금은」, 첫 대운 전이면 붙이지 않는다)
+export const CHILD_AGE = 11; // 이 나이까지는 보호자가 읽는다고 보고 기본 풀이의 갈래 첫머리를 「아이는」으로 연다(대운 갈래는 「아이에게 지금은」. 성별을 몰라 대운을 세지 않으면 붙이지 않는다)
 // 올해 나이(올해 연도 - 태어난 해). age, untilAge, year로 센 나이의 차례로 쓴다. 모르면 어른으로 본다. details와 함께 쓴다.
 export function stageOf(result, { year, age, untilAge } = {}) {
   const old = age ?? untilAge ?? (Number.isInteger(year) ? year - result.solarDate.year : null);
