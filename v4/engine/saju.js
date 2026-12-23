@@ -64,7 +64,7 @@ export function computeSaju(raw) {
   if (typeof leapMonth !== 'boolean') return fail('invalid_date', '윤달인지 아닌지 다시 골라 주세요.');
   if (gender !== null && gender !== 'M' && gender !== 'F') return fail('invalid_date', '성별을 다시 골라 주세요.');
   if (!['23', '00'].includes(opt.dayBoundary) || typeof opt.trueSolarTime !== 'boolean') return fail('invalid_date', '계산 방식 선택을 다시 살펴봐 주세요.');
-  const rangeText = '1900년 1월 1일부터 2100년 12월 31일(양력)까지 계산할 수 있습니다.';
+  const rangeText = '1950년부터 2020년 사이에 태어난 분만 볼 수 있습니다. 양력 1950년 1월 1일~2020년 12월 31일에 태어났거나, 음력으로 1950~2020년생이면 됩니다.';
   const first = cal.jdn(cal.MIN_YEAR, 1, 1), last = cal.jdn(cal.MAX_YEAR, 12, 31), uncertainty = [];
   const doubt = (code, text) => uncertainty.push({ code, text });
   let j;
@@ -80,7 +80,8 @@ export function computeSaju(raw) {
     if (day > cal.daysInMonth(year, month)) return fail('invalid_date', `${year}년 ${month}월은 ${cal.daysInMonth(year, month)}일까지 있습니다.`);
     j = cal.jdn(year, month, day);
   }
-  if (j < first || j > last) return fail('out_of_range', rangeText);
+  // 음력 2020년생은 양력으로 2021년 초여도 받는다
+  if (j < first || j > last && !(calendar === 'lunar' && year <= cal.MAX_YEAR)) return fail('out_of_range', rangeText + (j > last && cal.lunarFromJdn(j) ? ' 음력 2020년 섣달에 태어났다면 음력 날짜로 넣어 주세요.' : ''));
   const solar = cal.fromJdn(j), lunar = cal.lunarFromJdn(j);
   if (!lunar) return fail('data_missing', '그날의 음력 자료가 없습니다.');
 
@@ -92,7 +93,6 @@ export function computeSaju(raw) {
   const idx = cast(t, opt, noHour), ym = yearMonth(t.utc), notes = [];
   if (t.dst) notes.push('서머타임이 시행되던 때라 한 시간을 뺐습니다.');
   if (timeZone === 'Asia/Seoul' && t.std === 30600) notes.push('우리나라 표준시가 지금보다 30분 늦던 때입니다.');
-  if (timeZone === 'Asia/Seoul' && t.std === 30472) notes.push('표준시를 정하기 전이라 서울의 지방시(UTC+8:27:52)로 보았습니다.');
   if (res.gap) { notes.push('시계를 앞으로 돌리느라 건너뛴 시각입니다.'); doubt('clock_gap', '그날 시계를 앞으로 돌리면서 건너뛴 시각입니다. 돌리기 전 시계로 읽었습니다.'); }
   if (clock.lmt) notes.push(`태어난 곳의 해 위치에 맞춰 ${signed(clock.lmt)} 옮겼습니다.`);
   if (clock.eot) notes.push(`계절에 따른 해시계 차이 ${signed(clock.eot)}를 더했습니다.`);
@@ -151,7 +151,6 @@ export function computeSaju(raw) {
     doubt('hour_unknown', `태어난 시각을 몰라 시주 두 글자를 비웠습니다. 시주의 십성과 신살, 시주와 맺는 합·충은 빠져 있고, ${strength.certain ? '강약은 어느 시에 태어났어도 같습니다' : `강약은 시각에 따라 ${strength.possible.join('·')} 가운데 하나로 갈립니다`}.`);
   }
   if (strength.certain && (strength.label === '태약' || strength.label === '태강')) doubt('extreme', '한쪽으로 크게 기운 명식입니다. 유파에 따라 기운을 거스르지 않고 따라가는 종격으로 보아 도움 되는 기운을 반대로 잡기도 합니다.');
-  if (ym.prev && lunar.year > cal.LUNAR_KASI_TO && calendar === 'lunar') doubt('lunar_future', '2051년 이후 음력은 공식 자료가 아직 없어 천문 계산으로 만든 날짜입니다.');
   const daysIn = (t.utc - ym.prev.utc) / 86400;
   let acc = 0; const hid = ch.HIDDEN[idx.month % 12], cmd = hid.find(h => (acc += h[1]) > daysIn) ?? hid.at(-1);
 
@@ -171,12 +170,12 @@ export function computeSaju(raw) {
   // ── 5. 어떤 기준으로 셈했나 ──
   const zone = timeZone === 'Asia/Seoul' ? '한국' : timeZone;
   const lines = [
-    `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, ${solar.year <= TERM_ERROR[0].to ? `한국천문연구원 발표 시각과 견주어 ${termError}초 안쪽으로 맞습니다.` : `먼 앞날이라 ${termError}초쯤 어긋날 수 있다고 봅니다.`}`,
+    `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, 한국천문연구원 발표 시각과 견주어 ${termError}초 안쪽으로 맞습니다.`,
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
     opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.',
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
     !corrected ? '태어난 곳에 따른 시각 보정은 하지 않았습니다.' : noHour ? '태어난 시각을 몰라 시각 보정은 결과에 영향을 주지 않습니다.' : `태어난 곳의 해 위치에 맞춰 시각을 ${signed(clock.lmt)} 옮겼습니다.${clock.eot ? ` 계절에 따른 해시계 차이 ${signed(clock.eot)}도 넣었습니다.` : ''}`,
-    lunar.year > cal.LUNAR_KASI_TO ? '음력은 천문 계산으로 만든 날짜입니다. 2051년 이후는 공식 자료가 아직 없습니다.' : '음력과 윤달은 한국천문연구원 자료를 따랐습니다.'
+    '음력과 윤달은 한국천문연구원 자료를 따랐습니다.'
   ];
   return {
     ok: true,

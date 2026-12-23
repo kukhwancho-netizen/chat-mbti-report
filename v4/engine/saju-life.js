@@ -1,6 +1,7 @@
 // 일생의 길: 변화가 컸을 시기를 먼저 짚고(forecastPeriods), 나중에 들은 기억과 견준다(comparePeriods).
 // 규칙과 이유는 v4/docs/saju-life.md. 난수를 쓰지 않는다.
 import * as ch from './saju-chart.js';
+import { LIFE } from './data/saju-text.js';
 
 export const FIRST_AGE = 4;          // 이보다 어린 때는 스스로 기억하기 어려워 짚지도 견주지도 않는다
 export const MAX_SHARE = 1 / 3;      // 짚는 햇수의 합은 산 세월의 1/3까지
@@ -39,13 +40,8 @@ function yearSigns(result, age) {
   if (made) add(1.5, 'people', [`${y.name}년이 채우는 ${ch.ELEMENT_KO[made]} 삼합`]);
   return out;
 }
-const THEME = {
-  turn: ['길이 바뀜', ['걷던 길이 한 번 꺾였을 때로 본다.', '새 길로 접어드는 어귀였지 싶구나.', '하던 것과 하려던 것이 자리를 바꿨을 듯하다.']],
-  home: ['머무는 자리', ['머물던 자리나 가까운 사이가 크게 움직였지 싶다.', '짐을 싸거나 곁의 사람이 달라졌을 만한 때다.', '발붙인 데가 한 번 흔들렸을 듯하구나.']],
-  work: ['하는 일', ['날마다 하던 일의 모양이 바뀌었을 만하다.', '배우던 것이나 맡은 일이 달라졌지 싶구나.', '손에 익은 일을 놓고 다른 걸 쥐었을 때로 본다.']],
-  people: ['사람', ['마음 붙일 사람이 생겼을 만한 때로 본다.', '누군가와 한편이 되었지 싶구나.', '사람 덕에 길이 넓어졌을 듯하다.']],
-  self: ['나 자신', ['스스로를 다시 보게 된 때가 아니었나 싶다.', '고집하던 것을 한 번 내려놓았을 만하구나.', '내가 어떤 사람인지 자꾸 묻던 때로 본다.']]
-};
+// 화면에 보일 이름과 문장은 그 나이의 말로 고른다(문장은 data/saju-text.js의 LIFE). 만 나이 기준.
+const lifeBand = ageTo => ageTo <= 6 ? 'early' : ageTo <= 12 ? 'child' : ageTo <= 18 ? 'teen' : ageTo <= 60 ? 'adult' : 'elder';
 const validAge = a => Number.isInteger(a) && a >= 0;
 
 export function forecastPeriods(result, { untilAge } = {}) {
@@ -61,10 +57,11 @@ export function forecastPeriods(result, { untilAge } = {}) {
   for (let i = 0; i + 1 < years.length; i++) { const [p, q] = [years[i], years[i + 1]]; if (Math.max(p.score, q.score) >= MIN_SCORE) spans.push({ from: p.age, to: q.age, score: p.score + q.score, main: q.score > p.score ? q : p }); }
   spans.sort((a, b) => b.score - a.score || tie(a.from) - tie(b.from));
   for (const s of spans) { if (picks.length >= MAX_PERIODS || (picks.length + 1) * 2 > budget) break; if (picks.every(p => s.from > p.to + 1 || s.to < p.from - 1)) picks.push(s); }
-  const birth = result.solarDate.year, count = {};
+  // 같은 이름의 시기가 여럿이면 문장을 돌려 쓰고, 어느 문장부터 쓸지는 태어난 날의 간지로 정한다
+  const birth = result.solarDate.year, count = {}, first = no(result.pillars.day);
   return picks.sort((a, b) => a.from - b.from).map((p, n) => {
-    const signs = [...p.main.signs].sort((a, b) => b.w - a.w), key = signs[0].tag, [theme, lines] = THEME[key], k = count[key] = (count[key] ?? -1) + 1;
-    return { id: `period-${n + 1}`, ageFrom: p.from, ageTo: p.to, yearFrom: birth + p.from, yearTo: birth + p.to, themeKey: key, theme, line: lines[k % lines.length], basis: signs.flatMap(s => s.basis) };
+    const signs = [...p.main.signs].sort((a, b) => b.w - a.w), key = signs[0].tag, band = lifeBand(p.to), [theme, lines] = LIFE[band][key], seen = band + key, k = count[seen] = (count[seen] ?? -1) + 1;
+    return { id: `period-${n + 1}`, ageFrom: p.from, ageTo: p.to, yearFrom: birth + p.from, yearTo: birth + p.to, themeKey: key, theme, line: lines[(first + k) % lines.length], basis: signs.flatMap(s => s.basis) };
   });
 }
 

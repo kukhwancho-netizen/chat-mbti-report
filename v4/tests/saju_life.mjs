@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { computeSaju, forecastPeriods, comparePeriods } from '../engine/saju.js';
 import { placementDistribution, FIRST_AGE } from '../engine/saju-life.js';
 let seed = 7; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); };
-const chart = () => computeSaju({ year: 1930 + rnd(80), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(8) ? rnd(24) : null, gender: 'MF'[rnd(2)] });
+const chart = () => computeSaju({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(8) ? rnd(24) : null, gender: 'MF'[rnd(2)] });
 
 const chartFixed = () => computeSaju({ year: 1985, month: 3, day: 20, hour: 8, gender: 'F' });
 // 1. 짚는 규칙

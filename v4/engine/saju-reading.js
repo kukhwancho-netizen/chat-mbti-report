@@ -2,7 +2,6 @@
 import * as ch from './saju-chart.js';
 import * as T from './data/saju-text.js';
 
-const AXES = ['tempo', 'social', 'plan', 'spend', 'speak', 'lead'];
 // 「결|문장」을 나눈다
 export function parseLine(line) {
   const cut = line.indexOf('|');
@@ -27,13 +26,23 @@ function makeWriter(result) {
       for (const o of options) {
         if (!o) continue;
         const list = Array.isArray(o.line) ? [choose(o.line, turn), ...o.line] : [o.line];
-        for (const l of list) { const { text, axes } = parseLine(l); if (!agrees(axes)) continue; for (const [a, s] of axes) settled[a] = s; return { text, basis: o.basis }; }
+        for (const l of list) { const { text, axes } = parseLine(l); if (!agrees(axes)) continue; for (const [a, s] of axes) settled[a] = s; return { text, basis: o.basis, star: o.star }; }
       }
       return null;
     }
   };
 }
-const section = (id, title, parts) => { const p = parts.filter(Boolean); return { id, title, text: p.map(x => x.text).join(' '), basis: [...new Set(p.flatMap(x => x.basis))] }; };
+// 한 갈래 안에서 같은 이음말이 되풀이되지 않게 한다
+const LINKS = { '또 ': '', '다만 ': '그리고 ', '특히 ': '' };
+const section = (id, title, parts) => {
+  const p = parts.filter(Boolean), used = new Set();
+  const text = p.map(x => {
+    const link = Object.keys(LINKS).find(l => x.text.startsWith(l)), again = link && used.has(link);
+    for (const l in LINKS) if (x.text.startsWith(l) || x.text.includes('. ' + l)) used.add(l);
+    return again ? LINKS[link] + x.text.slice(link.length) : x.text;
+  }).join(' ');
+  return { id, title, text, star: p.find(x => x.star)?.star, basis: [...new Set(p.flatMap(x => x.basis))] };
+};
 
 export function readSaju(result, when = {}) {
   if (!result?.ok) return { headline: '', sections: [] };
@@ -45,18 +54,23 @@ export function readSaju(result, when = {}) {
   const holders = test => ch.PILLARS.filter(p => P[p]).flatMap(p => [p !== 'day' && test(P[p].element, P[p].tenGod) ? at(p, 'stem') : null, test(P[p].branchElement, P[p].branchTenGod) ? at(p, 'branch') : null]).filter(Boolean);
   const ofGroup = k => { const h = holders((e, t) => G(t) === k); return h.length ? h : [`지장간의 ${k}`]; };
   const star = name => result.stars.find(s => s.name === name), starBasis = s => [`${s.name} ${s.charKo}(${s.char})`];
-  const mark = (table, names) => names.map(n => star(n) && table[n] && { line: table[n], basis: starBasis(star(n)) });
+  // 앞 갈래에서 이미 말한 신살은 다시 꺼내지 않는다
+  const told = new Set(), mark = (table, names) => names.map(n => star(n) && table[n] && !told.has(n) && { line: table[n], basis: starBasis(star(n)), star: n });
   const elements = Object.keys(result.elements).sort((a, b) => result.elements[a] - result.elements[b]), low = elements[0], high = elements.at(-1);
   const tie = r => `${r.type} ${r.charsKo}(${r.chars})`;
 
+  const name = result.dayMaster.stemKo + result.dayMaster.elementKo;
+
   // ── 바탕 기질 ──
   const nature = section('nature', '바탕 기질', [
-    { text: `${T.MONTH_NAME[mb]}에 태어난 ${result.dayMaster.stemKo}${result.dayMaster.elementKo}입니다.`, basis: [at('day', 'stem'), at('month', 'branch')] },
-    W.say({ line: T.NATURE[d][season], basis: [] }),
+    W.say({ line: T.CORE[d][season], basis: [at('day', 'stem'), at('month', 'branch')] }),
+    { text: `사주에서는 ${T.MONTH_NAME[mb]}에 태어난 ${name}${'목금'.includes(name[1]) ? '을' : '를'} ${T.IMAGE[d][season]}에 빗댑니다.`, basis: [] },
     W.say({ line: T.FORCE[rank[0]][band], basis: ofGroup(rank[0]) }, { line: T.FORCE[rank[0]].mid, basis: ofGroup(rank[0]) }, { line: T.FORCE[rank[1]].mid, basis: ofGroup(rank[1]) }),
     result.elements[low] < 6 ? W.say({ line: T.LACK[low], basis: [`옅은 ${ch.ELEMENT_KO[low]} ${result.elements[low]}%`] }) : W.say(...mark(T.MARK, ['괴강', '양인', '역마', '도화', '화개', '문창귀인', '건록', '천을귀인']), { line: T.LACK[low], basis: [`옅은 ${ch.ELEMENT_KO[low]} ${result.elements[low]}%`] }),
-    result.pillars.hour === null && !result.strength.topCertain ? { text: '태어난 시각을 알면 이 대목은 달라질 수 있습니다.', basis: [] } : null
+    result.pillars.hour === null && !result.strength.topCertain ? { text: '태어난 시각을 알면 이 부분은 달라질 수 있습니다.', basis: [] } : null
   ]);
+
+  told.add(nature.star);
 
   // ── 일하는 방식 ──
   const rel = result.interactions, own = (p, types) => rel.find(r => types.includes(r.type) && r.part === 'branch' && r.members.length === 2 && r.members.some(m => m.pillar === p));
@@ -79,21 +93,19 @@ export function readSaju(result, when = {}) {
   // ── 돈 다루는 습관 ──
   const wealth = g.재성, flow = result.tenGodDetail.편재 ?? 0, fix = result.tenGodDetail.정재 ?? 0, shown = holders((e, t) => G(t) === '재성');
   const kind = wealth < 3 ? 'none' : wealth < 13 ? 'light' : wealth > 30 ? band === 'strong' ? 'heavyStrong' : 'heavyWeak' : flow > fix ? 'midFlow' : 'midFix';
-  const spot = ch.PILLARS.find(p => P[p] && (p !== 'day' && G(P[p].tenGod) === '재성' || G(P[p].branchTenGod) === '재성')) ?? (wealth >= 3 ? 'hidden' : 'none');
   const aim = ch.ELEMENTS[((d >> 1) + 2) % 5], aimBasis = [`${flow > fix ? '편재' : '정재'}의 오행 ${ch.ELEMENT_KO[aim]}`];
   const helper = rank.find(k => k !== '재성');
   const money = section('money', '돈 다루는 습관', [
     W.say({ line: T.MONEY[kind], basis: shown.length ? shown : [`재성 ${wealth}%`] }, { line: T.MONEY.light, basis: [`재성 ${wealth}%`] }),
-    W.say({ line: T.MONEY_BY[kind.startsWith('heavy') ? '재성' : helper], basis: ofGroup(kind.startsWith('heavy') ? '재성' : helper).slice(0, 3) }),
     W.say({ line: T.MONEY_FOR[aim][flow > fix ? 0 : 1], basis: aimBasis }, { line: T.MONEY_FOR[aim], basis: aimBasis }),
-    W.say({ line: T.MONEY_SPOT[spot], basis: shown.length ? [shown[0]] : wealth >= 3 ? ['지장간의 재성'] : [`재성 ${wealth}%`] })
+    W.say({ line: T.MONEY_BY[kind.startsWith('heavy') ? '재성' : helper], basis: ofGroup(kind.startsWith('heavy') ? '재성' : helper).slice(0, 3) })
   ]);
 
   // ── 쉬는 방법 ──
   const want = result.favorable[0].element;
   const rest = section('rest', '쉬는 방법', [
-    W.say({ line: T.TIRED[result.elements[high] >= 33 ? high : 'even'], basis: result.elements[high] >= 33 ? [`짙은 ${ch.ELEMENT_KO[high]} ${result.elements[high]}%`] : ['고르게 섞인 다섯 기운'] }),
     W.say({ line: T.REST[want], basis: [`도움 되는 기운 ${ch.ELEMENT_KO[want]}`] }),
+    W.say({ line: T.TIRED[result.elements[high] >= 33 ? high : 'even'], basis: result.elements[high] >= 33 ? [`짙은 ${ch.ELEMENT_KO[high]} ${result.elements[high]}%`] : ['고르게 섞인 다섯 기운'] }),
     P.hour ? { text: T.EVENING[ch.BRANCHES.indexOf(P.hour.branch)], basis: [at('hour', 'branch')] } : null
   ]);
   const sections = [nature, work, relation, money, rest];
@@ -104,19 +116,21 @@ export function readSaju(result, when = {}) {
     const c = result.luck.cycles.findLast(x => x.startYear <= Y.year), parts = [];
     if (c) {
       const into = Y.year - c.startYear;
-      parts.push({ text: `지금은 ${c.name} 대운(${c.startYear}~${c.startYear + 9}년)입니다. ${T.CYCLE[c.tenGod]}`, basis: [`대운 ${c.name}(${c.stem}${c.branch})`] }, W.say({ line: T.CYCLE_PART[into < 3 ? 0 : into < 7 ? 1 : 2], basis: [] }));
-    } else if (result.luck.cycles.length) parts.push({ text: '아직 첫 대운이 시작되기 전이라, 태어난 달의 기운 안에서 자라는 때로 봅니다.', basis: [at('month', 'branch')] });
-    parts.push({ text: `${Y.year}년 ${Y.name}년은 ${T.YEAR[Y.tenGod]}`, basis: [`세운 ${Y.name}(${Y.stem}${Y.branch})`] });
+      const [what, tip] = T.CYCLE[c.tenGod];
+      parts.push({ text: `지금은 ${what} 때로 봅니다(${c.name} 대운, ${c.startYear}~${c.startYear + 9}년). ${tip}`, basis: [`대운 ${c.name}(${c.stem}${c.branch})`] }, W.say({ line: T.CYCLE_PART[into < 3 ? 0 : into < 7 ? 1 : 2], basis: [] }));
+    } else if (result.luck.cycles.length) parts.push({ text: T.CYCLE_NONE, basis: [at('month', 'branch')] });
+    parts.push({ text: `${c ? '그중 ' : ''}${Y.year}년(${Y.name}년)은 ${T.YEAR[Y.tenGod]}`, basis: [`세운 ${Y.name}(${Y.stem}${Y.branch})`] });
     const touch = p => ch.relationsBetween([{ pillar: 'luck', idx: idx(Y) }, { pillar: p, idx: idx(P[p]) }]).filter(r => r.part === 'branch').map(r => r.type), dt = touch('day'), mt = touch('month');
     const key = dt.includes('육충') ? 'dayClash' : dt.includes('육합') ? 'dayJoin' : mt.includes('육충') ? 'monthClash' : mt.includes('육합') ? 'monthJoin' : dt.some(t => ['형', '해', '원진', '파'].includes(t)) ? 'rub' : 'calm';
     parts.push(W.say({ line: T.YEAR_TIE[key], basis: [`세운 ${Y.branchKo}(${Y.branch})`, key.startsWith('month') ? at('month', 'branch') : at('day', 'branch')] }));
     if (Number.isInteger(when.month) && when.month >= 1 && when.month <= 12) {
       // 양력 달의 대부분을 차지하는 월건: 1월은 앞해 축월, 2월은 인월 …
       const owner = when.month === 1 ? Y.year - 1 : Y.year, b = when.month % 12, i = ch.monthGz(ch.yearGz(owner) % 10, b), x = ch.describe(i, d);
-      const s = G(x.tenGod), b2 = G(x.branchTenGod), A = T.MONTH[s][i % 2], B = s === b2 ? T.MONTH[b2][1 - i % 2] : T.MONTH[b2][i % 2];
-      parts.push({ text: `${when.month}월은 ${A} 마음을 두고, ${B}도 틈을 내 볼 만한 달입니다.`, basis: [`월운 ${x.name}(${x.stem}${x.branch})`] });
+      const s = G(x.tenGod), b2 = G(x.branchTenGod), A = T.MONTH[s][i % 2][0], B = T.MONTH[b2][s === b2 ? 1 - i % 2 : i % 2][1];
+      parts.push({ text: `${when.month}월에는 ${A} 데 시간을 쓰면 좋고, ${B}에도 알맞습니다.`, basis: [`월운 ${x.name}(${x.stem}${x.branch})`] });
     }
     sections.push(section('flow', '지금 대운과 올해 흐름', parts));
   }
+  for (const s of sections) delete s.star;
   return { headline: T.HEAD[d][season], sections };
 }
