@@ -265,8 +265,9 @@ export function details(result, { year = null, month = null, day = null } = {}) 
       const near = cal.surroundingJeol(cal.wall(year, month, day, 12) - KST), sy = cal.wall(year, month, day, 12) - KST >= cal.termUtc(year, 2) ? year : year - 1, mi = ch.monthGz(ch.yearGz(sy) % 10, (near.prev.index / 2 + 1) % 12), di = mod(cal.jdn(year, month, day) + 49, 60);
       yi = ch.yearGz(sy); flow('세운', yi, `${sy}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지'); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, `${near.prev.name}부터`); flow('일진', di, `${year}년 ${month}월 ${day}일 ${gzName(di)}`, '정오 기준');
     } else {
-      yi = ch.yearGz(year); flow('세운', yi, `${year}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
-      if (M) { const mi = ch.monthGz(ch.yearGz(month === 1 ? year - 1 : year) % 10, month % 12); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, '그 달의 절기부터'); }
+      const sy = M && month === 1 ? year - 1 : year; // 1월은 아직 입춘 전이라 앞 해에 든다
+      yi = ch.yearGz(sy); flow('세운', yi, `${sy}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
+      if (M) { const mi = ch.monthGz(yi % 10, month % 12); flow('월운', mi, `${year}년 ${month}월 ${gzName(mi)}`, '그 달의 절기부터'); }
     }
   }
   const sj = samjaeBranches(idx.year % 12), now = yi === null ? -1 : sj.indexOf(yi % 12);

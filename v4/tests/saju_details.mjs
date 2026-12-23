@@ -51,6 +51,10 @@ for (const [pair, months] of B['합화 달'].cases) for (let m = 0; m < 12; m++)
 
 // 2. 책의 예
 const L = B['대운'], r = computeSaju(L.input); eq(ch.PILLARS.map(p => r.pillars[p].stem + r.pillars[p].branch), L.pillars); eq(r.luck.startAge, L.start); eq(r.luck.cycles.map(c => c.stem + c.branch), L.cycles);
+// 해와 달의 경계. 일진 정묘(2020-01-25)·무인(2020-02-05)과 월건 무인은 천문연구원 음양력변환계산에서 확인했다(astro.kasi.re.kr/life/solc, 2026-12-23).
+// 2020년 경자년은 2월 4일 저녁 입춘부터이고, 1월은 앞 해 기해년의 열두째 달(기해년 월두법으로 정축)이다.
+const luckOf = o => Object.fromEntries(details(r, o).find(g => g.group === '운의 흐름').items.filter(i => /^(세운|월운|일진)$/.test(i.name)).map(i => [i.name, i.value.match(/([가-힣]{2})\(/)[1]]));
+eq(luckOf({ year: 2020, month: 1 }), { 세운: '기해', 월운: '정축' }); eq(luckOf({ year: 2020, month: 1, day: 25 }), { 세운: '기해', 월운: '정축', 일진: '정묘' }); eq(luckOf({ year: 2020, month: 2, day: 4 }).세운, '기해'); eq(luckOf({ year: 2020, month: 2, day: 5 }), { 세운: '경자', 월운: '무인', 일진: '무인' }); eq(luckOf({ year: 2020 }), { 세운: '경자' }); eq(luckOf({}), {});
 for (const [c, f] of B['격국'].cases) eq(D.frameOf(chart(c)).name, f);
 for (const [y, m, h, g] of B['명궁'].cases) { const p = D.palaceOf(S(y), m, h); eq(name(p.life), g); eq((p.life % 12 + 6) % 12, p.body % 12); }
 for (const [m, g] of B['태원'].cases) eq(name(D.conceptionOf(gz(m))), g);
