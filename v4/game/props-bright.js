@@ -1,17 +1,25 @@
 // 밝은 동화 마을 모습의 소품. 이름, 크기, 놓이는 높이, 손에 쥐는 자리, userData 약속(light·bob·float·swing·flame·steam·body·glow)은 옛 것과 같다.
 // 둥근 모서리, 밝은 나무색. 고장마다의 색은 setPropAccent로 받는다(고장을 짓는 쪽이 부른다).
-import { THREE, glow } from './kit.js';
+import { THREE, glowTex } from './kit.js';
 import { Part, G, toonMat } from './look.js';
 
 const W = 0xe9b98a, WD = 0xd49e6e, WL = 0xf6d9b0, CREAM = 0xfff6e6, PAPER = 0xfffaf0, BUTTER = 0xffe08a, STONE = 0xd9dcec, STONE_D = 0xc4c8e0, LEAF = 0x8fd6a8, LEAF_D = 0x74c596, INK = 0x6a5a58;
 const DEF = { a: 0xf79a8a, b: 0x9fc4f6 }; let A = DEF.a, B2 = DEF.b;
 // 고장의 색 둘(주된 색, 곁들이는 색). 비우면 처음 색으로 돌아간다.
 export function setPropAccent(a, b) { A = a ?? DEF.a; B2 = b ?? DEF.b; }
+// 빛 번짐과 김: 재질은 모듈에서 한 번만 만들어 되쓴다(장면을 지을 때마다 새로 만들지 않는다). 깜빡임은 재질이 아니라 크기로 준다.
+const GLOW_M = new Map();
+const glowMat = (color, opacity, normal) => { const k = color + '|' + opacity + '|' + normal; let m = GLOW_M.get(k); if (!m) { m = new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, fog: false }); GLOW_M.set(k, m); } return m; };
+export function softGlow(color = 0xffc98a, size = 1, opacity = .8) { const s = new THREE.Sprite(glowMat(color, opacity, false)), ph = Math.random() * 9; s.scale.setScalar(size); s.userData.live = true;
+  s.userData.tick = (t) => s.scale.setScalar(size * (1 + .07 * Math.sin(t * 3.1 + ph) * Math.sin(t * 1.7 + ph * 2))); return s; }
+export function softSteam(y, size) { const s = new THREE.Sprite(glowMat(0xffffff, .2, true)), ph = Math.random(); s.position.set(0, y, 0); s.scale.setScalar(size); s.userData.live = true;
+  s.userData.tick = (t) => { const k = (t * .35 + ph) % 1; s.position.y = y + k * .5; s.scale.setScalar(Math.max(.001, size * (.55 + k * .75) * Math.sin(k * Math.PI) ** .6)); }; return s; }
+const glow = softGlow;
 const mk = (p, o = {}) => p.mesh({ lift: .22, ...o });
 const grp = (...os) => { const g = new THREE.Group(); for (const o of os) g.add(o); return g; };
 const lit = (p) => { const m = p.mesh({ shadow: false, lift: .95 }); return m; };
 const plate = (p, c, w, d, t, x, y, z, r = .1, ry = 0) => p.add(G.rbox(w, d, t, r), c, x, y, z, 1, 1, 1, Math.PI / 2, 0, ry); // 모서리가 둥근 납작한 판
-const steam = (y, s) => { const st = glow(0xffffff, s, .22); st.position.set(0, y, 0); st.material.blending = THREE.NormalBlending; st.userData.steam = true; return st; };
+const steam = softSteam;
 
 // 둥근 등: 작은 갓 아래 동그란 불빛(종이 등 모양이 아니다)
 function roundLamp(color = 0xffe08a, s = 1) {

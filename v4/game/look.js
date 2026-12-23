@@ -15,9 +15,9 @@ export const PAL = {
 // 천간 다섯 빛: 진한 원색이 아니라 그 빛이 도는 부드러운 털색. [털, 밝은 데, 짙은 데, 이름]
 export const STEM_COLORS = {
   blue: { fur: 0x7cc4f6, light: 0xeaf6ff, dark: 0x3f8fd4, name: '푸른', stems: '갑·을' },
-  red: { fur: 0xff9d98, light: 0xfff0ec, dark: 0xe2625f, name: '붉은', stems: '병·정' },
+  red: { fur: 0xffa694, light: 0xfff4e2, dark: 0xe66a5c, name: '붉은', stems: '병·정' },
   yellow: { fur: 0xffd450, light: 0xfff6d4, dark: 0xea962a, name: '누런', stems: '무·기' },
-  white: { fur: 0xfbf7f0, light: 0xffffff, dark: 0xb9aba0, name: '하얀', stems: '경·신' },
+  white: { fur: 0xfff5e4, light: 0xffffff, dark: 0xb9aba0, name: '하얀', stems: '경·신' },
   black: { fur: 0x6f7394, light: 0xdcdcea, dark: 0x44486c, name: '검은', stems: '임·계' },
 };
 
@@ -72,7 +72,7 @@ const geo = (k, make) => { let g = GEO.get(k); if (!g) { g = make(); if (g.index
 export const G = {
   ball: (d = 14) => geo('b' + d, () => new THREE.SphereGeometry(1, d, Math.max(6, Math.round(d * .7)))),
   half: (d = 14) => geo('h' + d, () => new THREE.SphereGeometry(1, d, Math.max(4, Math.round(d * .4)), 0, Math.PI * 2, 0, Math.PI / 2)),
-  cap: (r = .5, len = 1, d = 10) => geo(`c${r}|${len}|${d}`, () => new THREE.CapsuleGeometry(r, len, 5, d)),
+  cap: (r = .5, len = 1, d = 10) => geo(`c${r}|${len}|${d}`, () => new THREE.CapsuleGeometry(r, len, 3, d)),
   cyl: (rt = 1, rb = 1, d = 12, open = false) => geo(`y${rt}|${rb}|${d}|${open}`, () => new THREE.CylinderGeometry(rt, rb, 1, d, 1, open)),
   cone: (d = 10) => geo('k' + d, () => new THREE.ConeGeometry(1, 1, d)),
   box: () => geo('x', () => new THREE.BoxGeometry(1, 1, 1)),

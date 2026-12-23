@@ -1,6 +1,6 @@
 // 소품 34가지와 보따리 물건. 모르는 낱말은 비슷한 것으로 그린다.
-import { THREE, mat, box, cyl, cone, ball, lathe, at, sc, grp, jitter, glow, plane } from './kit.js';
-import { BRIGHT_PROPS, hangingLamp } from './props-bright.js'; // 밝은 동화 마을 모습(같은 이름을 덮어쓴다)
+import { THREE, mat, box, cyl, cone, ball, lathe, at, sc, grp, jitter, plane } from './kit.js';
+import { BRIGHT_PROPS, hangingLamp, softGlow as glow, softSteam } from './props-bright.js'; // 밝은 동화 마을 모습(같은 이름을 덮어쓴다)
 
 const WOOD = 0x7a5638, WOOD_D = 0x54392a, WOOD_L = 0xa98058, PAPER = 0xf2e6c8, STONE = 0x8d8a84, STONE_D = 0x6c6a68, STRAW = 0xcdaa6a, INDIGO = 0x2f4468, RED = 0xb5493a, IRON = 0x3a3d44, CLAY = 0x7a4a34, GREEN = 0x4f7a54;
 const lit = (c, ei = 1) => mat(c, { emissive: c, ei });
@@ -33,9 +33,9 @@ const B = {
   tree: () => grp(at(jitter(cyl(.07, .12, 1.2, WOOD_D, 6), .02, 1), 0, .6, 0), at(jitter(ball(.55, GREEN, 1), .08, 2), 0, 1.5, 0), at(jitter(ball(.4, 0x5d8a5c, 1), .06, 3), .3, 1.25, .15)),
   flower: () => grp(...[[0, 0, 0xe7a6b0], [.16, .08, 0xf1e6d0], [-.14, .1, 0xe7a6b0], [.05, -.14, 0xd98a9a], [-.08, -.1, 0xf1e6d0]].flatMap(([x, z, c], i) => [at(cyl(.008, .008, .3 + i * .03, GREEN, 4), x, .15 + i * .015, z), at(ball(.05, c, 0), x, .32 + i * .03, z)])),
   fire: () => { const g = grp(...[0, 1, 2].map(i => at(cyl(.045, .05, .55, WOOD_D, 5), 0, .07, 0, Math.PI / 2, i * 1.05, 0)), ...[0, 1, 2, 3, 4, 5].map(i => at(jitter(ball(.07, STONE_D, 0), .01, i), Math.cos(i * 1.05) * .32, .04, Math.sin(i * 1.05) * .32))); const f = grp(at(cone(.14, .42, lit(0xff8a3a), 5), 0, .3, 0), at(cone(.09, .3, lit(0xffd070), 5), .03, .26, .02)); f.userData.flame = true; g.add(f); g.add(at(glow(0xff9a4a, 2.6, .6), 0, .35, 0)); g.userData.light = [0, .5, 0, 0xff8a40, 7]; return g; },
-  pot: () => { const g = grp(at(lathe([[.2, 0], [.34, .1], [.36, .26], [.28, .36], [.3, .4], [0, .4]], IRON, 9), 0, .22, 0), at(cyl(.3, .36, .22, 0x8a8078, 8), 0, .11, 0), at(box(.2, .12, .06, lit(0xff7a30, .9)), 0, .08, .35)); const st = at(glow(0xffffff, .9, .22), 0, .9, 0); st.material.blending = THREE.NormalBlending; st.userData.steam = true; g.add(st); return g; },
+  pot: () => { const g = grp(at(lathe([[.2, 0], [.34, .1], [.36, .26], [.28, .36], [.3, .4], [0, .4]], IRON, 9), 0, .22, 0), at(cyl(.3, .36, .22, 0x8a8078, 8), 0, .11, 0), at(box(.2, .12, .06, lit(0xff7a30, .9)), 0, .08, .35)); const st = softSteam(.9, .9); g.add(st); return g; },
   food: () => grp(at(box(.34, .02, .34, WOOD_L), 0, .01, 0), ...[[-.07, -.05], [.07, -.04], [0, .08]].map(([x, z]) => at(sc(ball(.075, 0xf4f1ea, 1), 1, .8, 1), x, .07, z)), at(box(.06, .012, .06, 0x2c3a2e), 0, .13, .08)),
-  tea: () => { const g = grp(at(lathe([[.06, 0], [.12, .04], [.13, .12], [.08, .17], [.03, .18]], 0x6f8f86, 8), 0, .0, 0), at(cyl(.012, .012, .12, 0x6f8f86, 5), .15, .1, 0, 0, 0, -.9), at(cyl(.045, .03, .05, 0xe9e4d8, 7), -.2, .025, .08), at(cyl(.045, .03, .05, 0xe9e4d8, 7), -.12, .025, -.14)); const st = at(glow(0xffffff, .45, .2), 0, .36, 0); st.material.blending = THREE.NormalBlending; st.userData.steam = true; g.add(st); return g; },
+  tea: () => { const g = grp(at(lathe([[.06, 0], [.12, .04], [.13, .12], [.08, .17], [.03, .18]], 0x6f8f86, 8), 0, .0, 0), at(cyl(.012, .012, .12, 0x6f8f86, 5), .15, .1, 0, 0, 0, -.9), at(cyl(.045, .03, .05, 0xe9e4d8, 7), -.2, .025, .08), at(cyl(.045, .03, .05, 0xe9e4d8, 7), -.12, .025, -.14)); const st = softSteam(.36, .45); g.add(st); return g; },
   bag: () => grp(at(jitter(sc(ball(.2, 0x8a7350, 1), 1, .9, .85), .015, 3), 0, .17, 0), at(cyl(.05, .09, .08, 0x8a7350, 6), 0, .36, 0), at(cyl(.06, .06, .02, RED, 6), 0, .33, 0)),
   staff: () => grp(at(cyl(.018, .024, 1.4, 0x6b4a32, 5), 0, .7, 0, 0, 0, .12), at(ball(.035, 0x6b4a32, 0), -.085, 1.4, 0)),
   bell: () => { const g = grp(at(box(.06, 1.3, .06, WOOD_D), -.36, .65, 0), at(box(.06, 1.3, .06, WOOD_D), .36, .65, 0), at(box(.9, .07, .08, WOOD_D), 0, 1.3, 0)); const b = at(grp(at(lathe([[.2, 0], [.19, .1], [.15, .3], [.08, .38], [0, .4]], 0x7f8a5c, 9), 0, -.4, 0)), 0, 1.25, 0); b.userData.swing = true; g.add(b); return g; },
