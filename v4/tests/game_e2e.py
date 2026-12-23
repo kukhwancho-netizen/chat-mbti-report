@@ -579,7 +579,7 @@ class Run:
         pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
         self.journey(limit=600, quick=True); self.mute = False; assert self.probe()['res'], '결과까지 가지 못했다'
         assert len(set(self.scenes)) == regions, f'{road}: 지난 고장 {sorted(set(self.scenes))}'
-        arc = pg.evaluate("__app.persona.arc.length"); assert arc == steps, f'{road}: 고른 걸음이 {steps}이어야 하는데 {arc} (화면에서 센 것 {len(self.scenes)})'
+        arc = self.arc = pg.evaluate("__app.persona.arc.length"); plan_n = pg.evaluate("__app.plan.reduce((n, p) => n + p.count, 0)"); assert arc == plan_n == steps, f'{road}: 행동 수가 계획({plan_n})·기대({steps})와 다르다: {arc}'; assert arc == steps, f'{road}: 고른 걸음이 {steps}이어야 하는데 {arc} (화면에서 센 것 {len(self.scenes)})'
         assert pg.evaluate("localStorage.length") == 0, '남기지 않았는데 기기에 무엇이 남았다'
         look = self.result_seen(); self.shot('walk_result'); self.walk = {'result_name': look['text'], 'opacity': look['opacity'], 'fade': look['fade']}
 
@@ -663,7 +663,7 @@ def main():
                     r.checks(); r.close(); r.ctx.close()
             for road, steps in (('long', 21), ('short', 14)):  # 긴 길·지름길 완주(움직임 줄이기로 빠르게 돌린다)
                 if a.only == road:
-                    r = Run(br, base, road, (390, 844), 'q=high&nosw=1&rm=1&at=journey&plan=' + ('full' if road == 'long' else 'short'), a.shots); r.walk_road(road, steps); r.checks(); out[road] = {'steps': len(r.scenes), 'regions': sorted(set(r.scenes)), 'result': getattr(r, 'walk', None)}; r.close(); r.ctx.close()
+                    r = Run(br, base, road, (390, 844), 'q=high&nosw=1&rm=1&at=journey&plan=' + ('full' if road == 'long' else 'short'), a.shots); r.walk_road(road, steps); r.checks(); out[road] = {'steps': r.arc, 'screens_counted': len(r.scenes), 'regions': sorted(set(r.scenes)), 'result': getattr(r, 'walk', None)}; r.close(); r.ctx.close()
             if want('save'):
                 r = Run(br, base, 'save', (390, 844), 'q=high&nosw=1', a.shots); r.save_and_resume(); r.checks(); out['save'] = 'ok'; r.close(); r.ctx.close()
             if want('leap'):  # 시험에서 들어온 윤달 입력: 확인한 답이 결과까지 그대로인지

@@ -335,9 +335,8 @@ export class Intake {
     more.onclick = () => { other = !other; kinds.hidden = sws.hidden = !other; bornRow.hidden = other; more.textContent = other ? '해·달의 동물' : '다른 동물';
       if (other && !pics) { pics = safe(() => facePics(ZODIAC), {}); kinds.querySelectorAll('img').forEach(im => { if (pics[im.dataset.k]) im.src = pics[im.dataset.k]; }); }
       if (!other) cur = { animal: born[0].animal, color: born[0].color }; stand(true); mark(); aim(); line(); };
-    ui.setHud(app.hudItems()); ui.layer.append(box); aim(); stand(); mark(); line();
-    try { await new Promise(res => { box.querySelector('[data-a=go]').onclick = res; this._pickGo = res; }); }
-    finally { this._pickGo = null; box.remove(); if (h) drop(h); }
+    try { ui.setHud(app.hudItems()); ui.layer.append(box); aim(); stand(); mark(); line(); await new Promise(res => { box.querySelector('[data-a=go]').onclick = res; }); }
+    finally { box.remove(); if (h) drop(h); setLook(cur); } /* 도중에 무슨 일이 나도 고르기 창과 세워 둔 모습은 치운다 */
     app.look = setLook(cur); ui.hush(); e.nod(2); e.feel && e.feel('smile', 2); e.lookAt(st.camera.position); st.camTo(st.rig('pack'), app.reduced ? 0 : .6);
   }
   // ---------- 길에서 부를 이름: 짓지 않아도 되고, 추천 이름을 굴려 볼 수 있다. 창 안에서만 쓴다 ----------
@@ -350,8 +349,7 @@ export class Intake {
     const fit = () => { const v = cleanName(inp.value); ok.disabled = !v; return v; };
     inp.value = app.name || ''; inp.oninput = () => { const v = inp.value, c = cleanName(v); if ([...v].length > 16) inp.value = c; fit(); }; inp.onkeydown = (ev) => { if (ev.key === 'Enter' && fit()) ok.click(); ev.stopPropagation(); };
     box.querySelector('[data-a=roll]').onclick = () => { k = (k + 1) % N.pool.length; inp.value = N.pool[k]; fit(); ui.announce(`추천 이름 ${N.pool[k]}`); };
-    ui.layer.append(box); fit(); ui.say(N.ask, { actor: e, hold: true });
-    let v; try { v = await new Promise(res => { ok.onclick = () => res(fit()); box.querySelector('[data-a=skip]').onclick = () => res(''); }); } finally { box.remove(); }
+    let v; try { ui.layer.append(box); fit(); ui.say(N.ask, { actor: e, hold: true }); v = await new Promise(res => { ok.onclick = () => res(fit()); box.querySelector('[data-a=skip]').onclick = () => res(''); }); } finally { box.remove(); }
     app.name = v; ui.hush(); e.nod(1); await ui.say(v ? N.got(v, josa(v, '이라/라')) : N.none, { actor: e }); ui.hush();
   }
   // ---------- 어느 길로 갈지: 마당 양쪽의 길등 가운데 하나를 고른다 ----------
