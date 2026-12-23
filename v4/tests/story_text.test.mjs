@@ -131,6 +131,8 @@ test('같은 낱말은 한 곳에서 꺼내 쓴다: 여행자, 이름 카드의 
   for (const src of ['../game/intake.js', '../game/flat.js', '../game/journey.js', '../game/result.js', '../game/cards.js', '../game/cast.js']) {
     const code = read(src).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/나그네|여행자|걷다 보니 생긴 이름|고개에서 받은 이름|싸 주세요|이날이에요|모르는 대로 둘게요|증언/.test(code), `${src}에 낱말이 따로 적혀 있다`);
+    // 읽어 주는 이름표(label)까지 옛 말투 단추가 남지 않았다
+    assert.ok(!/이날이오|싸 주시오|모르는 대로 두오|자네|구먼|일세/.test(code), `${src}에 옛 말투가 남았다`);
   }
   assert.deepEqual(STORY.answer, { pack: '보따리를 싸 주세요', date: '이날이에요', time: '이때요', place: '여기요', unknown: '모르는 대로 둘게요' });
   const html = read('../index.html');
@@ -172,6 +174,8 @@ test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로�
   // 뒤 고장에서 이 장면을 다시 부르는 글은 잎을 말한다(그 장면의 등불 길은 물 든 마을의 것이다)
   const echoes = sweepText.filter(([q]) => /대체 설명/.test(q));
   assert.equal(echoes.length, 1); assert.match(echoes[0][1], /^계단에서 쓸어 낸 잎들이/); assert.ok(!/계단에서 켰|켰던 등불/.test(echoes[0][1]));
+  // 그 글에 남은 등불은 물 든 마을이 이은 길의 것이라고 적혀 있고, 계단 쪽 문장에는 등불이 없다
+  const [fromStairs, atVillage] = echoes[0][1].split('. '); assert.ok(!/등불/.test(fromStairs), fromStairs); assert.match(atVillage, /^마을이 등불로 이은 길/);
   for (const s of SCENES) for (const t of [s.caption, ...(s.echoes || []).map((e) => e.caption)].filter(Boolean)) assert.ok(!/계단(에서|의)? ?(켰|켜|등불)|등불지기/.test(t), `${s.id}: ${t}`);
   for (const [id, w] of Object.entries(WITNESSES)) for (const t of Object.values(w.lines)) assert.ok(!/등불지기|계단 등불/.test(t), `${id}: ${t}`);
   // 소품은 이미 있는 것만 쓴다(빗자루와 잎 모형은 아직 없다)
