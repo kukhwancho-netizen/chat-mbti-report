@@ -141,8 +141,8 @@ export class QuickCine extends Cine {
     this.since = name === 'shoulder' ? 0 : this.since + 1; this.prev = { spot: cut.spot, shot: name }; this.note(item, { ...cut, shot: name }, rig, F, subj, done.clear); if (mate) { const mh = mate.head.getWorldPosition(V(0, 0, 0)), q = st.project(mh, {}); this.log.mate = cut.role; this.log.mateSeen = !this.hides(rig, mate, pl); this.log.mateIn = cut.far || (q.x > 0 && q.x < st.w && q.y > 0 && q.y < st.h); } this.uncover();
   }
   // 돌을 놓는 물음처럼 컷을 쓰지 않는 자리에서는 고장을 보던 눈으로 돌아간다
-  leave() { const st = this.st, pl = this.pl; this.last = null; pl.hold(null); if (this.held) st.world.add(this.held); this.held = null; pl.tread = 0; pl.setAct(null); pl.setPose('stand'); pl.lookAt(null); for (const o of this.things.values()) o.visible = false; for (const a of this.mates.values()) a.root.visible = false; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.setCam(this.rig0); st.baseRig = this.rig0; this.uncover(); }
-  end() { const pl = this.pl; if (pl) { pl.hold(null); if (this.held) this.st.world.add(this.held); this.held = null; pl.tread = 0; pl.setAct(null); pl.lookAt(null); } super.end(); }
+  leave() { const st = this.st, pl = this.pl; this.last = null; pl.hold(null); if (this.held) st.world.add(this.held); this.held = null; pl.tread = 0; pl.setAct(null); pl.setPose('stand'); pl.lookAt(null); for (const o of this.things.values()) o.visible = false; for (const a of this.mates.values()) a.root.visible = false; st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; st.setCam(this.rig0); st.baseRig = this.rig0; pl.feel('calm', 0); st.applyMood(this.base); st.shadowDirty(); this.uncover(); }
+  end() { this.leave(); super.end(); } // 끝나면 고장을 보던 눈·빛·자리로 되돌린다
 }
 
 // ---------- 회상: 기억의 작은 무대 ----------
