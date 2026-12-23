@@ -332,7 +332,7 @@ export class Journey {
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
         rt.textContent = item.text;
         item.answers.forEach((a, i) => { const ai = i; if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id, i: ai, n: item.answers.length }); }; sl.append(bn); });
-        try { cine.show(item, box, wkey); } catch (e) { app.cineErr = String(e && e.stack || e); cine.uncover(); } /* 글과 답이 다 놓인 크기로 빈 자리를 재고 컷을 놓는다. 컷이 어긋나도 물음은 그대로 묻는다 */
+        try { cine.show(item, box, wkey); } catch (e) { app.cineErr = String(e && e.stack || e); try { cine.leave(); } catch (_) {} cine.uncover(); } /* 컷이 어긋나면 보던 눈과 자리로 되돌린다 */ /* 글과 답이 다 놓인 크기로 빈 자리를 재고 컷을 놓는다. 컷이 어긋나도 물음은 그대로 묻는다 */
         if (item.quick) ui.announce(item.text); else { sl.inert = true; rt.textContent = ''; await this.type(rt, item.text, box); sl.inert = false; } /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
         requestAnimationFrame(() => sl.classList.add('on'));
       });
