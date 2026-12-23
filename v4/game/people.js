@@ -174,7 +174,7 @@ export function makePerson(role = 'friend', opt = {}) {
     if (P.goal) {
       const dx = P.goal.x - root.position.x, dz = P.goal.z - root.position.z, d = Math.hypot(dx, dz);
       if (d <= P.goal.stop + .03) { const r = P.goal.res; P.goal = null; r(); }
-      else { const stp = Math.min(d - P.goal.stop, P.speed * Math.max(S, .82) * dt * (still ? 30 : 1)); root.position.x += dx / d * stp; root.position.z += dz / d * stp; moving = true;
+      else { const stp = P.rush ? d - P.goal.stop : Math.min(d - P.goal.stop, P.speed * Math.max(S, .82) * dt * (still ? 30 : 1)); // rush: 누르면 바로 도착 root.position.x += dx / d * stp; root.position.z += dz / d * stp; moving = true;
         let da = Math.atan2(dx, dz) - root.rotation.y; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; root.rotation.y += da * Math.min(1, dt * 9); }
     }
     P.walkAmt = lerp(P.walkAmt, moving ? 1 : 0, Math.min(1, dt * 8));

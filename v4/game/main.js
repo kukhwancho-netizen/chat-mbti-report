@@ -53,6 +53,7 @@ async function loop3d(app) {
     if (at && !app.restarted) {
       prepare(app); app.seed = seedOf(app.answers);
       if (at === 'pack') { const it = new app.Intake(app); it.build(); it.done = { date: 1, time: 1, gender: 1, place: 1 }; app.stage.setCam(app.stage.rig('yard')); await app.ui.fade(false); await it.pack(app.saju); it.destroy(); out = await journey.run(); }
+      else if (at === 'sweep') { app.plan = app.engines.plans.full; app.planName = 'full'; setupSweep(app); await app.ui.fade(false); await new Promise(() => {}); }
       else if (at === 'journey') out = await journey.run();
       else if (at === 'rest') { app.session = autoplay(app, +(app.query.get('n') || 4)); const sc0 = app.engines.persona.nextScene(app.session), ids = app.plan.map(p => p.region), k = Math.max(1, ids.indexOf(sc0 ? sc0.region : ids[1])); const r0 = await journey.rest(ids[k - 1], ids[k]); out = r0 === 'home' ? 'home' : await journey.run(); }
       else if (/^scene/.test(at)) { app.session = autoplay(app, +at.slice(5) || 0); out = await journey.run(); }
@@ -77,6 +78,16 @@ async function loop3d(app) {
       await app.ui.fade(false, { ms: 10 }); }
     app.restarted = true; app.answers = fresh(); app.resumed = false; if (!app.planFixed || app.query.get('at')) { app.plan = null; app.planName = null; app.planFixed = !!engines.plans[app.query.get('plan')]; if (app.planFixed) { app.planName = app.query.get('plan'); app.plan = engines.plans[app.planName]; } } await app.ui.fade(true);
   }
+}
+// 시험용: 장면 50개를 하나씩 조립해 고를 자리가 다 놓이는지 본다(연기는 하지 않는다)
+function setupSweep(app) {
+  const P = app.engines.persona, seen = new Map();
+  app.sweepList = (tries = 60) => { for (let seed = 1; seed <= tries; seed++) { let s = P.createSession({ seed, plan: app.engines.plans.full, untilAge: 80 }), sc, n = 0; while ((sc = P.nextScene(s))) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? 'skip' : it.answers[(seed + n) % it.answers.length].id); } else { if (!seen.has(sc.id)) seen.set(sc.id, { scene: sc, session: s }); s = P.applyChoice(s, sc.id, sc.choices[(seed + n++) % sc.choices.length].id); } } } return [...seen.values()].map(x => ({ id: x.scene.id, region: x.scene.region, place: x.scene.place })); };
+  app.sweepBuild = async (id) => { const x = seen.get(id), sc = x.scene, st = app.stage, R = STORY.regions[sc.region] || { name: sc.region, age: 30 }, J = new app.Journey(app); if (app._sw) app._sw.remove(); app.ui.clear(); app.session = x.session;
+    const b = st.buildScene(sc, x.session.state, { age: R.age, seed: app.seed + sc.id.length }); J.dress(sc, b); const hid0 = J.hiddenBy(b, b.S.home.x).map(p => p.name); J.clearView(sc, b); st.player.root.position.set(b.S.home.x, 0, b.S.home.z); J.hud(sc, R, {}); app.ui.caption(sc.caption); app._sw = J.targetButtons(sc, b);
+    await new Promise(r => setTimeout(r, 260));
+    const pts = [...document.querySelectorAll('.tgt')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
+    return { id, region: sc.region, place: sc.place, choices: sc.choices.length, targets: b.targets.size, pts, w: st.w, h: st.h, hiddenBefore: hid0, hidden: J.hiddenBy(b, b.S.home.x).map(p => p.name), offscreen: J.viewPoints(b).filter(p => !p.vis || p.x < 0 || p.x > st.w || p.y < 0 || p.y > st.h).map(p => p.name), calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles, cast: sc.cast.length, companions: st.companions.length }; };
 }
 export function finish(app) { const E = app.engines; app.memories = E.persona.memories(app.session); const asked = 12, fc = app.forecast || []; app.compare = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked), Array.isArray(app.memories) ? app.memories : [], { untilAge: Math.min(app.untilAge, asked) }); app.compare.later = fc.filter(f => f.ageFrom > asked); app.compare.answered = Array.isArray(app.memories) && app.memories.length > 0; app.persona = E.persona.result(app.session); app.fusion = E.fusion.fuse(app.saju, app.persona); }
 export function seedOf(a) { return ((a.year * 372 + a.month * 31 + a.day) * 24 + (a.timeUnknown ? 25 : a.hour)) >>> 0; }

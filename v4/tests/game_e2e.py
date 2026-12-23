@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|save|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|save|sweep|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -263,7 +263,12 @@ class Run:
                 if k == 2 and not undone:  # 되돌리기: 앞 장면으로 돌아간다
                     undone = True; pg.get_by_role('button', name='한 걸음 되돌리기').click(); time.sleep(1.5); k -= 1; self.scenes.pop(); continue
                 pick = boxes[(k + len(self.name)) % len(boxes)]
-                if self.name == 'phone':  # 한 번 누르면 살펴보고, 한 번 더 누르면 간다
+                if self.name == 'phone' and k == 3:  # 빠르게 두 번 누르면 걷지 않고 바로 도착한다
+                    DIST = "(lab) => { const t = [...__app.lastBuild.targets.values()].find(t => (t.choice.label || t.choice.hint) === lab), p = __app.stage.player.root.position; return Math.hypot(p.x - t.pos.x, p.z - t.pos.z); }"
+                    d0 = pg.evaluate(DIST, pick[2]); pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.12); pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.9)
+                    d1 = pg.evaluate(DIST, pick[2]); assert d1 <= max(1.6, d0 * .45), f'두 번 눌렀는데 바로 도착하지 않았다 {d0:.1f} → {d1:.1f}'
+                    self.shot(f'scene{k}_preview'); self.quick = (round(d0, 1), round(d1, 1))
+                elif self.name == 'phone':  # 한 번 누르면 살펴보고, 한 번 더 누르면 간다
                     pg.touchscreen.tap(pick[0], pick[1]); time.sleep(.7); assert self.probe()['tgt'], '한 번 눌렀는데 바로 떠났다'
                     self.shot(f'scene{k}_preview'); pg.touchscreen.tap(pick[0], pick[1])
                 else:  # 키보드로 고른다
@@ -350,7 +355,8 @@ class Run:
         txt = pg.inner_text('.tgt.road[data-road=short]'); assert '분' in txt, '걸리는 시간 어림이 없다'
         pg.locator('.tgt.road[data-road=short]').click()
         assert self.journey(stop_at_rest=True) == 'rest', '첫 고장 뒤에 쉬는 자리가 나오지 않았다'
-        assert pg.evaluate("__app.planName") == 'short' and pg.evaluate("__app.session.state.total") == 14
+        assert pg.evaluate("__app.planName") == 'short', pg.evaluate("__app.planName")
+        assert pg.evaluate("__app.plan.reduce((n, p) => n + p.count, 0)") == 14, '지름길은 열네 걸음이어야 한다'
         assert pg.evaluate(KEY) is None, '고르기 전에 이미 남겼다'
         self.click_text('여기서 쉬었다 가기', '.bar button'); pg.wait_for_selector('.sheet.on'); time.sleep(.3)
         note = pg.inner_text('.sheet'); assert '이 기기에만' in note and '태어난 때' in note and '지울' in note; self.shot('rest_save_sheet')
@@ -368,6 +374,25 @@ class Run:
         pg.goto(self.url); self.until(lambda p: any('이어서 걷는다' in g for g in p['go']), timeout=40, advance=False)
         self.click_text('남긴 것을 지우고 처음부터', '.bar button'); time.sleep(.5); assert pg.evaluate(KEY) is None, '지워지지 않았다'
         assert pg.evaluate("localStorage.length") == 0
+
+    def sweep(self):
+        """장면 50개가 모두 조립되고 고를 자리가 다 놓이는지 훑는다. 캡처는 고장마다 한 장."""
+        pg = self.pg; pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); time.sleep(1.5)
+        ids = pg.evaluate("__app.sweepList()"); total = pg.evaluate("import('./engine/scenes.js').then(m => m.SCENES.filter(s => s.kind !== 'recall' && !s.recall).length)")
+        rep = []; shot = set(); bad = []
+        for it in ids:
+            r = pg.evaluate("(id) => __app.sweepBuild(id)", it['id']); rep.append(r)
+            if r['targets'] != r['choices']: bad.append(f"{r['id']}: 고를 것 {r['choices']}개 가운데 자리 {r['targets']}개")
+            for i, a in enumerate(r['pts']):
+                if not (0 < a[0] < r['w'] and 60 < a[1] < r['h'] - 60): bad.append(f"{r['id']}: 고를 자리가 화면 밖 {a}")
+                for b in r['pts'][i + 1:]:
+                    d = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+                    if d < 60: bad.append(f"{r['id']}: 고를 자리가 너무 가깝다 {d:.0f}px")
+            if r['hidden']: bad.append(f"{r['id']}: 나그네에게 가림 {r['hidden']}")
+            if r['region'] not in shot: shot.add(r['region']); time.sleep(.5); self.shot(f"sweep_{r['region']}")
+        self.sweep_report = {'seen': len(ids), 'total': total, 'max_calls': max(r['calls'] for r in rep), 'max_calls_scene': max(rep, key=lambda r: r['calls'])['id'], 'fixed_by_rule': [r['id'] for r in rep if r['hiddenBefore'] and not r['hidden']], 'offscreen': {r['id']: r['offscreen'] for r in rep if r['offscreen']}, 'bad': bad}
+        assert len(ids) == total, f"장면 {total}개 가운데 {len(ids)}개만 나왔다"
+        assert not bad, f'[{self.name}] 훑기에서 걸린 것: {bad[:8]}'
 
     def more_walk(self):
         """결과에 모르는 자리가 있으면 「조금 더 걷기」로 우물에 다녀와 결과로 돌아온다."""
@@ -426,6 +451,12 @@ def main():
                 r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
             if want('flat'):  # WebGL 없이 + 움직임 줄이기
                 r = Run(br, base, 'flat', (390, 844), 'nogl=1&rm=1&nosw=1&plan=first', a.shots); r.intake(flat=True); r.journey(flat=True); r.result(); r.more_walk(); r.checks(privacy=True); out['flat'] = 'ok'; r.close(); r.ctx.close()
+            if want('sweep'):
+                for nm, size in (('phone', (390, 844)), ('desktop', (1440, 900))):
+                    r = Run(br, base, nm, size, 'q=high&nosw=1&at=sweep', a.shots if nm == 'phone' else None)
+                    try: r.sweep()
+                    finally: out['sweep_' + nm] = getattr(r, 'sweep_report', None); print(json.dumps(out['sweep_' + nm], ensure_ascii=False, indent=1))
+                    r.checks(); r.close(); r.ctx.close()
             if want('save'):
                 r = Run(br, base, 'save', (390, 844), 'q=high&nosw=1', a.shots); r.save_and_resume(); r.checks(); out['save'] = 'ok'; r.close(); r.ctx.close()
             if want('fast'):

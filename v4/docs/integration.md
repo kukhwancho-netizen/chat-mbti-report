@@ -9,7 +9,7 @@
 | 기능 | 어디서 오나 | 비고 |
 |---|---|---|
 | 사주 계산·풀이·보따리·미리 짚기·견주기 | `engine/saju.js` | `computeSaju`는 `options: { dayBoundary: '23', trueSolarTime: false }`로 부른다. 태어난 곳을 고르면 경도 보정(135도와의 차이 1도에 4분)만 들어가고 계절별 해시계 차이는 넣지 않는다(`tests/game_time.test.mjs`) |
-| 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 첫 완성본은 `PLANS.first`(장터 1장면 + 회상 6문, 다리 1, 주막 1) |
+| 갈림길 장면·선택·되돌리기·결과 | `engine/persona.js`, `engine/scenes.js` | 기본은 `PLANS.full`(일곱 고장 × 행동 3 + 회상 1 = 28걸음), 마당에서 지름길을 고르면 `PLANS.short`(행동 14). 맛보기 `PLANS.first`는 `?plan=first`로만 열린다(자동 완주 시험이 쓴다) |
 | 회상 이야기 `nextItem` / `answerItem` | `engine/persona.js`, `engine/scenes-recall.js` | 마지막 물음(있었던 일)은 돌로 놓는다. 「별일 없었다」는 돌을 하나도 놓지 않았을 때만 고를 수 있다(엔진 규칙) |
 | 사주 「자세히 보기」 | `engine/saju-details.js`의 `details(result, {year, month, day})` | 갈래 목록(한 줄 요약) → 갈래 하나 → 항목(이름·값·쉬운 뜻·근거). 엔진이 갈래 요약(`summary`)을 주지 않아 화면이 앞 세 항목 이름으로 요약을 만든다 |
 | 성향 「자세히 보기」 | `engine/persona-details.js`의 `personaDetails(result)` | 사주와 같은 화면 틀(`detailList`·`openDetail`)을 쓴다. 값이 빈 항목은 「아직 모름」 같은 단계 이름을 대신 보인다. 항목의 `ask`(주제별로 더 묻기)는 아직 쓰지 않는다 |
@@ -23,6 +23,18 @@
 4. 사주 엔진의 실패 코드(`invalid_date`, `invalid_leap_month`, `out_of_range`, `data_missing`)마다 할아버지 말이 다르다(`game/story.js`의 `errors`). 새 코드가 생기면 `unknown` 문장이 나온다.
 5. 태어난 해: 화면은 양력 1950~2020, 음력 1949~2020까지 고를 수 있게 하고, 마지막 판정은 엔진의 `out_of_range`를 따른다.
 6. 고장 이름·나이·안내 글은 `game/story.js`에 따로 있다. 엔진의 `REGIONS`와 어긋나면 엔진 쪽 이름(`regionTitle`, `stageTitle`)을 결과 화면이 먼저 쓴다.
+
+## 길 고르기, 쉬어 가기, 이어 하기
+
+- 보따리를 받은 뒤 마당 양쪽의 길등(긴 길 · 지름길) 가운데 하나를 누른다. 걸리는 시간은 재 본 값이 아니라 걸음 수로 어림한 것이다(긴 길 30분쯤, 지름길 12분쯤).
+- 고장을 마칠 때마다 모닥불 자리에서 쉰다(`Journey.rest`). 지나온 고장만큼 별자리에 불이 켜지고, 걸어오는 동안 나그네가 다음 나이의 모습으로 바뀐다(아이 → 열몇 살 → 어른 → 일하는 나이 → 한가운데 → 등이 굽기 시작 → 백발과 지팡이).
+- 「여기서 쉬었다 가기」를 고르고, 이어서 「남기고 쉰다」를 눌렀을 때만 이 기기의 `localStorage`(`bottari.v4.rest`)에 남긴다(`game/save.js`). 남는 것: 태어난 때(날·시·성별·곳), 성향 엔진의 세션(고른 길과 떠올린 말), 어느 길인지, 남긴 때. 다른 곳으로 보내지 않는다.
+- 다시 열면 첫 화면에서 할아버지가 알아보고 「이어서 걷는다」/「남긴 것을 지우고 처음부터」를 준다. 멈춤 창에도 지우기가 있다. 고개를 넘어 결과를 보면 저절로 지운다. 엔진의 `restoreSession`이 읽지 못하면(자료 판이 바뀜) 지우고 처음부터 한다.
+
+## 장면 훑기와 「처음 화면에서 보인다」 규칙
+
+- `?at=sweep`으로 열고 `__app.sweepList()` / `__app.sweepBuild(id)`를 부르면 장면 50개를 하나씩 조립해 고를 자리 수, 화면 안 위치, 서로의 간격, 나그네에게 가린 것을 돌려준다(`tests/game_e2e.py --only sweep`, 캡처는 고장마다 한 장).
+- 규칙: 상황 글의 사람과 고를 대상은 처음 화면에서 나그네 몸에 가리지 않는다. 가리면 나그네가 설 자리를 옆으로 옮긴다(`Journey.clearView`). 누르는 자리는 화면에서 76px 넘게 벌린다.
 
 ## 저장과 흔적
 

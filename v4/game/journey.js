@@ -48,23 +48,23 @@ export class Journey {
     st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
     // 별자리: 고장 하나에 별 하나. 지나온 만큼 켜진다
     const stars = [], sky = new THREE.Group(); st.world.add(sky);
-    for (let i = 0; i < total; i++) { const u = total > 1 ? i / (total - 1) : .5, x = lerp(-1, 1, u) * (P0 ? 2.5 : 4.6), y = (P0 ? 4.7 : 4.2) + Math.sin(u * Math.PI) * (P0 ? 1.25 : .9) + (i % 2 ? .28 : -.1), p = V(x, y, fz - 6);
-      const g = glow(0xfff0c0, .5, .16); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < done - 1 }); if (i < done - 1) { g.material.opacity = .95; g.scale.setScalar(1.15); }
+    for (let i = 0; i < total; i++) { const u = total > 1 ? i / (total - 1) : .5, x = (P0 ? -.5 : 0) + lerp(-1, 1, u) * (P0 ? 2.3 : 4.6), y = (P0 ? 4.3 : 4.2) + Math.sin(u * Math.PI) * (P0 ? 1.1 : .9) + (i % 2 ? .28 : -.1), p = V(x, y, fz - 6);
+      const g = glow(0xfff0c0, .5, .3); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < done - 1 }); if (i < done - 1) { g.material.opacity = .95; g.scale.setScalar(1.15); }
       if (i > 0) { const a0 = stars[i - 1].p, d = p.clone().sub(a0), ln = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), .028), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: i < done - 1 ? .5 : .1, fog: false, depthWrite: false })); ln.position.copy(a0).add(d.clone().multiplyScalar(.5)); ln.rotation.z = Math.atan2(d.y, d.x); sky.add(ln); stars[i].ln = ln; } }
-    st.setCam({ pos: V(0, P0 ? 2.5 : 2.0, fz + (P0 ? 7.6 : 7.2)), look: V(0, P0 ? 2.1 : 1.9, fz - 2), fov: P0 ? 58 : 40 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
+    st.setCam({ pos: V(P0 ? -.5 : 0, P0 ? 2.0 : 1.9, fz + (P0 ? 5.6 : 6.4)), look: V(P0 ? -.5 : 0, P0 ? 1.75 : 1.8, fz - 2), fov: P0 ? 58 : 40 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
     pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: '쉬어 가는 자리' }, 'sp']);
     ui.fade(false); ui.caption(RS.passed(A.name));
     // 걸어오는 동안 자란다
     const k0 = pl.body.scale.y, np = makePerson('player', { age: B.age }), k1 = np.body.scale.y, same = np.style.ageBand === pl.style.ageBand;
-    const grow = T.run(3.0, t => { pl.root.scale.setScalar(lerp(1, k1 / k0, ease.io(t))); });
-    await pl.walkTo(-1.25, fz + .55, { speed: 1.35 }); await grow;
+    const stopHurry = this.hurryWalks(); let skip = false; const grow = T.run(3.0, t => { pl.root.scale.setScalar(lerp(1, k1 / k0, skip ? 1 : ease.io(t))); });
+    await pl.walkTo(-1.25, fz + .55, { speed: 1.35 }); skip = true; stopHurry(); await Promise.race([grow, ui.sleep(250)]); pl.root.scale.setScalar(k1 / k0);
     // 새 별이 켜진다
-    const ns = stars[done - 1]; if (ns) { app.audio.chime(done); await T.run(1.0, t => { ns.g.material.opacity = lerp(.16, 1, t); ns.g.scale.setScalar(lerp(.5, 1.5, ease.out(t))); if (ns.ln) ns.ln.material.opacity = lerp(.1, .55, t); }); T.run(.5, t => ns.g.scale.setScalar(lerp(1.5, 1.15, t))); }
+    const ns = stars[done - 1]; if (ns) { app.audio.chime(done); await T.run(1.0, t => { ns.g.material.opacity = lerp(.3, 1, t); ns.g.scale.setScalar(lerp(.5, 1.5, ease.out(t))); if (ns.ln) ns.ln.material.opacity = lerp(.1, .55, t); }); T.run(.5, t => ns.g.scale.setScalar(lerp(1.5, 1.15, t))); }
     // 그 나이의 모습으로 바뀐다
     if (!same) { const g = glow(0xfff0cc, 2.2, 0); g.position.copy(pl.root.position).setY(.9 * k1); st.world.add(g); await T.run(.45, t => { g.material.opacity = t * .9; });
       np.root.position.copy(pl.root.position); np.root.rotation.y = pl.root.rotation.y; pl.root.visible = false; const ix = st.actors.indexOf(pl); if (ix >= 0) st.actors.splice(ix, 1); st.world.remove(pl.root); st.addActor(np); st.player = np; np.items = []; st.dressPlayer(app.session.state.items);
       np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(RS.grown(B.stage)); }
-    const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(900);
+    const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(same ? 900 : 2200); ui.caption('');
     const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.stay, on: () => res('stay') }]], {}));
     ui.setBar(null);
     let out = 'go';
@@ -80,6 +80,7 @@ export class Journey {
     const { app, ui, stage: st, P } = this, T = st.tweens;
     const b = st.buildScene(scene, app.session.state, { age: R.age, seed: app.seed + scene.id.length });
     this.dress(scene, b);
+    this.clearView(scene, b); const stopHurry = this.hurryWalks(); app.lastBuild = b; // 시험용 손잡이
     const pl = st.player, home = b.S.home; pl.root.position.set(home.x, 0, home.z + 2.6);
     st.companions.forEach((c, i) => { c.root.position.z += 2.6; c.walkTo(home.x + (i % 2 ? .9 : -.9), home.z + .6 + i * .3, { speed: 1.5 }); });
     let undo = null; const picked = new Promise(res => { undo = () => res({ undo: true }); this._pick = res; });
@@ -88,7 +89,8 @@ export class Journey {
     ui.caption(scene.caption, { coach: this.firstChoice ? STORY.coach : '' });
     const btns = this.targetButtons(scene, b);
     const r = await picked; btns.remove(); this._pick = null;
-    if (r.undo) return 'undo';
+    if (r.undo) { stopHurry(); return 'undo'; }
+    this.quick = !!r.quick;
     this.firstChoice = false; ui.caption('');
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp']);
     const ch = r.choice; for (const [id, t] of b.targets) t.marker.state = id === ch.id ? 'chosen' : 'faded';
@@ -97,9 +99,32 @@ export class Journey {
     await this.act(scene, ch, b, () => { shown = true; if (cq.caption) ui.caption(cq.caption); }); // 결과 자막은 연기와 함께 뜬다
     app.session = P.applyChoice(app.session, scene.id, ch.id);
     st.dressPlayer(app.session.state.items);
-    if (cq.caption) await ui.captionWait(cq.caption, 2600);
+    stopHurry(); if (cq.caption) await ui.captionWait(cq.caption, 2600);
     return 'ok';
   }
+  // 걷는 도중 아무 데나 누르면 바로 도착한다. 두 번 눌러 골랐으면(quick) 첫 걸음을 건너뛴다. 연기와 결과 글은 그대로 나온다.
+  hurryWalks() { const st = this.stage, pl = st.player, walk0 = pl.walkTo; let walking = false; this.quick = false;
+    pl.walkTo = async (x, z, o) => { const from = pl.root.position.clone(), p = walk0(x, z, o); walking = true; if (this.quick) { this.quick = false; pl.rush = true; } await p; walking = false; if (pl.rush) { pl.rush = false; st.companions.forEach(c => { c.rush = false; }); this.whoosh(from, pl.root.position.clone()); } };
+    const hit = (e) => { if (!walking || (e.target && e.target.closest && e.target.closest('.hud,.sheet,.sheet-bg'))) return; pl.rush = true; st.companions.forEach(c => { c.rush = true; }); };
+    const key = (e) => { if (e.key === 'Enter' && e.shiftKey) hit(e); };
+    addEventListener('pointerdown', hit); addEventListener('keydown', key);
+    return () => { removeEventListener('pointerdown', hit); removeEventListener('keydown', key); pl.walkTo = walk0; pl.rush = false; this.quick = false; }; }
+  // 건너뛴 걸음 자리에 남는 짧은 바람 자국
+  whoosh(a, b2) { const st = this.stage, n = 5, gs = []; if (a.distanceTo(b2) < .4) return; for (let i = 0; i < n; i++) { const g = glow(0xfff4dc, .7, 0); g.position.lerpVectors(a, b2, (i + .5) / n).setY(.75); st.world.add(g); gs.push(g); }
+    st.tweens.run(.32, t => gs.forEach((g, i) => { const k = clamp(t * 1.6 - i / n * .6); g.material.opacity = Math.sin(k * Math.PI) * .55; g.scale.set(.9 + k, .35, 1); })).then(() => gs.forEach(g => st.world.remove(g))); }
+  // 처음 화면에서 봐야 할 것: 장면의 사람들과 고를 대상. 화면에서의 자리(px)를 돌려준다
+  viewPoints(b) { const st = this.stage, out = [], seen = new Set(), v = V(0, 0, 0);
+    const add = (name, pos, h, kind) => { v.copy(pos).setY(h); const p = st.project(v, {}); out.push({ name, kind, x: p.x, y: p.y, z: pos.z, vis: p.visible }); };
+    for (const a of st.actors) { if (a === st.player || !a.root.visible || !a.spec || st.companions.includes(a)) continue; seen.add(a); add('cast:' + a.spec.id, a.root.position, (a.pose === 'sit' ? .75 : 1.3) * (a.body ? a.body.scale.y : 1) + a.root.position.y, 'cast'); }
+    for (const [id, t] of b.targets) { if (t.type === 'self' || (t.actor && seen.has(t.actor))) continue; add('target:' + id, t.pos, Math.min(1, t.h * .5), 'target'); }
+    return out; }
+  // 나그네가 설 자리(x)에서 가려지는 것들
+  hiddenBy(b, x) { const st = this.stage, pl = st.player, k = pl.body.scale.y, hz = b.S.home.z, v = V(0, 0, 0), pr = (X, Y) => { v.set(X, Y, hz); return st.project(v, {}); };
+    const top = pr(x, 1.78 * k), bot = pr(x, 0), half = Math.abs(pr(x + .36 * k, .9 * k).x - pr(x, .9 * k).x) + 6;
+    return this.viewPoints(b).filter(p => p.z < hz - .3 && Math.abs(p.x - top.x) < half && p.y > top.y - 8 && p.y < bot.y); }
+  clearView(scene, b) { const home = b.S.home, x0 = home.x; let best = x0, n = Infinity;
+    for (const dx of [0, .85, -.85, 1.4, -1.4, 1.95, -1.95]) { const h = this.hiddenBy(b, x0 + dx).length + Math.abs(dx) * .01; if (h < n) { n = h; best = x0 + dx; } if (h < .5) break; }
+    if (best !== x0) { b.S.home = home.clone(); b.S.home.x = best; } return n; }
   // 고장마다 입히는 판타지
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
@@ -117,18 +142,18 @@ export class Journey {
   targetButtons(scene, b) {
     const { ui, stage: st } = this, wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '할 수 있는 일'); ui.layer.append(wrap);
     wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none';
-    const els = []; let focus = null, hold = null; const pos = {}, tmp = new THREE.Vector3();
+    const els = []; let focus = null, hold = null, last = { id: null, t: 0 }; const pos = {}, tmp = new THREE.Vector3();
     const preview = (id) => { if (focus === id) return; focus = id; for (const e of els) e.el.classList.toggle('focus', e.id === id); for (const [k, t] of b.targets) t.marker.state = k === id ? 'focus' : 'idle'; const t = b.targets.get(id); if (t) { st.player.lookAt(V(t.pos.x, 1, t.pos.z)); if (t.actor) t.actor.lookAt(st.player.root.position.clone().setY(1.2)); this.app.audio.tick(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} } };
-    const commit = (ch) => { if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch }); } };
+    const commit = (ch, quick = false) => { if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch, quick }); } };
     for (const ch of scene.choices || []) {
       const t = b.targets.get(ch.id); if (!t) continue;
       const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')}<em>한 번 더 누르면 간다</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
-      el.addEventListener('pointerdown', (e) => { const was = focus === ch.id; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType }; e.preventDefault(); });
-      const up = () => { if (!hold || hold.id !== ch.id) return; const h = hold; hold = null; t.marker.hold = 0; if (h.type === 'mouse' || h.was) commit(ch); };
+      el.addEventListener('pointerdown', (e) => { const was = focus === ch.id, now = performance.now(), dbl = last.id === ch.id && now - last.t < 350; last = { id: ch.id, t: now }; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType, dbl }; e.preventDefault(); });
+      const up = () => { if (!hold || hold.id !== ch.id) return; const h = hold; hold = null; t.marker.hold = 0; if (h.type === 'mouse' || h.was) commit(ch, h.dbl); }; // 빠르게 두 번 누르면 걷기를 건너뛴다
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', () => { if (hold && hold.id === ch.id) { hold = null; t.marker.hold = 0; } });
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') preview(ch.id); });
       el.addEventListener('focus', () => preview(ch.id));
-      el.addEventListener('click', (e) => { if (!e.pointerType && e.detail === 0) commit(ch); }); // 키보드·화면 읽기 도구로 누른 경우만
+      el.addEventListener('click', (e) => { if (!e.pointerType && e.detail === 0) commit(ch, e.shiftKey); }); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); commit(ch, true); } }); // 키보드·화면 읽기 도구로 누른 경우만
       wrap.append(el); els.push({ el, id: ch.id, t });
     }
     const frame = (dt) => {
