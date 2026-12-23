@@ -164,8 +164,8 @@ async function lineup() { reset(); const P = st.portrait, cols = P ? 4 : 7, cam 
     const n = add($('div', 'nametag under', NAMES[r] + (old ? '(백발)' : ''))); follow(n, () => V(x, -.04, z + .42)); });
   await new Promise(() => {}); }
 // 다시 지은 고장을 실제 장면 데이터로 세워 본다(?step=place&id=bridge_step). 주인공과 만나는 이들만 새 동물로 바꿔 세운다.
-async function place() { reset(); const { SCENE_BY_ID } = await import('../engine/scenes.js'), spec = SCENE_BY_ID[q.get('id') || 'bridge_step']; st.ridges.visible = true;
-  st.buildScene(spec, {}, { rig: 'journey', age: me.age }); const old = st.actors.slice();
+async function place() { reset(); const { SCENE_BY_ID } = await import('../engine/scenes.js'), pl = q.get('place'), spec = pl ? { place: pl, time: 'night', weather: 'clear', cast: pl === 'dawn_pass' ? [{ id: 'elder', role: 'elder', slot: 'center_far', pose: 'stand' }] : [], props: [], choices: [] } : SCENE_BY_ID[q.get('id') || 'bridge_step']; st.ridges.visible = true;
+  st.buildScene(spec, {}, { rig: pl === 'yard' ? 'yardWide' : 'journey', age: me.age }); const old = st.actors.slice();
   for (const a of old) { const h = a === st.player ? makeHero(me.kind, me.color, { age: me.age }) : (a.spec ? makeNpc(a.spec.role, { pose: a.spec.pose }) : null); if (!h) continue; h.root.position.copy(a.root.position); if (a.spec && a.spec.look === 'giant') h.root.scale.multiplyScalar(2.3); h.root.rotation.y = a.root.rotation.y; a.root.visible = false; st.addActor(h); }
   st.shadowDirty(); await new Promise(() => {}); }
 // 소품을 모두 늘어놓는다(?step=props)
