@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
+- --engine webkit: 아이폰 사파리와 같은 엔진으로 연다(휴대폰 크기 시험은 배율 3, 아이폰 이름표). 먼저 python3 -m playwright install webkit.
+- 링크로 받은 사람의 휴대폰에서 생기는 일(그림 저장, 링크 보내기, 하위 경로, 새 판, 느린 통신 등)은 v4/tests/share_e2e.py에 있다.
 """
 import re, urllib.parse
 import argparse, http.server, json, os, socketserver, sys, threading, time
@@ -64,11 +66,23 @@ def serve():
     return srv, f'http://127.0.0.1:{srv.server_address[1]}/'
 
 
+# 어느 엔진, 어떤 휴대폰으로 볼지. --engine webkit이면 아이폰 사파리와 같은 엔진에 아이폰의 배율(3)과 이름표로 연다.
+PHONE = {'engine': 'chromium', 'dpr': 2, 'ua': None}
+IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1'
+
+
+def phone_ctx(browser, size, **more):
+    w, h = size; small = w < 600
+    opts = dict(viewport={'width': w, 'height': h}, device_scale_factor=PHONE['dpr'] if small else 1, has_touch=small, is_mobile=small, **more)
+    if small and PHONE['ua']: opts['user_agent'] = PHONE['ua']
+    return browser.new_context(**opts)
+
+
 class Run:
     def __init__(self, browser, base, name, size, query, shots=None, offline_ctx=None):
         w, h = size
         self.name, self.base, self.shots, self.n = name, base, shots, 0
-        self.ctx = offline_ctx or browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if w < 600 else 1, has_touch=w < 600, is_mobile=w < 600)
+        self.ctx = offline_ctx or phone_ctx(browser, size)
         self.pg = self.ctx.new_page()
         self.errors, self.external, self.logs, self.scenes = [], [], [], []
         self.pg.on('console', lambda m: (self.logs.append(m.text), self.errors.append(f'{m.type}: {m.text}') if m.type in ('error', 'warning') else None))
@@ -87,7 +101,7 @@ class Run:
         im = Image.open(tmp).convert('RGB')
         if im.width > 1500 and self.name != 'desktop':
             pass
-        if self.name == 'phone':
+        if self.name == 'phone' or (PHONE['dpr'] > 2 and im.width > 900 and self.name != 'desktop'):
             im = im.resize((585, int(im.height * 585 / im.width)), Image.LANCZOS)
         im.save(Path(self.shots) / f'{self.name}_{self.n:02d}_{label}.jpg', quality=78, optimize=True)
         tmp.unlink()
@@ -385,12 +399,21 @@ class Run:
                 for must in ['자세히 보기', '어떤 기준으로 계산했나', '겹친 곳', '빗나간 곳', '짚지 못한 일', '맞다거나 틀리다고 가릴 수는 없습니다']:
                     assert must in txt, f'사주 탭에 「{must}」가 없다'
                 pg.evaluate("(() => { const p = document.querySelector('#panel-saju'), t = [...p.querySelectorAll('h2')].find(h => h.textContent.includes('미리 짚은')); p.scrollTo(0, t.closest('.pg').offsetTop); })()"); time.sleep(.4); self.shot('result_saju_compare')
-        # 공유 이미지
-        with pg.expect_download(timeout=10000) as dl:
-            pg.locator('.res-top [data-a=share]').click(); pg.wait_for_selector('.sheet.on')  # 단추는 이름이 아니라 표식으로 찾는다
-            pass; time.sleep(.3); self.shot('share_sheet'); self.click_text('저장', '.sheet .btn')
-        assert dl.value.suggested_filename.endswith('.png')
-        if self.shots and self.name == 'phone':
+        # 공유 이미지: 컴퓨터는 바로 내려받는다. 휴대폰은 공유 창으로 넘기고, 공유 창이 없으면 그림을 화면에 띄운다(여기서는 공유 창이 없는 기기로 본다. 나머지 갈래는 share_e2e.py의 savepic)
+        pg.locator('.res-top [data-a=share]').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.3); self.shot('share_sheet')  # 단추는 이름이 아니라 표식으로 찾는다
+        if pg.evaluate("matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)"):
+            pg.evaluate("Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })"); self.click_text('그림 저장', '.sheet .btn'); pg.wait_for_selector('.sheet .shot-img'); time.sleep(.4)
+            sz = pg.evaluate("(() => { const i = document.querySelector('.sheet .shot-img'); return [i.naturalWidth, i.naturalHeight, i.getBoundingClientRect().bottom <= innerHeight]; })()"); assert sz == [1080, 1350, True], f'화면에 띄운 그림: {sz}'; self.shot('share_shown')
+            try:
+                with pg.expect_download(timeout=10000 if PHONE['engine'] == 'chromium' else 4000) as dl: self.click_text('내려받기', '.sheet .btn')
+            except Exception:
+                if PHONE['engine'] == 'chromium': raise
+                dl = None; print('내려받기: 이 엔진의 시험 도구로는 받아 보지 못했다(단추까지만 확인)')
+            self.click_text('닫기', '.sheet .btn'); pg.wait_for_selector('.sheet', state='detached')
+        else:
+            with pg.expect_download(timeout=10000) as dl: self.click_text('그림 저장', '.sheet .btn')
+        assert dl is None or dl.value.suggested_filename.endswith('.png')
+        if dl and self.shots and self.name == 'phone':
             from PIL import Image
             tmp = Path(self.shots) / '_share.png'; dl.value.save_as(str(tmp)); Image.open(tmp).convert('RGB').resize((540, 675)).save(Path(self.shots) / 'share_image.jpg', quality=80); tmp.unlink()
 
@@ -617,12 +640,13 @@ class Run:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--state', default='/tmp/bottari_state.json'); ap.add_argument('--shots'); ap.add_argument('--only'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--state', default='/tmp/bottari_state.json'); ap.add_argument('--shots'); ap.add_argument('--only'); ap.add_argument('--engine', default='chromium', choices=['chromium', 'webkit']); a = ap.parse_args()
+    if a.engine == 'webkit': PHONE.update(engine='webkit', dpr=3, ua=IPHONE_UA)
     if a.shots: os.makedirs(a.shots, exist_ok=True)
     srv, base = serve(); out = {}
     want = lambda k: not a.only or a.only == k
     with sync_playwright() as p:
-        br = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
+        br = p.webkit.launch(headless=True) if a.engine == 'webkit' else p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
         try:
             if want('phone'):
                 r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.more_walk(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
@@ -630,7 +654,7 @@ def main():
                 n = int(a.only[4:]); ctx = None
                 if n > 1:
                     st = json.load(open(a.state))
-                    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+                    ctx = phone_ctx(br, (390, 844))
                     ctx.add_init_script('window.__bottariTest = { resume: ' + json.dumps(st, ensure_ascii=False) + ' };')
                 r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots, offline_ctx=ctx)
                 if a.shots: r.n = (n - 1) * 40
