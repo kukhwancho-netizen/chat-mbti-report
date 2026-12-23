@@ -34,6 +34,19 @@ export function toonMat({ lift = .22, side = THREE.FrontSide, transparent = fals
     TOON.set(k, m); }
   return m;
 }
+// 봉제 인형 같은 보송한 재질(동물): 계단 없는 부드러운 그늘, 가장자리가 밝아지는 빛, 고운 결. 그늘에도 제 색이 돈다.
+const PLUSH = new Map();
+export function plushMat({ lift = .34 } = {}) {
+  let m = PLUSH.get(lift);
+  if (!m) { m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vPl = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl;\nfloat plh(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`)
+        .replace('#include <opaque_fragment>', `float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.2);\n outgoingLight += (diffuseColor.rgb * .5 + .5) * rim * .42;\n outgoingLight *= .965 + plh(floor(vPl * 110.0)) * .07;\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'plush' + lift; PLUSH.set(lift, m); }
+  return m;
+}
 // 테두리: 같은 도형을 법선 쪽으로 조금 부풀려 뒷면만 먹색으로 그린다(뒤집은 껍질).
 const LINES = new Map();
 export function lineMat(w = .02, color = INK) {
@@ -71,10 +84,10 @@ export class Part {
   rod(color, ax, ay, az, bx, by, bz, r = .05, d = 8) { const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz), dir = b.clone().sub(a), len = dir.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), e = new THREE.Euler().setFromQuaternion(q), m = a.add(b).multiplyScalar(.5); return this.add(G.cap(.5, 1, d), color, m.x, m.y, m.z, r * 2, (len + r * 2) / 2, r * 2, e.x, e.y, e.z); }
   get tris() { return this.pos.length / 9; }
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return g; }
-  // line: 테두리 굵기(0이면 없음)
-  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true } = {}) {
-    const g = this.geometry(), m = new THREE.Mesh(g, toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;
-    if (line > 0) { const o = new THREE.Mesh(g, lineMat(line)); o.userData.outline = true; o.userData.live = true; o.castShadow = false; m.add(o); }
+  // line: 테두리 굵기(0이면 없음), plush: 봉제 인형 재질, lineColor: 테두리 색
+  mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, lineColor = INK } = {}) {
+    const g = this.geometry(), m = new THREE.Mesh(g, plush ? plushMat({ lift }) : toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;
+    if (line > 0) { const o = new THREE.Mesh(g, lineMat(line, lineColor)); o.userData.outline = true; o.userData.live = true; o.castShadow = false; m.add(o); }
     return m;
   }
 }

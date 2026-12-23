@@ -18,7 +18,7 @@ st.onFrame = (dt, t) => { for (const f of frameFns) f(dt, t); };
 function reset(time = 'dusk') { if (layer) layer.remove(); layer = $('div'); layer.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.append(layer); frameFns = []; st.clear(); st.applyMood(moodFor(time, 'clear')); st.sun.target.position.set(0, 0, -1); st.shadowDirty(); }
 const add = (e) => { e.style.pointerEvents = e.style.pointerEvents || 'auto'; layer.append(e); return e; };
 function bubble(who, text, cls = '') { layer.querySelectorAll('.bubble').forEach(b => b.remove()); const b = $('div', 'bubble ' + cls, `<span class="who">${who}</span>${text}`); b.setAttribute('role', 'status'); return add(b); }
-function follow(el, getPos) { const p = {}; frameFns.push(() => { st.project(getPos(), p); el.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)` + (el.classList.contains('nametag') ? ' translate(-50%,-100%)' : ''); }); }
+function follow(el, getPos) { const p = {}; frameFns.push(() => { st.project(getPos(), p); el.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)` + (el.classList.contains('under') ? ' translate(-50%,0)' : el.classList.contains('nametag') ? ' translate(-50%,-100%)' : ''); }); }
 function floor(color = PAL.earth, r = 40) { const p = new Part().add(G.disc(40), color, 0, 0, 0, r); ctx.live(p.mesh({ shadow: false, lift: .12 })); }
 
 // ---------- 1) 동물 고르기 ----------
@@ -58,6 +58,12 @@ async function market() {
   return { hero, mus, drum, seat, basket, spots, R };
 }
 
+// 동물 넷을 나란히 세워 보는 화면(생김새 확인용)
+async function lineup() {
+  reset('day'); st.sun.intensity *= .8; st.hemi.intensity *= 1.15; st.setCam(st.portrait ? { pos: V(0, 4.0, 6.6), look: V(0, .5, -.5), fov: 40 } : { pos: V(0, 2.2, 6.4), look: V(0, .6, 0), fov: 26 }); floor(0xbfe3a8);
+  const L = st.portrait ? [['horse', 'white', -.55, .9], ['snake', 'white', .55, .9], ['tiger', 'yellow', -.55, -1.9], ['rabbit', 'red', .55, -1.9]] : [['horse', 'white', -1.5, .3], ['snake', 'white', -.5, .3], ['tiger', 'yellow', .5, .3], ['rabbit', 'red', 1.5, .3]];
+  for (const [k, c, x, z] of L) { const h = makeHero(k, c, { age: +(q.get('age') || 30) }); h.root.position.set(x, 0, z); st.addActor(h); const n = add($('div', 'nametag', heroName(k, c))); follow(n, () => V(x, 0, z + .42)); n.classList.add('under'); }
+}
 const step = q.get('step');
 st.start(); document.title = 'ready';
-if (step === 'market') await market(); else { await pick(); await market(); }
+if (step === 'lineup') await lineup(); else if (step === 'market') await market(); else { await pick(); await market(); }
