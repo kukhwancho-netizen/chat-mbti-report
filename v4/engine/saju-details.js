@@ -4,12 +4,11 @@ import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
 import * as TEXT from './data/saju-detail-text.js';
 import { DAY } from './data/saju-days.js';
-import { turnNotice } from './saju-reading.js';
+import { turnNotice, stageOf, youngOf } from './saju-reading.js';
 
 const { STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, PILLARS, PILLAR_KO, ELEMENTS, ELEMENT_KO, HIDDEN, TEN_GOD_GROUP, mod, tenGod, mainStem, gzKo } = ch;
 const GROUPS = ['비겁', '식상', '재성', '관성', '인성'];
-export const YOUNG_AGE = 18; // 이 나이까지는 직업·재물·배우자를 전제한 말 대신 공부·용돈·친구의 말을 쓴다
-const YOUNG_TEXT = Object.fromEntries(Object.entries(TEXT).map(([k, v]) => [k, TEXT.YOUNG[k] ? { ...v, ...TEXT.YOUNG[k] } : v]));
+const YOUNG_TEXT = youngOf(TEXT);
 const groupOf = (day, stem) => TEN_GOD_GROUP[tenGod(day, stem)];
 const stemName = s => `${STEMS_KO[s]}(${STEMS[s]})`, branchName = b => `${BRANCHES_KO[b]}(${BRANCHES[b]})`;
 const elName = e => `${ELEMENT_KO[e]}(${{ wood: '木', fire: '火', earth: '土', metal: '金', water: '水' }[e]})`;
@@ -174,7 +173,7 @@ export function hiddenPacts(idx) { const ps = PILLARS.filter(p => idx[p] != null
 export function details(result, options) {
   if (!result?.ok) return [];
   const { year = null, month = null, day = null, age = null, untilAge = null } = options ?? {};
-  const old = age ?? untilAge ?? (Number.isInteger(year) ? year - result.solarDate.year : null), young = old !== null && old >= 0 && old <= YOUNG_AGE, T = young ? YOUNG_TEXT : TEXT;
+  const young = stageOf(result, { year, age, untilAge }) !== 'adult', T = young ? YOUNG_TEXT : TEXT;
   const idx = Object.fromEntries(PILLARS.map(p => [p, result.pillars[p] ? ch.gz(STEMS.indexOf(result.pillars[p].stem), BRANCHES.indexOf(result.pillars[p].branch)) : null]));
   const ps = PILLARS.filter(p => idx[p] !== null), dayStem = idx.day % 10, me = ch.stemEl(dayStem), mb = idx.month % 12, G = result.tenGods, E = result.elements, noHour = idx.hour === null, gender = result.input.gender;
   const groups = [], open = name => { const g = { group: name, items: [] }; groups.push(g); return (n, value, meaning, ...basis) => g.items.push({ name: n, value: String(value), meaning, basis: basis.flat().filter(Boolean) }); };
