@@ -1,4 +1,5 @@
 // 규칙으로 엮는 해석. 문장은 data/saju-text.js, 고르는 규칙은 여기에 있다.
+import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
 import * as T from './data/saju-text.js';
 
@@ -32,17 +33,12 @@ function makeWriter(result) {
     }
   };
 }
-// 한 갈래 안에서 같은 이음말이 되풀이되지 않게 한다
-const LINKS = { '또 ': '', '다만 ': '그리고 ', '특히 ': '' };
 const section = (id, title, parts) => {
-  const p = parts.filter(Boolean), used = new Set();
-  const text = p.map(x => {
-    const link = Object.keys(LINKS).find(l => x.text.startsWith(l)), again = link && used.has(link);
-    for (const l in LINKS) if (x.text.startsWith(l) || x.text.includes('. ' + l)) used.add(l);
-    return again ? LINKS[link] + x.text.slice(link.length) : x.text;
-  }).join(' ');
-  return { id, title, text, star: p.find(x => x.star)?.star, basis: [...new Set(p.flatMap(x => x.basis))] };
+  const p = parts.filter(Boolean);
+  return { id, title, text: p.map(x => x.text).join(' '), star: p.find(x => x.star)?.star, basis: [...new Set(p.flatMap(x => x.basis))] };
 };
+// 아직 입춘 전이면 해가 언제 바뀌는지 한 문장으로 알린다(details도 같은 문장을 쓴다)
+export const turnNotice = (when, t) => `${when.year}년 ${when.month}월${t.day ? ` ${when.day}일` : ''}은 아직 ${ch.gzKo(ch.yearGz(t.year))}년의 끝자락이고, ${t.spring} 입춘부터 ${ch.gzKo(ch.yearGz(t.year + 1))}년으로 봅니다.`;
 
 export function readSaju(result, when = {}) {
   if (!result?.ok) return { headline: '', sections: [] };
@@ -111,23 +107,24 @@ export function readSaju(result, when = {}) {
   const sections = [nature, work, relation, money, rest];
 
   // ── 지금 대운과 올해 흐름 ── 연·월을 주지 않으면 쓰지 않는다
-  const Y = Number.isInteger(when?.year) ? result.years.find(y => y.year === when.year) : null;
-  if (Y) {
-    const c = result.luck.cycles.findLast(x => x.startYear <= Y.year), parts = [];
+  // 해와 달은 입춘과 절기로 정한다. 입춘 전이면 앞 해의 끝자락임을 알리고 새해 흐름을 이어 준다.
+  if (Number.isInteger(when?.year) && result.years.some(y => y.year === when.year)) {
+    const now = cal.sajuTime(when.year, when.month, when.day), luckYear = y => ({ year: y, ...ch.describe(ch.yearGz(y), d) }), Y = luckYear(now.year), next = now.before ? luckYear(now.year + 1) : null, main = next ?? Y;
+    const c = result.luck.cycles.findLast(x => x.startYear <= when.year), parts = [], yearBasis = y => `세운 ${y.name}(${y.stem}${y.branch})`;
     if (c) {
-      const into = Y.year - c.startYear;
+      const into = when.year - c.startYear;
       const [what, tip] = T.CYCLE[c.tenGod];
       parts.push({ text: `지금은 ${what} 때로 봅니다(${c.name} 대운, ${c.startYear}~${c.startYear + 9}년). ${tip}`, basis: [`대운 ${c.name}(${c.stem}${c.branch})`] }, W.say({ line: T.CYCLE_PART[into < 3 ? 0 : into < 7 ? 1 : 2], basis: [] }));
     } else if (result.luck.cycles.length) parts.push({ text: T.CYCLE_NONE, basis: [at('month', 'branch')] });
-    parts.push({ text: `${c ? '그중 ' : ''}${Y.year}년(${Y.name}년)은 ${T.YEAR[Y.tenGod]}`, basis: [`세운 ${Y.name}(${Y.stem}${Y.branch})`] });
-    const touch = p => ch.relationsBetween([{ pillar: 'luck', idx: idx(Y) }, { pillar: p, idx: idx(P[p]) }]).filter(r => r.part === 'branch').map(r => r.type), dt = touch('day'), mt = touch('month');
+    if (next) parts.push({ text: `${turnNotice(when, now)} 저무는 ${Y.name}년은 ${T.YEAR[Y.tenGod].split('. ')[0].replace('해로 봅니다', '해였다고 봅니다')}.`, basis: [yearBasis(Y)] });
+    parts.push({ text: `${next ? '다가오는 ' : ''}${main.year}년(${main.name}년)은 ${T.YEAR[main.tenGod]}`, basis: [yearBasis(main)] });
+    const touch = p => ch.relationsBetween([{ pillar: 'luck', idx: idx(main) }, { pillar: p, idx: idx(P[p]) }]).filter(r => r.part === 'branch').map(r => r.type), dt = touch('day'), mt = touch('month');
     const key = dt.includes('육충') ? 'dayClash' : dt.includes('육합') ? 'dayJoin' : mt.includes('육충') ? 'monthClash' : mt.includes('육합') ? 'monthJoin' : dt.some(t => ['형', '해', '원진', '파'].includes(t)) ? 'rub' : 'calm';
-    parts.push(W.say({ line: T.YEAR_TIE[key], basis: [`세운 ${Y.branchKo}(${Y.branch})`, key.startsWith('month') ? at('month', 'branch') : at('day', 'branch')] }));
-    if (Number.isInteger(when.month) && when.month >= 1 && when.month <= 12) {
-      // 양력 달의 대부분을 차지하는 월건: 1월은 앞해 축월, 2월은 인월 …
-      const owner = when.month === 1 ? Y.year - 1 : Y.year, b = when.month % 12, i = ch.monthGz(ch.yearGz(owner) % 10, b), x = ch.describe(i, d);
+    parts.push(W.say({ line: T.YEAR_TIE[key], basis: [`세운 ${main.branchKo}(${main.branch})`, key.startsWith('month') ? at('month', 'branch') : at('day', 'branch')] }));
+    if (now.month !== null) {
+      const i = ch.monthGz(ch.yearGz(now.year) % 10, now.month), x = ch.describe(i, d);
       const s = G(x.tenGod), b2 = G(x.branchTenGod), A = T.MONTH[s][i % 2][0], B = T.MONTH[b2][s === b2 ? 1 - i % 2 : i % 2][1];
-      parts.push({ text: `${when.month}월에는 ${A} 데 시간을 쓰면 좋고, ${B}에도 알맞습니다.`, basis: [`월운 ${x.name}(${x.stem}${x.branch})`] });
+      parts.push({ text: `${when.month}월${now.month === when.month % 12 ? '' : ' 초'}에는 ${A} 데 시간을 쓰면 좋고, ${B}에도 알맞습니다.`, basis: [`월운 ${x.name}(${x.stem}${x.branch})`] });
     }
     sections.push(section('flow', '지금 대운과 올해 흐름', parts));
   }
