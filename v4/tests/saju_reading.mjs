@@ -73,5 +73,5 @@ const pairs = (y, o, path) => { if (typeof y === 'string') { if (o !== undefined
 for (const k in T.YOUNG) if (k !== 'TITLE') { for (const j in T.YOUNG[k]) assert.ok(T[k][j] !== undefined, k + j); pairs(T.YOUNG[k], T[k], k + ' '); }
 { const saved = JSON.parse(readFileSync(new URL('./saju_fixtures/adult_reading.json', import.meta.url))).hashes, hash = v => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
   const now = saved.map((_, b) => hash(Array.from({ length: 20 }, (_, k) => { const i = b * 20 + k; return readSaju(computeSaju({ year: 1950 + i * 7 % 58, month: 1 + i * 5 % 12, day: 1 + i * 11 % 28, hour: i % 5 ? i * 13 % 24 : null, minute: i % 60, gender: i % 7 ? 'MF'[i % 2] : null, longitude: 127 }), [{ year: 2026, month: 1 + i % 12, day: 1 + i % 28 }, { year: 2030, month: 1 + i % 12 }, undefined][i % 3]); })));
-  assert.equal(saved.length, 60); assert.deepEqual(now, saved); console.log(`어른 글 ${saved.length * 20}명 그대로(a6088dd와 같음)`); }
+  assert.equal(saved.length, 60); assert.deepEqual(now, saved); console.log(`어른 글 ${saved.length * 20}명 그대로(본문은 a6088dd와 같고, 할아버지의 한 줄은 말끝만 바꿔 새로 뜬 지문)`); }
 console.log('saju_reading 통과', Math.round(spent) + 'ms');

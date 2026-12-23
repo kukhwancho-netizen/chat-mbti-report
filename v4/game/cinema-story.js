@@ -23,7 +23,7 @@ export const CAST = {
   "SN_real_1": ["friend","food","listen","smile"], // “어제 간 떡볶이집 어땠어?” 친구가 눈을 반짝인다.
   "TF_even_1": ["traveler","food","share","surprise"], // 셋이 나눠 먹으려고 호떡을 샀다. 하필 네 개다.
   "JP_ahead_1": [null,"board","laugh","smile"], // 다음 달 축제 알림이 붙었다. 벌써 재미있어 보인다.
-  "EI_circle_1": [null,"apples",null,"calm"], // 수박 한 통을 싸게 샀다. 냉장고에는 안 들어간다.
+  "EI_circle_1": [null,"basket",null,"calm"], // 수박 한 통을 싸게 샀다. 냉장고에는 안 들어간다. (사과 더미 대신 손에 든 바구니: 수박 모형은 없다)
   "SN_use_1": ["merchant","table","peek","surprise"], // 처음 보는 부엌 도구를 판다. 생김새로는 도무지 모르겠다.
   "TF_ask_1": ["merchant",null,null,"surprise"], // 거스름돈이 조금 이상한 것 같다. 암산은 나도 자신이 없다.
   "JP_early_1": [null,"basket",null,"calm"], // 장 볼 것이 열 가지다. 문 닫기까지 두 시간 남았다.
