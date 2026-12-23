@@ -1,0 +1,196 @@
+// 타고난 바탕(사주) × 실제 고른 길(성향). 둘을 나란히 놓고 같은 데와 다른 데를 이야기로 엮는다.
+// 사주 숫자를 성향 점수에 더하지 않는다. 성향은 persona.js의 결과를 그대로 읽기만 한다.
+// 아래 대조표는 이 앱이 정한 것이다. 사주로 성격을 맞힐 수 있다는 검증은 없다. (docs/persona.md)
+import { packBundle } from './saju-bundle.js';
+import { AXES, TRAITS } from './scenes.js';
+
+export const FUSION_CONFIG = Object.freeze({
+  sajuLean: 0.2, // 보따리가 이만큼은 한쪽으로 기울어야 견준다
+  hint: 0.12, // 정해지지 않은 갈래도 이만큼 기울었으면 「아직 또렷하지 않다」고 밝히고 견준다
+  hintSeen: 2, // 그때 필요한 근거 수
+  most: 2, // 같은 데·다른 데를 각각 몇 가지까지 말하는가
+});
+
+const share = (a, b) => (a + b > 0 ? (a - b) / (a + b) : 0);
+const clamp = (x) => Math.max(-1, Math.min(1, x));
+const num = (x) => String(Math.round(x));
+
+// read(saju) → { lean, basis } | null.  lean > 0 이면 성향의 plus 쪽과 짝이다.
+// same[0]·differ[0]·act[0]은 길에서 plus 쪽이었을 때, [1]은 minus 쪽이었을 때 쓴다.
+export const THEMES = Object.freeze([
+  {
+    id: 'spread', dim: 'EI',
+    read: ({ elements: e }) => ({ lean: share(e.wood + e.fire, e.metal + e.water), basis: `뻗는 기운(목·화) ${num(e.wood + e.fire)}, 모으는 기운(금·수) ${num(e.metal + e.water)}` }),
+    same: ['보따리에는 밖으로 뻗는 기운이 많고, 길에서도 먼저 말을 걸며 나아갔습니다.', '보따리에는 안으로 모으는 기운이 많고, 길에서도 조용한 자리를 골랐습니다.'],
+    differ: ['보따리에는 안으로 모으는 기운이 많은데, 길에서는 사람들 쪽으로 먼저 갔습니다. 혼자 채운 것을 밖에서 쓰는 모습으로 읽을 수 있습니다.', '보따리에는 밖으로 뻗는 기운이 많은데, 길에서는 조용한 자리를 골랐습니다. 할 말이 없어서가 아니라 꺼낼 때를 고르는 모습으로 읽을 수 있습니다.'],
+    act: ['오늘 떠오르는 한 사람에게 먼저 안부를 전해 보세요.', '오늘 십 분만 아무도 없는 자리에 앉아 보세요.'],
+  },
+  {
+    id: 'grasp', dim: 'SN',
+    read: ({ tenGods: g }) => ({ lean: share(g.재성, g.인성), basis: `손에 잡히는 것(재성) ${num(g.재성)}, 헤아리는 것(인성) ${num(g.인성)}` }),
+    same: ['보따리에는 손에 잡히는 것을 다루는 글자가 많고, 길에서도 눈앞의 것부터 살폈습니다.', '보따리에는 속으로 헤아리는 글자가 많고, 길에서도 보이지 않는 것을 먼저 그렸습니다.'],
+    differ: ['보따리에는 속으로 헤아리는 글자가 많은데, 길에서는 눈앞의 것부터 살폈습니다. 생각을 손으로 확인하는 모습으로 읽을 수 있습니다.', '보따리에는 손에 잡히는 것을 다루는 글자가 많은데, 길에서는 보이지 않는 것을 먼저 그렸습니다. 그린 것을 손으로 옮겨 볼 거리가 있는 셈입니다.'],
+    act: ['오늘 늘 쓰는 물건 하나를 처음 보듯 만져 보세요.', '오늘 떠오른 엉뚱한 생각 하나를 버리지 말고 적어 두세요.'],
+  },
+  {
+    id: 'judge', dim: 'TF',
+    read: ({ elements: e }) => ({ lean: share(e.metal, e.wood), basis: `가르는 기운(금) ${num(e.metal)}, 기르는 기운(목) ${num(e.wood)}` }),
+    same: ['보따리에는 옳고 그름을 가르는 기운이 많고, 길에서도 까닭부터 짚었습니다.', '보따리에는 돌보고 기르는 기운이 많고, 길에서도 사람 마음부터 살폈습니다.'],
+    differ: ['보따리에는 돌보고 기르는 기운이 많은데, 길에서는 까닭부터 짚었습니다. 아끼는 마음을 또렷한 말로 옮긴 모습으로 읽을 수 있습니다.', '보따리에는 옳고 그름을 가르는 기운이 많은데, 길에서는 사람 마음부터 살폈습니다. 알면서도 한 번 접어 준 모습으로 읽을 수 있습니다.'],
+    act: ['오늘 미뤄 둔 말 하나를 까닭과 함께 짧게 전해 보세요.', '오늘 누군가의 말을 끝까지 듣고 한마디만 보태 보세요.'],
+  },
+  {
+    id: 'order', dim: 'JP',
+    read: ({ pillars }) => {
+      const gods = Object.values(pillars).filter(Boolean).flatMap((p) => [p.tenGod, p.branchTenGod]);
+      const [a, b] = [['정관', '정재', '정인'], ['편관', '편재', '편인']].map((set) => gods.filter((g) => set.includes(g)).length);
+      return a + b >= 2 ? { lean: share(a, b), basis: `차례를 지키는 글자(정관·정재·정인) ${a}개, 그때그때 움직이는 글자(편관·편재·편인) ${b}개` } : null;
+    },
+    same: ['보따리에는 차례를 지키는 글자가 많고, 길에서도 정해 두고 움직였습니다.', '보따리에는 그때그때 움직이는 글자가 많고, 길에서도 열어 둔 채 걸었습니다.'],
+    differ: ['보따리에는 그때그때 움직이는 글자가 많은데, 길에서는 정해 두고 움직였습니다. 살아오며 몸에 붙인 차례일지도 모릅니다.', '보따리에는 차례를 지키는 글자가 많은데, 길에서는 열어 둔 채 걸었습니다. 바탕이 든든해 마음 놓고 샛길로 든 모습으로 읽을 수 있습니다.'],
+    act: ['오늘 할 일 가운데 하나만 골라 언제 할지 정해 보세요.', '오늘 한 시간은 아무것도 정하지 말고 비워 두세요.'],
+  },
+  {
+    id: 'fresh', dim: 'newness',
+    read: ({ tenGods: g }) => ({ lean: share(g.식상, g.인성), basis: `새로 내놓는 글자(식상) ${num(g.식상)}, 간직하는 글자(인성) ${num(g.인성)}` }),
+    same: ['보따리에는 새로 내놓는 글자가 많고, 길에서도 낯선 것 쪽으로 갔습니다.', '보따리에는 배운 것을 간직하는 글자가 많고, 길에서도 익숙한 것을 먼저 찾았습니다.'],
+    differ: ['보따리에는 배운 것을 간직하는 글자가 많은데, 길에서는 낯선 것 쪽으로 갔습니다. 돌아올 자리가 있어 멀리 가 본 모습으로 읽을 수 있습니다.', '보따리에는 새로 내놓는 글자가 많은데, 길에서는 익숙한 것을 먼저 찾았습니다. 아는 자리에서 새것을 만드는 모습으로 읽을 수 있습니다.'],
+    act: ['오늘 늘 가던 길에서 한 번만 다른 모퉁이로 돌아 보세요.', '오늘 오래 좋아한 것 하나를 다시 꺼내 보세요.'],
+  },
+  {
+    id: 'helm', dim: 'steer',
+    // 시각을 몰라 강약이 갈리면 견주지 않는다
+    read: ({ strength: s }) => (s.certain === false ? null : { lean: clamp((s.score - 50) / 30), basis: `나를 돕는 기운 ${num(s.score)} (${s.label})` }),
+    same: ['보따리에는 나를 받쳐 주는 기운이 넉넉하고, 길에서도 스스로 방향을 잡았습니다.', '보따리에는 바깥과 주고받는 기운이 많고, 길에서도 남의 말을 듣고 맞춰 갔습니다.'],
+    differ: ['보따리에는 바깥과 주고받는 기운이 많은데, 길에서는 스스로 방향을 잡았습니다. 여러 말을 들어 본 끝에 제 뜻을 세운 모습으로 읽을 수 있습니다.', '보따리에는 나를 받쳐 주는 기운이 넉넉한데, 길에서는 남의 말을 듣고 맞춰 갔습니다. 서두르지 않고 곁을 내준 모습으로 읽을 수 있습니다.'],
+    act: ['오늘 작은 일 하나는 묻지 않고 정해 보세요.', '오늘 정하기 전에 한 사람에게 “어떻게 생각해?” 하고 물어보세요.'],
+  },
+]);
+
+// 고개에서 부르는 이름. 앞말은 길에서 실제로 한 일, 뒷말은 보따리 속 태어난 날의 물건이다.
+const NAMED = {
+  EI: ['밤길에 말을 건넨', '고요를 품고 걸은'], SN: ['발밑의 돌을 알아본', '안개 너머를 그린'],
+  TF: ['엉킨 매듭을 짚어 낸', '떨리는 손을 먼저 본'], JP: ['내일 디딜 돌을 놓아 둔', '바람 따라 길을 바꾼'],
+  newness: ['낯선 불빛을 따라간', '아는 냄새를 찾아간'], risk: ['안개 속에 발을 내디딘', '디딜 자리를 두드려 본'],
+  warmth: ['남의 기척에 걸음을 멈춘', '한 걸음 비켜 서 준'], endure: ['걷던 걸음을 이어 간', '쉴 자리를 알아본'],
+  steer: ['제 손으로 노를 잡은', '길을 물을 줄 아는'], together: ['남의 짐을 같이 든', '사람과 사람을 이어 준'],
+  beyond: ['뒤에 올 이를 떠올린', '지나온 길을 꺼내 본'],
+};
+const ELDER = {
+  EI: ['밤새 네 목소리가 고개까지 들리더구나.', '말은 적어도 걸음은 다 보고 있었다.'],
+  SN: ['남들이 밟고 지나간 것을 너는 집어 보더구나.', '안 보이는 데를 자꾸 쳐다보더구나.'],
+  TF: ['엉킨 데를 만나면 까닭부터 묻더구나.', '엉킨 데를 만나면 얼굴부터 보더구나.'],
+  JP: ['다음 디딜 데를 미리 봐 두더구나.', '길이 바뀌면 바뀐 대로 걷더구나.'],
+  newness: ['모르는 불빛만 보면 기웃거리더구나.', '아는 냄새가 나면 걸음이 가볍더구나.'],
+  risk: ['안 보이는 데로도 발을 내밀더구나.', '돌 하나도 두드려 보고 딛더구나.'],
+  warmth: ['남의 기척에 자꾸 돌아보더구나.', '곁을 비워 줄 줄도 알더구나.'],
+  endure: ['가던 걸음을 쉬이 거두지 않더구나.', '쉴 때를 알고 앉더구나.'],
+  steer: ['갈림길마다 네가 골라 디디더구나.', '갈림길마다 물어보고 가더구나.'],
+  together: ['남의 짐을 네 어깨에 얹더구나.', '혼자 들 짐을 여럿이 들게 하더구나.'],
+  beyond: ['뒤에 올 사람 자리를 남겨 두더구나.', '지나온 데를 자주 돌아보더구나.'],
+};
+
+const metaOf = (dim) => AXES[dim] ?? TRAITS[dim];
+const final = (word) => (word.charCodeAt(word.length - 1) - 0xac00) % 28;
+const josa = (word, withFinal, without) => word + (final(word) > 0 ? withFinal : without);
+const readingOf = (persona, dim) => persona?.axes?.[dim] ?? persona?.traits?.[dim] ?? null;
+
+/** 이 갈래에서 그쪽으로 고른 실제 근거. 길에서 고른 것을 회상보다 먼저 든다. */
+function evidenceFor(persona, dim, plus, used) {
+  const toward = metaOf(dim)[plus ? 'plus' : 'minus'];
+  const rank = (e) => (e.source === 'action' ? 0 : 1);
+  const own = (persona?.evidence ?? []).filter((e) => e.dim === dim && e.toward === toward)
+    .sort((a, b) => used.has(a.text) - used.has(b.text) || rank(a) - rank(b) || Math.abs(b.pull) - Math.abs(a.pull)).slice(0, 2);
+  own.forEach((e) => used.add(e.text));
+  return own.map((e) => e.text);
+}
+
+function compare(saju, persona, used) {
+  if (!saju?.ok || !persona) return [];
+  const rows = [];
+  for (const theme of THEMES) {
+    const base = theme.read(saju);
+    const road = readingOf(persona, theme.dim);
+    if (!base || !road || Math.abs(base.lean) < FUSION_CONFIG.sajuLean) continue;
+    const sure = road.decided;
+    if (!sure && !(road.seen >= FUSION_CONFIG.hintSeen && Math.abs(road.lean) >= FUSION_CONFIG.hint)) continue;
+    // 떠올린 나와 길 위의 내가 반대인 갈래는 한쪽으로 말하지 않는다
+    if (persona.gaps?.some((g) => g.dim === theme.dim)) continue;
+    rows.push({ theme, base, sure, plus: road.lean > 0, match: road.lean > 0 === base.lean > 0, size: Math.abs(road.lean) });
+  }
+  rows.sort((a, b) => b.sure - a.sure || b.size - a.size);
+  return rows.map(({ theme, base, sure, plus, match }) => {
+    const choices = evidenceFor(persona, theme.dim, plus, used);
+    if (!choices.length) return null;
+    const line = theme[match ? 'same' : 'differ'][plus ? 0 : 1];
+    return { theme: theme.id, dim: theme.dim, match, sure, plus, text: sure ? line : `${line} 다만 길에서 본 모습은 아직 또렷하지 않습니다.`, saju: [base.basis], choices, act: theme.act[plus ? 0 : 1] };
+  }).filter(Boolean);
+}
+
+/** 이름에 쓸 갈래. 정해진 것 가운데 가장 뚜렷한 것, 없으면 길에서 실제로 고른 것 가운데 가장 또렷한 한 번. */
+function nameFrom(persona) {
+  const dims = Object.keys(NAMED);
+  const decided = dims.map((dim) => ({ dim, r: readingOf(persona, dim) })).filter(({ r }) => r?.decided)
+    .sort((a, b) => Math.abs(b.r.lean) - Math.abs(a.r.lean))[0];
+  if (decided) return { dim: decided.dim, plus: decided.r.lean > 0, sure: true };
+  const e = [...(persona?.evidence ?? [])].filter((x) => x.source === 'action').sort((a, b) => Math.abs(b.pull) - Math.abs(a.pull))[0];
+  return e ? { dim: e.dim, plus: e.toward === metaOf(e.dim).plus, sure: false, only: e.text } : null;
+}
+
+const strip = ({ theme, dim, sure, text, saju, choices }) => ({ theme, dim, sure, text, saju, choices });
+
+/**
+ * fuse(sajuResult, personaResult) → { title, sameness[], difference[], advice[], cards[], elderLines[] }
+ * 항목마다 saju[]와 choices[]에 근거를 따로 단다. 어느 한쪽이 없어도 멈추지 않는다.
+ */
+export function fuse(saju, persona) {
+  const ok = Boolean(saju?.ok);
+  const used = new Set();
+  const rows = compare(saju, persona, used);
+  const same = rows.filter((r) => r.match).slice(0, FUSION_CONFIG.most);
+  const apart = rows.filter((r) => !r.match).slice(0, FUSION_CONFIG.most);
+
+  const thing = ok ? packBundle(saju).find((b) => b.pillar === 'day' && b.part === 'stem').item.name : null;
+  const named = nameFrom(persona);
+  const title = `${named ? NAMED[named.dim][named.plus ? 0 : 1] : '밤길을 제 걸음으로 건넌'} ${thing ?? '나그네'}`;
+  const nameChoices = named ? (named.only ? [named.only] : evidenceFor(persona, named.dim, named.plus, new Set()).slice(0, 1)) : [];
+  const dayBasis = ok ? [`태어난 날의 글자 ${saju.dayMaster.stem}(${saju.dayMaster.stemKo})`] : [];
+
+  const nothing = (text) => [{ theme: null, dim: null, sure: false, text, saju: [], choices: [] }];
+  const missing = !ok ? '태어난 때를 몰라 보따리와는 견주지 못했습니다.' : null;
+  const sameness = same.length ? same.map(strip) : nothing(missing ?? '이번 길에서는 보따리와 꼭 닮았다고 말할 대목을 찾지 못했습니다.');
+  const difference = apart.length ? apart.map(strip) : nothing(missing ?? '이번 길에서는 보따리와 뚜렷이 갈린 대목을 찾지 못했습니다.');
+
+  // 다른 데서 하나, 같은 데서 하나
+  const advice = [apart[0], same[0]].filter(Boolean).map((r) => ({ theme: r.theme, dim: r.dim, text: r.act, saju: r.saju, choices: r.choices.slice(0, 1) }));
+  if (!advice.length) advice.push({ theme: null, dim: null, text: '오늘 밤 고른 것 가운데 가장 마음에 남은 하나를 내일 한 번 더 해 보세요.', saju: [], choices: nameChoices });
+
+  const cards = [{ id: 'name', title: '고개에서 받은 이름', text: `「${title}」. 앞말은 길에서 고른 것에서, ${thing ? '뒷말은 태어난 날의 물건에서' : '뒷말은 이야기에서'} 따왔습니다.`, saju: dayBasis, choices: nameChoices }];
+  if (ok) {
+    const lacks = [saju.pillars.hour ? '' : '태어난 시각을 몰라 여섯 글자로만 보았습니다.', saju.alternatives?.length ? '날이나 달이 갈릴 수 있어 다른 읽기도 함께 두었습니다.' : ''].filter(Boolean).join(' ');
+    cards.push({ id: 'bundle', title: '타고난 바탕', text: `보따리에서 가장 많은 것은 ${topElement(saju)} 기운입니다.${lacks ? ` ${lacks}` : ''}`, saju: [...dayBasis, `다섯 기운: ${ELEMENTS.map(([k, ko]) => `${ko} ${num(saju.elements[k])}`).join(', ')}`], choices: [] });
+  }
+  const decided = Object.keys(NAMED).filter((d) => readingOf(persona, d)?.decided);
+  cards.push({
+    id: 'road', title: '실제 고른 길', saju: [], choices: decided.length ? nameChoices : [],
+    text: decided.length ? `길에서 뚜렷했던 것은 ${decided.slice(0, 3).map((d) => `「${sideName(d, readingOf(persona, d).lean > 0)}」`).join(', ')}입니다.` : '아직 한쪽으로 정할 만큼 뚜렷한 것은 없습니다. 비워 둔 채로 둡니다.',
+  });
+  for (const g of persona?.gaps?.slice(0, 1) ?? []) cards.push({ id: 'gap', title: '떠올린 나와 길 위의 나', text: g.text, saju: [], choices: [g.recall.text, g.action.text].filter(Boolean) });
+  for (const c of persona?.changes?.slice(0, 1) ?? []) cards.push({ id: 'change', title: '그때와 지금', text: c.text, saju: [], choices: [c.from.basis.moment, c.to.basis.moment] });
+
+  const elderLines = [
+    '왔구나. 동트기 전에 용케 넘었다.',
+    thing ? `보따리에 ${josa(thing, '을', '를')} 넣어 둔 것, 알아보았느냐.` : null,
+    named ? ELDER[named.dim][named.plus ? 0 : 1] : '네 걸음은 네 걸음대로 좋더구나.',
+    apart.length ? '싸 준 것과 다르게 걸은 데도 있지. 그것도 네 걸음이다.' : same.length ? '싸 준 것과 걸어온 길이 제법 닮았구나.' : null,
+    `이제 이렇게 부르마. 「${title}」.`,
+  ].filter(Boolean);
+  return { title, sameness, difference, advice, cards, elderLines };
+}
+
+const ELEMENTS = [['wood', '목'], ['fire', '화'], ['earth', '토'], ['metal', '금'], ['water', '수']];
+const topElement = (saju) => {
+  const top = Math.max(...ELEMENTS.map(([k]) => saju.elements[k]));
+  return ELEMENTS.filter(([k]) => saju.elements[k] === top).map(([, ko]) => ko).join('·');
+};
+const sideName = (d, plus) => (AXES[d] ? AXES[d][plus ? 'plusSide' : 'minusSide'] : TRAITS[d][plus ? 'plus' : 'minus']);

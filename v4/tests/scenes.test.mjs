@@ -1,7 +1,8 @@
 // 장면 자료가 화면과 맺은 약속(SPEC 「장면 자료 공통 약속」)을 지키는지 본다. 실행: node v4/tests/scenes.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SCENES, WEIGHTS, VOCAB, AXES, TRAITS, REGIONS, PLANS, ITEM_NAMES } from '../engine/scenes.js';
+import { SCENES, WEIGHTS, VOCAB, AXES, TRAITS, REGIONS, PLANS, ITEM_NAMES, MEMORY_KINDS, MEMORY_ESCAPES, SOURCE_WEIGHTS } from '../engine/scenes.js';
+import { RECALLS } from '../engine/scenes-recall.js';
 
 const choices = SCENES.filter((s) => s.kind === 'choice');
 const each = (fn) => { for (const s of choices) for (const c of s.choices) fn(s, c, `${s.id}/${c.id}`); };
@@ -75,6 +76,7 @@ test('뒤에서 찾는 표시는 모두 앞에서 남길 수 있다', () => {
     if (sets.item) made.push(['items', sets.item, order[s.region]]);
     if (sets.companion) made.push(['companions', sets.companion, order[s.region]]);
   });
+  REGIONS.forEach((r, i) => RECALLS[r.id].items.forEach((it) => it.answers.forEach((x) => { if (x.flag) made.push(['flags', x.flag, i]); })));
   for (const s of choices) for (const cond of [s.requires, ...(s.echoes ?? []).map((e) => e.when)].filter(Boolean)) {
     for (const [key, list] of Object.entries(cond)) for (const v of list) {
       const k = key === 'anyFlags' ? 'flags' : key;
@@ -126,12 +128,50 @@ test('가중치: 모든 선택에 있고, 두 축에 걸리면 까닭이 있으�
   });
 });
 
-test('기억 장면은 시기마다 하나, 답하지 않을 길이 늘 있다', () => {
+test('회상 이야기: 고장마다 하나, 질문 10개 이상, 차례마다 두 개 이상에서 고른다', () => {
+  assert.deepEqual(MEMORY_KINDS.map((k) => k.kind), ['move', 'illness', 'bond', 'parting', 'win', 'turn', 'none']);
+  assert.deepEqual(MEMORY_ESCAPES.map((k) => k.id), ['unknown', 'skip']);
+  assert.ok(SOURCE_WEIGHTS.action > 0 && SOURCE_WEIGHTS.recall > 0);
   for (const r of REGIONS) {
-    const list = SCENES.filter((s) => s.region === r.id && s.kind === 'memory');
-    assert.equal(list.length, 1);
-    assert.deepEqual(list[0].memory.kinds.map((k) => k.kind), ['move', 'illness', 'bond', 'parting', 'win', 'turn', 'none']);
-    assert.deepEqual(list[0].memory.escapes.map((k) => k.id), ['unknown', 'skip']);
+    const [scene, ...more] = SCENES.filter((s) => s.region === r.id && s.kind === 'recall');
+    assert.equal(more.length, 0); assert.ok(scene.recall.items.at(-1).memory);
+    const { items, title, intro } = RECALLS[r.id];
+    assert.ok(title && intro && items.length >= 10, `${r.id} 질문 ${items.length}개`);
+    assert.equal(new Set(items.map((it) => it.id)).size, items.length);
+    for (let at = 1; at <= 5; at++) assert.ok(items.filter((it) => it.at === at && !it.follow).length >= 2, `${r.id} 차례 ${at}`);
+    for (const it of items) for (const x of it.answers.filter((y) => y.next)) assert.equal(items.find((y) => y.id === x.next)?.at, it.at + 1, `${r.id}/${it.id} 이어짐`);
+    for (const it of items.filter((y) => y.follow)) assert.ok(items.some((y) => y.answers.some((x) => x.next === it.id)), `${it.id}로 가는 답이 없다`);
+  }
+});
+
+test('회상의 글: 한 문장 답, 직접 성격을 묻지 않고 아픈 일을 캐묻지 않는다', () => {
+  const bad = /그녀|(^|\s)그(는|가|의|에게)\s|아저씨|아줌마|성격|성향|편인가|운명|죽|때리|맞았|학대|사고|장례|아버지|어머니|엄마|아빠|남편|아내|군대|핸드폰|오락실/;
+  for (const [region, { title, intro, imagined, memory, items }] of Object.entries(RECALLS)) {
+    for (const t of [title, intro, imagined, memory]) { assert.doesNotMatch(t, bad); assert.ok(t.length <= 62, t); }
+    for (const it of items) {
+      const at = `${region}/${it.id}`;
+      assert.ok(it.text.length <= 70 && /나는 —$/.test(it.text), at);
+      assert.match(it.when, /(날|밤|때|저녁|아침|시간|봄|하굣길|산책길|자리|첫날|녘|오후)$/, at);
+      assert.ok(it.answers.length >= 2 && it.answers.length <= 4, at);
+      assert.equal(new Set(it.answers.map((x) => x.id)).size, it.answers.length, at);
+      assert.doesNotMatch(it.text, bad, at);
+      for (const x of it.answers) {
+        assert.doesNotMatch(x.text, bad, at); assert.match(x.text, /다\.$/, at);
+        assert.ok(x.text.length <= 34, `${at}/${x.id} ${x.text.length}자`);
+        assert.equal((x.text.match(/\./g) ?? []).length, 1, at);
+        const dims = Object.entries(x.weights);
+        assert.ok(dims.length >= 1 && dims.length <= 3, `${at}/${x.id}`);
+        for (const [d, v] of dims) assert.ok((AXES[d] || TRAITS[d]) && v && Math.abs(v) <= 1, `${at}/${x.id} ${d}`);
+      }
+    }
+  }
+});
+
+test('회상의 답은 열한 갈래를 양쪽으로 고루 묻는다', () => {
+  const all = Object.values(RECALLS).flatMap((r) => r.items.flatMap((it) => it.answers.map((x) => x.weights)));
+  for (const d of [...Object.keys(AXES), ...Object.keys(TRAITS)]) {
+    const [plus, minus] = [1, -1].map((k) => all.reduce((n, w) => n + Math.max(0, k * (w[d] ?? 0)), 0));
+    assert.ok(Math.min(plus, minus) / Math.max(plus, minus) >= 0.6, `${d} ${plus.toFixed(1)} : ${minus.toFixed(1)}`);
   }
 });
 
@@ -142,6 +182,8 @@ test('고장마다 선택 장면 후보가 6개 이상, 확정안 ①②를 담�
     for (const p of ['a', 'b']) assert.ok(own.filter((s) => s.part === p && !s.requires).length >= 3, `${r.id} ${p}`);
     assert.ok(own.some((s) => s.story === 1 && s.part === 'a') && own.some((s) => s.story === 2 && s.part === 'b'), r.id);
   }
-  assert.equal(PLANS.full.reduce((n, p) => n + p.count + p.memory, 0), 28);
-  assert.equal(PLANS.short.reduce((n, p) => n + p.count + p.memory, 0), 14);
+  assert.equal(PLANS.full.reduce((n, p) => n + p.count, 0), 21);
+  assert.equal(PLANS.full.reduce((n, p) => n + p.recall, 0), 42);
+  assert.equal(PLANS.short.reduce((n, p) => n + p.count, 0), 14);
+  assert.equal(PLANS.short.reduce((n, p) => n + p.recall, 0), 14);
 });

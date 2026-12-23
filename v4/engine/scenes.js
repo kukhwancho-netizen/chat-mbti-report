@@ -2,7 +2,9 @@
 // 고장(REGIONS)·장면(SCENES)·가중치(WEIGHTS)를 나눠 두어 글이나 가중치만 따로 바꿀 수 있다.
 // 가중치는 만든 사람이 판단해 정한 값이며 실제 사람 자료로 검증하지 않았다. (docs/persona.md)
 
-export const DATA_VERSION = 'v4-1223-4';
+import { RECALLS } from './scenes-recall.js';
+
+export const DATA_VERSION = 'v4-1223-5';
 
 export const VOCAB = Object.freeze({
   place: ['yard', 'mountain_path', 'forest', 'market', 'ferry', 'eaves', 'feast', 'fork', 'campfire', 'bridge', 'field', 'village', 'well', 'temple', 'workshop', 'pass', 'riverside', 'inn', 'stone_stairs', 'flood_village', 'star_pass', 'dawn_pass'],
@@ -34,10 +36,10 @@ export const MEMORY_ESCAPES = Object.freeze([
 
 // 네 글자 축. plus 글자가 양수, minus 글자가 음수.
 export const AXES = Object.freeze({
-  EI: { plus: 'E', minus: 'I', name: '기운을 얻는 쪽' },
-  SN: { plus: 'S', minus: 'N', name: '눈이 먼저 가는 곳' },
-  TF: { plus: 'T', minus: 'F', name: '판단의 첫 기준' },
-  JP: { plus: 'J', minus: 'P', name: '길을 가는 방식' },
+  EI: { plus: 'E', minus: 'I', name: '기운을 얻는 쪽', plusSide: '사람들 사이에서 힘을 얻는 편', minusSide: '조용한 데서 힘을 모으는 편' },
+  SN: { plus: 'S', minus: 'N', name: '눈이 먼저 가는 곳', plusSide: '눈앞의 것에서 답을 찾는 편', minusSide: '보이지 않는 것을 그려 보는 편' },
+  TF: { plus: 'T', minus: 'F', name: '판단의 첫 기준', plusSide: '까닭부터 짚는 편', minusSide: '사람 마음부터 살피는 편' },
+  JP: { plus: 'J', minus: 'P', name: '길을 가는 방식', plusSide: '정해 두고 움직이는 편', minusSide: '열어 두고 움직이는 편' },
 });
 
 // 일곱 갈래. 어느 쪽도 더 낫지 않다. 네 글자로 환산하지 않는다.
@@ -62,13 +64,16 @@ export const REGIONS = Object.freeze([
   { id: 'starpass', title: '별 뜨는 고개', place: 'star_pass', trait: 'beyond', stage: 'last', stageTitle: '늙어서 마지막까지', ages: [75, 120] },
 ]);
 
-// 길의 길이. count는 선택 장면, memory는 기억 장면 수.
-const everyRegion = (count, memory) => REGIONS.map((r) => ({ region: r.id, count, memory }));
+// 길의 길이. count는 행동으로 고르는 장면 수, recall은 회상에서 묻는 수(산 시기면 마지막 하나는 그 무렵의 큰일).
+const everyRegion = (count, recall) => REGIONS.map((r) => ({ region: r.id, count, recall }));
 export const PLANS = Object.freeze({
-  full: everyRegion(3, 1), // 28장면. 아직 살지 않은 시기의 기억 장면은 빠진다
-  short: everyRegion(2, 0), // 14장면
-  first: [{ region: 'market', count: 1, memory: 1 }, { region: 'bridge', count: 1, memory: 0 }, { region: 'inn', count: 1, memory: 0 }],
+  full: everyRegion(3, 6), // 행동 21 + 회상 7편(35~42문)
+  short: everyRegion(2, 2), // 행동 14 + 회상 7편(14문)
+  first: [{ region: 'market', count: 1, recall: 6 }, { region: 'bridge', count: 1, recall: 0 }, { region: 'inn', count: 1, recall: 0 }],
 });
+// 행동과 회상을 합칠 때의 비중. 말로 떠올린 답은 실제로 고른 행동보다 조금 가볍게 친다.
+export const SOURCE_WEIGHTS = Object.freeze({ action: 1, recall: 0.7 });
+
 export const ENDING = Object.freeze({ id: 'dawn', title: '동트는 고개', place: 'dawn_pass' });
 
 // 보따리·소지품을 글로 부를 때 쓰는 이름
@@ -193,7 +198,7 @@ const RAW = [
     caption: '손바닥만 한 등불을 판다. 상인이 앞 아이와 다른 값을 부른다.',
     choices: [
       act('fair', 'pick', 'prop:sweet', '작은 등불', '등불을 들고 앞 아이와 같은 값을 청한다', '어린 날 장터에서 앞 아이와 같은 값을 청했을', '상인이 껄껄 웃고 값을 고친다. 등불이 내 손에 들어왔다.', { item: 'lantern', flags: ['fair_price'] }),
-      act('reason', 'approach', 'cast:seller', '큰 상인', '상인에게 오늘 무슨 일이 있었는지 묻는다', '어린 날 장터에서 상인의 하루를 먼저 물었을', '아침에 등을 다 깨뜨렸다고 한다. 큰 어깨가 조금 내려온다.', { flags: ['heard_seller'] }),
+      act('reason', 'approach', 'cast:seller', '큰 상인', '지쳐 보이는 상인에게 오늘 하루가 힘들었는지 묻는다', '어린 날 장터에서 지친 상인의 하루를 먼저 물었을', '아침에 등을 다 깨뜨렸다고 한다. 큰 어깨가 조금 내려온다.', { flags: ['heard_seller'] }),
       act('other', 'leave', 'prop:stall', '옆 좌판', '값은 접어 두고 옆 좌판의 별난 것을 보러 간다', '어린 날 장터에서 흥정을 접고 별난 것을 보러 갔을', '헤엄치는 물고기 등이 있다. 한참 뒤를 따라다녔다.', { flags: ['fish_lamp'] }),
     ],
   },
@@ -270,6 +275,7 @@ const RAW = [
     cast: [who('peer', 'friend', 'right_far', 'walk')],
     props: [thing('sign', 'signpost', 'left_far'), thing('scale', 'book', 'right_near')],
     caption: '다리가 여러 갈래로 자라난다. 어른들이 가라는 쪽과 자꾸 눈이 가는 쪽이 다르다.',
+    echoes: [{ when: { flags: ['r_alley'] }, caption: '어릴 적 들어가 본 그 골목처럼 다리가 갈라진다. 어른들이 가라는 쪽과 눈이 가는 쪽이 다르다.' }],
     choices: [
       act('told', 'walk', 'prop:sign', '이정표 쪽', '먼저 살아 본 어른들이 가리킨 쪽으로 간다', '열몇 살 갈림길에서 어른들이 가리킨 쪽으로 갔을', '길이 고르다. 난간마다 앞선 이들의 손때가 묻었다.', { flags: ['told_road'] }),
       act('drawn', 'walk', 'path:center_near', '끌리는 길', '어디로 가는지 몰라도 눈이 가는 쪽으로 간다', '열몇 살 갈림길에서 눈이 가는 쪽으로 갔을', '널이 발보다 조금 늦게 생긴다. 심장이 빨리 뛴다.', { flags: ['drawn_road'] }),
@@ -307,6 +313,7 @@ const RAW = [
     cast: [who('host', 'merchant', 'right_far', 'sit')],
     props: [thing('book', 'book', 'left_far', 'glowing'), thing('fire', 'fire', 'center_near')],
     caption: '글자가 밤마다 바뀌는 사랑 이야기책이다. 끝 장이 비었고, 주인이 그 자리를 쓰다듬는다.',
+    echoes: [{ when: { flags: ['r_diary'] }, caption: '잠 안 오던 밤에 쓴 공책이 이야기책이 되어 있다. 끝 장이 비었고, 주인이 그 자리를 쓰다듬는다.' }],
     choices: [
       act('clues', 'pick', 'prop:book', '이야기책', '앞 장으로 돌아가 결말의 단서를 모은다', '그림자 주막에서 이야기책의 단서를 모았을', '세 번째 장에 신발 이야기가 있었다. 범위가 좁혀진다.', { flags: ['found_clues'] }),
       act('invent', 'approach', 'prop:fire', '화롯불', '불을 보며 있을 법한 결말을 지어 본다', '그림자 주막 화롯불 앞에서 결말을 지어 보았을', '떠올린 결말이 책에 그대로 적힌다. 셋이나 된다.', { flags: ['wrote_ending'] }),
@@ -367,7 +374,7 @@ const RAW = [
     cast: [who('mate', 'friend', 'right_near', 'sit')],
     props: [thing('load', 'bag', 'left_near', 'giant'), thing('lamp', 'lantern', 'center_far')],
     caption: '해마다 등짐이 저절로 불어난다. 함께 일하는 이가 뒤에서 숨을 고른다.',
-    echoes: [{ when: { flags: ['friend_road'] }, caption: '해마다 등짐이 저절로 불어난다. 열몇 살에 함께 걷던 친구가 뒤에서 숨을 고른다.' }],
+    echoes: [{ when: { flags: ['r_cover'] }, caption: '모둠 몫을 혼자 해 두던 그 밤처럼 등짐이 저절로 불어난다. 함께 일하는 이가 뒤에서 숨을 고른다.' }, { when: { flags: ['friend_road'] }, caption: '해마다 등짐이 저절로 불어난다. 열몇 살에 함께 걷던 친구가 뒤에서 숨을 고른다.' }],
     choices: [
       act('sort', 'pick', 'prop:load', '불어난 짐', '짐이 왜 무거운지 풀어 보고 덜어 낼 것을 가린다', '거북 계단에서 짐이 무거운 까닭부터 살폈을', '절반이 남의 걱정이었다. 임자별로 묶어 돌려주었다.', { flags: ['sorted_load'] }),
       act('match', 'approach', 'cast:mate', '지친 동료', '동료의 얼굴을 보고 걸음을 늦춰 나란히 간다', '거북 계단에서 지친 동료와 걸음을 맞췄을', '늦었지만 둘이 도착했다. 계단참에서 함께 웃었다.', { companion: 'friend', flags: ['matched_pace'] }),
@@ -481,7 +488,7 @@ const RAW = [
     cast: [who('boatman', 'boatman', 'right_far', 'sit')],
     props: [thing('letter', 'letter', 'left_near', 'floating'), thing('brush', 'book', 'right_near')],
     caption: '젊은 날의 내가 나에게 쓴 편지가 강을 거슬러 온다. 글자가 반쯤 번졌다.',
-    echoes: [{ when: { flags: ['left_note'] }, caption: '스무 살 무렵 헤어지며 남긴 그 종이가 강을 거슬러 온다. 글자가 반쯤 번졌다.' }],
+    echoes: [{ when: { flags: ['r_future_letter'] }, caption: '생일 밤 몇 해 뒤의 나에게 쓴 편지가 강을 거슬러 온다. 글자가 반쯤 번졌다.' }, { when: { flags: ['left_note'] }, caption: '스무 살 무렵 헤어지며 남긴 그 종이가 강을 거슬러 온다. 글자가 반쯤 번졌다.' }],
     choices: [
       act('decode', 'pick', 'prop:letter', '번진 글자', '남은 획을 맞춰 무슨 말이었는지 스스로 읽어 낸다', '별 강에서 번진 편지의 획을 맞춰 보았을', '“잘 지내지?” 네 글자를 읽었다. 획이 지금과 똑같다.', { item: 'letter', flags: ['read_letter'] }),
       act('continue', 'pick', 'prop:brush', '붓과 종이', '사라진 자리에 새 이야기를 이어 쓴다', '별 강에서 편지의 사라진 자리를 이어 썼을', '편지가 두 배로 길어졌다. 끝은 비워 두었다.', { item: 'letter', flags: ['wrote_letter'] }),
@@ -557,6 +564,7 @@ const RAW = [
     cast: [who('one', 'merchant', 'left_far', 'stand'), who('two', 'craftsman', 'right_far', 'stand')],
     props: [thing('rice', 'food', 'right_near'), thing('fire', 'fire', 'center_near')],
     caption: '남은 식량을 두고 두 사람이 다퉜다. 지붕 위 마을이 모두 조용하다.',
+    echoes: [{ when: { flags: ['r_fight'] }, caption: '어린 날 하굣길의 두 친구처럼 두 사람이 말없이 섰다. 남은 식량을 두고 다퉜다고 한다.' }],
     choices: [
       act('rule', 'pick', 'prop:rice', '남은 식량', '모두 모여 나누는 방법을 함께 정하자고 한다', '물 든 마을에서 식량 나누는 방법을 함께 정했을', '아이 몫부터 세기로 했다. 셈판이 손에서 손으로 돈다.', { flags: ['shared_rule'] }),
       act('hear', 'approach', 'cast:one', '두 사람', '사이에 앉아 두 사람의 말을 차례로 듣는다', '물 든 마을에서 다툰 두 사람의 말을 차례로 들었을', '둘 다 밤새 한숨도 못 잤다고 한다. 목소리가 낮아졌다.', { flags: ['heard_both'] }),
@@ -651,6 +659,7 @@ const RAW = [
     cast: [], props: [thing('cairn', 'stone_pile', 'right_far', 'glowing'), thing('bundle', 'bag', 'left_near')],
     caption: '고갯마루에 닿았다. 저마다 물건을 하나씩 두고 간 돌탑이 있다.',
     echoes: [
+      { when: { flags: ['r_shell'] }, caption: '고갯마루 돌탑에 닿았다. 보따리 맨 밑에서 어린 날의 조개껍데기가 나온다.' },
       { when: { flags: ['raised_cairn'] }, caption: '고갯마루에 거북 계단에서 쌓던 그 돌탑이 와 있다. 저마다 물건을 하나씩 두고 갔다.' },
       { when: { flags: ['left_stones'] }, caption: '고갯마루 돌탑에 내가 모아 둔 돌들이 쌓여 있다. 저마다 물건도 하나씩 두고 갔다.' },
     ],
@@ -680,7 +689,7 @@ const RAW = [
     cast: [who('kid', 'child', 'center_far', 'stand')],
     props: [thing('map', 'map', 'left_near'), thing('seed', 'tree', 'right_near', 'tiny')],
     caption: '고개를 처음 오르는 아이가 묻는다. “저 너머에는 뭐가 있어요?”',
-    echoes: [{ when: { flags: ['named_box'] }, caption: '내가 이름 지은 상자를 든 아이가 고개에서 묻는다. “저 너머에는 뭐가 있어요?”' }],
+    echoes: [{ when: { flags: ['r_teach'] }, caption: '내게 배우던 아이가 고개까지 따라와 묻는다. “저 너머에는 뭐가 있어요?”' }, { when: { flags: ['named_box'] }, caption: '내가 이름 지은 상자를 든 아이가 고개에서 묻는다. “저 너머에는 뭐가 있어요?”' }],
     choices: [
       act('imagine', 'approach', 'cast:kid', '아이', '아이와 저 너머를 함께 상상한다', '별 고개에서 아이와 저 너머를 함께 상상했을', '바다도 있고 말하는 산도 있기로 했다. 아이가 하나를 더한다.', { flags: ['imagined_beyond'] }),
       act('road', 'pick', 'prop:map', '걸어온 지도', '내가 걸어온 길을 펴서 하나씩 보여 준다', '별 고개에서 아이에게 걸어온 길을 펴 보였을', '아이가 국밥집에 동그라미를 친다. 나도 그 집이 좋았다.', { flags: ['showed_road'] }),
@@ -969,31 +978,24 @@ export const WEIGHTS = {
   },
 };
 
-const MEMORY_CAPTIONS = {
-  market: '기억의 우물이다. 어린 시절에 큰일이 있었다면 돌을 하나 놓는다.',
-  bridge: '안개 아래에도 우물이 있다. 열몇 살 무렵 큰일이 있었다면 돌을 놓는다.',
-  inn: '주막 뒤뜰의 우물이다. 스무 살 무렵 큰일이 있었다면 돌을 놓는다.',
-  stairs: '계단참에 우물이 있다. 한창 일하던 때 큰일이 있었다면 돌을 놓는다.',
-  ferry: '강가의 우물이다. 삶의 한가운데서 큰일이 있었다면 돌을 놓는다.',
-  flood: '물에 잠기지 않은 우물이다. 예순 뒤로 큰일이 있었다면 돌을 놓는다.',
-  starpass: '별이 비치는 우물이다. 요즈음 큰일이 있었다면 돌을 놓는다.',
-};
-
 const CHOICE_SCENES = RAW.map(build).map((scene) => ({
   ...scene,
   choices: scene.choices.map((c) => ({ ...c, weights: { ...WEIGHTS[scene.id][c.id].axes, ...WEIGHTS[scene.id][c.id].traits } })),
 }));
 
-// 기억의 우물. 성향 점수와 장면 고르기에 쓰지 않는다. 묻는 것은 종류와 대략의 나이뿐이다.
-const MEMORY_SCENES = REGIONS.map((r) => ({
-  id: `${r.id}_memory`, region: r.id, kind: 'memory', stage: r.stage, place: r.place,
-  time: r.id === 'market' ? 'dusk' : 'night', weather: 'clear',
-  cast: [],
-  props: [thing('well', 'well', 'center_far', 'glowing'), thing('stones', 'stone_pile', 'left_near'), thing('cover', 'box', 'right_near')],
-  caption: MEMORY_CAPTIONS[r.id],
-  choices: [],
-  memory: { ages: [...r.ages], kinds: MEMORY_KINDS, escapes: MEMORY_ESCAPES },
-}));
+// 회상 이야기. 마지막 질문(memory)은 그 무렵의 큰일이며 성향에 넣지 않는다.
+const RECALL_SCENES = REGIONS.map((r) => {
+  const { title, intro, imagined, memory, items } = RECALLS[r.id];
+  return {
+    id: `${r.id}_recall`, region: r.id, kind: 'recall', stage: r.stage, place: r.place,
+    time: r.id === 'market' ? 'dusk' : 'night', weather: 'clear',
+    cast: [],
+    props: [thing('well', 'well', 'center_far', 'glowing'), thing('stones', 'stone_pile', 'left_near'), thing('cover', 'box', 'right_near')],
+    caption: intro,
+    choices: [],
+    recall: { title, intro, imagined, items: [...items, { id: 'memory', text: memory, memory: { ages: [...r.ages], kinds: MEMORY_KINDS } }] },
+  };
+});
 
-export const SCENES = Object.freeze([...CHOICE_SCENES, ...MEMORY_SCENES]);
+export const SCENES = Object.freeze([...CHOICE_SCENES, ...RECALL_SCENES]);
 export const SCENE_BY_ID = Object.freeze(Object.fromEntries(SCENES.map((s) => [s.id, s])));
