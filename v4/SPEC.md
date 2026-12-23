@@ -45,6 +45,19 @@ result(session) → { axes:{EI,SN,TF,JP:{lean,-1..1, low, high, decided}}, type:
 Scene = { id, place, time, weather, cast[], props[], caption, requires?, sets?,
   choices:[{ id, action:'walk'|'pick'|'approach'|'wait'|'give'|'leave', target, hint, weights, consequence }] }
 ```
+### 장면 자료 공통 약속 (E2가 쓰고 E3가 그린다)
+E3의 장면 조립기는 아래 낱말만 받는다. 새 낱말이 필요하면 E2가 이 목록에 맞춰 바꾸는 것을 먼저 해 보고, 꼭 필요하면 `v4/engine/scenes.js`의 `VOCAB`에 더하고 문서에 적는다. E3는 모르는 낱말을 만나도 멈추지 않고 비슷한 것으로 그린다.
+- place: yard(초가 마당) mountain_path(산길) forest(숲) market(장터) ferry(나루터) eaves(처마 밑) feast(잔칫집) fork(갈림길) campfire(모닥불) bridge(다리) field(들판) village(마을 어귀) well(우물가) temple(절 마당) workshop(공방) pass(고갯마루) riverside(냇가) inn(주막)
+- time: dawn day dusk night / weather: clear cloudy mist rain snow wind
+- cast: [{ id, role, slot, pose }] role: elder child merchant traveler boatman monk musician craftsman friend dog cat ox / pose: stand sit walk wave work sleep
+- props: [{ id, kind, slot }] kind: lantern umbrella map book flute drum basket bench table boat rope signpost well stone_pile kite letter box tree flower fire pot food tea bag staff bell mirror loom gate cart fish
+- slot: left_near left_far center_near center_far right_near right_far (화면 기준. 한 장면의 선택지들은 서로 다른 slot에 둔다. 세로 화면이라 한 장면 선택지는 2~4개)
+- choice.target: { type:'cast'|'prop'|'path'|'self', id, slot }. path는 그쪽 길로 걸어감, self는 가만히 있기.
+- choice.hint: 한두 단어. choice.label: 화면낭독기와 WebGL 없는 화면에서 읽을 짧은 행동 문장.
+- choice.consequence: { caption, sets:{ companion?, item?, dropItem?, weather?, time?, flags?[] } }
+- session.state: { companions[], items[], weather, time, flags[], step, total }. 화면은 이것만 보고 함께 온 사람과 가진 물건을 그린다.
+- 모든 엔진 함수는 동기 함수이고 session은 JSON으로 저장·복원할 수 있다. 원래 session을 바꾸지 않고 새 것을 돌려준다.
+- 할아버지가 마지막에 하는 말은 fusion의 `elderLines[]`(3~5줄, 한 줄 40자 안팎)로 준다.
 ### v4/engine/fusion.js (E2, E1 결과를 입력으로)
 `fuse(sajuResult, personaResult) → { title, sameness[], difference[], advice[], cards[] }` 각 항목에 사주 근거와 선택 근거를 따로 단다.
 ### v4/game/ (E3)
