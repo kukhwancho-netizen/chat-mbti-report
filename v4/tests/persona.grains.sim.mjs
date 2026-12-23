@@ -29,7 +29,7 @@ export const PEOPLE = {
 };
 
 /** how: near(엔진의 값을 조금 흔들어 읽음) random(아무렇게나) first(늘 첫 답) */
-export function walk(engine, { plan, who, how = 'near', i, salt = 0, more = 0 }) {
+export function walk(engine, { plan, who, how = 'near', i, salt = 0, more = 0, rest = false }) {
   const r = rng(i * 7919 + salt * 104729 + 41);
   const z = PEOPLE[who](r);
   const own = Object.fromEntries(GRAINS.map((x, k) => [x.id, z.grains[k]]));
@@ -46,7 +46,7 @@ export function walk(engine, { plan, who, how = 'near', i, salt = 0, more = 0 })
   const home = (id) => id.replace('_recall', '');
   let s = engine.createSession({ seed: `${salt}-${i}`, plan });
   const log = [];
-  for (let round = 0; ; round++) {
+  for (let round = rest ? -1 : 0; ; round++) { // rest: 한 도막 뒤에 나머지 도막을 이어 걷는다
     for (let c; (c = engine.nextScene(s));) {
       if (c.kind !== 'recall') { s = engine.applyChoice(s, c.id, c.choices[choose(c.choices.map((x) => road(`${c.id}/${x.id}`)))].id); continue; }
       for (let q; (q = engine.nextItem(s, c.id));) {
@@ -57,6 +57,7 @@ export function walk(engine, { plan, who, how = 'near', i, salt = 0, more = 0 })
         s = engine.answerItem(s, c.id, q.id, q.answers[k].id);
       }
     }
+    if (round < 0) { s = engine.walkOn(s); continue; }
     if (round >= more || !engine.result(s).grains.more) return { s, z, own, log }; // 더 물을 것이 없으면 거기서 그친다
     s = engine.deepen(s);
   }
@@ -98,12 +99,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const engine = createEngine();
   let salt = 900;
   for (const road of roads) {
-    const [name, again] = road.split(':'); // 이름:결과 뒤 더 묻기
+    const [path, again] = road.split(':'); // 이름[+rest]:결과 뒤 더 묻기
+    const [name, on] = path.split('+'); const rest = on === 'rest';
     const more = Number(again) || 0;
     const plan = PLANS[name];
-    console.log(`\n■ ${name}${more ? ` + 더 묻기 ${more}번` : ''} | 한 줄 ${count}명 | 짧은 물음 ${plan.reduce((a, x) => a + (x.quick?.letters ?? 0) + (x.quick?.nature ?? 0), 0)}`);
+    console.log(`\n■ ${name}${rest ? ' + 나머지 도막' : ''}${more ? ` + 더 묻기 ${more}번` : ''} | 한 줄 ${count}명 | 짧은 물음 ${plan.reduce((a, x) => a + (x.quick?.letters ?? 0) + (x.quick?.nature ?? 0), 0)}`);
     for (const who of ['clear', 'apart', 'mixed']) {
-      const t = measure(engine, { plan, who, count, more, salt: salt++ });
+      const t = measure(engine, { plan, who, count, more, rest, salt: salt++ });
       console.log(`  ${who.padEnd(6)} 되찾음 네글자결 ${line(t.axis)} | 기질·성품결 ${line(t.trait)} | 뚜렷이라 한 것의 방향 ${pct(t.all.hit, t.all.clear)} 기움 ${pct(t.all.leanHit, t.all.lean)} | 흐린 결을 뚜렷 ${pct(t.all.flatClear, t.all.flat)} | 네 글자 뚜렷 ${pct(t.letters.right, t.letters.n)} 틀림 ${pct(t.letters.wrong, t.letters.n)}`);
       console.log(`         글자와 다른 면: 짚은 것 가운데 맞음 ${pct(t.also.right, t.also.n)} (${t.also.n}개), 있는 것을 찾음 ${pct(t.also.found, t.also.truth)}, 한 사람에 ${(t.also.n / t.runs).toFixed(1)}개 | 묶음 뚜렷 ${pct(t.whole.n, t.whole.all)} 방향 ${pct(t.whole.right, t.whole.n)} | 결마다 근거 ${(t.all.seen / t.all.n).toFixed(1)}`);
       if (process.argv[4] === 'each') console.log(GRAINS.map((x) => `    ${x.id.padEnd(17)} 근거 ${(t.grain[x.id].seen / t.runs).toFixed(1)} 짧은물음 ${(t.grain[x.id].asked / t.runs).toFixed(1)} | ${line(t.grain[x.id])}`).join('\n'));
@@ -114,6 +116,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const near = GRAINS.flatMap((a, i) => GRAINS.slice(i + 1).map((b, j) => [corr(est.map((x) => x[i]), est.map((x) => x[i + 1 + j])), a.id, b.id])).sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]));
       console.log(`  읽은 값끼리의 겹침(상관, 참값은 서로 상관없음, ${est.length}명): ${near.slice(0, 8).map(([r, a, b]) => `${a}~${b} ${r.toFixed(2)}`).join(', ')} | 크기 0.3 넘는 짝 ${near.filter((x) => Math.abs(x[0]) > 0.3).length} / ${near.length}`);
     }
-    for (const how of ['random', 'first']) { const t = measure(engine, { plan, who: 'none', how, count, more, salt: salt++ }); console.log(`  ${how.padEnd(6)} 결마다 뚜렷 ${pct(t.all.clear, t.all.n)} 기움 ${pct(t.all.lean, t.all.n)} | 묶음 뚜렷 ${pct(t.whole.n, t.whole.all)}`); }
+    for (const how of ['random', 'first']) { const t = measure(engine, { plan, who: 'none', how, count, more, rest, salt: salt++ }); console.log(`  ${how.padEnd(6)} 결마다 뚜렷 ${pct(t.all.clear, t.all.n)} 기움 ${pct(t.all.lean, t.all.n)} | 묶음 뚜렷 ${pct(t.whole.n, t.whole.all)}`); }
   }
 }

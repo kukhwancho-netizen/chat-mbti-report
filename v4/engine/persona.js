@@ -5,6 +5,7 @@ import { WELLS as WELL_DATA } from './scenes-recall.js';
 import { GRAINS, SHARED, BUNDLES, bundleOf, membersOf, roadSigns, readGrains, opposite } from './persona-grains.js';
 import { QUICK, QUICK_WEIGHT, BEATS, PARTS } from './scenes-quick.js';
 import { INTROS } from './quick-text.js';
+import { SIDES, ALSO, PAIRS, WHOLE_NAMES } from './persona-grains-text.js';
 
 export const AXIS_KEYS = Object.freeze(Object.keys(AXES));
 export const TRAIT_KEYS = Object.freeze(Object.keys(TRAITS));
@@ -40,7 +41,7 @@ export const CONFIG = Object.freeze({
   echoBonus: 1.35, // 앞 선택이 돌아오는 장면을 조금 더 좋아한다
   // 깊은 우물. 주제마다 세 갈래를 따로 재고 위의 값과 섞지 않는다
   // 세부 결과 깊은 길 (docs/persona-grains.md). feed: 짧은 물음이 네 글자를 읽을 때 갖는 비중
-  grain: Object.freeze({ count: 12, most: 10, sure: 0.9, minEvidence: 3, leaning: 0.7, leaningEvidence: 2, apart: 4, feed: 0.7, follow: 0.6, stray: 0.45, also: 0.7 }),
+  grain: Object.freeze({ count: 12, most: 10, rest: 8, sure: 0.9, minEvidence: 3, leaning: 0.7, leaningEvidence: 2, apart: 4, feed: 0.7, follow: 0.6, stray: 0.45, also: 0.7 }),
   well: Object.freeze({ count: 12, minAnswers: 6, minEvidence: 3, leaningEvidence: 2, share: 1, sure: 0.75, leaning: 0.55 }),
 });
 
@@ -50,7 +51,10 @@ const WELL_SCENE = Object.freeze({ ...MORE_SCENE, id: 'well' });
 // 짧은 물음. 길 위에서 묻는 것과 결과를 본 뒤에 묻는 것은 이름이 다르다(저장한 것을 되살릴 때 가른다)
 const QUICK_SCENE = Object.freeze({ ...MORE_SCENE, id: 'quick' });
 const REFILL_SCENE = Object.freeze({ ...MORE_SCENE, id: 'quick_more' });
-const isQuick = (h) => h.sceneId === QUICK_SCENE.id || h.sceneId === REFILL_SCENE.id;
+// 나머지 도막을 이어 걸을 때. 고장마다 이름이 달라야 고장 사이에서 nextItem이 null을 주고 화면이 쉬어 간다
+const REST_SCENES = new Map(REGIONS.map((r) => [r.id, Object.freeze({ ...MORE_SCENE, id: `quick_rest_${r.id}` })]));
+const REST_IDS = new Set([...REST_SCENES.values()].map((x) => x.id));
+const isQuick = (h) => h.sceneId === QUICK_SCENE.id || h.sceneId === REFILL_SCENE.id || REST_IDS.has(h.sceneId);
 const quickById = new Map(QUICK.map((x) => [x.id, x]));
 const grainById = new Map(GRAINS.map((x) => [x.id, x]));
 const wellById = new Map(WELL_DATA.map((w) => [w.id, w]));
@@ -84,7 +88,7 @@ const keyOf = (h) => (h.itemId ? `${homeOf(h)}/${h.itemId}` : h.sceneId);
 
 /** scenes·weights를 바꿔 끼울 수 있는 엔진. 보정한 가중치를 시험할 때 쓴다. */
 export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONFIG } = {}) {
-  const byId = new Map([...scenes, MORE_SCENE, WELL_SCENE, QUICK_SCENE, REFILL_SCENE].map((s) => [s.id, s]));
+  const byId = new Map([...scenes, MORE_SCENE, WELL_SCENE, QUICK_SCENE, REFILL_SCENE, ...REST_SCENES.values()].map((s) => [s.id, s]));
   const choiceScenes = scenes.filter((s) => s.kind === 'choice');
   const recallOf = new Map(scenes.filter((s) => s.kind === 'recall').map((s) => [s.region, s]));
   const roadItems = [...recallOf.values()].flatMap((s) => s.recall.items.map((it) => [`${s.id}/${it.id}`, it]));
@@ -226,7 +230,8 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       out.push({ region, recall: recallOf.get(region).id, memory, questions: Math.min(turns, memory ? recall - 1 : recall) });
       out.push(...late);
     }
-    for (const { count, focus, well, quick, of } of extra) if (quick) out.push({ region: plan.at(-1).region, recall: REFILL_SCENE.id, questions: count, memory: false, quick: true, of });
+    for (const { count, focus, well, quick, of, rest, each, regions } of extra) if (rest) plan.slice(0, regions).forEach((x, turn) => out.push({ region: x.region, recall: REST_SCENES.get(x.region).id, questions: each, memory: false, quick: true, part: rest, both: true, beat: null, rest: true, turn }));
+    else if (quick) out.push({ region: plan.at(-1).region, recall: REFILL_SCENE.id, questions: count, memory: false, quick: true, of });
     else out.push({ region: plan.at(-1).region, recall: (well ? WELL_SCENE : MORE_SCENE).id, questions: count, memory: false, focus, well });
     return out;
   }
@@ -438,6 +443,21 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     if (!size) throw new RangeError('더 물을 짧은 물음이 남아 있지 않습니다');
     return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: [...clone(session.extra ?? []), { quick: true, count: size, of: aims }] });
   }
+  /** 아직 걷지 않은 도막 */
+  const partsLeft = (session) => PARTS.filter((x) => !session.plan.some((y) => y.quick?.[x]) && !(session.extra ?? []).some((y) => y.rest === x));
+  /** 나머지 도막을 이어 걸을 때 고장마다 물을 수. 우물이나 더 묻기에서 이미 쓴 만큼 준다 */
+  const restSize = (session, part) => Math.min(config.grain.rest, Math.floor(quickLeft(session).filter((x) => x.part === part).length / session.plan.length));
+  /**
+   * 한 도막의 결과를 본 뒤 나머지 도막을 이어 걷는다. 장면과 회상은 다시 걷지 않고, 지나온 고장마다 짧은 물음만 묻는다.
+   * 고장마다 canStop·stopHere로 그칠 수 있고, 답하지 않고 undo하면 열기 전으로 돌아간다.
+   */
+  function walkOn(session, part = partsLeft(session)[0]) {
+    if (progress(session).step) throw new RangeError('길을 다 걸은 뒤에 이어 걸을 수 있습니다');
+    if (!partsLeft(session).includes(part)) throw new RangeError(`이어 걸을 도막이 아닙니다: ${part}`);
+    const each = restSize(session, part);
+    if (!each) throw new RangeError('이어 물을 짧은 물음이 남아 있지 않습니다');
+    return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: [...clone(session.extra ?? []), { rest: part, each, regions: session.plan.length }] });
+  }
   /** 도막 하나의 결과를 이루는 결. 기질과 성품은 네 글자 쪽에서 빌려 온 결까지 */
   const partGrains = (part) => (PARTS.includes(part) ? [...new Set((part === 'letters' ? BUNDLES.axis : [...BUNDLES.temperament, ...BUNDLES.character]).flatMap((d) => membersOf(d).map((x) => x.id)))] : []);
   function grainsToAsk(session) {
@@ -565,9 +585,9 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const toUp = (e) => e.sign === (up ? 1 : -1);
       const sorted = [...own].sort((a, b) => toUp(b) - toUp(a) || (b.source === 'quick') - (a.source === 'quick'));
       return {
-        id: x.id, bundle: bundleOf(x.of), of: x.of, plus: x.plus.name, minus: x.minus.name, draft: x.draft,
+        id: x.id, bundle: bundleOf(x.of), of: x.of, plus: x.plus.name, minus: x.minus.name,
         lean: round(clamp(mean)), low: round(clamp(mean - config.band * sd)), high: round(clamp(mean + config.band * sd)),
-        tier, side: tier === 'open' ? null : up ? 'plus' : 'minus', seen, toward: tier === 'open' ? null : toward,
+        tier, side: tier === 'open' ? null : up ? 'plus' : 'minus', text: tier === 'open' ? null : SIDES[x.id][up ? 'plus' : 'minus'], seen, toward: tier === 'open' ? null : toward,
         left: left.filter((q) => q.grain === x.id).length, basis: sorted.slice(0, 3).map((e) => basisOf(e, x)),
       };
     });
@@ -576,7 +596,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     // 그래서 「반대」라 하지 않고 「이런 면도 보였습니다」로만 낸다
     const also = items.filter((x) => AXES[x.of] && x.tier === 'clear' && axes[x.of].tier !== 'open' && x.lean * axes[x.of].lean < 0)
       .map((x) => ({ ...x, chance: opposite(read[x.id].like, axes[x.of].lean, g, config) })).filter((x) => x.chance >= g.also)
-      .map((x) => ({ grain: x.id, of: x.of, letter: axes[x.of].lean > 0 ? axes[x.of].plus : axes[x.of].minus, name: x[x.side], side: x.side, lean: x.lean, chance: round(x.chance) }))
+      .map((x) => ({ grain: x.id, of: x.of, letter: axes[x.of].lean > 0 ? axes[x.of].plus : axes[x.of].minus, name: x[x.side], side: x.side, text: ALSO[x.id][x.side], lean: x.lean, chance: round(x.chance) }))
       .sort((a, b) => b.chance - a.chance);
     // 묶음의 눈금은 그 아래 결들의 가운데값이다. 물은 결이 셋이 안 되면(결이 둘뿐인 묶음은 둘) 비운다
     const wholes = Object.fromEntries(DIMS.map((d) => {
@@ -587,11 +607,13 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const sure = normal((Math.abs(mean) - config.margin) / sd);
       const enough = told.length >= Math.min(3, own.length) && told.length * 2 > own.length;
       const tier = !enough || round(mean) === 0 ? 'open' : sure >= 0.9 ? 'clear' : sure >= 0.7 ? 'leaning' : 'open';
-      return [d, { of: d, bundle: bundleOf(d), lean: round(clamp(mean)), low: round(clamp(mean - config.band * sd)), high: round(clamp(mean + config.band * sd)), tier, side: tier === 'open' ? null : mean > 0 ? 'plus' : 'minus', told: told.length, grains: own.length }];
+      const { plus, minus } = WHOLE_NAMES[d] ?? (AXES[d] ? { plus: AXES[d].plusSide, minus: AXES[d].minusSide } : TRAITS[d]);
+      return [d, { of: d, bundle: bundleOf(d), plus, minus, lean: round(clamp(mean)), low: round(clamp(mean - config.band * sd)), high: round(clamp(mean + config.band * sd)), tier, side: tier === 'open' ? null : mean > 0 ? 'plus' : 'minus', told: told.length, grains: own.length }];
     }));
     const pairs = BUNDLES.temperament.flatMap((t) => BUNDLES.character.map((c) => {
       const known = wholes[t].tier !== 'open' && wholes[c].tier !== 'open';
-      return { id: `${t}+${c}`, temperament: t, character: c, tier: !known ? 'open' : wholes[t].tier === 'clear' && wholes[c].tier === 'clear' ? 'clear' : 'leaning', key: known ? `${wholes[t].side}/${wholes[c].side}` : null, text: null };
+      const key = known ? `${wholes[t].side}/${wholes[c].side}` : null;
+      return { id: `${t}+${c}`, temperament: t, character: c, tier: !known ? 'open' : wholes[t].tier === 'clear' && wholes[c].tier === 'clear' ? 'clear' : 'leaning', key, text: key && PAIRS[`${t}+${c}`][key] };
     }));
     const count = (tier) => items.filter((x) => x.tier === tier).length;
     return {
@@ -599,6 +621,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       told: { clear: count('clear'), leaning: count('leaning'), open: count('open') },
       parts: Object.fromEntries(PARTS.map((part) => { const own = partGrains(part).map((id) => read[id]); return [part, { grains: own.length, clear: own.filter((x) => x.tier === 'clear').length, leaning: own.filter((x) => x.tier === 'leaning').length, asked: quickAsked(session).filter((h) => counted(h) && partGrains(part).includes(quickById.get(h.itemId).grain)).length }]; })),
       asked: quickAsked(session).filter(counted).length,
+      rest: session.state.step === session.state.total ? partsLeft(session).map((part) => ({ part, count: restSize(session, part) * session.plan.length })).filter((x) => x.count) : [],
       more: session.state.step === session.state.total && grainsToAsk(session).length ? { count: Math.min(g.count, quickLeft(session, grainsToAsk(session)).length), of: grainsToAsk(session) } : null,
     };
   }
@@ -705,7 +728,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const extra = clone(session.extra ?? []);
     // 더 걷기나 우물을 열고 아직 답하지 않았으면 그 결정을 먼저 되돌린다
     const { step, own } = progress(session);
-    if ((step?.focus || step?.well || step?.of) && !own.length) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: extra.slice(0, -1) });
+    if ((step?.focus || step?.well || step?.of || (step?.rest && !step.turn)) && !own.length) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: extra.slice(0, -1) });
     return refresh({ ...session, plan: clone(session.plan), history: clone(session.history).slice(0, -1), extra });
   }
 
@@ -713,6 +736,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   function canStop(session) {
     const { step, own } = progress(session);
     if (!step || own.length || step.focus || step.well || !session.history.length) return false;
+    if (step.rest) return step.turn > 0;
     const { region } = step;
     const before = steps({ ...session, plan: session.plan.slice(0, session.plan.findIndex((x) => x.region === region)), extra: [] });
     return session.plan[0].region !== region && session.state.step === before.length;
@@ -720,6 +744,8 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
   /** 남은 고장을 걷지 않고 여기까지로 마친다. 그 뒤는 길을 다 걸은 것과 같아 결과, 우물, 더 묻기가 모두 된다. */
   function stopHere(session) {
     if (!canStop(session)) throw new RangeError('고장 하나를 다 지난 자리에서만 그칠 수 있습니다');
+    const { step } = progress(session);
+    if (step.rest) return refresh({ ...session, plan: clone(session.plan), history: clone(session.history), extra: clone(session.extra).map((x, i, all) => (i === all.length - 1 ? { ...x, regions: step.turn } : x)) });
     const at = session.plan.findIndex((x) => x.region === session.state.region);
     return refresh({ ...session, plan: clone(session.plan).slice(0, at), history: clone(session.history) });
   }
@@ -730,11 +756,22 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       const raw = typeof saved === 'string' ? JSON.parse(saved) : saved;
       if (raw.v !== 1 || raw.data !== DATA_VERSION) return null;
       let s = createSession({ seed: raw.seed, plan: raw.plan, untilAge: raw.untilAge });
-      const early = raw.history.filter((h) => ![MORE_SCENE.id, WELL_SCENE.id, REFILL_SCENE.id].includes(h.sceneId));
+      const early = raw.history.filter((h) => ![MORE_SCENE.id, WELL_SCENE.id, REFILL_SCENE.id, ...REST_IDS].includes(h.sceneId));
       const later = raw.history.slice(early.length);
       const replay = (list) => { for (const h of list) s = h.itemId ? answerItem(s, h.sceneId, h.itemId, h.memory ?? h.answerId) : applyChoice(s, h.sceneId, h.choiceId); };
       replay(early);
-      for (const { focus, count, well, quick, of } of raw.extra ?? []) { s = quick ? deepen(s, { of, count }) : well ? openWell(s, well) : extendSession(s, { focus, count }); replay(later.splice(0, count)); }
+      for (const { focus, count, well, quick, of, rest, each, regions } of raw.extra ?? []) {
+        if (rest) {
+          s = walkOn(s, rest);
+          const last = s.extra.at(-1);
+          if (last.each !== each || !Number.isInteger(regions) || regions < 1 || regions > last.regions) return null;
+          s = refresh({ ...s, extra: [...s.extra.slice(0, -1), { ...last, regions }] });
+          replay(later.splice(0, each * regions));
+          continue;
+        }
+        s = quick ? deepen(s, { of, count }) : well ? openWell(s, well) : extendSession(s, { focus, count });
+        replay(later.splice(0, count));
+      }
       return later.length ? null : s;
     } catch {
       return null;
@@ -1037,7 +1074,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     return { title: line.title, text: parts.join(' '), basis: [first, second, counter].filter(Boolean).map(ref) };
   }
 
-  return { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, wellsLeft, deepen, canStop, stopHere, memories, undo, restoreSession, result };
+  return { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, wellsLeft, deepen, walkOn, partsLeft, canStop, stopHere, memories, undo, restoreSession, result };
 }
 
 // 세 갈래를 눈금 위에서 추정한다. 축과 같은 선택 규칙과 폭을 쓰되 셋뿐이라 근사 없이 그대로 셈한다.
@@ -1214,4 +1251,4 @@ const WORDS = {
 };
 
 const engine = createEngine();
-export const { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, wellsLeft, deepen, canStop, stopHere, memories, undo, restoreSession, result } = engine;
+export const { createSession, nextScene, applyChoice, nextItem, answerItem, extendSession, openWell, wellsLeft, deepen, walkOn, partsLeft, canStop, stopHere, memories, undo, restoreSession, result } = engine;

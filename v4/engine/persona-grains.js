@@ -3,15 +3,12 @@
 // 묶음의 값으로 결을 채우지 않는다. 그래야 네 글자와 반대로 나온 결이 보인다. 방법과 측정은 docs/persona-grains.md.
 import { FACETS } from './persona-facets.js';
 
-const side = (name, draft) => ({ name, ...(draft ? { draft: true } : {}) });
 // from: 길 위의 근거로 삼는 결 표시(축.표시). 앞에 -가 있으면 양쪽이 뒤집힌 것이다. picks: 그 가운데 일부만 쓸 때. well: 두 번씩 묻던 우물의 결
-// draft: 이름이 아직 자리표다. 글은 docs/persona-grains-text.md의 요청에 따라 따로 받는다
-const g = (id, plus, minus, { from = [], plusPicks = '', minusPicks = '', well = null, draft = false } = {}) => {
+const g = (id, plus, minus, { from = [], plusPicks = '', minusPicks = '', well = null } = {}) => {
   const dim = id.split('.')[0];
-  return { id, of: dim, plus: side(plus, draft), minus: side(minus, draft), draft, from, plusPicks: words(plusPicks), minusPicks: words(minusPicks), well };
+  return { id, of: dim, plus: { name: plus }, minus: { name: minus }, from, plusPicks: words(plusPicks), minusPicks: words(minusPicks), well };
 };
 const words = (s) => s.trim().split(/\s+/).filter(Boolean);
-const TODO = { draft: true };
 
 export const GRAINS = Object.freeze([
   g('EI.start', '먼저 말 걸기', '말없이 지켜보기', { from: ['EI.talk'], well: 'born:shy' }),
@@ -21,39 +18,39 @@ export const GRAINS = Object.freeze([
   g('EI.lively', '북적이는 데서 기운 차리기', '혼자 있으며 기운 차리기', { from: ['EI.refill'] }),
 
   g('SN.see', '눈앞을 꼼꼼히 살피기', '안 보이는 데를 그려 보기', { from: ['SN.look'] }),
-  g('SN.real', '있던 그대로에서 찾기', '아직 없는 것을 지어 보기', { ...TODO, from: ['SN.known', 'SN.tell'] }),
-  g('SN.use', '쓸 데부터 따지기', '생각 자체를 즐기기', TODO),
+  g('SN.real', '있던 대로 전하기', '이야기로 살 붙이기', { from: ['SN.known', 'SN.tell'] }),
+  g('SN.use', '쓸모를 먼저 찾기', '재미있는 대로 따라가기'),
   g('SN.learn', '하나씩 짚어 가기', '전체 그림부터 보기', { from: ['SN.step'] }),
   g('SN.keep', '있는 것을 손보기', '전혀 다르게 바꿔 보기', { from: ['SN.mend', '-newness.way'] }),
 
   g('TF.head', '까닭부터 짚기', '마음부터 헤아리기', { from: ['TF.why', 'TF.pick'] }),
   g('TF.even', '같은 잣대로 나누기', '형편을 보아 맞추기', { from: ['TF.fair'] }),
   g('TF.ask', '따질 것은 말로 하기', '다칠 말은 삼키기', { from: ['TF.say'] }),
-  g('TF.flaw', '모자란 데부터 보기', '좋은 데부터 보기', TODO),
-  g('TF.firm', '정한 대로 밀고 가기', '다치지 않게 굽히기', TODO),
+  g('TF.flaw', '고칠 데를 먼저 찾기', '좋은 데를 먼저 찾기'),
+  g('TF.firm', '정한 대로 이어 가기', '사정을 보아 늦추기'),
 
-  g('JP.order', '가지런히 두기', '어질러 두고 지내기', { ...TODO, from: ['JP.tidy'] }),
-  g('JP.ahead', '앞날을 정해 두기', '앞날을 열어 두기', { ...TODO, from: ['JP.close', 'JP.ready'] }),
-  g('JP.early', '일찌감치 시작하기', '막판에 힘내기', TODO),
-  g('JP.day', '하루를 짜 두고 지내기', '그날그날 정하기', { ...TODO,
+  g('JP.order', '제자리에 두기', '손 닿는 데 두기', { from: ['JP.tidy'] }),
+  g('JP.ahead', '날짜부터 잡아 두기', '앞날은 비워 두기', { from: ['JP.close', 'JP.ready'] }),
+  g('JP.early', '일찍 손대기', '막판에 힘내기'),
+  g('JP.day', '하루를 짜 두기', '그날그날 정하기', {
     plusPicks: 'market:last_day/list bridge:sleepless/tomorrow inn:first_room/list inn:early/route inn:missed_train/replan stairs:day_off/memo stairs:empty_weekend/list flood:early_wake/three',
     minusPicks: 'market_errands/smell market_price/other stairs_side/cloud inn:early/free inn:missed_train/wander stairs:day_off/nothing stairs:empty_weekend/flow ferry:dusk_walk/turn' }),
-  g('JP.step', '일의 차례부터 세우기', '하면서 차례를 찾기', { ...TODO,
+  g('JP.step', '차례를 세우고 시작하기', '하면서 차례를 찾기', {
     plusPicks: 'market_errands/order stairs_pace/count flood_loads/order flood_song/parts star_map/pace bridge:exam/plan stairs:worn/calendar ferry:double/split flood:nursing/chart',
     minusPicks: 'bridge_dare/jump bridge:exam/mood ferry:double/day' }),
 
   // 기질 넷
-  g('newness.thrill', '처음인 것에 들뜨기', '아는 데서 편하기', { ...TODO, from: ['newness.place', 'newness.taste'] }),
-  g('newness.quick', '그 자리에서 정하기', '오래 재고 정하기', TODO),
+  g('newness.thrill', '처음인 것에 들뜨기', '아는 것에서 편하기', { from: ['newness.place', 'newness.taste'] }),
+  g('newness.quick', '그 자리에서 정하기', '견주어 보고 정하기'),
   g('newness.spend', '쓸 때 쓰기', '아껴 두기', { well: 'born:spend' }),
   g('risk.worry', '닥치면 생각하기', '미리 걱정해 두기', { well: 'born:worry' }),
   g('risk.unsure', '발부터 내딛기', '발밑부터 살피기', { from: ['risk.step', 'risk.bet', 'risk.face'] }),
   g('risk.tire', '한참 뒤에야 닳기', '금세 닳아 채우기', { well: 'born:stamina' }),
-  g('warmth.move', '남의 일에 금세 뭉클하기', '한발 떨어져 덤덤히 보기', { ...TODO, from: ['warmth.notice'] }),
+  g('warmth.move', '남의 일에 금세 뭉클하기', '한발 떨어져 보기', { from: ['warmth.notice'] }),
   g('warmth.near', '정을 길게 나누기', '짧게 맺고 돌아서기', { from: ['warmth.linger'] }),
   g('warmth.praise', '칭찬에 힘이 나기', '칭찬에 덤덤하기', { well: 'born:praise' }),
-  g('endure.hold', '붙들고 끝을 보기', '놓을 때를 고르기', { ...TODO, from: ['endure.finish', 'endure.pace', 'endure.hold'] }),
-  g('endure.climb', '한 칸 더 올라가 보기', '지금 자리에 흡족하기', TODO),
+  g('endure.hold', '붙들고 끝을 보기', '놓을 때를 고르기', { from: ['endure.finish', 'endure.pace', 'endure.hold'] }),
+  g('endure.climb', '한 칸 더 올라가 보기', '지금 자리를 즐기기'),
   g('endure.polish', '한 번 더 고치기', '이만하면 됐다 하기', { well: 'born:polish' }),
 
   // 성품 셋
@@ -64,7 +61,7 @@ export const GRAINS = Object.freeze([
   g('together.differ', '다른 대로 두기', '맞춰 보려 하기', { well: 'raised:differ' }),
   g('together.help', '작은 것으로 챙기기', '제 몫은 제게 맡기기', { from: ['warmth.care'] }),
   g('together.forgive', '흘려보내기', '오래 기억하기', { well: 'raised:forgive' }),
-  g('together.fair', '손해여도 지킬 것은 지키기', '형편껏 내 몫도 챙기기', TODO),
+  g('together.fair', '손해여도 지킬 것은 지키기', '내 몫도 챙기기'),
   g('beyond.absorb', '시간을 잊기', '틈틈이 둘러보기', { well: 'raised:absorb' }),
   g('beyond.awe', '멈춰 서서 잠기기', '보고 걸음 옮기기', { well: 'raised:awe', from: ['beyond.far'] }),
 ].map(Object.freeze));

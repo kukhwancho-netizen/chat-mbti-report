@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../engine/persona.js';
 import { GRAINS, SHARED, BUNDLES, membersOf } from '../engine/persona-grains.js';
+import { SIDES, ALSO, PAIRS } from '../engine/persona-grains-text.js';
 import { TEXT } from '../engine/quick-text.js';
 import { QUICK, QUICK_READY, BANK, KINDS, BEATS, PARTS } from '../engine/scenes-quick.js';
 import { PLANS } from '../engine/scenes.js';
@@ -49,6 +50,26 @@ test('짧은 물음의 글: 모두 있고, 짧고, 두 답의 길이가 비슷�
     const long = own.map((y) => y.length);
     assert.ok(Math.max(...long) <= 22 && Math.max(...long) - Math.min(...long) <= 9, `${x.id} ${long}`);
     assert.ok(new Set(own).size === own.length && ![text, ...own].some((y) => /[[\]]|그녀|백분위|퍼센트/.test(y)), x.id);
+  }
+});
+
+test('결의 풀이: 빠진 것이 없고, 결과에 그대로 실린다', () => {
+  const both = (list, ids) => { assert.deepEqual(Object.keys(list).sort(), [...ids].sort()); return Object.values(list).flatMap((x) => [x.plus, x.minus]); };
+  const sides = both(SIDES, GRAINS.map((x) => x.id));
+  const also = both(ALSO, GRAINS.filter((x) => BUNDLES.axis.includes(x.of)).map((x) => x.id));
+  assert.deepEqual(Object.keys(PAIRS), BUNDLES.temperament.flatMap((t) => BUNDLES.character.map((c) => `${t}+${c}`)));
+  const pairs = Object.values(PAIRS).flatMap((x) => { assert.deepEqual(Object.keys(x), ['plus/plus', 'plus/minus', 'minus/plus', 'minus/minus']); return Object.values(x); });
+  assert.deepEqual([sides.length, also.length, pairs.length], [84, 40, 48]);
+  const all = [...sides, ...also, ...pairs];
+  assert.equal(new Set(all).size, all.length);
+  for (const x of all) { assert.match(x, /[.]$/); assert.doesNotMatch(x, /그녀|퍼센트|백분위|반드시|절대|장애|증상|성격 유형/); }
+  assert.ok(sides.every((x) => x.length >= 40 && x.length <= 90) && also.every((x) => x.length >= 24 && x.length <= 48) && pairs.every((x) => x.length >= 48 && x.length <= 110));
+  for (const { s } of deep) {
+    const { items, also: seen, pairs: cross, wholes } = P.result(s).grains;
+    for (const x of items) assert.equal(x.text, x.side && SIDES[x.id][x.side]);
+    for (const x of seen) assert.equal(x.text, ALSO[x.grain][x.side]);
+    for (const x of cross) assert.equal(x.text, x.key && PAIRS[x.id][x.key]);
+    assert.ok(Object.values(wholes).every((x) => x.plus.length > 3 && x.minus.length > 3));
   }
 });
 
@@ -211,4 +232,51 @@ test('고장 하나를 지날 때마다 여기까지로 마치고 결과를 볼 
     assert.equal(stops, plan.length - 1);
     assert.equal(P.canStop(s), false);
   }
+});
+
+test('한 도막의 결과를 본 뒤 나머지 도막을 짧은 물음만으로 이어 걷는다', () => {
+  const answer = (s, id) => { const q = P.nextItem(s, id); return P.answerItem(s, id, q.id, q.answers[0].id); };
+  for (const [name, part, other] of [['deepLetters', 'letters', 'nature'], ['deepNature', 'nature', 'letters']]) {
+    const { s } = walk(P, { plan: PLANS[name], who: 'clear', i: 4, salt: 8 });
+    const before = P.result(s);
+    assert.deepEqual([P.partsLeft(s), before.grains.rest], [[other], [{ part: other, count: 56 }]]);
+    assert.throws(() => P.walkOn(s, part), RangeError);
+    const open = P.walkOn(s);
+    assert.deepEqual(P.undo(open), s); // 답하기 전에는 없던 일로 할 수 있다
+    let t = open; let stops = 0; const asked = [];
+    for (let c; (c = P.nextScene(t));) {
+      assert.deepEqual([c.id, c.recall.part, t.state.region], [`quick_rest_${s.plan[stops].region}`, other, s.plan[stops].region]); // 장면과 회상은 다시 걷지 않는다
+      assert.equal(P.canStop(t), stops > 0);
+      if (stops === 0) assert.throws(() => P.stopHere(t), RangeError);
+      else {
+        const end = P.stopHere(t);
+        assert.equal(P.nextScene(end), null);
+        assert.deepEqual(P.result(end).grains.items, P.result(t).grains.items);
+        assert.deepEqual(P.restoreSession(JSON.stringify(end)), end);
+        const back = P.undo(t); // 다음 고장에 막 들어선 자리에서는 앞 답으로 돌아간다
+        assert.equal(back.history.length, t.history.length - 1);
+        P.deepen(end, { count: 3 });
+      }
+      for (let q; (q = P.nextItem(t, c.id));) { asked.push(q.grain); t = answer(t, c.id); if (asked.length % 9 === 0) assert.deepEqual(P.restoreSession(JSON.stringify(t)), t); }
+      stops++;
+    }
+    assert.deepEqual([stops, asked.length], [7, 56]);
+    assert.ok(asked.every((x) => (GRAINS.find((y) => y.id === x).of.length === 2) === (other === 'letters')));
+    const after = P.result(t);
+    assert.deepEqual([numbers(after), after.evidence], [numbers(before), before.evidence]);
+    if (other === 'nature') assert.deepEqual(after.axes, before.axes); // 묻지 않은 네 글자는 그대로
+    assert.deepEqual([P.partsLeft(t), after.grains.rest], [[], []]);
+    assert.throws(() => P.walkOn(t), RangeError);
+    assert.deepEqual(P.restoreSession(JSON.stringify(t)), t);
+  }
+  // 고장 셋에서 그쳤으면 나머지 도막도 그 셋만 묻는다. 우물을 먼저 열었으면 그만큼 덜 묻는다
+  let s = P.createSession({ seed: 3, plan: PLANS.deepLetters.slice(0, 3) });
+  for (let c; (c = P.nextScene(s));) { if (c.kind !== 'recall') s = P.applyChoice(s, c.id, c.choices[0].id); else s = answer(s, c.id); }
+  assert.equal(P.walkOn(s).state.total - s.state.total, 3);
+  const whole = walk(P, { plan: PLANS.short, who: 'clear', i: 4, salt: 8 }).s; // 짧은 물음이 없던 길에서도 두 도막을 차례로 걸을 수 있다
+  let w = P.openWell(whole, 'born'); for (let c; (c = P.nextScene(w));) w = answer(w, c.id);
+  w = P.openWell(w, 'raised'); for (let c; (c = P.nextScene(w));) w = answer(w, c.id);
+  for (const part of ['nature', 'letters']) { w = P.walkOn(w, part); for (let c; (c = P.nextScene(w));) w = answer(w, c.id); }
+  assert.equal(new Set(w.history.filter((h) => h.sceneId.startsWith('quick')).map((h) => h.itemId)).size, 112);
+  assert.deepEqual(P.restoreSession(JSON.stringify(w)), w);
 });
