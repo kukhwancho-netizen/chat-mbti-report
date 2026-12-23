@@ -403,3 +403,8 @@ button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;f
 @media(prefers-reduced-motion:reduce){.peek{animation:none}}
 .res h1,.res h2,.res h3,.res .kick,.res .tabs [role=tab],.res-top .tb,.res .btn{font-family:var(--round);font-weight:400;letter-spacing:0}.res .card,.res .sc{border:2.5px solid var(--ck);border-radius:18px;box-shadow:0 3px 0 var(--ck)}
 .pg.named .hero-pic{margin-bottom:6px}
+.pwrap.has{padding-top:150px}.peek{width:270px;height:225px}.paw{top:139px;left:calc(50% - 78px);width:34px;height:25px}.paw.r{left:calc(50% + 44px)}
+@media(max-height:700px){.pwrap.has{padding-top:108px}.peek{width:198px;height:165px}.paw{top:98px;left:calc(50% - 60px);width:30px;height:22px}.paw.r{left:calc(50% + 30px)}}
+.res .pg.hero{min-height:0;padding-bottom:6px;justify-content:flex-start}.res .pg.hero .scroll-cue{display:none}.gr-h{margin:18px 0 8px;font-size:17px}.pg.grains .btn.wide{margin-top:14px}
+.tgt.road .hint em{white-space:nowrap}
+.recall .rq{background:#fffaf0;border:3px solid var(--ck);border-radius:20px;padding:12px 16px 13px;box-shadow:0 5px 0 var(--ck);box-sizing:border-box}.recall .rq .rt,.recall .rq .rk{color:var(--ck);text-shadow:none}.recall .rsmall button{color:var(--ck);background:rgba(255,250,240,.92);border-radius:999px;text-shadow:none;opacity:1}

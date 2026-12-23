@@ -24,7 +24,7 @@ function facesFor(app, cards) {
   try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (_) { return store; }
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.2, .1, 30), sun = new THREE.DirectionalLight(0xfff4e0, 1.5); sun.position.set(1.5, 3, 4); sc.add(new THREE.HemisphereLight(0xffffff, 0xf0d8c0, 1.25), sun);
   try { for (const w of need) { if (store[w.key]) continue; const h = w.make(); try { sc.add(h.root); if (h.update) h.update(0, 0, true); h.root.updateMatrixWorld(true);
-    const c = (h.head || h.root).getWorldPosition(new THREE.Vector3()); cam.position.set(c.x + .25, c.y + .2, c.z + 4.3); cam.lookAt(c.x, c.y - .3, c.z); r.render(sc, cam); store[w.key] = cv.toDataURL('image/png'); }
+    const c = (h.head || h.root).getWorldPosition(new THREE.Vector3()), k = Math.max(.55, Math.min(1.2, c.y / 1.25)); /* 작은 동물도 얼굴이 같은 크기로 나오게 머리 높이에 맞춰 다가간다. 가슴 아래는 카드 뒤로 내려간다 */ cam.position.set(c.x + .25 * k, c.y + .2 * k, c.z + 4.0 * k); cam.lookAt(c.x, c.y - .22 * k, c.z); r.render(sc, cam); store[w.key] = cv.toDataURL('image/png'); }
     finally { sc.remove(h.root); h.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } } }
   catch (_) { /* 그림이 없으면 글만 보인다 */ }
   finally { r.dispose(); r.forceContextLoss(); }

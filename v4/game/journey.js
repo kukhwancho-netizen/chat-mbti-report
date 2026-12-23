@@ -28,7 +28,7 @@ export class Journey {
       const R = STORY.regions[scene.region] || { name: scene.region || '길', stage: '', age: 25 };
       await ui.fade(true); ui.clear();
       // 고장을 마칠 때마다 쉬어 간다(더 걷기와 되돌리기 뒤에는 쉬지 않는다)
-      if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); }
+      if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); if (this.stopNow) { this.stopNow = false; app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기: 남은 고장은 걷지 않는다 */ }
       if (scene.region !== lastRegion && scene.kind !== 'recall') { lastRegion = scene.region; await ui.titleCard(R.name, R.stage); }
       const out = (scene.kind === 'recall' || scene.kind === 'memory') ? await this.recall(scene, R) : await this.choice(scene, R);
       if (out === 'undo') { app.session = P.undo(app.session); lastRegion = null; doneRegion = null; } else if (out !== 'home') doneRegion = scene.region;
@@ -66,7 +66,8 @@ export class Journey {
       np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(app.name ? STORY.name.grown(app.name, josa(app.name, '은/는'), B.stage) : RS.grown(B.stage)); }
     const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(same ? 900 : 2200); ui.caption('');
     // 쉼터: 이어 걷거나 발자취를 읽는다. 기기에는 아무것도 남기지 않는다.
-    for (;;) { const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.trail, on: () => res('trail') }]], {})); ui.setBar(null); if (pick !== 'trail') break; await openTrail(app); }
+    const canStop = /^deep/.test(app.planName || '') && this.P.canStop && this.P.stopHere && this.P.canStop(app.session);
+    for (;;) { const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.trail, on: () => res('trail') }].concat(canStop ? [{ kind: 'ghost', text: RS.stop, on: () => res('stop') }] : [])], {})); ui.setBar(null); if (pick === 'stop') this.stopNow = true; if (pick !== 'trail') break; await openTrail(app); }
     const out = 'go';
     ui.caption(''); st.world.remove(sky); return out;
   }
@@ -320,15 +321,15 @@ export class Journey {
         box.innerHTML = `<div class="rq">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
-        await this.type(rt, item.text, box);
-        item.answers.forEach((a, i) => { const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id }); }; sl.append(bn); });
+        if (item.quick) { rt.textContent = item.text; ui.announce(item.text); } else await this.type(rt, item.text, box); /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
+        item.answers.forEach((a, i) => { if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id }); }; sl.append(bn); });
         requestAnimationFrame(() => sl.classList.add('on'));
       });
       if (this._memClean) { this._memClean(); this._memClean = null; }
       if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; if (scene.recall && scene.recall.more) continue; result = 'undo'; break; } continue; }
       box.querySelectorAll('button').forEach(bn => { bn.disabled = true; });
       app.session = P.answerItem(app.session, scene.id, item.id, ans.answer);
-      await ripple(); if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
+      if (!item.quick) await ripple(); if (ans.after) { box.innerHTML = ''; await ui.captionWait(ans.after, 1800); }
     }
     done(); return result;
   }

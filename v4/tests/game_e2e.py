@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|animal|name|cards|deep|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -342,7 +342,7 @@ class Run:
                 if seen_recall == 4:
                     self.click_text('기억나지 않는다', '.rsmall button')
                 else:
-                    pg.evaluate(f"document.querySelectorAll('.slip')[{seen_recall % 3}].click()")
+                    pg.evaluate(f"(() => {{ const q = document.querySelectorAll('.slip'); q[{seen_recall % 3} % q.length].click(); }})()")  # 둘 중 하나를 고르는 짧은 물음은 답이 둘뿐이다
                 nap(1.6); continue
             if p['stones']:
                 nap(.8); self.shot('memory_stones')
@@ -751,6 +751,25 @@ def main():
                     cq = pg.evaluate(CONTRAST, ['.cap p', '.cap .more', '.where', '.bubble .tx', '.bubble .who', '.go', '.chip']); low = [q for q in cq if q['ratio'] < 4.5]; assert not low, f'글씨가 바탕에 묻힌다 {low}'; rep[nm + '_coach'] = [q for q in cq if q['sel'] == '.cap p']
                     r.shot('pick_walk'); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('deep'):  # 깊은 길: 짧은 물음이 섞여 나오고, 첫 쉬는 자리에서 「여기까지로 결과 보기」로 멈추면 결 눈금이 보이고, 거기서 더 물을 수 있다
+                r = Run(br, base, 'deep', (390, 844), 'q=high&nosw=1&rm=1&plan=deepLetters&at=journey', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                assert r.journey(stop_at_rest=1, limit=150, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'
+                asked0 = pg.evaluate("__app.engines.persona.result(__app.session).grains.asked"); assert asked0 >= 4, f'짧은 물음이 나오지 않았다 {asked0}'
+                assert pg.locator('.bar button', has_text='여기까지로 결과 보기').count() == 1, '쉬는 자리에 멈추는 단추가 없다'; r.shot('rest_stop'); pg.locator('.bar button', has_text='여기까지로 결과 보기').click()
+                r.journey(limit=120, quick=True); r.mute = False; r.result_seen(); n = pg.locator('#panel-me .pg.grains .sc').count(); assert n == 20, f'성향 스무 결 눈금이 {n}줄'
+                pg.evaluate("document.querySelector('#panel-me .pg.grains').scrollIntoView()"); time.sleep(.4); r.shot('grains'); assert '다른 사람과 견준 값이 아닙니다' in pg.inner_text('#panel-me .pg.grains')
+                assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
+                pg.locator('#panel-me .pg.grains [data-quick]').click(); t0 = time.time(); shot = False
+                while time.time() - t0 < 90:
+                    st = pg.evaluate("(() => { if (document.querySelector('.res')) return 'res'; const s = document.querySelector('.slips.on .slip:not(:disabled)'); if (s) return 'slip'; const q = document.querySelector('.recall') || document.querySelector('.bubble'); if (q) q.click(); return 'wait'; })()")
+                    if st == 'res': break
+                    if st == 'slip':
+                        if not shot: shot = True; time.sleep(.5); r.shot('quick_question')
+                        pg.evaluate("document.querySelector('.slips.on .slip:not(:disabled)').click()")
+                    time.sleep(.35)
+                else: raise AssertionError('더 묻고 결과로 돌아오지 못했다')
+                time.sleep(1.0); asked1 = pg.evaluate("__app.persona.grains.asked"); assert asked1 > asked0, f'더 물은 것이 세어지지 않았다 {asked0} → {asked1}'
+                out['deep'] = {'asked': [asked0, asked1], 'told': pg.evaluate("__app.persona.grains.told")}; r.checks(); r.close(); r.ctx.close(); print(json.dumps(out['deep'], ensure_ascii=False))
             if want('cards'):  # 결과 카드가 첫 화면이다: 두 휴대폰 크기에서 한 장씩 넘겨 보고, 「자세한 풀이」의 세 갈래와 눈금 줄까지 본다
                 rep = out['cards'] = {}
                 for nm, size in [('phone', (390, 844)), ('small', (360, 640))]:

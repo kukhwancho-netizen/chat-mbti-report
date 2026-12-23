@@ -356,18 +356,20 @@ export class Intake {
   // ---------- 어느 길로 갈지: 마당 양쪽의 길등 가운데 하나를 고른다 ----------
   async pickRoad() {
     const { app, ui, stage: st } = this, e = this.elder, T = st.tweens, RD = STORY.road, P0 = st.portrait;
-    const posts = ['full', 'short'].map((k, i) => { const o = makeProp('lantern'), x = (i ? 1 : -1) * (P0 ? .6 : 1.45), z = P0 ? -.25 : 1.0; o.position.set(x, 0, z); o.scale.setScalar(.01); st.world.add(o); st.registerTicks && st.registerTicks(o); const g = glow(i ? 0xffc27a : 0xffe2a8, 1.5, .0); g.position.set(x, .75, z); st.world.add(g); return { k, o, g, x }; });
+    const PL = app.engines.plans, three = !!(PL.deepLetters && PL.deepNature), planOf = (k) => PL[k === 'deep' ? 'deepLetters' : k];
+    const posts = (three ? ['full', 'deep', 'short'] : ['full', 'short']).map((k, i, all) => { const o = makeProp('lantern'), mid = all.length === 3 && i === 1, x = mid ? 0 : (i ? 1 : -1) * (P0 ? .62 : 1.45), z = (P0 ? -.25 : 1.0) - (mid ? 1.5 : 0); /* 깊은 길은 가운데 뒤쪽에 세워 이름표가 겹치지 않게 */ o.position.set(x, 0, z); o.scale.setScalar(.01); st.world.add(o); st.registerTicks && st.registerTicks(o); const g = glow(i ? 0xffc27a : 0xffe2a8, 1.5, .0); g.position.set(x, .75, z); st.world.add(g); return { k, o, g, x }; });
     T.run(.7, t => posts.forEach(p => { p.o.scale.setScalar(lerp(.01, P0 ? .8 : 1, ease.out(t))); p.g.material.opacity = t * .5; }));
-    e.gesture = 1; await ui.say(RD.ask, { actor: e, hold: true }); e.gesture = 0;
+    e.gesture = 1; await ui.say(three ? RD.ask3 : RD.ask, { actor: e, hold: true }); e.gesture = 0;
     const wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '어느 길로 갈지'); wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.layer.append(wrap);
     const tmp = new THREE.Vector3(), pos = {};
-    const picked = await new Promise(res => {
-      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(roadNote(app.engines.plans[p.k]))}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${roadNote(app.engines.plans[p.k])}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
+    let picked = await new Promise(res => {
+      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(roadNote(planOf(p.k)))}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${roadNote(planOf(p.k))}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
       st.onFrame = () => { for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos); p.el.style.transform = `translate(${Math.round(clamp(q.x, 84, st.w - 84))}px,${Math.round(q.y)}px)`; } }; st.onFrame();
     });
-    st.onFrame = null; wrap.remove(); app.audio.chime(4);
+    st.onFrame = null; wrap.remove(); app.audio.chime(4); const lamp = picked;
+    if (picked === 'deep') { await ui.say(RD.deepAsk, { actor: e, hold: true }); picked = await new Promise(res => ui.setBar([[{ kind: 'go', text: RD.deepParts.deepLetters, on: () => res('deepLetters') }], [{ kind: 'ghost', text: RD.deepParts.deepNature, on: () => res('deepNature') }]], {})); ui.setBar(null); } /* 깊은 길은 한 번에 한 도막만 걷는다. 성향 스무 결을 먼저 권한다 */
     app.planName = picked; app.plan = app.engines.plans[picked] || app.engines.plan;
-    const win = posts.find(p => p.k === picked); T.run(.6, t => posts.forEach(p => { if (p !== win) { p.o.scale.setScalar(lerp(P0 ? .8 : 1, .01, t)); p.g.material.opacity = (1 - t) * .5; } else p.g.material.opacity = .5 + t * .4; }));
+    const win = posts.find(p => p.k === lamp); T.run(.6, t => posts.forEach(p => { if (p !== win) { p.o.scale.setScalar(lerp(P0 ? .8 : 1, .01, t)); p.g.material.opacity = (1 - t) * .5; } else p.g.material.opacity = .5 + t * .4; }));
     e.nod(2); e.feel('smile', 2.5); await ui.say(RD.picked[picked], { actor: e }); ui.hush();
     posts.forEach(p => { st.world.remove(p.o); st.world.remove(p.g); });
   }
