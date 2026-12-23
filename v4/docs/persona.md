@@ -89,9 +89,24 @@
 - 결과: `sources`, `gaps[]`, `changes[]`, `recallArc[]`, `notes[]`, `complete`. `recallArc[]`에서 더 걸으며 답한 것은 `more: true`다. `arc[]`는 행동으로 고른 걸음 목록이다.
 - `plan`: `[{ region, count, recall }]`. `PLANS.full`(기본), `PLANS.short`, `PLANS.first`(첫 완성본).
 
+### 자세히 보기
+
+`import { personaDetails } from './engine/persona-details.js'` → `personaDetails(result)` → `[{ id, group, summary, items:[{ name, value, tier, meaning, basis[], ask? }] }]`. 사주의 `details`와 같은 꼴이라 같은 화면으로 그릴 수 있다.
+
+- 갈래 열둘: 네 글자 자세히, 일곱 갈래 자세히, 세부 결, 사람과 가까워질 때, 다툼을 풀 때, 일과 공부, 말하는 법, 지칠 때와 회복, 강점, 자주 걸려 넘어지는 곳, 자라는 방향, 넓게 본 모습.
+- `tier`: `clear`·`leaning`은 결과와 같은 뜻. `open`은 비운 자리로 `value`가 빈 문자열이고 `meaning`에 무엇을 더 물으면 알 수 있는지 적는다. `seen`은 세부 결에만 쓰며 「그런 순간이 있었다」는 뜻일 뿐 판정이 아니다.
+- `basis[]`는 `{ text, moment, source, sceneId, ... }`. `source`가 `recall`이면 떠올린 말, `action`이면 고른 길이다.
+- `ask`: `{ focus:[...] }`. `extendSession(session, ask)`에 그대로 넘기면 비운 쪽을 더 묻는다. 아는 두 쪽이 엇갈려 묶지 않은 자리(「넓게 본 모습」)는 더 물을 것이 없어 `ask`가 없다.
+- 새로 셈하지 않는다. 결과에 이미 있는 판정과 근거만 다시 놓는다. 네 글자 글은 네 글자가 모두 뚜렷하거나 기울었을 때만 나오고, 하나라도 비면 이어 붙이지 않는다.
+- **화면이 이 파일을 불러오면 `sw.js`의 저장 목록에 `engine/persona-details.js`, `engine/persona-facets.js`, `engine/persona-detail-text.js` 셋을 넣어야 인터넷 없이 열린다.**
+
+### 세부 결 (`persona-facets.js`)
+
+축마다 4~5개, 갈래마다 3개, 모두 39가지. 결마다 양쪽 이름과 뜻이 있고, 어느 선택이 그 결인지 적어 두었다(축과 갈래의 가중치가 0.5 이상인 선택은 거의 모두 표시했다). 어느 쪽인지는 가중치의 부호를 그대로 따르므로 결 때문에 점수가 달라지지 않는다. 기본 길의 답으로 결마다 점수를 낼 수는 없어, 고른 순간만 보여 주고 없으면 비운다. 무엇을 갖추었고 무엇이 비었는지는 `persona-coverage.md`에 있다.
+
 ## 시험
 
-실행: `node --test v4/tests/scenes.test.mjs v4/tests/persona.test.mjs v4/tests/fusion.test.mjs` (모두 42개). 가상 사용자는 `node v4/tests/persona.sim.mjs`(40명씩, 재 보니 41초), 아래 표는 `node v4/tests/persona.sim.mjs full 200`.
+실행: `node --test v4/tests/scenes.test.mjs v4/tests/persona.test.mjs v4/tests/persona.details.test.mjs v4/tests/fusion.test.mjs` (모두 50개). 가상 사용자는 `node v4/tests/persona.sim.mjs`(40명씩, 재 보니 41초), 아래 표는 `node v4/tests/persona.sim.mjs full 200`.
 
 ### 가상 사용자
 
