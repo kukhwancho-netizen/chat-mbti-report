@@ -6,6 +6,7 @@ import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
 import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
 import { imageSaver, linkText } from './share.js';
+import { keptLine } from './keeps.js';
 
 const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
 const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['S', 'N', '보이는 것', '떠오르는 것'], TF: ['T', 'F', '따져 보기', '마음 쓰기'], JP: ['J', 'P', '정해 두기', '열어 두기'] };
@@ -33,6 +34,7 @@ function showDetail(app) {
   app.mark && app.mark('result-start');
   return new Promise((resolve) => {
     const { saju: S, persona: P, fusion: F, reading: RD, compare: C, bundle: B } = app, a = app.answers, sm = summarize(a);
+    const kept = keptLine(app.session ? app.session.history : []); // 결과 머리의 한 줄: 지난 고장만큼의 수. 카드와 짝짓지 않고, 공유 그림과 엽서에는 싣지 않는다
     const root = $('div', 'res'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', '이야기 결과');
     const dayItem = list(B).find(b => b.pillar === 'day' && (b.part === 'stem' || !b.part)) || null, heroPic = dayItem && app.stage ? itemPicture(dayItem) : null;
     const now = new Date(), DT = list((() => { try { return app.engines.saju.details ? app.engines.saju.details(S, { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(), age: app.untilAge, untilAge: app.untilAge }) : []; } catch (_) { return []; } })()).filter(g => g && list(g.items).length).map(g => ({ ...g, sum: g.summary || (g.items.slice(0, 3).map(x => x.name).join(' · ') + (g.items.length > 3 ? ` 외 ${g.items.length - 3}가지` : '')) }));
@@ -68,7 +70,7 @@ function showDetail(app) {
       const rest = /^deep/.test(app.planName || '') && list(GR.rest).find(x => x.part === part); /* 아직 걷지 않은 도막이면 고장마다 짧은 물음으로 이어 걷는다 */
       return `<section class="pg grains"><p class="kick">${chip('choice')}</p><h2>${esc(title)}</h2><p class="lead">${esc(lead)}</p>${groups.map(g => `<h3 class="gr-h">${esc(ofName(g))}</h3><div class="scs">${its.filter(it => it.of === g).map(grainRow).join('')}</div>`).join('')}${also.length ? `<div class="card"><h3>이런 면도 보였습니다</h3><ul>${also.map(x => `<li>${esc(x.name || '')}</li>`).join('')}</ul></div>` : ''}<p class="fine">눈금은 내 답 안에서의 기울기입니다. 다른 사람과 견준 값이 아닙니다. 흐린 결은 이름만 두고 비워 둡니다.</p>${canDeep && (open || rest) ? `<button type="button" class="btn wide" data-quick="${part}"${rest ? ' data-walk="1"' : ''}>${rest ? `나머지 이어 걷기 · ${rest.count}가지` : `흐린 결 더 묻기 · ${Math.min(12, open)}가지`}</button>` : ''}</section>`; };
     const me = `
-      <section class="pg hero"><p class="kick">별호</p><h1 tabindex="-1">${twoLines(NICK || F.title).map(esc).join('<br>')}</h1>${app.walkedMore ? `<p class="chg" role="status">${CH.length ? `조금 더 걸어 달라진 자리: ${CH.map(c => `${esc(c.name)}(${TIER_KO[c.from]} → ${TIER_KO[c.to]})`).join(', ')}` : '조금 더 걸었지만 칸이 바뀔 만큼은 아니었습니다. 근거는 그만큼 더 쌓였습니다.'}</p>` : ''}${wellNote}${failNote}${app.planName === 'first' ? `<p class="pre">${esc(STORY.preview)}</p>` : ''}<p class="scroll-cue" aria-hidden="true">아래로</p></section>
+      <section class="pg hero"><p class="kick">별호</p><h1 tabindex="-1">${twoLines(NICK || F.title).map(esc).join('<br>')}</h1>${kept ? `<p class="kept" data-note="kept">${esc(kept)}</p>` : ''}${app.walkedMore ? `<p class="chg" role="status">${CH.length ? `조금 더 걸어 달라진 자리: ${CH.map(c => `${esc(c.name)}(${TIER_KO[c.from]} → ${TIER_KO[c.to]})`).join(', ')}` : '조금 더 걸었지만 칸이 바뀔 만큼은 아니었습니다. 근거는 그만큼 더 쌓였습니다.'}</p>` : ''}${wellNote}${failNote}${app.planName === 'first' ? `<p class="pre">${esc(STORY.preview)}</p>` : ''}<p class="scroll-cue" aria-hidden="true">아래로</p></section>
       ${scaleSec('choice', '네 갈래의 눈금', '길에서 고른 것과 우물에서 떠올린 말이 어느 쪽으로 얼마나 기울었는지입니다.', Object.keys(AXIS).map(k => ({ ...(P.axes && P.axes[k]), minus: AXIS[k][2], plus: AXIS[k][3] })))}
       ${grainSec(['axis'], '성향 스무 결', '네 갈래를 다섯 결씩 나누어 본 것입니다. 글자와 다른 쪽으로 나온 결도 그대로 둡니다.', 'letters')}
       <section class="pg"><p class="kick">${chip('choice')}</p><h2>길에서 드러난 네 글자</h2><div class="ltrs" role="group" aria-label="네 글자: ${esc(lettersSay)}">${letters}</div><p class="fine" data-note="road">${esc(STORY.lettersNote)}</p>${LT.some(l => l.tier === 'leaning') ? '<p class="fine">옅은 글자는 그쪽으로 조금 기울었다는 뜻입니다. 아무렇게나 골라도 가끔 이만큼은 기웁니다.</p>' : ''}${axisRows}<p class="fine">길에서 고른 ${picks}번과 우물에서 떠올린 ${recalls}가지로만 본 것입니다. 근거가 모자란 칸은 비워 둡니다. 정식 성격검사 결과가 아닙니다.</p>${notes.length ? `<p class="fine">${notes.map(esc).join(' ')}</p>` : ''}</section>

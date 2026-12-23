@@ -6,6 +6,10 @@ import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
 import { twoLines, recallCompare, josa } from './labels.js';
 import { openTrail } from './trail.js';
+import { doorplate, plateHold, lamps, lampsLabel, layerOf, walkedCount, restLine, stoneAt, pocketLine, dawnTalk } from './layers.js';
+import { keepsOf, keepFor } from './keeps.js';
+import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
+import { side } from './round.js';
 import { $, esc } from './ui.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
 
@@ -15,12 +19,15 @@ const ageText = (n) => (AGE_KO[n] ? `${AGE_KO[n]} 살 무렵` : `${n}살 무렵`
 
 const TGT = 64, TGT_GAP = 10; // 누르는 자리의 크기와 서로 사이의 가장 좁은 틈(px). 시험은 44px 이상, 8px 이상으로 잰다
 export class Journey {
-  constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; }
+  constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; this.plated = new Set(); this.again = false; /* again: 결과를 본 뒤의 더 걷기 바퀴(main.js가 켠다) */ }
 
   hud(scene, R, { onUndo, dots = true } = {}) {
     const { app, ui } = this, s = app.session.state || {}, canUndo = ((app.session.history || []).length) > 0 || !!onUndo;
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', { where: R.name }, 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', this.where(scene.region, R.name), 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
+  // 머리 줄의 고장 이름과 그 아래 등불 점 일곱. 고장에서는 그 겹까지, 쉬는 자리와 동트는 고개에서는 지난 만큼(on) 켜진다
+  where(region, name, on = null) { const n = on == null ? layerOf(region, this.road()) : on; return n ? { where: name, lamps: lamps(n), lampsLabel: lampsLabel(n, on == null) } : { where: name }; }
+  road() { return this.app.plan || this.app.engines.plan || null; }
   async run() {
     const { app, ui, P } = this; let lastRegion = null, doneRegion = null;
     if (!app.session) app.session = P.createSession({ seed: app.seed, plan: app.plan || app.engines.plan || STORY.plan, untilAge: app.untilAge });
@@ -30,7 +37,10 @@ export class Journey {
       await ui.fade(true); ui.clear();
       // 고장을 마칠 때마다 쉬어 간다(더 걷기와 되돌리기 뒤에는 쉬지 않는다)
       if (doneRegion && scene.region !== doneRegion && !(scene.recall && scene.recall.more)) { const prev = doneRegion; doneRegion = null; if (await this.rest(prev, scene.region) === 'home') return 'home'; await ui.fade(true); ui.clear(); if (this.stopNow) { this.stopNow = false; this.stopped = true; app.session = P.stopHere(app.session); break; } /* 여기까지로 결과 보기: 남은 고장은 걷지 않는다 */ }
-      if (scene.region !== lastRegion && scene.kind !== 'recall') { lastRegion = scene.region; await ui.titleCard(R.name, R.stage); }
+      // 문패: 겹(작은 글)과 등불 점, 고장 이름, 때, 들어설 때의 한 줄. 한 줄은 그 고장에 처음 들어설 때만 붙는다(되돌리기 뒤에는 이름만 짧게)
+      if (scene.region !== lastRegion && scene.kind !== 'recall') { lastRegion = scene.region; const dp = doorplate(scene.region, { plan: this.road(), scene, history: app.session.history }), first = !this.plated.has(scene.region); this.plated.add(scene.region);
+        await ui.titleCard(R.name, R.stage, { layer: dp.layer, lamps: dp.layer ? lamps(dp.on) : null, line: first ? dp.line : '', hold: plateHold(first ? dp.line : '') }); }
+      if (scene.kind !== 'recall' && scene.kind !== 'memory') app.keepHold = scene.region; // 이 고장에서 생긴 것은 다음 쉬는 자리(일곱째는 동트는 고개)에서 처음 보인다
       const out = (scene.kind === 'recall' || scene.kind === 'memory') ? await this.recall(scene, R) : await this.choice(scene, R);
       if (out === 'undo') { app.session = P.undo(app.session); lastRegion = null; doneRegion = null; } else if (out !== 'home') doneRegion = scene.region;
       if (out === 'home') return 'home';
@@ -41,36 +51,54 @@ export class Journey {
 
   // ---------- 고장 사이 쉬어 가기 ----------
   // 모닥불 곁에서 쉰다. 지나온 고장만큼 하늘의 별자리에 불이 켜지고, 걷는 사이 걷는 이가 자란다(나중엔 등이 굽는다).
+  // 떠나온 고장의 한 줄로 열고, 그 고장에서 생긴 것이 주머니에서 나와 단추 위 쪽지로 남는다.
+  // 더 걷기 바퀴(again)에서는 떠날 때의 글, 주머니 글, 쪽지, 새 별을 내지 않는다.
   async rest(prevId, nextId) {
-    const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region);
+    const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region), again = !!this.again;
     const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
     const b = st.buildScene({ place: 'campfire', time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
     const S = b.S, fz = S.center_near.z - .6, pl = st.player, P0 = st.portrait;
     st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
     // 별자리: 고장 하나에 별 하나. 지나온 만큼 켜진다
-    const stars = [], sky = new THREE.Group(); st.world.add(sky);
+    const stars = [], sky = new THREE.Group(), lit = again ? total : done - 1; st.world.add(sky); // 더 걷기 바퀴에서는 이미 다 켜져 있다
+    const stone = stoneAt(safe(() => this.P.memories(app.session), []), prevId), keep = again ? null : keepFor(app.session.history, prevId);
     for (let i = 0; i < total; i++) { const u = total > 1 ? i / (total - 1) : .5, x = (P0 ? -.5 : 0) + lerp(-1, 1, u) * (P0 ? 2.3 : 4.6), y = (P0 ? 4.3 : 4.2) + Math.sin(u * Math.PI) * (P0 ? 1.1 : .9) + (i % 2 ? .28 : -.1), p = V(x, y, fz - 6);
-      const g = glow(0xfff0c0, .5, .3); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < done - 1 }); if (i < done - 1) { g.material.opacity = .95; g.scale.setScalar(1.15); }
-      if (i > 0) { const a0 = stars[i - 1].p, d = p.clone().sub(a0), ln = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), .028), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: i < done - 1 ? .5 : .1, fog: false, depthWrite: false })); ln.position.copy(a0).add(d.clone().multiplyScalar(.5)); ln.rotation.z = Math.atan2(d.y, d.x); sky.add(ln); stars[i].ln = ln; } }
+      const g = glow(0xfff0c0, .5, .3); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < lit }); if (i < lit) { g.material.opacity = .95; g.scale.setScalar(1.15); }
+      if (i > 0) { const a0 = stars[i - 1].p, d = p.clone().sub(a0), ln = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), .028), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: i < lit ? .5 : .1, fog: false, depthWrite: false })); ln.position.copy(a0).add(d.clone().multiplyScalar(.5)); ln.rotation.z = Math.atan2(d.y, d.x); sky.add(ln); stars[i].ln = ln; } }
     st.setCam({ pos: V(P0 ? -.5 : 0, P0 ? 2.0 : 1.9, fz + (P0 ? 5.6 : 6.4)), look: V(P0 ? -.5 : 0, P0 ? 1.75 : 1.8, fz - 2), fov: P0 ? 58 : 40 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
-    pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: '쉬어 가는 자리' }, 'sp']);
-    ui.fade(false); ui.caption(RS.passed(A.name));
+    pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, '쉬어 가는 자리', again ? walkedCount(app.session.history) : done), 'sp']);
+    ui.fade(false); ui.caption(restLine(prevId, { again, sideValue: side(app.round, 'light'), stone, history: app.session.history }));
     // 걸어오는 동안 자란다
     const k0 = pl.body.scale.y, np = hero({ age: B.age }), k1 = np.body.scale.y, same = np.style.ageBand === pl.style.ageBand;
     const stopHurry = this.hurryWalks(); let skip = false; const grow = T.run(3.0, t => { pl.root.scale.setScalar(lerp(1, k1 / k0, skip ? 1 : ease.io(t))); });
     await pl.walkTo(-1.25, fz + .55, { speed: 1.35 }); skip = true; stopHurry(); await Promise.race([grow, ui.sleep(250)]); pl.root.scale.setScalar(k1 / k0);
-    // 새 별이 켜진다
-    const ns = stars[done - 1]; if (ns) { app.audio.chime(done); await T.run(1.0, t => { ns.g.material.opacity = lerp(.3, 1, t); ns.g.scale.setScalar(lerp(.5, 1.5, ease.out(t))); if (ns.ln) ns.ln.material.opacity = lerp(.1, .55, t); }); T.run(.5, t => ns.g.scale.setScalar(lerp(1.5, 1.15, t))); }
+    // 새 별이 켜진다. 켜지기 전에 두어 번 깜박인다
+    const ns = again ? null : stars[done - 1]; if (ns) { await T.run(.55, t => { ns.g.material.opacity = .3 + .5 * Math.abs(Math.sin(t * Math.PI * 2)); }); app.audio.chime(done); await T.run(1.0, t => { ns.g.material.opacity = lerp(.3, 1, t); ns.g.scale.setScalar(lerp(.5, 1.5, ease.out(t))); if (ns.ln) ns.ln.material.opacity = lerp(.1, .55, t); }); T.run(.5, t => ns.g.scale.setScalar(lerp(1.5, 1.15, t))); }
     // 그 나이의 모습으로 바뀐다
     if (!same) { const g = glow(0xfff0cc, 2.2, 0); g.position.copy(pl.root.position).setY(.9 * k1); st.world.add(g); await T.run(.45, t => { g.material.opacity = t * .9; });
       np.root.position.copy(pl.root.position); np.root.rotation.y = pl.root.rotation.y; pl.root.visible = false; const ix = st.actors.indexOf(pl); if (ix >= 0) st.actors.splice(ix, 1); st.world.remove(pl.root); st.addActor(np); st.player = np; np.items = []; st.dressPlayer(app.session.state.items);
       np.feel('smile', 2.4); await T.run(.6, t => { g.material.opacity = (1 - t) * .9; }); st.world.remove(g); ui.caption(app.name ? STORY.name.grown(app.name, josa(app.name, '은/는'), B.stage) : RS.grown(B.stage)); }
     const me = st.player; me.face(0, fz); me.lookAt(V(0, .5, fz)); await ui.sleep(same ? 900 : 2200); ui.caption('');
+    // 길에서 생긴 것: 주머니에서 톡 나오고(첫째와 둘째 쉬는 자리에서는 속말 한 줄), 단추 위에 쪽지로 남는다. 쪽지를 누르면 발자취가 열린다
+    let note = null;
+    if (keep) { const line = pocketLine(done, keep, { stone }), told = line ? ui.captionWait(line, 900) : null; await this.popKeep(keep, me); if (told) await told; app.keepHold = null;
+      note = $('button', 'keep-note', noteHtml(keep)); note.type = 'button'; note.setAttribute('aria-label', `${keep.text}. ${RS.trail}`); ui.announce(keep.text); }
     // 쉼터: 이어 걷거나 발자취를 읽는다. 기기에는 아무것도 남기지 않는다.
     const canStop = /^deep/.test(app.planName || '') && this.P.canStop && this.P.stopHere && this.P.canStop(app.session);
-    for (;;) { const pick = await new Promise(res => ui.setBar([[{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.trail, on: () => res('trail') }].concat(canStop ? [{ kind: 'ghost', text: RS.stop, on: () => res('stop') }] : [])], {})); ui.setBar(null); if (pick === 'stop') this.stopNow = true; if (pick !== 'trail') break; await openTrail(app); }
+    for (;;) { const pick = await new Promise(res => { if (note) note.onclick = () => res('trail'); ui.setBar([note ? [{ el: note }] : [], [{ kind: 'go', text: RS.go, on: () => res('go') }], [{ kind: 'ghost', text: RS.trail, on: () => res('trail') }].concat(canStop ? [{ kind: 'ghost', text: RS.stop, on: () => res('stop') }] : [])], {}); }); ui.setBar(null); if (pick === 'stop') this.stopNow = true; if (pick !== 'trail') break; await openTrail(app); }
     const out = 'go';
     ui.caption(''); st.world.remove(sky); return out;
+  }
+  // 나오는 순간: 걷는 이의 보따리 쪽에서 작은 것이 톡 나와 한 바퀴 돌고 소리가 하나 난다. 1초 안쪽이고 누르면 바로 넘어간다.
+  // 움직임을 줄인 화면과 건너뛰는 중에는 소리만 낸다. 일곱 가지 모두 같은 크기, 같은 움직임, 같은 소리다.
+  async popKeep(keep, who) {
+    const { app, ui, stage: st } = this; app.audio.pop();
+    if (app.reduced || ui.fast || !who) return;
+    const p = safe(() => st.project(who.root.position.clone().setY(1.0), {}), null), ok = !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.visible;
+    const el = $('div', 'keep-pop', keepIcon(keep.region)); el.style.left = ok ? `${Math.round(p.x)}px` : '50%'; el.style.top = ok ? `${Math.round(p.y)}px` : '56%'; ui.layer.append(el);
+    await new Promise(res => { let over = false, tm = 0, arm = 0; const fin = () => { if (over) return; over = true; clearTimeout(tm); clearTimeout(arm); removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); };
+      const key = (e) => { if (e.key === 'Enter' || e.key === ' ') fin(); }; arm = setTimeout(() => { addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 150); tm = setTimeout(fin, 900); });
+    el.remove();
   }
 
   // ---------- 갈림길 ----------
@@ -94,7 +122,7 @@ export class Journey {
     if (r.undo) { stopHurry(); return 'undo'; }
     this.quick = !!r.quick;
     this.firstChoice = false; ui.caption('');
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp']);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(scene.region, R.name), 'sp']);
     const ch = r.choice; for (const [id, t] of b.targets) t.marker.state = id === ch.id ? 'chosen' : 'faded';
     app.audio.chime(2);
     const cq = ch.consequence || {}; let shown = false;
@@ -387,14 +415,16 @@ export class Journey {
   async dawn() {
     const { app, ui, stage: st } = this, T = st.tweens, D = STORY.dawn, R = STORY.regions.dawn, E = app.engines;
     const spec = { place: 'dawn_pass', time: 'dawn', weather: 'clear', cast: [{ id: 'elder', role: 'elder', slot: 'center_far', pose: 'stand' }], props: [], choices: [] };
-    await ui.fade(true); ui.clear(); await ui.titleCard(R.name, R.stage);
+    // 동트는 고개는 겹으로 세지 않는다. 문패에는 겹 번호와 한 줄 없이 지난 만큼의 등불만 켜 둔다
+    const walkedN = walkedCount(app.session.history), kept = keepsOf(app.session.history), fresh = app.keepHold, talk = dawnTalk();
+    await ui.fade(true); ui.clear(); await ui.titleCard(R.name, R.stage, { lamps: lamps(doorplate('dawn', { walked: walkedN }).on) });
     const b = st.buildScene(spec, app.session.state, { age: R.age, seed: app.seed + 9 });
     const elder = st.objs['cast:elder'], pl = st.player, home = b.S.home; elder.root.rotation.y = 0;
     // 건너뛰기: 걷기까지 넘긴다. rush가 남으면 다음 판에서 순간 이동하니 걷기가 끝나면, 그리고 이 장면이 어떻게 끝나든 끈다.
     let skipped = false, walked = false; const rushAll = (on) => { pl.rush = on; st.companions.forEach(c => { c.rush = on; }); };
     try {
     st.applyMood(mixMood(moodFor('night'), moodFor('dawn'), .25)); pl.root.position.set(home.x, 0, home.z + 2.5);
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); } }]);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, R.name, walkedN), 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); } }]);
     ui.fade(false, { ms: 1200 }); st.moodTo(moodFor('dawn'), app.reduced ? 0 : 7);
     ui.caption(D.caption);
     const ep = elder.root.position; elder.lookAt(V(home.x, 1.3, home.z)); elder.wave = 1;
@@ -403,16 +433,21 @@ export class Journey {
     const walk = pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); if (skipped) rushAll(true); await walk; walked = true; rushAll(false); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
     // 봉투를 연다: 기억을 듣기 전에 짚어 둔 것과 견준다
     const mem = safe(() => E.persona.memories(app.session), []), fc = (app.forecast || []); app.memories = mem; app.compare = recallCompare(E, fc, mem, app.untilAge);
-    await ui.say([app.name ? STORY.name.dawn(app.name, josa(app.name, '아/야')) : null, D.openLine], { actor: elder });
+    // 인사에 물음 하나를 잇고(말풍선은 늘리지 않는다) 속말 한 줄로 받는다. 길에서 생긴 것이 하나도 없으면 묻지 않는다
+    const hi = app.name ? STORY.name.dawn(app.name, josa(app.name, '아/야')) : '';
+    if (kept.length) { await ui.say([[hi, talk.ask].filter(Boolean).join(' ')], { actor: elder }); ui.hush(); await ui.captionWait(talk.pocket, 1200); await ui.say([D.openLine], { actor: elder }); }
+    else await ui.say([hi || null, D.openLine], { actor: elder });
     if (!ui.fast) { const env = makeEnvelope(); env.position.set(ep.x, 1.25, ep.z + .6); env.rotation.x = 1.1; env.scale.setScalar(.01); st.world.add(env); elder.reach = 1; await T.run(.6, k => env.scale.setScalar(k * 1.6), ease.back); await ui.sleep(300); await this.letter(app.compare, fc); st.world.remove(env); elder.reach = 0; }
     // 이름
     app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona, { stopped: !!this.stopped }), null) || { title: STORY.dawn.plain, sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
     st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
-    const card = $('div', 'name-card', `<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
+    // 이름 카드: 위에 작은 두 줄(올 때부터 들고 있던 것 / 길에서 생긴 것), 그 아래 이름. 일곱째 것은 여기서 처음 보인다(어느 답이든 같은 자리, 같은 방식)
+    app.keepHold = null;
+    const card = $('div', 'name-card', `${rowsHtml(app.bundle, kept, { fresh })}<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
     if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
-    await ui.sleep(400); card.classList.add('on'); ui.announce(`${D.name}: ${app.fusion.title}`);
+    await ui.sleep(400); card.classList.add('on'); ui.announce([`${D.name}: ${app.fusion.title}`, rowsSay(app.bundle, kept)].filter(Boolean).join('. '));
     ui.fast = false; T.speed = app.reduced ? 100 : 1;
     await new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
     card.remove(); ui.clear();

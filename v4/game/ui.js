@@ -8,6 +8,8 @@ const ICON = {
   sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4H5z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
   mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 4V6l-4 4H5z"/><path d="m16 10 4 4m0-4-4 4"/></svg>',
 };
+// 등불 점: [켜짐, 켜짐, 꺼짐 …] → 작은 점들. 문패와 머리 줄이 함께 쓴다
+const lampDots = (lamps) => (Array.isArray(lamps) ? lamps : []).map((on) => `<i${on ? ' class="on"' : ''}></i>`).join('');
 export class UI {
   constructor(root, { reduced = false } = {}) {
     this.root = root; this.reduced = reduced; this.live = document.getElementById('live'); this.fadeEl = document.getElementById('fade');
@@ -25,7 +27,8 @@ export class UI {
     for (const it of items) {
       if (it === 'sp') { this.hud.append($('span', 'sp')); continue; }
       if (it.dots) { const d = $('div', 'dots'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', it.label); if (it.dots > 7) { d.classList.add('num'); d.innerHTML = `<b>${it.at + 1}</b><small>/ ${it.dots}</small>`; } else for (let i = 0; i < it.dots; i++) d.append($('i', i < it.at ? 'on' : i === it.at ? 'now' : '')); this.hud.append(d); continue; }
-      if (it.where) { this.hud.append($('span', 'where', esc(it.where))); continue; }
+      // 고장 이름. lamps(등불 점 일곱: 켜짐·꺼짐)를 주면 이름 바로 아래에 작게 놓는다(옆으로 늘어나지 않아 좁은 화면에서도 단추와 겹치지 않는다)
+      if (it.where) { const w = $('span', 'where', esc(it.where)); if (!it.lamps) { this.hud.append(w); continue; } const box = $('span', 'wh'), l = $('span', 'lamps', lampDots(it.lamps)); l.setAttribute('role', 'img'); l.setAttribute('aria-label', it.lampsLabel || ''); box.append(w, l); this.hud.append(box); continue; }
       const b = $('button', 'ib', (ICON[it.icon] || '') + (it.text ? `<span>${esc(it.text)}</span>` : '')); b.type = 'button'; b.setAttribute('aria-label', it.label); if (it.disabled) b.disabled = true; b.onclick = it.on; this.hud.append(b); if (it.ref) it.ref(b);
     }
   }
@@ -57,8 +60,18 @@ export class UI {
   hush() { this._sayId = (this._sayId || 0) + 1; this.bubble.classList.remove('on', 'wait'); setTimeout(() => { if (!this.bubble.classList.contains('on')) this.bubble.hidden = true; }, 300); }
   // 자막
   caption(text, { coach = '', more = false } = {}) { this.cap.innerHTML = text ? `<p>${esc(text)}</p>${coach ? `<p class="coach">${esc(coach)}</p>` : ''}${more ? '<span class="more">눌러서 이어 가기</span>' : ''}` : ''; this.cap.classList.toggle('on', !!text); if (text) this.announce(text); }
-  async captionWait(text, ms = 3200) { this.caption(text, { more: true }); await new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); }; const key = (e) => { if (e.key === 'Enter' || e.key === ' ') fin(); }; setTimeout(() => { addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 350); setTimeout(fin, this.fast ? 30 : ms + text.length * 55); }); this.caption(''); }
-  async titleCard(title, sub) { const c = $('div', 'title-card', `<div><i></i><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>`); document.body.append(c); this.announce(`${title}, ${sub}`); await this.sleep(40); c.classList.add('on'); await this.sleep(1700); c.classList.remove('on'); await this.sleep(500); c.remove(); }
+  async captionWait(text, ms = 3200) { this.caption(text, { more: true }); await new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); }; const key = (e) => { if (e.key === 'Enter' || e.key === ' ') fin(); }; setTimeout(() => { addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 350); setTimeout(fin, this.fast ? 30 : ms + text.length * 55); this._advance = fin; /* 「건너뛰기」가 이 줄도 바로 넘긴다 */ }); this.caption(''); }
+  // 문패: 작은 글(겹), 등불 점 일곱, 고장 이름, 때, 들어설 때의 한 줄. 누르거나 Enter·Space로 넘길 수 있다. 머무는 시간(hold)은 부르는 쪽이 글 길이에 맞춰 준다.
+  // 한 줄이 있는 문패는 움직임을 줄인 화면에서도 읽을 만큼 머문다(「건너뛰기」 중에는 바로 지나간다). 한 줄이 없는 문패는 전과 같다.
+  async titleCard(title, sub, { layer = '', lamps = null, line = '', hold = 1700 } = {}) {
+    const c = $('div', 'title-card', `<div>${layer ? `<small>${esc(layer)}</small>` : ''}${lamps ? `<span class="lamps" aria-hidden="true">${lampDots(lamps)}</span>` : '<i class="rule"></i>'}<h2>${esc(title)}</h2><p>${esc(sub)}</p>${line ? `<p class="ln">${esc(line)}</p>` : ''}</div>`);
+    document.body.append(c); this.announce([layer, `${title}, ${sub}`, line].filter(Boolean).join('. ')); await this.sleep(40); c.classList.add('on'); this.fadeEl.classList.add('plate'); // 문패가 떠 있는 동안에는 기다림 점을 숨긴다(글 위에 겹치지 않게)
+    const ms = this.fast ? 60 : line ? hold : this.reduced ? Math.min(hold, 60) : hold;
+    await new Promise(res => { let over = false, tm = 0, arm = 0; const fin = () => { if (over) return; over = true; clearTimeout(tm); clearTimeout(arm); c.removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); };
+      const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); fin(); } };
+      arm = setTimeout(() => { c.addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 200); tm = setTimeout(fin, ms); }); // 앞 화면에서 누른 손가락이 문패까지 넘기지 않게 0.2초 뒤부터 받는다
+    c.classList.remove('on'); await this.sleep(500); c.remove(); this.fadeEl.classList.remove('plate');
+  }
   // 아래 조작 줄: rows = [[{text, on, pressed, kind:'chip'|'go'|'ghost'|'tag', label}], ...]
   setBar(rows, { readout = null, inBubble = false } = {}) {
     const old = this.bubble.querySelector('.val'); if (old) old.remove();

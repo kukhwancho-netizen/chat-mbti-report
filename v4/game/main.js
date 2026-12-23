@@ -62,7 +62,7 @@ function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
 async function loop3d(app) {
   const at = app.query.get('at'), hook = isLocalHost(location.hostname) && globalThis.__bottariTest && globalThis.__bottariTest.resume; /* 시험 손잡이도 이 기기에서 띄운 주소에서만 */
   for (;;) {
-    app.session = null; app.saju = null; app.look = setLook(null); app.name = ''; app.persona = null; app.fusion = null; app.reading = null; app.compare = null; app.memories = null; app.forecast = null; app.bundle = null; app.changed = null; app.cardsSeen = false; app.moreOpt = null; app.walking = false; app.ui.clear(); app.ui.fast = false;
+    app.session = null; app.saju = null; app.look = setLook(null); app.name = ''; app.persona = null; app.fusion = null; app.reading = null; app.compare = null; app.memories = null; app.forecast = null; app.bundle = null; app.changed = null; app.cardsSeen = false; app.moreOpt = null; app.walking = false; app.keepHold = null; app.ui.clear(); app.ui.fast = false;
     // 회차와 카드 소금: 여정마다 한 번, 태어난 때를 묻기 전에 뽑는다(창의 메모리에만). 시험 길은 회차 0(옛 식). 「더 묻기」「나머지 이어 걷기」는 같은 여정이라 다시 뽑지 않는다
     Object.assign(app, drawRound(app.query, { testRoad: !app.restarted && !!(at || hook) })); app.seed = app.round ? roadSeed(app.round) : 1;
     let journey = new app.Journey(app), out = 'done';
@@ -94,7 +94,8 @@ async function loop3d(app) {
       for (;;) { app.walking = false; const r = await showResult(app); if (r !== 'more') break; app.walking = true;
         // 조금 더 걷기: 우물로 돌아가 더 떠올리고 결과로 돌아온다
         const before = app.persona, keep = app.session; await app.ui.fade(true); const mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? app.engines.persona.openWell(app.session, mo.well) : mo && mo.walk ? app.engines.persona.walkOn(app.session, mo.walk) : mo && mo.quick ? app.engines.persona.deepen(app.session, { of: mo.of }) : app.engines.persona.extendSession(app.session, mo); } catch (_) { app.session = keep; app.moreFail = true; /* 결과 머리에 열지 못했다고 알린다 */ await app.ui.fade(true, { paper: true }); continue; } // 깊은 우물(주제 하나) 또는 모르는 자리를 더 묻기
-        const o = await new app.Journey(app).run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
+        const more = new app.Journey(app); more.again = true; /* 더 걷기 바퀴: 쉬는 자리에서 떠날 때의 글, 주머니 글, 쪽지, 새 별을 내지 않는다 */
+        const o = await more.run(); if (o === 'home') { app.session = keep; out = 'home'; break; }
         finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; /* 우물은 네 글자를 바꾸지 않으니 「더 걸었다」고 하지 않는다 */ await app.ui.fade(true, { paper: true }); }
       app.walking = false; if (out !== 'home') keepPast(app); /* 끝낸 여정은 이 창이 열려 있는 동안 「지난 여정」에서 다시 본다(메모리에만) */
       await app.ui.fade(false, { ms: 10 }); }

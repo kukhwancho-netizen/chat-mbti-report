@@ -187,8 +187,9 @@ test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로�
   assert.deepEqual(sweep.props.map((p) => p.kind), ['basket', 'bench']);
 });
 
-test('아직 화면에 붙이지 않은 글(NEXT)은 어느 화면도 읽지 않는다', () => {
+test('겹과 길에서 생긴 것의 글(NEXT)은 화면이 바로 읽지 않고 layers.js·keeps.js·keeps-art.js를 거친다', () => {
   for (const src of ['intake.js', 'flat.js', 'journey.js', 'result.js', 'cards.js', 'main.js', 'trail.js', 'ui.js']) assert.ok(!/\bNEXT\b/.test(read(`../game/${src}`)), `${src}가 NEXT를 읽는다`);
+  for (const src of ['layers.js', 'keeps.js', 'keeps-art.js']) assert.ok(/import \{[^}]*\bNEXT\b[^}]*\} from '\.\/story\.js'/.test(read(`../game/${src}`)), `${src}가 NEXT를 읽지 않는다`);
   assert.deepEqual(Object.keys(NEXT.layer), REGIONS.map((r) => r.id)); assert.deepEqual(Object.keys(NEXT.enter), REGIONS.map((r) => r.id));
   assert.deepEqual(Object.keys(NEXT.leave), REGIONS.slice(0, 6).map((r) => r.id)); assert.deepEqual(Object.keys(NEXT.pocket.shape), REGIONS.map((r) => r.id));
   for (const t of Object.values(NEXT.leave)) assert.ok(!/건너|건넜/.test(t), `떠날 때의 글은 건넘을 말하지 않는다: ${t}`);

@@ -5,6 +5,8 @@ import { showResult } from './result.js';
 import { cleanName } from './labels.js';
 import { lookName } from './cast.js';
 import { SCENES } from '../engine/scenes.js';
+import { keepsOf } from './keeps.js';
+import { rowsHtml, keepsStrip } from './keeps-art.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const safe = (f, d) => { try { const v = f(); return v == null ? d : v; } catch (_) { return d; } };
@@ -27,17 +29,23 @@ export function trailHtml(app) {
   if (!T.length) return '<p class="d">아직 고른 것이 없습니다. 길을 걸으면 여기에 적힙니다.</p>';
   return T.map((g) => `<section class="tr"><h4>${esc(g.title)}${g.stage ? `<small>${esc(g.stage)}</small>` : ''}</h4>${g.picks.length ? `<ul>${g.picks.map((p) => `<li><b>${esc(p.moment)}</b><span>${esc(p.text)}</span>${p.read ? `<em>${esc(p.read)}</em>` : ''}</li>`).join('')}</ul>` : ''}${g.recalls.length ? `<p class="tr-k">우물에서 떠올린 것</p><ul>${g.recalls.map((r) => `<li><b>${esc(r.label)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>` : ''}${g.memories.length ? `<p class="tr-k">우물에 놓은 돌</p><ul>${g.memories.map((m) => `<li><span>${esc(m)}</span></li>`).join('')}</ul>` : ''}</section>`).join('');
 }
+/** 발자취 맨 위의 두 줄: 올 때부터 들고 있던 것과 길에서 생긴 것(지난 만큼). 지금 걷는 고장의 것은 다음 쉬는 자리에서 나온 뒤에 보인다. */
+export function keepRows(app) {
+  const history = app.session ? app.session.history : [];
+  return rowsHtml(app.bundle, keepsOf(history, { except: app.viewPast ? null : app.keepHold || null }), { names: true });
+}
 /** 발자취 창. 멈춤 창, 쉼터, 결과에서 연다. */
 export function openTrail(app) {
   return app.ui.sheet((sh, close) => {
     sh.classList.add('trail'); sh.setAttribute('aria-label', '발자취');
-    sh.innerHTML = `<h3>발자취</h3><p class="d">지금까지 고른 것과 그 뒷일입니다. 이 창 안에만 있고, 창을 닫으면 사라집니다.</p>${trailHtml(app)}<div class="acts"><button type="button" class="btn" data-x="c">닫기</button></div>`;
+    sh.innerHTML = `<h3>발자취</h3><p class="d">지금까지 고른 것과 그 뒷일입니다. 이 창 안에만 있고, 창을 닫으면 사라집니다.</p>${keepRows(app)}${trailHtml(app)}<div class="acts"><button type="button" class="btn" data-x="c">닫기</button></div>`;
     sh.querySelector('[data-x=c]').onclick = () => close(null);
   });
 }
 
 // ---------- 지난 여정: 창이 열려 있는 동안 끝낸 여정의 결과(열 개까지) ----------
 // 그 여정의 회차·길 씨앗·카드 소금도 함께 둔다(메모리에만). 다시 열면 그 여정의 값으로 보이고, 닫으면 하던 판의 값으로 돌아온다.
+// 그 길에서 생긴 것은 따로 담아 두지 않는다. 그 여정의 걸어온 기록(session)에서 볼 때마다 다시 셈한다.
 const KEYS = ['persona', 'saju', 'fusion', 'reading', 'compare', 'bundle', 'forecast', 'answers', 'look', 'name', 'planName', 'plan', 'untilAge', 'memories', 'session', 'seed', 'round', 'cardSalt', 'changed', 'walkedMore', 'wellDone', 'moreFail', 'cardsSeen'];
 export function keepPast(app) {
   if (!app.persona || !app.fusion || app.viewPast) return; app.past = app.past || [];
@@ -58,7 +66,7 @@ export async function pastSheet(app) {
   for (;;) {
     const pick = await app.ui.sheet((sh, close) => {
       const L = list(app.past); sh.setAttribute('aria-label', '지난 여정');
-      sh.innerHTML = `<h3>지난 여정</h3><p class="d">이 창을 연 뒤 끝낸 여정입니다. 기기에 남기지 않아, 창을 닫으면 함께 사라집니다.</p>${L.length ? `<ul class="past">${L.map((p) => `<li><div><b>${esc(p.title)}</b><span>${esc([p.who, p.when].filter(Boolean).join(' · '))}</span></div><button type="button" class="btn sub" data-open="${p.id}">열기</button><button type="button" class="btn sub" data-del="${p.id}" aria-label="${esc(p.title)} 지우기">지우기</button></li>`).join('')}</ul>` : '<p class="d">끝낸 여정이 아직 없습니다.</p>'}<div class="acts">${L.length ? '<button type="button" class="btn sub" data-x="w">모두 지우기</button>' : ''}<button type="button" class="btn" data-x="c">닫기</button></div>`;
+      sh.innerHTML = `<h3>지난 여정</h3><p class="d">이 창을 연 뒤 끝낸 여정입니다. 기기에 남기지 않아, 창을 닫으면 함께 사라집니다.</p>${L.length ? `<ul class="past">${L.map((p) => `<li><div><b>${esc(p.title)}</b><span>${esc([p.who, p.when].filter(Boolean).join(' · '))}</span>${keepsStrip(keepsOf(p.data && p.data.session ? p.data.session.history : []))}</div><button type="button" class="btn sub" data-open="${p.id}">열기</button><button type="button" class="btn sub" data-del="${p.id}" aria-label="${esc(p.title)} 지우기">지우기</button></li>`).join('')}</ul>` : '<p class="d">끝낸 여정이 아직 없습니다.</p>'}<div class="acts">${L.length ? '<button type="button" class="btn sub" data-x="w">모두 지우기</button>' : ''}<button type="button" class="btn" data-x="c">닫기</button></div>`;
       sh.querySelector('[data-x=c]').onclick = () => close(null); const w = sh.querySelector('[data-x=w]'); if (w) w.onclick = () => close({ wipe: true });
       sh.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => close({ open: +b.dataset.open }); }); sh.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => close({ del: +b.dataset.del }); });
     });
