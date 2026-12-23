@@ -5,7 +5,7 @@ import { makeProp } from './props.js';
 import { makeCharacter, makePerson } from './people.js';
 
 const SLOT_NDC = {
-  portrait: { left_near: [-.6, -.3], center_near: [0, -.24], right_near: [.6, -.3], left_far: [-.58, .0], center_far: [0, .07], right_far: [.58, .0], home: [0, -.66] },
+  portrait: { left_near: [-.6, -.3], center_near: [0, -.24], right_near: [.6, -.3], left_far: [-.58, .02], center_far: [0, .1], right_far: [.58, .02], home: [0, -.56] },
   landscape: { left_near: [-.4, -.42], center_near: [0, -.36], right_near: [.4, -.42], left_far: [-.3, -.02], center_far: [0, .05], right_far: [.3, -.02], home: [0, -.7] },
 };
 const TIERS = [{ pr: 2, shadow: 2048 }, { pr: 1.5, shadow: 1024 }, { pr: 1.25, shadow: 1024 }, { pr: 1, shadow: 0 }, { pr: .8, shadow: 0 }, { pr: .6, shadow: 0 }];
@@ -101,8 +101,9 @@ export class Stage {
     else if (kind === 'yardAsk') r = p ? { pos: [0, 1.5, 3.15], look: [0, .62, -.2], fov: 50 } : { pos: [0, 1.4, 3.9], look: [.25, .95, -.2], fov: 34 };
     else if (kind === 'yardWide') r = p ? { pos: [1.2, 2.9, 8.6], look: [0, 1.5, -1.5], fov: 50 } : { pos: [1.8, 2.5, 9.5], look: [0, 1.4, -1.5], fov: 34 };
     else if (kind === 'pack') r = p ? { pos: [0, 1.7, 2.75], look: [0, .98, .1], fov: 50 } : { pos: [0, 1.6, 3.1], look: [0, .8, .1], fov: 34 };
+    else if (kind === 'inn') r = p ? { pos: [0, 2.25, 6.5], look: [0, 1.2, -2.5], fov: 58 } : { pos: [0, 2.1, 8.4], look: [0, 1.25, -2], fov: 38 }; // 처마 밑에서 본다
     else if (kind === 'well') r = p ? { pos: [0, 4.3, 5.4], look: [0, .2, -.9], fov: 58 } : { pos: [0, 3.6, 6.2], look: [0, .3, -.6], fov: 38 };
-    else { const k = 1 - (big - 1) * .6, zk = 1 - (big - 1) * .34; r = p ? { pos: [0, 4.6 * k, 8.2 * zk], look: [0, .5 + (big - 1) * 1.5, -2.5], fov: 58 } : { pos: [0, 3.6 * k, 9.5 * zk], look: [0, .7 + (big - 1) * 1.3, -2], fov: 38 }; }
+    else { const k = 1 - (big - 1) * .6, zk = 1 - (big - 1) * .34; r = p ? { pos: [0, 3.5 * k, 6.9 * zk], look: [0, .95 + (big - 1) * 1.2, -2.5], fov: 58 } : { pos: [0, 3.6 * k, 9.5 * zk], look: [0, .7 + (big - 1) * 1.3, -2], fov: 38 }; }
     return { pos: new THREE.Vector3(...r.pos), look: new THREE.Vector3(...r.look), fov: r.fov };
   }
   setCam(r) { this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
@@ -137,7 +138,7 @@ export class Stage {
     this.clear();
     const st = { companions: [], items: [], ...state };
     const big = rig === 'journey' && age <= 9 ? 1.55 : 1; this.big = big;
-    const R = this.rig(rig, { big }); this.baseRig = R; this.setCam(R);
+    const R = this.rig(rig === 'journey' && spec.place === 'inn' ? 'inn' : rig, { big }); this.baseRig = R; this.setCam(R);
     const S = this.S = this.slots(this.rig('journey', { big })); const rnd = rng(seed + (spec.place || '').length * 7);
     const staticG = new THREE.Group(), hooks = this.hooks = { seatY: {} }, self = this;
     const ctx = { S, big, rnd, hooks, spec, state: st,

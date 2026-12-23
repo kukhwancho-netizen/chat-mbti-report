@@ -54,6 +54,7 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(var(--sb) + 14px);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:14;background:linear-gradient(rgba(12,10,22,0),rgba(12,10,22,.5) 46%)}
 .bar .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
 .readout{color:#fff6e2;font:700 22px/1.25 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6);letter-spacing:.02em;text-align:center;min-height:28px}
+.bubble .val{display:block;color:var(--seal);text-shadow:none;text-align:left;font-size:19px;min-height:0;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}.bubble .val:empty{display:none}.bubble .val small{color:var(--ink2);opacity:1}
 .readout small{display:block;font:400 13.5px/1.4 var(--sans);opacity:.86;margin-top:4px;letter-spacing:0}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;background:rgba(245,239,227,.94);color:var(--ink);font-size:15.5px;font-weight:600;letter-spacing:-.01em;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -67,7 +68,7 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 
 /* 자막 */
 #ui>.cap,.cap{pointer-events:none;position:absolute;left:0;right:0;bottom:0;padding:70px 24px calc(var(--sb) + 30px);text-align:center;color:#fff6e2;font:400 17.5px/1.66 var(--serif);word-break:keep-all;background:linear-gradient(rgba(8,10,20,0),rgba(8,10,20,.72) 55%);opacity:0;transition:opacity .45s ease;pointer-events:none;z-index:10}
-.cap.on{opacity:1}
+#ui>.cap.on,.cap.on{opacity:1}
 .cap p{margin:0 auto;max-width:560px}
 .cap .coach{font:400 13px/1.5 var(--sans);opacity:.78;margin-top:10px}
 .cap .more{display:inline-block;margin-top:14px;font:600 13px/1 var(--sans);letter-spacing:.06em;opacity:.8}
@@ -81,7 +82,10 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .tgt{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;z-index:8;touch-action:none}
 .tgt .hint{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%) translateY(6px);white-space:nowrap;background:var(--paper);color:var(--ink);font:700 14.5px/1 var(--serif);padding:9px 13px;border-radius:9px;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.3);letter-spacing:.03em}
 .tgt .hint em{display:block;font:500 11px/1 var(--sans);color:var(--ink3);margin-top:6px;font-style:normal;letter-spacing:0;text-align:center}
-.tgt.focus .hint{opacity:1;transform:translateX(-50%) translateY(0)}
+.tgt .hint{opacity:.72;font-size:12.5px;padding:6px 9px}.tgt .hint em{display:none}.tgt.focus .hint em{display:block}
+.tgt.focus .hint{opacity:1;font-size:14.5px;padding:9px 13px;transform:translateX(-50%) translateY(0)}
+.ag{font-style:normal;font-weight:700;color:var(--ink);font-family:var(--sans);font-size:.82em;margin-right:4px;white-space:nowrap}
+.ck small{color:var(--ink3);font-size:12px}
 .tgt:focus-visible{outline:3px solid #ffd58a;outline-offset:-6px;border-radius:50%}
 
 /* 숫자로 넣기·멈춤·봉투: 아래에서 올라오는 종이 */
@@ -132,6 +136,10 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .name-card h2{text-shadow:0 0 22px rgba(255,240,214,.95),0 0 4px rgba(255,240,214,.8);font:700 clamp(26px,7.4vw,40px)/1.4 var(--serif);margin:0;word-break:keep-all;letter-spacing:.02em}
 
 @media (min-width:900px){
+  .pg{max-width:680px}.pg h1{font-size:58px}.pg h2{font-size:32px}.body{font-size:20px}.body.first{font-size:25px}.lead,.card p{font-size:19px}.one{font-size:24px}
+  .tabs button{font-size:17px;min-height:68px;max-width:220px}.res-top{max-width:800px}.res-top .tb{font-size:16px}.res-top .brand{font-size:21px}.src{font-size:13px}
+  .bubble .tx{font-size:21px}.cap{font-size:22px}.cap .coach{font-size:15px}.chip{font-size:16.5px;min-height:48px}.go{font-size:19px;min-height:58px}.where{font-size:17px}.tag{font-size:15px}.tgt .hint{font-size:14.5px}.tgt.focus .hint{font-size:17px}.rt{font-size:23px}.slip{font-size:20px}
+
   .bubble{top:calc(var(--st) + 84px);left:27%;width:min(36vw,440px)}
   .bubble::after{left:auto;right:-8px;bottom:auto;top:44px;transform:rotate(45deg)}
   .bubble .tx{font-size:20px}.cap{font-size:20px}
@@ -222,8 +230,17 @@ body.rm *{transition-duration:.01ms!important;animation:none!important}
 .tabs button i{width:5px;height:5px;border-radius:50%;background:transparent}
 .tabs button[aria-selected=true]{color:var(--ink)}.tabs button[aria-selected=true] i{background:var(--seal)}
 .ck{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--ink)}
-@media (min-width:900px){.pg{max-width:620px}.pg h1{font-size:54px}.rt{font-size:22px}.rq,.slips,.rbar{width:520px}}
+@media (min-width:900px){
+  .pg{max-width:680px}.pg h1{font-size:58px}.pg h2{font-size:32px}.body{font-size:20px}.body.first{font-size:25px}.lead,.card p{font-size:19px}.one{font-size:24px}
+  .tabs button{font-size:17px;min-height:68px;max-width:220px}.res-top{max-width:800px}.res-top .tb{font-size:16px}.res-top .brand{font-size:21px}.src{font-size:13px}
+  .bubble .tx{font-size:21px}.cap{font-size:22px}.cap .coach{font-size:15px}.chip{font-size:16.5px;min-height:48px}.go{font-size:19px;min-height:58px}.where{font-size:17px}.tag{font-size:15px}.tgt .hint{font-size:14.5px}.tgt.focus .hint{font-size:17px}.rt{font-size:23px}.slip{font-size:20px}
+.pg{max-width:620px}.pg h1{font-size:54px}.rt{font-size:22px}.rq,.slips,.rbar{width:520px}}
 /* 그림과 단추로 보는 화면(WebGL 없음) */
 .flat-art{position:absolute;inset:0;display:grid;place-items:center;color:#fff6e2;font:700 30px/1.4 var(--serif);letter-spacing:.14em;text-align:center}
 .flat-choices{display:flex;flex-direction:column;gap:10px;width:min(88vw,420px)}
 .res h1:focus{outline:none}
+
+.hero-pic{width:min(54vw,230px);aspect-ratio:1;margin:0 0 14px -14px}.hero-pic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(60,40,20,.22))}
+.hero-pic.han{display:grid;place-items:center;font:700 120px/1 "Hanja Serif",var(--serif);color:var(--seal);margin-left:0}
+.one{font:700 21px/1.6 var(--serif);margin:0 0 14px;word-break:keep-all}.itm{margin:0 0 20px}
+.body.first{font-size:21.5px;line-height:1.65;font-weight:700}.card.long .body{font-size:17px;margin:0 0 12px}.card.long .body.first{font-size:19.5px}

@@ -38,7 +38,7 @@ function prepare(app) { // 시험·미리보기용: 예시 생일로 앞 단계�
 }
 function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
   const P = app.engines.persona; let s = P.createSession({ seed: app.seed, plan: app.engines.plan || STORY.plan, untilAge: app.untilAge }), sc, n = 0;
-  while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }, { kind: 'none', ageFrom: 11, ageTo: 12 }] : it.answers[n % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
+  while ((sc = P.nextScene(s)) && (upto == null || n < upto)) { if (sc.kind === 'recall') { let it; while ((it = P.nextItem(s, sc.id))) s = P.answerItem(s, sc.id, it.id, it.memory ? [{ kind: 'move', ageFrom: 8, ageTo: 10 }, { kind: 'bond', ageFrom: 5, ageTo: 6 }] : it.answers[n % it.answers.length].id); } else s = P.applyChoice(s, sc.id, sc.choices[(n + (app.query.get('pick') | 0)) % sc.choices.length].id); n++; }
   return s;
 }
 async function loop3d(app) {

@@ -32,31 +32,34 @@ export class UI {
   // 할아버지의 말: 한 줄씩, 누르면 넘어간다
   async say(lines, { who = '할아버지', hold = false, auto = 0, actor = null } = {}) {
     const b = this.bubble, tx = b.querySelector('.tx'); b.hidden = false; b.querySelector('.who').textContent = who;
+    const my = this._sayId = (this._sayId || 0) + 1, stale = () => this._sayId !== my; // 새 말이 시작되면 앞의 말은 바로 그친다
     for (const line of [].concat(lines)) {
-      if (!line) continue;
+      if (!line) continue; if (stale()) return;
       b.classList.remove('wait'); requestAnimationFrame(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
-      if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); }
+      if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
       tx.textContent = line; if (actor) actor.say(false);
       const isLast = line === [].concat(lines).filter(Boolean).slice(-1)[0];
       if (hold && isLast) { b.onclick = null; return; }
       if (this.fast) { await this.sleep(20); continue; }
       b.classList.add('wait');
       await new Promise(res => { const fin = () => { if (done) return; done = true; removeEventListener('keydown', key); res(); }; const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || document.activeElement === b)) { e.preventDefault(); fin(); } }; b.onclick = fin; addEventListener('keydown', key); this._advance = fin; if (auto) setTimeout(fin, auto); });
+      if (stale()) return;
     }
     b.onclick = null;
   }
-  hush() { this.bubble.classList.remove('on', 'wait'); setTimeout(() => { if (!this.bubble.classList.contains('on')) this.bubble.hidden = true; }, 300); }
+  hush() { this._sayId = (this._sayId || 0) + 1; this.bubble.classList.remove('on', 'wait'); setTimeout(() => { if (!this.bubble.classList.contains('on')) this.bubble.hidden = true; }, 300); }
   // 자막
   caption(text, { coach = '', more = false } = {}) { this.cap.innerHTML = text ? `<p>${esc(text)}</p>${coach ? `<p class="coach">${esc(coach)}</p>` : ''}${more ? '<span class="more">눌러서 이어 가기</span>' : ''}` : ''; this.cap.classList.toggle('on', !!text); if (text) this.announce(text); }
   async captionWait(text, ms = 3200) { this.caption(text, { more: true }); await new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; removeEventListener('pointerdown', fin); removeEventListener('keydown', key); res(); }; const key = (e) => { if (e.key === 'Enter' || e.key === ' ') fin(); }; setTimeout(() => { addEventListener('pointerdown', fin); addEventListener('keydown', key); }, 350); setTimeout(fin, this.fast ? 30 : ms + text.length * 55); }); this.caption(''); }
   async titleCard(title, sub) { const c = $('div', 'title-card', `<div><i></i><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>`); document.body.append(c); this.announce(`${title}, ${sub}`); await this.sleep(40); c.classList.add('on'); await this.sleep(1700); c.classList.remove('on'); await this.sleep(500); c.remove(); }
   // 아래 조작 줄: rows = [[{text, on, pressed, kind:'chip'|'go'|'ghost'|'tag', label}], ...]
-  setBar(rows, { readout = null } = {}) {
+  setBar(rows, { readout = null, inBubble = false } = {}) {
+    const old = this.bubble.querySelector('.val'); if (old) old.remove();
     this.bar.innerHTML = ''; this.bar.hidden = !rows; if (!rows) return {};
     const refs = {};
-    if (readout != null) { refs.readout = $('div', 'readout'); refs.readout.setAttribute('aria-live', 'polite'); this.bar.append(refs.readout); }
+    if (readout != null) { refs.readout = $('div', inBubble ? 'readout val' : 'readout'); refs.readout.setAttribute('aria-live', 'polite'); (inBubble ? this.bubble : this.bar).append(refs.readout); } // 고른 값은 물건과 겹치지 않게 말풍선 아래에 적는다
     for (const row of rows) {
       if (!row || !row.length) continue; const r = $('div', 'row' + (row.cls ? ' ' + row.cls : ''));
       for (const it of row) { if (it.el) { r.append(it.el); continue; } const b = $('button', it.kind === 'go' ? 'go' : it.kind === 'tag' ? 'tag' : 'chip' + (it.kind === 'ghost' ? ' ghost' : ''), it.html || esc(it.text)); b.type = 'button'; if (it.pressed != null) b.setAttribute('aria-pressed', String(!!it.pressed)); if (it.label) b.setAttribute('aria-label', it.label); if (it.current) b.setAttribute('aria-current', 'true'); b.onclick = it.on; if (it.id) refs[it.id] = b; r.append(b); }

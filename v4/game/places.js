@@ -158,11 +158,11 @@ R.market = (c) => {
 };
 R.bridge = (c) => {
   const { S } = c; c.ground(...GROUND.bridge);
-  const z0 = S.center_near.z - .3, w = water(70, 26, 0x1c3a5c, .92); at(w, 0, .06, z0 - 13.4); w.rotation.x = -Math.PI / 2; c.live(w);
+  const z0 = S.center_near.z - .3, w = water(240, 240, 0x1c3a5c, .92); at(w, 0, .06, z0 - 120.4); // 먼 물은 안개 속으로 이어진다 w.rotation.x = -Math.PI / 2; c.live(w);
   c.add(at(jitter(box(70, .5, .8, 0x55625c), .06, 3), 0, -.1, z0 - .2));
   const br = at(plankBridge(11, 1.5), S.center_far.x, 0, z0); c.liveGroup(br); c.hooks.planks = br.userData.planks;
   // 다리는 처음 몇 칸만 있고, 디딜 때마다 한 칸씩 생긴다
-  br.userData.planks.forEach((p, i) => { p.userData.y0 = p.position.y; if (i > 3) { p.material.opacity = 0; p.position.y -= .6; } });
+  br.userData.planks.forEach((p, i) => { p.userData.y0 = p.position.y; p.userData.i = i; if (i > 3) { p.material.opacity = 0; p.position.y -= .6; } });
   c.add(pathStrip({ x: 0, z: 9 }, { x: 0, z: z0 + .3 }, 1.5, 0x7d8078, 2));
   c.add(pathStrip({ x: -.6, z: S.left_near.z + 1.4 }, { x: S.left_near.x - 7, z: S.left_near.z - .2 }, 1.2, 0x7d8078, 4));
   c.add(at(rocks(4, .9, 2), S.right_near.x + 1.4, 0, z0 + .9), at(rocks(3, .7, 5), S.left_near.x - 2.6, 0, z0 + .7), at(oldPine(3), S.right_near.x + 2.2, 0, z0 + 1.6));
@@ -172,17 +172,27 @@ R.bridge = (c) => {
   const l3 = at(makeProp('lantern'), S.left_near.x - 3.6, 0, S.left_near.z - .5); c.live(l3);
 };
 R.inn = (c) => {
-  const { S } = c; c.ground(...GROUND.inn);
-  const zb = S.right_far.z - 2.6;
-  c.add(at(choga({ w: 9, d: 2.8, seed: 6 }), 0, 0, zb - 1.2));
-  c.add(at(box(11, 3.3, .12, 0xd9c7a2), 0, 1.65, zb + .32)); // 그림자가 비치는 흙벽
-  c.add(at(pyeongsang(2.4, 1.6, .34), S.right_far.x + .1, 0, S.right_far.z - .1), at(pyeongsang(2.2, 1.5, .34), S.left_far.x - .3, 0, S.left_far.z - .2));
-  c.add(at(stoneWall(5, .9, 3), -6.2, 0, S.left_near.z - .5, 0, 1.2, 0), at(stoneWall(5, .9, 4), 6.2, 0, S.right_near.z - .5, 0, -1.2, 0), at(jars(5, 4), S.left_far.x - 2.6, 0, zb + 1.4, 0, .3, 0));
-  const fl = at(flag('酒'), S.left_far.x + 1.3, 2.6, zb + .9); c.live(fl); c.add(at(cyl(.035, .04, 3.3, WOOD_D, 5), S.left_far.x + 1.05, 1.65, zb + .9));
-  c.liveGroup(lanternString([-4.2, 2.9, zb + .7], [4.2, 2.9, zb + .7], 6, [0xffb060, 0xff9a50]));
-  c.add(pathStrip({ x: 0, z: 9 }, { x: 0, z: S.center_near.z }, 1.5, 0x94785a, 2));
-  c.light(S.right_far.x - .4, 1.7, S.right_far.z + .8, 0xff9a48, 9, 8); c.light(S.left_far.x, 1.7, S.left_far.z + .8, 0xff9a48, 7, 8);
-  c.hooks.shadowWall = { z: zb + .4 };
+  // 주막: 처마 밑 안쪽으로 들어와 있는 구도. 뒤는 창호지 문이 난 흙벽, 위는 서까래와 처마, 양옆은 기둥과 벽.
+  const { S } = c; c.ground(0x6e553f, 0x5f4936);
+  const zb = S.right_far.z - 2.3, W2 = 6.4, H = 2.75, zf = zb + 7.2, WALL = 0xcdb68e, BEAM = 0x4a3324;
+  c.add(at(box(W2 * 2 + .6, H, .16, WALL), 0, H / 2, zb), at(box(W2 * 2 + .6, .5, .2, 0x8a7458), 0, .25, zb + .03)); // 그림자가 비치는 흙벽과 하방
+  for (const x of [-W2, -2.2, 2.2, W2]) c.add(at(box(.2, H, .2, BEAM), x, H / 2, zb + .1));
+  c.add(at(box(W2 * 2 + .6, .2, .22, BEAM), 0, H - .1, zb + .1), at(box(W2 * 2 + .6, .1, .18, BEAM), 0, 1.75, zb + .08));
+  for (const x of [-4.3, 4.3]) { const d = at(litDoor(1.5, 1.45), x, 1.0, zb + .1); c.live(d); c.add(at(box(1.7, .08, .1, BEAM), x, 1.76, zb + .12), at(box(1.7, .08, .1, BEAM), x, .25, zb + .12)); }
+  // 옆벽: 안쪽으로 좁아지게
+  c.add(at(box(.16, H, 6.2, 0xbfa780), -W2 - .1, H / 2, zb + 3.0, 0, .1, 0), at(box(.16, H, 6.2, 0xbfa780), W2 + .1, H / 2, zb + 3.0, 0, -.1, 0));
+  // 서까래와 처마: 화면 위를 덮어 하늘을 가린다
+  for (let i = -6; i <= 6; i++) c.add(at(box(.12, .12, 7.6, BEAM), i * 1.05, H + .22 + .0, zb + 3.6, -.07, 0, 0));
+  c.add(at(box(W2 * 2 + 1.6, .1, 7.9, 0x7a6248), 0, H + .42, zb + 3.6, -.07, 0, 0), at(jitter(box(W2 * 2 + 2.2, .5, 8.6, 0xb08a4a), .05, 4), 0, H + .78, zb + 3.7, -.07, 0, 0));
+  for (const x of [-W2 + .2, W2 - .2]) c.add(at(box(.22, H, .22, BEAM), x, H / 2 - .15, zf - .2));
+  // 평상과 소반, 그릇
+  for (const [k, w] of [['right_far', 2.4], ['left_far', 2.2]]) { const P2 = S[k], px = P2.x + (k === 'right_far' ? .1 : -.3), pz = P2.z - .1; c.add(at(pyeongsang(w, 1.6, .34), px, 0, pz)); const tb = at(sc(makeProp('table'), .7), px + (k === 'right_far' ? -.6 : .6), .34, pz - .2); c.add(tb, at(sc(makeProp('tea'), .8), tb.position.x, .34 + .22, tb.position.z), at(sc(makeProp('food'), .7), tb.position.x + .2, .34 + .215, tb.position.z + .12)); }
+  c.add(at(jars(5, 4), -W2 + 1.1, 0, zb + .9, 0, .3, 0), at(jars(3, 7), W2 - 1.0, 0, zb + 1.0, 0, -.4, 0), at(makeProp('pot'), W2 - 1.5, 0, zb + 3.3));
+  // 매달린 등: 처마 밑으로 줄지어
+  for (const [x, z, col] of [[-3.1, zb + 1.5, 0xffb060], [0, zb + 1.2, 0xff9a50], [3.1, zb + 1.5, 0xffb060], [-1.7, zb + 4.4, 0xffc070], [1.9, zb + 4.6, 0xffc070]]) { const l = at(hangingLantern(col, 1.15), x, H - .5, z); c.live(l); c.add(at(cyl(.008, .008, .5, 0x2a2018, 4), x, H - .08, z)); }
+  c.light(0, 2.0, zb + 1.6, 0xff9a48, 11, 10); c.light(-2.6, 1.9, zb + 4.2, 0xffa858, 7, 8); c.light(2.8, 1.9, zb + 4.4, 0xffa858, 7, 8);
+  c.add(pathStrip({ x: 0, z: 9 }, { x: 0, z: zf }, 1.6, 0x8a6e52, 2));
+  c.hooks.shadowWall = { z: zb + .1, x0: -1.9, x1: 1.9, h: H };
 };
 R.well = (c) => {
   const { S } = c; c.ground(...GROUND.well);

@@ -2,7 +2,7 @@
 import { THREE, glow, lerp, clamp, ease, canvasTex, FONT_SERIF, at, sc } from './kit.js';
 import { moodFor, mixMood } from './stage.js';
 import { makePerson } from './people.js';
-import { makeMemoryStone, makeEnvelope } from './props.js';
+import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
 import { STORY } from './story.js';
 import { $, esc } from './ui.js';
 
@@ -51,22 +51,25 @@ export class Journey {
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', { where: R.name }, 'sp']);
     const ch = r.choice; for (const [id, t] of b.targets) t.marker.state = id === ch.id ? 'chosen' : 'faded';
     app.audio.chime(2);
-    await this.act(scene, ch, b);
+    const cq = ch.consequence || {}; let shown = false;
+    await this.act(scene, ch, b, () => { shown = true; if (cq.caption) ui.caption(cq.caption); }); // 결과 자막은 연기와 함께 뜬다
     app.session = P.applyChoice(app.session, scene.id, ch.id);
     st.dressPlayer(app.session.state.items);
-    const cq = ch.consequence || {}; if (cq.caption) await ui.captionWait(cq.caption);
+    if (cq.caption) await ui.captionWait(cq.caption, 2600);
     return 'ok';
   }
   // 고장마다 입히는 판타지
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
-    if (hooks.shadowWall) { // 주막: 그림자가 주인과 다르게 움직인다
-      const black = new THREE.MeshBasicMaterial({ color: 0x1a1208, transparent: true, opacity: .3, fog: false, depthWrite: false });
-      for (const a of st.actors.slice()) { if (!a.spec || a.animal) continue; const sh = makePerson(a.role, { pose: 'stand' }); sh.root.traverse(o => { if (o.isMesh) { o.material = black; o.castShadow = false; } if (o.isSprite) o.visible = false; });
-        sh.root.scale.set(1.9, 1.9, .02); sh.root.position.set(a.root.position.x + .7, 0, hooks.shadowWall.z + .02); sh.pose = 'wave'; sh.shadowOf = a; st.addActor(sh);
-        st.tickers.push(t => { sh.pose = Math.sin(t * .35) > 0 ? 'wave' : 'work'; sh.lookY = Math.sin(t * .6) * .6; }); }
+    if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
+      const black = new THREE.MeshBasicMaterial({ color: 0x24160a, transparent: true, opacity: .46, fog: false, depthWrite: false }), W = hooks.shadowWall;
+      const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);
+      owners.forEach((a, i) => { const sh = makePerson(a.role || 'friend', { pose: 'stand', age: a === st.player ? 22 : undefined }); sh.root.traverse(o => { if (o.isMesh) { o.material = black; o.castShadow = false; } if (o.isSprite) o.visible = false; });
+        const k = 1.3; sh.root.scale.set(k, k, .02); sh.root.position.set(lerp(W.x0, W.x1, owners.length > 1 ? i / (owners.length - 1) : .5), .28, W.z + .1); sh.root.rotation.y = 0; sh.shadowOf = a; st.addActor(sh);
+        st.tickers.push(t => { const ph = t * .5 + i * 2.1, m = Math.floor(ph / 3.14) % 3; sh.wave = m === 0 ? 1 : 0; sh.strike = m === 1 ? 1 : 0; sh.bow = m === 2 ? .6 : 0; sh.root.rotation.y = Math.sin(ph * .7) * .5; sh.root.position.y = .28 + Math.abs(Math.sin(ph * 1.3)) * .08; }); });
     }
-    if (hooks.planks) st.tickers.push(() => { const pz = st.player.root.position.z, base = hooks.planks[0].parent; for (const p of hooks.planks) { const wz = base.position.z + p.position.z, on = pz < wz + 1.25 || p.userData.on; if (on && p.material.opacity < 1) { p.userData.on = true; p.material.opacity = Math.min(1, p.material.opacity + .09); p.position.y = lerp(p.position.y, p.userData.y0, .2); if (p.material.opacity > .5 && !p.userData.rang) { p.userData.rang = true; this.app.audio.tick(); } } } });
+    if (hooks.planks) st.tickers.push(() => { const pz = st.player.root.position.z, base = hooks.planks[0].parent, tt = performance.now() / 1000; for (const p of hooks.planks) { if (!p.userData.on && p.userData.i > 3 && p.userData.i < 8 && pz > base.position.z + p.position.z + 1.25) { const k = Math.max(0, Math.sin(tt * 1.5 - (p.userData.i - 4) * .8)); p.material.opacity = k * (.5 - (p.userData.i - 4) * .11); p.position.y = p.userData.y0 - .5 + k * .5; } // 고르기 전에도 널이 생겼다 사라지는 것이 보인다
+      const wz = base.position.z + p.position.z, on = pz < wz + 1.25 || p.userData.on; if (on && p.material.opacity < 1) { p.userData.on = true; p.material.opacity = Math.min(1, p.material.opacity + .09); p.position.y = lerp(p.position.y, p.userData.y0, .2); if (p.material.opacity > .5 && !p.userData.rang) { p.userData.rang = true; this.app.audio.tick(); } } } });
   }
   // 눌러서 고르는 자리. 진짜 단추라서 키보드와 화면낭독기로도 고를 수 있다.
   targetButtons(scene, b) {
@@ -94,45 +97,97 @@ export class Journey {
     return { remove: () => { st.onFrame = null; wrap.remove(); } };
   }
   // 고른 뒤의 연기. 어느 쪽이든 같은 길이와 같은 정성으로.
-  async act(scene, ch, b) {
+  // 선택의 뜻에 맞는 연기를 고른다. 엔진의 action은 여섯 가지뿐이라 글과 물건 종류를 함께 본다.
+  actKind(ch, t) {
+    const txt = `${ch.label || ''} ${(ch.consequence && ch.consequence.caption) || ''}`, kind = (t.obj && (t.obj.userData.kind || (t.obj.userData.spec && t.obj.userData.spec.kind))) || '', sets = (ch.consequence && ch.consequence.sets) || {};
+    if (t.type === 'path') return /배웅|떠나보|손을 흔/.test(txt) ? 'farewell' : 'cross';
+    if (t.type === 'self') return 'wait';
+    if (t.type === 'cast') return /손을 잡|손잡|업고|부축|끌어|안아/.test(txt) ? 'hold' : /건네|내민|나눠|쥐여|준다|놓고/.test(txt) && ch.action === 'give' ? 'give' : /배웅|떠나보|보내/.test(txt) ? 'farewell' : 'talk';
+    if (/drum|bell|flute/.test(kind) || /친다|두드|울린|분다|불어/.test(txt)) return 'strike';
+    if (/fire/.test(kind) || /불을 (피|지|붙|살)|불씨|지핀/.test(txt)) return 'kindle';
+    if (/rope/.test(kind) || /묶|맨다|매어|동여/.test(txt)) return 'tie';
+    if (/bench/.test(kind) || /앉/.test(txt)) return 'sit';
+    if (ch.action === 'give') return 'give';
+    if (ch.action === 'wait') return 'wait';
+    if (ch.action === 'leave') return 'farewell';
+    if (sets.item || /줍|집어|챙|담는|꺾|주워/.test(txt)) return 'pick';
+    return 'peer';
+  }
+  async act(scene, ch, b, showCap = () => {}) {
     const { app, ui, stage: st } = this, T = st.tweens, pl = st.player, t = b.targets.get(ch.id), tp = t.pos, R0 = st.baseRig, sets = (ch.consequence && ch.consequence.sets) || {};
+    const kind = this.actKind(ch, t), o = t.obj, a = t.actor, Sc = pl.body.scale.y, cast = [...st.actors].filter(x => x !== pl && x.root.visible && !st.companions.includes(x));
     pl.lookAt(null);
-    const dir = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z); const dist = dir.length() || 1; dir.normalize();
-    const cam2 = { pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .62, tp.z + 5.6), .42), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov };
-    st.camTo(cam2, 2.6, ease.io);
+    const dir = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z); dir.normalize();
     const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + (i % 2 ? .8 : -.8), z + 1.1 + i * .3, { speed: 1.4 }));
-    const type = t.type, action = ch.action;
-    if (type === 'path' && b.hooks.planks && Math.abs(tp.x) < 1) {
-      // 디딜 때마다 한 칸씩 생기는 다리
-      const z0 = b.hooks.planks[0].parent.position.z; follow(tp.x, z0 + 1.6);
-      await pl.walkTo(tp.x, z0 + .2, { speed: 1.5 }); pl.crouch = .35; await ui.sleep(500); pl.crouch = 0;
-      const zEnd = z0 - 7.2; st.camTo({ pos: cam2.pos.clone().add(V(0, -.3, -4.6)), look: V(tp.x, .9, zEnd - 1), fov: R0.fov }, 5.2, ease.lin);
-      const lift = () => { const k = clamp((z0 - pl.root.position.z) / 11); pl.root.position.y = pl.root.position.z < z0 ? .34 + Math.sin(k * Math.PI) * .28 : 0; }; st.tickers.push(lift);
-      await pl.walkTo(tp.x, zEnd, { speed: 1.35 });
-    } else if (type === 'path') {
-      follow(tp.x, tp.z); await pl.walkTo(tp.x, tp.z, { speed: 1.5 }); pl.look = null;
-      const far = V(tp.x + dir.x * 4, 0, tp.z + dir.z * 4 - 1.5); follow(far.x, far.z + 1); pl.lookAt(V(far.x, 1.2, far.z)); await ui.sleep(450); pl.lookAt(null);
-      await pl.walkTo(far.x, far.z, { speed: 1.35 });
-    } else if (type === 'cast' && t.actor) {
-      const a = t.actor; follow(tp.x - dir.x * 1.8, tp.z - dir.z * 1.8);
-      await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: 1.15 });
-      a.lookAt(pl.root.position.clone().setY(1.3)); pl.lookAt(a.root.position.clone().setY(1.3 + a.root.position.y)); a.wave = 1; await ui.sleep(500); pl.bow = .5; await ui.sleep(450); pl.bow = 0; a.wave = 0;
-      a.say(true); await ui.sleep(700); a.say(false); pl.say(true); await ui.sleep(700); pl.say(false);
-      if (sets.companion && a.setPose) { a.setPose('stand'); a.root.position.y = 0; a.look = null; st.companions.push(a); }
-    } else if (action === 'wait' || type === 'self') {
-      const seat = t.obj && /bench/.test(t.obj.userData.kind || '');
-      if (type !== 'self') await pl.walkTo(tp.x + (seat ? 0 : -dir.x * .7), tp.z + (seat ? .15 : -dir.z * .7), { speed: 1.5 });
-      pl.root.rotation.y = Math.PI * (seat ? 0 : 1); pl.setPose('sit'); pl.root.position.y = seat ? .36 : 0;
-      const m0 = st.mood; await st.moodTo(mixMood(m0, moodFor('night', 'mist'), .25), 1.2); await ui.sleep(500); await st.moodTo(m0, .9);
-    } else {
-      // 물건: 다가가 몸을 낮추고 살핀다. 얻는 것이 있으면 보따리로 들어온다.
-      await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: .95 }); follow(tp.x - dir.x * 2, tp.z - dir.z * 2);
-      pl.lookAt(V(tp.x, .8, tp.z)); pl.reach = 1; if (action === 'pick' || action === 'give') pl.crouch = .5; await ui.sleep(750);
-      if (t.obj && (action === 'pick' || (sets.item && action !== 'walk'))) { const o = t.obj, p0 = o.position.clone(), s0 = o.scale.x; await T.run(.7, k => { o.position.lerpVectors(p0, pl.root.position.clone().setY(1.0 * pl.body.scale.y), k); o.position.y += Math.sin(k * Math.PI) * .5; o.scale.setScalar(s0 * (1 - k * .9)); }, ease.io); o.visible = false; }
-      else if (t.obj) { const g = glow(0xfff0cc, 2.2, 0); g.position.copy(tp).setY(1.1); st.world.add(g); await T.run(.9, k => { g.material.opacity = Math.sin(k * Math.PI) * .7; }); st.world.remove(g); }
-      pl.reach = 0; pl.crouch = 0; await ui.sleep(250);
+    const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
+    // 그 순간 가까이 들어갔다가 나오는 카메라
+    const near = (focus, d = 3.1, h = 1.25) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(pl.root.position.x > 0 ? -1.15 : 1.15); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d)).add(side).setY(Math.max(1.05, h * Sc + .55)), look: focus.clone().setY(Math.max(.55, focus.y)), fov: R0.fov * .86 }, 1.2, ease.io); };
+    const away = () => st.camTo({ pos: R0.pos.clone().lerp(V(pl.root.position.x * .6, R0.pos.y * .7, pl.root.position.z + 5.2), .5), look: R0.look.clone().lerp(pl.root.position.clone().setY(.9), .7), fov: R0.fov }, 1.4, ease.io);
+    const spark = async (at2, col = 0xfff0cc, size = 1.6) => { const g = glow(col, size, 0); g.position.copy(at2); st.world.add(g); await T.run(.8, k => { g.material.opacity = Math.sin(k * Math.PI) * .75; g.scale.setScalar(size * (.6 + k * .7)); }); st.world.remove(g); };
+    st.camTo({ pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .7, tp.z + 5.6), .4), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov }, 2.2, ease.io);
+
+    if (kind === 'cross') { // 건너기
+      if (b.hooks.planks && Math.abs(tp.x) < 1) {
+        const z0 = b.hooks.planks[0].parent.position.z; follow(tp.x, z0 + 1.6);
+        await pl.walkTo(tp.x, z0 + .2, { speed: 1.5 }); pl.crouch = .35; near(V(tp.x, .6, z0 - .6), 3.4, 1.4); showCap(); await ui.sleep(700); pl.crouch = 0;
+        const zEnd = z0 - 7.2; st.camTo({ pos: V(tp.x + 1.6, 2.1, z0 + 2.6), look: V(tp.x, .9, zEnd - 1), fov: R0.fov }, 4.8, ease.lin);
+        const lift = () => { const k = clamp((z0 - pl.root.position.z) / 11); pl.root.position.y = pl.root.position.z < z0 ? .34 + Math.sin(k * Math.PI) * .28 : 0; }; st.tickers.push(lift);
+        await pl.walkTo(tp.x, zEnd, { speed: 1.35 });
+      } else {
+        follow(tp.x, tp.z); await pl.walkTo(tp.x, tp.z, { speed: 1.5 });
+        const far = V(tp.x + dir.x * 4, 0, tp.z + dir.z * 4 - 1.5); pl.lookAt(V(far.x, 1.2, far.z)); near(V(tp.x, 1 * Sc, tp.z), 3.2); showCap(); await ui.sleep(900); pl.lookAt(null);
+        follow(far.x, far.z + 1); away(); await pl.walkTo(far.x, far.z, { speed: 1.35 });
+      }
+    } else if (kind === 'talk' || kind === 'hold' || (kind === 'give' && a) || (kind === 'farewell' && a)) { // 사람에게: 상대가 돌아보고 반응한다
+      follow(tp.x - dir.x * 1.8, tp.z - dir.z * 1.8);
+      await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: kind === 'hold' ? .75 : 1.1 });
+      const ah = (a.body ? a.body.scale.y : 1) * 1.3 + a.root.position.y, mid = pl.root.position.clone().lerp(a.root.position, .5).setY(Math.max(.9, (1.25 * Sc + ah) / 2));
+      a.face && a.face(pl.root.position.x, pl.root.position.z); a.lookAt(pl.root.position.clone().setY(1.3 * Sc)); pl.lookAt(a.root.position.clone().setY(ah)); if (a.feel) a.feel('surprise', .9);
+      near(mid, 3.0); await ui.sleep(500); showCap();
+      if (kind === 'talk') { pl.bow = .35; await ui.sleep(400); pl.bow = 0; pl.say(true); pl.gesture = 1; await ui.sleep(900); pl.say(false); pl.gesture = 0; if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); a.say(true); if ('gesture' in a) a.gesture = 1; await ui.sleep(1100); a.say(false); if ('gesture' in a) a.gesture = 0; pl.nod(1); }
+      else if (kind === 'hold') { pl.offer = 1; await ui.sleep(500); if ('offer' in a) a.offer = 1; if (a.feel) a.feel('smile', 3); await spark(mid.clone().setY(.95 * Sc), 0xffe2b0, .9); a.nod && a.nod(1); await ui.sleep(500); pl.offer = 0; if ('offer' in a) a.offer = 0; }
+      else if (kind === 'give') { pl.offer = 1; await ui.sleep(450); const it = makeItem({ shape: 'pouch' }); it.scale.setScalar(.9); it.position.copy(pl.root.position).setY(1.0 * Sc); st.world.add(it); const p0 = it.position.clone(), p1 = a.root.position.clone().setY(Math.min(ah - .25, 1.05)); if ('offer' in a) a.offer = 1; await T.run(.7, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .18; }, ease.io); if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); await ui.sleep(600); st.world.remove(it); pl.offer = 0; if ('offer' in a) a.offer = 0; }
+      else { pl.wave = 1; if ('wave' in a) a.wave = 1; await ui.sleep(900); const out = V(a.root.position.x + (a.root.position.x > 0 ? 6 : -6), 0, a.root.position.z - 5); a.lookAt(null); a.setPose && a.setPose('stand'); a.walkTo(out.x, out.z, { speed: 1.2 }); await ui.sleep(1500); pl.wave = 0; }
+      if (sets.companion && a.setPose && kind !== 'farewell') { a.setPose('stand'); a.root.position.y = 0; a.look = null; st.companions.push(a); }
+    } else if (kind === 'wait') { // 기다리기: 그 자리에 앉아 때가 바뀌기를 본다
+      const seat = o && /bench/.test(o.userData.kind || '');
+      if (t.type !== 'self') await pl.walkTo(tp.x + (seat ? 0 : -dir.x * .7), tp.z + (seat ? .15 : -dir.z * .7), { speed: 1.5 });
+      pl.root.rotation.y = Math.PI * (seat ? 0 : 1); pl.setPose('sit'); pl.root.position.y = seat ? .36 : 0; near(pl.root.position.clone().setY(.7), 3.4); showCap(); watch();
+      const m0 = st.mood; await st.moodTo(mixMood(m0, moodFor('night', 'mist'), .3), 1.4); await ui.sleep(500); await st.moodTo(m0, 1.0);
+    } else { // 물건에게
+      const stop = kind === 'sit' ? .0 : kind === 'strike' ? .8 : .9;
+      await pl.walkTo(tp.x, tp.z + (kind === 'sit' ? .12 : 0), { speed: 1.5, stop }); follow(tp.x - dir.x * 2, tp.z - dir.z * 2 + .6);
+      const oh = o ? Math.min(1.1, .35 * (o.scale.y || 1)) : .4, focus = V(tp.x, Math.max(.6, (oh + 1.0 * Sc) / 2), tp.z);
+      if (kind !== 'sit') pl.lookAt(V(tp.x, oh, tp.z));
+      near(focus, kind === 'sit' ? 3.4 : 2.9); await ui.sleep(350); showCap();
+      if (kind === 'strike') { // 치기·불기: 물건이 울리고, 둘레 사람이 돌아본다
+        pl.strike = 1; watch('smile'); const body = (o && o.userData.body) || o, s0 = body ? body.scale.clone() : null, r0 = o ? o.rotation.z : 0, t0 = performance.now();
+        const beat = () => { const k = (performance.now() - t0) / 1000, p = Math.abs(Math.sin(k * 9)); if (body) body.scale.set(s0.x * (1 + p * .07), s0.y * (1 - p * .05), s0.z * (1 + p * .07)); if (o && o.userData.swing) o.rotation.z = r0 + Math.sin(k * 5) * .12; }; st.tickers.push(beat);
+        for (let i = 0; i < 4; i++) { app.audio.drop(); spark(V(tp.x, oh + .5, tp.z + .2), 0xffe6b0, .8 + i * .15); cast.forEach(c => c.nod && c.nod(1)); await ui.sleep(480); }
+        pl.strike = 0; const ix = st.tickers.indexOf(beat); if (ix >= 0) st.tickers.splice(ix, 1); if (body) body.scale.copy(s0);
+      } else if (kind === 'kindle') { // 불 피우기
+        pl.crouch = .6; pl.tie = .8; await ui.sleep(900); const L = st.addLight ? st.addLight(tp.x, .7, tp.z, 0xffa040, 0, 7) : null; const g = glow(0xffb050, 1.2, 0); g.position.set(tp.x, .55, tp.z); st.world.add(g);
+        await T.run(1.2, k => { g.material.opacity = k * .8; g.scale.setScalar(1.2 * (.4 + k)); if (L) L.intensity = k * 8; }, ease.out); watch('smile'); pl.tie = 0; pl.crouch = .3; await ui.sleep(700); pl.crouch = 0;
+      } else if (kind === 'tie') { // 묶기
+        pl.crouch = .45; pl.tie = 1; await ui.sleep(1500); pl.tie = 0; await spark(V(tp.x, oh + .2, tp.z), 0xfff0cc, .9); pl.crouch = 0; pl.nod(1);
+      } else if (kind === 'sit') { // 앉기
+        pl.root.rotation.y = 0; pl.setPose('sit'); pl.root.position.y = (o && /bench|table/.test(o.userData.kind || '')) ? .34 * (o.scale.y || 1) : 0; watch(); await ui.sleep(1200); cast.forEach(c => { if (c.nod) c.nod(1); if (c.feel) c.feel('smile', 2.5); }); await ui.sleep(900);
+      } else if (kind === 'give') { // 건네기·놓아두기: 가진 것을 내려놓는다. 물건은 그 자리에 남는다.
+        pl.crouch = .45; pl.offer = 1; await ui.sleep(500); const it = makeItem({ shape: 'pouch' }); it.scale.setScalar(.8); const p0 = pl.root.position.clone().setY(.8 * Sc), p1 = V(tp.x, oh + .12, tp.z); it.position.copy(p0); st.world.add(it);
+        await T.run(.6, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .15; }, ease.io); app.audio.drop(); watch('smile'); cast.forEach(c => c.nod && c.nod(2)); pl.offer = 0; pl.crouch = 0; await ui.sleep(800);
+      } else if (kind === 'pick') { // 줍기: 손에 들어 보고 보따리에 넣는다
+        pl.crouch = .55; pl.reach = 1; await ui.sleep(650);
+        if (o) { const p0 = o.position.clone(), s0 = o.scale.x, p1 = pl.root.position.clone().setY(1.05 * Sc).add(dir.clone().multiplyScalar(.3)); await T.run(.6, k => { o.position.lerpVectors(p0, p1, k); o.scale.setScalar(s0 * (1 - k * .45)); }, ease.io); pl.crouch = 0; pl.nod(1); await ui.sleep(650);
+          const p2 = pl.root.position.clone().setY(1.05 * Sc).sub(dir.clone().multiplyScalar(.25)); await T.run(.5, k => { o.position.lerpVectors(p1, p2, k); o.scale.setScalar(s0 * .55 * (1 - k * .9)); }, ease.io); o.visible = false; }
+        pl.reach = 0; pl.crouch = 0;
+      } else if (kind === 'farewell') { pl.wave = 1; watch(); await ui.sleep(1400); pl.wave = 0; }
+      else { // 들여다보기: 몸을 기울여 살핀다. 물건이 빛으로 답한다.
+        pl.bow = .7; pl.crouch = .25; await ui.sleep(700); if (o) { const y0 = o.position.y; await Promise.all([spark(V(tp.x, oh + .35, tp.z), 0xfff0cc, 1.4), T.run(.8, k => { o.position.y = y0 + Math.sin(k * Math.PI) * .06; })]); o.position.y = y0; } pl.nod(1); await ui.sleep(500); pl.bow = 0; pl.crouch = 0;
+      }
+      await ui.sleep(250);
     }
     if (sets.item) app.audio.chime(5);
+    away();
   }
 
   // ---------- 회상 이야기: 우물에 비친 어린 날 ----------
@@ -259,7 +314,7 @@ export class Journey {
       const badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
       const fById = Object.fromEntries(forecast.map(f => [f.id, f]));
       let rows = '';
-      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const body = f ? esc(f.line) + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `${it.ageFrom}~${it.ageTo}살 무렵: ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
+      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const ages = `${it.ageFrom ?? (f && f.ageFrom)}~${it.ageTo ?? (f && f.ageTo)}살 무렵`, body = f ? `<i class="ag">${ages}</i> ${esc(f.line)}` + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `<i class="ag">${ages}</i> ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
       if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 아직 묻지 않은 나이라 펴 보지 않았다.</span></li>`;
       if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었다.</span></li>';
       el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣는다</button></div>`;
