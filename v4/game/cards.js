@@ -1,6 +1,7 @@
 // 결과 카드: 결과에 들어오면 먼저 한 장씩 넘겨 본다. 글과 차례는 engine/persona-cards.js가 정하고 여기서는 보이기만 한다.
 // 먼저 보이는 것은 front뿐이다. folded와 「왜?」는 접어 두고, 별호의 note(비유라는 안내)는 늘 보인다. 카드는 id로 찾는다(일곱 장일 수 있다).
 import { $, esc } from './ui.js';
+import { soon } from './pulse.js';
 import { STORY } from './story.js';
 
 import { cleanName } from './labels.js';
@@ -71,7 +72,7 @@ function cardHtml(c, asks, askable, head = '', link = null) {
   const jars = items.filter((it) => it.ask), folded = items.filter((it) => it.folded && !it.ask), open = items.filter((it) => !it.folded && !it.ask);
   const why = [...whyLines(c), ...open.flatMap(whyLines)].filter((t, i, a) => a.indexOf(t) === i);
   const ask = (a, html, cls) => { if (!askable) return ''; asks.push(a); return `<button type="button" class="${cls}" data-ask="${asks.length - 1}">${html}</button>`; };
-  const jarHtml = jars.map((it) => (askable ? ask(it.ask, `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
+  const jarHtml = jars.map((it) => (askable ? ask(it.ask, shown.has(it.text) ? `<b>${esc(it.name || it.title || '')}</b><span>우물에서 열기</span>` /* 앞면에 이미 크게 적힌 글은 단지에 한 번 더 적지 않는다 */ : `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
   const share = c.kind === 'share' ? `<div class="spick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>${link ? `<button type="button" class="cbtn sm b2 linkb" data-link>${esc(link.label)}</button><p class="fine2 lk">${esc(link.note)}</p>` : ''}` : '';
   return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}">${head ? `<p class="gname">${esc(head)}</p>` : ''}<h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
     ${c.kind === 'share' ? `<p class="say">${esc(c.text || '')}</p>` : frontHtml(c)}${share}${jarHtml}
@@ -109,7 +110,7 @@ export function showCards(app) {
     stage.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) go(dx < 0 ? 1 : -1); });
     stage.addEventListener('pointercancel', () => { sx = null; });
     document.getElementById('ui').append(root); show(0, 1, false); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
-    requestAnimationFrame(() => { root.classList.add('on'); root.querySelector('.ribbon').focus({ preventScroll: true }); app.mark && app.mark('cards-shown'); });
+    soon(() => { root.classList.add('on'); root.querySelector('.ribbon').focus({ preventScroll: true }); app.mark && app.mark('cards-shown'); });
   });
 }
 

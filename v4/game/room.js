@@ -17,7 +17,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** 이름의 낱말마다 앞쪽(nf)과 뒤쪽(nb)을 가른다. 두 줄로 끊는 자리는 결과 화면과 같다. 이름을 못 지은 판은 모두 앞쪽이다 */
 export function nameHtml(title, front) {
   const n = String(title).startsWith(`${front} `) ? front.split(/\s+/).length : Infinity; let i = 0;
-  return twoLines(title).map((l) => l.split(/\s+/).map((w) => `<span class="${i++ < n ? 'nf' : 'nb'}">${esc(w)}</span>`).join(' ')).join('<br>');
+  return twoLines(title).map((l) => l.split(/\s+/).map((w) => `<span class="${i++ < n ? 'nf' : 'nb'}">${esc(w)}</span>`).join(' ')).join(' <br>');
 }
 export const frontOf = (app) => nameParts(app.saju, app.persona).front;
 /** 방에서 내는 자막: 만난 나가 많으면 처음, 가운데, 끝 셋만 말하고 나머지는 그림으로 둔다 */

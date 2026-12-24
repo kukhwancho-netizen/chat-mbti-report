@@ -71,14 +71,14 @@ async function market() {
   const note = (from, n = 3) => burst(st, from, 'note', { n, colors: [0xff8a7a, 0x6fb4f0, 0xffd24a], size: .36, up: 1.5 });
   const playing = setInterval(() => { if (gen !== my) return clearInterval(playing); if (!document.hidden) note(V(spots.musician[0], 1.2, spots.musician[1]), 1); }, 1400);
   bubble('장터', '악사가 해금을 켠다. 옆에 북이 비어 있다. 눈이 마주쳤다. 망했다.', 'cap');
-  const hint = add($('div', 'hint mid', '가 볼 곳을 누르세요. 한 번은 살펴보기, 또 한 번은 가기.<br>빠르게 두 번 누르면 바로 도착.'));
+  const hint = add($('div', 'hint mid', '가 볼 곳을 누르세요. 한 번은 살펴보기, 또 한 번은 가기. <br>빠르게 두 번 누르면 바로 도착.'));
   let focus = null, lastTap = 0, walking = false, done = false;
   const whoosh = () => { if (st.reduced) return; const w = add($('div', 'whoosh')); w.style.pointerEvents = 'none'; setTimeout(() => w.remove(), 320); burst(st, h.root.position.clone().setY(.2), 'dust', { n: 5, size: .5, up: .3 }); };
   const tap = (t, fast) => { const now = performance.now(); if (done) return;
     if (walking) { h.hurry(); whoosh(); return; } // 걷는 도중에 누르면 바로 도착
     if (focus !== t) { focus = t; lastTap = now; preview(t); return; }
     const quick = fast || now - lastTap <= 350; lastTap = now; go(t, quick); };
-  const preview = (t) => { for (const k in T) T[k].tag.classList.toggle('focus', T[k] === t); h.lookAt(V(t.at[0], .6, t.at[1])); boing(st, t.pop, .16, .45); bubble(t.name, t.label, 'cap'); hint.innerHTML = '한 번 더 누르면 걸어갑니다.<br>걷는 중에 누르면 바로 도착.'; };
+  const preview = (t) => { for (const k in T) T[k].tag.classList.toggle('focus', T[k] === t); h.lookAt(V(t.at[0], .6, t.at[1])); boing(st, t.pop, .16, .45); bubble(t.name, t.label, 'cap'); hint.innerHTML = '한 번 더 누르면 걸어갑니다. <br>걷는 중에 누르면 바로 도착.'; };
   const go = async (t, quick) => { walking = true; hint.remove(); const x = t.at[0] + t.stand[0], z = t.at[1] + t.stand[1]; h.lookAt(null); h.glance = null;
     if (quick) { whoosh(); await h.dashTo(x, z); } else await h.walkTo(x, z, { speed: 1.9 });
     if (gen !== my) return; walking = false; done = true; for (const k in T) T[k].tag.remove(); burst(st, V(x, .15, z), 'dust', { n: 6, size: .5, up: .35 }); await act(t); };
@@ -126,8 +126,8 @@ async function cardName() {
   const h = actor(hero(), 0, 0); h.feel('smile', 3); h.wave = 1; setTimeout(() => h.wave = 0, 1600); const my = gen;
   const fx = setInterval(() => { if (gen !== my) return clearInterval(fx); if (!document.hidden) { h.hop(.8); burst(st, V(0, 1.2, .2), 'star', { n: 4, spread: 1.3 }); } }, 2600);
   const nm = SPECIES[me.kind].name;
-  const c = cardBase(`<span class="ribbon">별호 카드</span><h2>${heroName(me.kind, me.color)}</h2><p class="big">새 취미 장비 풀세트,<br>사용 횟수 2회인 ${nm}</p>
-    <div class="why">${picked()} 시작이 빠른 쪽을 골랐을 때 붙는 별호입니다. 장비와 횟수는 빗댄 말입니다.<br><b>본보기라서 무엇을 골라도 이 별호가 나옵니다.</b></div>
+  const c = cardBase(`<span class="ribbon">별호 카드</span><h2>${heroName(me.kind, me.color)}</h2><p class="big">새 취미 장비 풀세트, <br>사용 횟수 2회인 ${nm}</p>
+    <div class="why">${picked()} 시작이 빠른 쪽을 골랐을 때 붙는 별호입니다. 장비와 횟수는 빗댄 말입니다. <br><b>본보기라서 무엇을 골라도 이 별호가 나옵니다.</b></div>
     <div class="row"><button class="btn b2 whybtn">왜?</button><button class="btn next">다음 카드</button></div><div class="sample">본보기 · 글과 값은 미리 정해 둔 것입니다</div>`);
   await new Promise(r => c.querySelector('.next').onclick = r);
 }
@@ -139,7 +139,7 @@ async function cardGukbap() {
   const pot = ctx.live(gukbapPot()), broth = pot.userData.broth, PX = st.portrait ? .45 : 0; pot.scale.setScalar(.72); pot.position.x = PX; const h = actor(hero(), st.portrait ? -.62 : -1.5, .45, .6); h.lookAt(V(PX, .8, 0));
   const c = cardBase(`<span class="ribbon">나라는 국밥</span><h2>얼큰 급발진 국밥</h2><ul class="gukbap">${GUK.map(g => `<li><i class="dot" style="background:#${new THREE.Color(g.c).getHexString()}"></i><span><small>${g.k}</small> ${g.v}<em>${g.say}</em></span></li>`).join('')}</ul>
     <p>첫 숟갈이 제일 맵다. 식기 전에 옆 가게가 궁금해진다.</p>
-    <div class="why">${picked()} 타고난 기질 넷을 양념과 고명의 분량으로 옮긴 카드입니다.<br><b>본보기라서 분량은 미리 정해 둔 값입니다.</b> 실제 판에서는 고른 장면에 맞춰 달라집니다.</div>
+    <div class="why">${picked()} 타고난 기질 넷을 양념과 고명의 분량으로 옮긴 카드입니다. <br><b>본보기라서 분량은 미리 정해 둔 값입니다.</b> 실제 판에서는 고른 장면에 맞춰 달라집니다.</div>
     <div class="row"><button class="btn b2 whybtn">왜?</button><button class="btn next">처음부터</button></div><div class="sample">본보기 · 글과 값은 미리 정해 둔 것입니다</div>`);
   const items = [...c.querySelectorAll('.gukbap li')]; items.forEach(li => li.classList.add('wait'));
   const next = new Promise(r => c.querySelector('.next').onclick = r);

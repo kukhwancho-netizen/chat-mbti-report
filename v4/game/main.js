@@ -13,23 +13,26 @@ import { guardPhone } from './phone.js';
 import { PEN, onDraw, setDraw, penOff } from './pen.js';
 import { drawCards, dressPage } from './draw.js';
 import { gateQuery, isLocalHost, drawRound, roadSeed } from './round.js';
+import { keepPulse, retire, VOID } from './pulse.js';
 
 const SAMPLE = { calendar: 'solar', leap: false, year: 1990, month: 5, day: 15, hour: 15, minute: 20, timeUnknown: false, gender: 'F', place: { name: '부산', lon: 129.08, lat: 35.18 } };
 const fresh = () => ({ calendar: 'solar', leap: false, year: 1990, month: 6, day: 15, hour: 12, minute: 0, timeUnknown: false, gender: null, place: null });
 
-export async function start({ gl, query, progress, notes = null }) {
+let opened = null; // 처음 열 때 받은 것. 「처음으로 돌아가기」가 창을 새로 열지 않고 다시 시작하는 데 쓴다(메모리에만)
+export async function start({ gl, query, progress, notes = null, carry = null }) {
+  opened = { gl, query, notes };
   query = gateQuery(query, location.hostname); /* 시험용 주소 값(at, plan, round …)은 이 기기에서 띄운 주소에서만 읽는다. 공개 주소에서는 nogl·rm·nosw만 남는다 */
-  if (query.get('look') === 'old') penOff(); else setDraw(query.get('look')); /* 시험용: 그림을 정해 놓고 연다(이 기기에서 띄운 주소에서만). old는 잉크 선이 안 되는 기기의 모습 */
-  const reduced = query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) document.body.classList.add('rm');
+  if (carry) { /* 처음으로 돌아온 판: 고른 그림을 그대로 둔다 */ } else if (query.get('look') === 'old') penOff(); else setDraw(query.get('look')); /* 시험용: 그림을 정해 놓고 연다(이 기기에서 띄운 주소에서만). old는 잉크 선이 안 되는 기기의 모습 */
+  const reduced = carry ? carry.reduced : query.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.classList.toggle('rm', reduced);
   document.title = `${STORY.title} — ${STORY.subtitle}`; /* 창 제목도 story.js의 title에서 읽는다 */
-  const app = { gl, query, reduced, engines, audio: new Audio(), answers: fresh(), seed: 1, round: 0, cardSalt: null, offline: 'none', resumed: false, past: [], walking: false };
+  const app = { gl, query, reduced, engines, audio: carry ? carry.audio : new Audio(), answers: fresh(), seed: 1, round: 0, cardSalt: null, offline: carry ? carry.offline : 'none', resumed: false, past: carry ? carry.past : [], walking: false };
   Save.purgeOld(); /* 옛 판이 기기에 남긴 것은 읽지 않고 지운다. 이 판은 기기에 아무것도 남기지 않는다 */
-  addEventListener('beforeunload', (e) => { if (app.walking) { e.preventDefault(); e.returnValue = ''; } }); /* 길을 걷는 중에만 묻는다. 첫 화면과 결과를 본 뒤에는 묻지 않는다 */
+  const leaving = (e) => { if (app.walking) { e.preventDefault(); e.returnValue = ''; } }; addEventListener('beforeunload', leaving); /* 길을 걷는 중에만 묻는다. 첫 화면과 결과를 본 뒤에는 묻지 않는다 */
   app.ui = new UI(document.getElementById('ui'), { reduced });
   app.hudItems = ({ skip } = {}) => [{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, ...(app.past.length && !app.walking ? [{ text: '지난 여정', label: `지난 여정 ${app.past.length}개 보기`, on: () => pastSheet(app) }] : []), 'sp', skip ? { icon: 'skip', text: '건너뛰기', label: '이 대목 건너뛰기', on: skip } : 'sp'];
   app.pauseMenu = () => pauseMenu(app); dressPage();
-  onDraw(() => { if (app.stage && app.stage.paused && app.stage.pen) app.stage.redraw(); }); /* 멈춤 창 뒤의 화면도 고르는 대로 바뀐다 */
+  const offDraw = onDraw(() => { if (app.stage && app.stage.paused && app.stage.pen) app.stage.redraw(); }); /* 멈춤 창 뒤의 화면도 고르는 대로 바뀐다 */
   // 받은 엽서(boot.js가 띄운다): 엽서를 보는 동안에는 첫 인사를 시작하지 않고 기다린다. 길을 걷는 중에 온 엽서는 덮지 않는다. 엽서의 내용은 app에 들이지 않는다
   app.noteGate = () => (notes ? notes.gate() : Promise.resolve()); if (notes) notes.busy = () => !!app.walking;
   const pq = query.get('plan'); if (engines.plans[pq]) { app.planName = pq; app.plan = engines.plans[pq]; app.planFixed = true; } // 시험용: 길을 주소로 정한다
@@ -40,12 +43,13 @@ export async function start({ gl, query, progress, notes = null }) {
     const { Stage } = await import('./stage.js');
     try { app.stage = new Stage(document.getElementById('stage'), { reduced, lockQuality: query.get('q') }); } catch (e) { gl = app.gl = false; }
   }
-  if (!gl) document.body.classList.add('nogl');
+  document.body.classList.toggle('nogl', !gl);
+  app.unhook = () => { removeEventListener('beforeunload', leaving); offDraw(); }; /* 처음으로 돌아갈 때 이 판이 걸어 둔 것을 뗀다 */
   if (gl && notes) notes.setPainter(faceFor); /* 엽서에 그린 동물의 얼굴: 3D가 되는 기기에서만, 준비된 뒤에 올라온다 */
   guardPhone(app); /* 휴대폰에서 흔한 탈: 돌린 화면, 다른 앱에 다녀온 뒤, 뒤로 가기로 돌아왔을 때 */
   if (gl) {
     const [{ Intake }, { Journey }] = await Promise.all([import('./intake.js'), import('./journey.js')]);
-    app.Intake = Intake; app.Journey = Journey; app.stage.start();
+    app.Intake = Intake; app.Journey = Journey; app.stage.start(); app.pulse = keepPulse(app.stage); /* 그림 부름이 끊겨도 움직임이 시계로 이어진다 */
     progress(96, '');
     loop3d(app);
   } else { const { runFlat } = await import('./flat.js'); runFlat(app); }
@@ -133,14 +137,39 @@ function pauseMenu(app) {
     sh.querySelector('[data-a=snd]').onclick = (e) => { app.audio.enable(!app.audio.on); e.currentTarget.querySelector('span').textContent = app.audio.on ? '켜짐' : '꺼짐'; };
     sh.querySelector('[data-a=rm]').onclick = (e) => { app.reduced = !app.reduced; document.body.classList.toggle('rm', app.reduced); app.ui.reduced = app.reduced; if (st) { st.reduced = app.reduced; st.tweens.speed = app.reduced ? 100 : 1; } e.currentTarget.querySelector('span').textContent = app.reduced ? '켜짐' : '꺼짐'; };
   });
-  const home = () => { app.walking = false; location.replace(location.pathname + (app.query.get('nosw') ? '?nosw=1' : '')); };
+  const reopen = () => { app.walking = false; location.replace(location.pathname + (app.query.get('nosw') ? '?nosw=1' : '')); }; /* 창을 새로 연다: 이 창의 메모리에 있던 것이 모두 사라진다 */
+  const home = () => { app.walking = false; if (!startOver(app)) reopen(); };
   const loop = async () => { for (;;) { const v = await open();
     if (v === 'trail') { await openTrail(app); continue; }
     if (v === 'past') { await pastSheet(app); continue; }
     if (v === 'name') { await renameSheet(app); continue; }
-    if (v === 'wipe') { const yes = await app.ui.sheet((sh, close) => { sh.innerHTML = '<h3>모두 지우기</h3><p class="d">태어난 때, 이름, 지금까지 고른 길, 지난 여정을 이 창에서 모두 지우고 첫 화면으로 돌아갑니다. 기기에는 처음부터 남긴 것이 없습니다.</p><div class="acts"><button type="button" class="btn sub" data-x="n">그만두기</button><button type="button" class="btn" data-x="y">모두 지우기</button></div>'; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); }); if (!yes) continue; wipePast(app); Save.purgeOld(); home(); return 'home'; }
+    if (v === 'wipe') { const yes = await app.ui.sheet((sh, close) => { sh.innerHTML = '<h3>모두 지우기</h3><p class="d">태어난 때, 이름, 지금까지 고른 길, 지난 여정을 이 창에서 모두 지우고 첫 화면으로 돌아갑니다. 기기에는 처음부터 남긴 것이 없습니다.</p><div class="acts"><button type="button" class="btn sub" data-x="n">그만두기</button><button type="button" class="btn" data-x="y">모두 지우기</button></div>'; sh.querySelector('[data-x=n]').onclick = () => close(false); sh.querySelector('[data-x=y]').onclick = () => close(true); }); if (!yes) continue; wipePast(app); Save.purgeOld(); reopen(); return 'home'; }
     if (v === 'home') home(); return v; } };
   return loop().finally(() => { if (st) st.paused = false; });
+}
+// 처음으로 돌아가기: 창을 새로 열지 않고 무대와 화면만 새로 짓는다. 고른 그림(pen.js의 변수), 소리, 움직임 줄이기, 지난 여정은 이 창의 메모리에 그대로 남는다.
+// 태어난 때·이름·고른 길은 옛 판과 함께 버린다. 기기와 주소에는 아무것도 쓰지 않는다. 못 하게 되면 false를 돌려주고, 부른 쪽이 예전처럼 창을 새로 연다.
+export function startOver(app) {
+  if (!opened || app.dead || document.querySelector('canvas.stage2') || (app.stage && app.stage.lost)) return false; /* 그림판을 새로 깔아 쓰던 창(phone.js)과 그림판을 잃은 채인 창은 새로 연다 */
+  const st = app.stage, carry = { audio: app.audio, past: app.past, reduced: app.reduced, offline: app.offline }, gl = !!(opened.gl && app.gl !== false), keepSw = !!app.query.get('nosw');
+  try {
+    app.walking = false; app.dead = true; if (app.unhook) app.unhook(); if (app.pulse && app.pulse.stop) app.pulse.stop();
+    if (st) { st.running = false; scrap(st); } if (app.intake) app.intake.destroy(); /* 손에 든 물건(카메라에 붙어 있다)까지 치운 뒤에 뗀다 */
+    if (st) { retire(st.tweens); retire(st, { running: false }); }
+    retire(app.ui); app.ui = app.stage = app.audio = app.intake = VOID; /* 옛 판에서 기다리던 것들은 여기서 멈춘다 */
+    const root = document.getElementById('ui'), fade = document.getElementById('fade'); root.textContent = ''; root.inert = false; fade.className = 'on';
+    for (const e of document.querySelectorAll('body > .title-card')) e.remove();
+    document.documentElement.style.removeProperty('--tint');
+  } catch (_) { return false; }
+  /* 주소의 값은 예전(창을 새로 열 때)처럼 nosw만 남긴다: 시험용으로 건너뛴 자리(at)에서가 아니라 진짜 첫 화면에서 다시 시작한다 */
+  start({ gl, query: new URLSearchParams(keepSw ? 'nosw=1' : ''), progress: () => {}, notes: opened.notes, carry }).catch(() => location.reload());
+  return true;
+}
+// 옛 무대가 그림판에 올려 둔 것을 치우고, 그림판을 처음 상태로 돌려놓는다(새 무대가 같은 그림판을 이어 쓴다)
+function scrap(st) {
+  const seen = new Set(), drop = (x) => { if (x && typeof x.dispose === 'function' && !seen.has(x)) { seen.add(x); try { x.dispose(); } catch (_) { /* 이미 치운 것 */ } } };
+  try { drop(st.scene.background); drop(st.scene.environment); st.scene.traverse((o) => { drop(o.geometry); drop(o.skeleton); if (o.isInstancedMesh) drop(o); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) drop(v); for (const u of Object.values(m.uniforms || {})) if (u && u.value && u.value.isTexture) drop(u.value); drop(m); } if (o.shadow && o.shadow.map) { drop(o.shadow.map); o.shadow.map = null; } }); } catch (_) { /* 치우다 만 것은 그림판이 닫힐 때 함께 사라진다 */ }
+  try { if (st.pen) st.pen.dispose(); st.renderer.resetState(); st.renderer.dispose(); const gl = st.renderer.getContext(); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); /* 그림을 올리던 설정이 남아 있으면 새 무대가 첫 그림을 올릴 때 브라우저가 경고한다 */ } catch (_) { /* 위와 같다 */ }
 }
 // 길에서 부를 이름을 바꾼다(창 안에서만 쓴다)
 function renameSheet(app) {
@@ -154,7 +183,7 @@ async function registerSW(app) {
   if (app.query.get('nosw') === '1') return;
   if (!('serviceWorker' in navigator) || !window.caches) { app.offline = 'unsupported'; return; }
   try {
-    app.offline = 'loading'; await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+    if (app.offline !== 'ready') app.offline = 'loading'; /* 처음으로 돌아온 판은 앞 판에서 알아낸 것을 이어 쓰고 다시 확인한다 */ await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
     const files = await new Promise((res) => { const h = (e) => { if (e.data && e.data.files) { navigator.serviceWorker.removeEventListener('message', h); res(e.data); } }; navigator.serviceWorker.addEventListener('message', h); reg.active.postMessage('files'); setTimeout(() => res(null), 4000); });
     if (!files) return; const cache = await caches.open(files.version); let ok = true; for (const f of files.files) if (!(await cache.match(f, { ignoreSearch: true }))) { ok = false; break; }
     app.offline = ok ? 'ready' : 'loading'; document.documentElement.dataset.offline = app.offline;

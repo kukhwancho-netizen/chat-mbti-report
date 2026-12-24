@@ -8,6 +8,8 @@ import { roadNote } from './labels.js';
 import { frontHtml, scaleRow, TIER } from './card-front.js';
 import { PLANS } from '../engine/scenes.js';
 import { readNote, noteCards } from '../engine/persona-cards-note.js';
+// 다음 그림 때 한 번. 그림 부름이 끊겨 있으면 시계가 대신 부른다(pulse.js의 soon과 같다. 이 파일은 들여오는 것을 늘리지 않으려고 따로 둔다)
+const soon = (fn) => { let done = false; const go = () => { if (done) return; done = true; fn(); }; setTimeout(go, 120); requestAnimationFrame(go); };
 
 const N = STORY.note;
 let live = null;    // 떠 있는 엽서(하나뿐이다)
@@ -19,7 +21,7 @@ export function setPainter(fn) { painter = typeof fn === 'function' ? fn : null;
 function tell(line) { // 짧게 알리는 말(share.js의 toast와 같은 꼴. 이 파일은 그쪽을 부르지 않는다)
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = $('div', 'toast'); t.setAttribute('role', 'status'); t.textContent = line; document.body.append(t);
-  requestAnimationFrame(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 320); }, 3200);
+  soon(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 320); }, 3200);
 }
 
 /**
@@ -109,6 +111,6 @@ function mount(state, erased) {
   document.body.append(root);
   const me = { closed, set, paint, close };
   set(state, erased);
-  requestAnimationFrame(() => { if (!gone) root.classList.add('on'); });
+  soon(() => { if (!gone) root.classList.add('on'); });
   return me;
 }

@@ -11,7 +11,7 @@ import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
 import { makeProp } from './props.js';
-import { PEN } from './pen.js';
+import { PEN, unbent } from './pen.js';
 import { askDraw } from './draw.js';
 
 // 보자기: 살굿빛 천에 버터빛 테와 도톰한 가장자리. 둘레의 나무·풀과 같은 물감과 색연필로 칠한다
@@ -49,9 +49,21 @@ export class Intake {
     this.hand = new THREE.Group(); st.camera.add(this.hand); this.layoutHand();
     st.onResize = () => this.layoutHand();
     this.makeScroll(); this.makeDial(); this.makeMap();
+    const flat = new Map(), one = (m) => { if (!flat.has(m)) flat.set(m, unbent(m)); return flat.get(m); }; this.hand.traverse((o) => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); /* 손에 든 물건은 땅을 따라 휘지 않는다: 그려진 자리와 누르는 자리가 같아야 하고, 아래 단추 밑으로 가라앉으면 안 된다 */
     this.bindPointer();
   }
-  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
+  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.handBase = L; this.handK = 1; this.handDy = 0; this.fitN = 0; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
+  // 손에 든 물건을 말풍선과 아래 단추 사이의 빈자리에 맞춘다(작은 화면에서 지도·해시계·두루마리가 단추에 깔리던 것). 넉넉하면 본디 자리와 크기 그대로 둔다. 세로 화면에서만
+  fitHand() {
+    const st = this.stage, o = this.objs[this.active], ui = this.ui; if (!o || !st.portrait || this.drag || (this.fitN = (this.fitN || 0) + 1) % 6) return;
+    const top = (!ui.bubble.hidden && ui.bubble.classList.contains('on') ? ui.bubble.getBoundingClientRect().bottom : 96) + 8, bot = (ui.bar.hidden ? st.h - 8 : ui.bar.getBoundingClientRect().top) - 8, v = this._fv || (this._fv = new THREE.Vector3());
+    let y0 = 1e9, y1 = -1e9; o.g.updateWorldMatrix(true, true);
+    o.g.traverse((m) => { if (!m.isMesh || !m.visible) return; const bb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m.matrixWorld).project(st.camera); const y = (-v.y * .5 + .5) * st.h; if (y < y0) y0 = y; if (y > y1) y1 = y; } });
+    if (!(y1 > y0)) return; const hgt = y1 - y0, k = this.handK, k2 = clamp(k * Math.max(60, bot - top) / hgt, .5, 1), h2 = hgt * k2 / k, c = (y0 + y1) / 2, lo = top + h2 / 2, want = clamp(c, lo, Math.max(lo, bot - h2 / 2)); /* 넘치면 줄이고(반까지), 그래도 걸치면 빈자리 안으로 옮긴다 */
+    if (Math.abs(k2 - k) < .01 && Math.abs(want - c) < 1.5) return;
+    this.handK = lerp(k, k2, .6); this.handDy -= (want - c) * .6 * (2 * 1.2 * Math.tan(st.camera.fov * Math.PI / 360) / st.h); /* 눈앞 1.2 거리에서 화면 1px의 길이 */
+    this.hand.position.y = this.handBase[0] + this.handDy; this.handScale = this.handBase[1] * this.handK; this.hand.scale.setScalar(this.handScale);
+  }
   destroy() { this.active = null; this.drag = null; this.onChange = null; this._resolve = null; this.unbind && this.unbind(); this.unbind = null; this.stage.camera.remove(this.hand); this.stage.onResize = null; } // 앞 판의 것이 다음 판에 손대지 못하게 다 뗀다
 
   // ---------- 달력 두루마리 ----------
@@ -166,7 +178,9 @@ export class Intake {
   }
   pxPerRow(o) { const d = 1.2, st = this.stage; const ppm = st.h / (2 * d * Math.tan(st.camera.fov * Math.PI / 360)); return ppm * (.383 * o.rowH / o.H) * this.handScale * .9; }
   // 시험용: 두루마리 세 칸의 화면 위치와 한 줄 높이(px)
-  scrollProbe() { const o = this.objs.scroll, st = this.stage, v = new THREE.Vector3(), pt = (x, y) => { v.set(x, y, 0); o.paper.localToWorld(v); const p = st.project(v, {}); return [p.x, p.y]; }; return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
+  // 시험용: 손에 든 물건(scroll·dial·map)의 한 점이 화면 어디에 그려지는가(땅 휨을 넣지 않은 자리)
+  handPoint(name, x = 0, y = 0, z = 0) { const o = this.objs[name], st = this.stage, v = new THREE.Vector3(x, y, z); (o.paper || o.g).localToWorld(v); v.project(st.camera); return [(v.x * .5 + .5) * st.w, (-v.y * .5 + .5) * st.h]; }
+  scrollProbe() { const o = this.objs.scroll, pt = (x, y) => this.handPoint('scroll', x, y); return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
   // 두루마리: 밀린 만큼 값을 옮기고 남은 만큼만 어긋나게 그린다
   settle(col, snap) {
     const o = this.objs.scroll, a = this.answers, keys = ['year', 'month', 'day']; let moved = false;
@@ -184,7 +198,7 @@ export class Intake {
   dialTo(p) { const a = this.answers; let ang = Math.atan2(p.x, -p.z); if (ang < 0) ang += Math.PI * 2; let mins = Math.round(ang / (Math.PI * 2) * 1440 / 10) * 10 + 720; mins %= 1440; const h = Math.floor(mins / 60), mi = mins % 60; if (h !== a.hour || mi !== a.minute) { if (h !== a.hour) this.app.audio.tick(); a.hour = h; a.minute = mi; this.setDial(); calmly(() => this.stage.applyMood(moodAtHour(h + mi / 60))); this.onChange && this.onChange(); } }
   mapTo(p) { const o = this.objs.map, lon = LON0 + (p.x / o.w + .5) * (LON1 - LON0), lat = LAT1 - (.5 - p.y / o.h) * (LAT1 - LAT0); this.answers.place = this.placeFrom(lon, lat); this.drawMap(); this.app.audio.tick(); this.onChange && this.onChange(); }
   tick(dt) {
-    const o = this.objs.scroll; if (!o || this.active !== 'scroll' || this.drag) return;
+    this.fitHand(); const o = this.objs.scroll; if (!o || this.active !== 'scroll' || this.drag) return;
     for (let c = 0; c < 3; c++) { if (Math.abs(o.vel[c]) > .4) { o.off[c] += o.vel[c] * dt; o.vel[c] *= Math.pow(.02, dt); this.settle(c, false); } else if (o.off[c] !== 0) { o.vel[c] = 0; o.off[c] = Math.abs(o.off[c]) < .02 ? 0 : o.off[c] * Math.pow(.0005, dt); this.drawScroll(); } }
   }
   async show(name) {
@@ -382,8 +396,19 @@ export class Intake {
     const wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '어느 길로 갈지'); wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none'; ui.layer.append(wrap);
     const tmp = new THREE.Vector3(), pos = {};
     let picked = await new Promise(res => {
-      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)}<em>${esc(roadNote(planOf(p.k)))}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${roadNote(planOf(p.k))}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
-      st.onFrame = () => { for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos); p.el.style.transform = `translate(${Math.round(clamp(q.x, 84, st.w - 84))}px,${Math.round(q.y)}px)`; } }; st.onFrame();
+      for (const p of posts) { const el = $('button', 'tgt road', `<span class="hint">${esc(RD[p.k].name)} <em>${esc(roadNote(planOf(p.k)))}</em></span>`); el.type = 'button'; el.dataset.road = p.k; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', `${RD[p.k].name}, ${roadNote(planOf(p.k))}`); el.onclick = () => res(p.k); p.el = el; wrap.append(el); }
+      // 길등 단추의 자리: 말풍선 아래로 내리고, 같은 높이에 걸린 이름표끼리는 옆으로 민다(작은 화면에서 긴 말풍선이 길등을 덮고 이름표가 맞붙던 것)
+      let fr = 0, top = 0; const row = [...posts].sort((a, b) => a.x - b.x);
+      st.onFrame = () => {
+        if (!(fr++ % 15)) { top = ui.bubble.hidden ? 0 : ui.bubble.getBoundingClientRect().bottom; for (const p of posts) { p.bw = p.el.offsetWidth; p.hw = Math.max(p.bw, p.el.firstChild.offsetWidth); p.hh = p.el.firstChild.offsetHeight; } }
+        for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos), m = p.hw / 2 + 4; p.sx = clamp(q.x, Math.min(m, st.w / 2), Math.max(st.w - m, st.w / 2)); p.sy = clamp(q.y, top + 62 + p.hh, Math.max(top + 62 + p.hh, st.h - 70)); }
+        const need = (a, b, w) => (w(a) + w(b)) / 2 + 6 - (b.sx - a.sx), wide = (p) => p.hw, slim = (p) => p.bw;
+        const push = (w) => { for (let n = 0; n < 8; n++) for (let i = 0; i + 1 < row.length; i++) { const a = row[i], b = row[i + 1]; if (Math.abs(a.sy - b.sy) >= 114 + Math.max(a.hh, b.hh)) continue; const d = need(a, b, w); if (d > 0) { a.sx = Math.max(Math.min(a.hw / 2 + 4, st.w / 2), a.sx - d / 2); b.sx = Math.min(Math.max(st.w - b.hw / 2 - 4, st.w / 2), b.sx + d / 2); } } };
+        push(wide);
+        if (row.some((a, i) => i + 1 < row.length && Math.abs(a.sy - row[i + 1].sy) < 114 + Math.max(a.hh, row[i + 1].hh) && need(a, row[i + 1], wide) > 1)) { /* 이름표 셋이 한 줄에 다 안 들어가는 좁은 화면: 하나 걸러 한 칸 내려 엇갈려 놓는다 */
+          row.forEach((p, i) => { if (i % 2) p.sy = Math.min(p.sy + p.hh + 8, Math.max(p.sy, st.h - 70)); }); push(slim); }
+        for (const p of posts) p.el.style.transform = `translate(${Math.round(p.sx)}px,${Math.round(p.sy)}px)`;
+      }; st.onFrame();
     });
     st.onFrame = null; wrap.remove(); app.audio.chime(4); const lamp = picked;
     if (picked === 'deep') { await ui.say(RD.deepAsk, { actor: e, hold: true }); picked = await new Promise(res => ui.setBar([[{ kind: 'go', text: RD.deepParts.deepLetters, on: () => res('deepLetters') }], [{ kind: 'ghost', text: RD.deepParts.deepNature, on: () => res('deepNature') }]], {})); ui.setBar(null); } /* 깊은 길은 한 번에 한 도막만 걷는다. 성향 스무 결을 먼저 권한다 */

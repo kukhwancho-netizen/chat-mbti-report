@@ -19,6 +19,7 @@ import { makeDoor } from './door.js';
 import { PEN, tele } from './pen.js';
 import { thingOf, doorLook } from './worlds.js';
 import { $, esc } from './ui.js';
+import { soon } from './pulse.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -212,7 +213,7 @@ export class Journey {
     const commit = (ch, quick = false) => { if (early()) return; if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch, quick }); } };
     for (const ch of scene.choices || []) {
       const t = b.targets.get(ch.id); if (!t) continue;
-      const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')}<em>한 번 더 누르면 간다</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
+      const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')} <em>한 번 더 누르면 간다</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (early()) return; const was = focus === ch.id, now = performance.now(), dbl = last.id === ch.id && now - last.t < 350; last = { id: ch.id, t: now }; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType, dbl }; });
       const up = () => { if (!hold || hold.id !== ch.id) return; const h = hold; hold = null; t.marker.hold = 0; if (h.type === 'mouse' || h.was) commit(ch, h.dbl); }; // 빠르게 두 번 누르면 걷기를 건너뛴다
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', () => { if (hold && hold.id === ch.id) { hold = null; t.marker.hold = 0; } });
@@ -224,8 +225,9 @@ export class Journey {
     const frame = (dt) => {
       for (const e of els) { tmp.copy(e.t.pos); tmp.y = e.t.h * .5; const p = st.project(tmp, pos); e.x = p.x; e.y = p.y; }
       // 누르는 자리와 이름표가 겹치지 않게 화면에서 서로 밀어낸다. 한 사람 몫은 네모 둘(누르는 자리, 그 위 이름표)로 본다.
-      if (!(tick++ % 40)) for (const e of els) if (!e.el.classList.contains('focus')) { e.lw = Math.max(40, e.hint.offsetWidth + 4); e.lh = Math.max(20, e.hint.offsetHeight); }
-      const H = TGT / 2, fit = (e) => { const mx = Math.max(H + 6, e.lw / 2 + 6); e.x = clamp(e.x, Math.min(mx, st.w / 2), Math.max(st.w - mx, st.w / 2)); e.y = clamp(e.y, 110 + e.lh, st.h - 150); };
+      if (!(tick % 40)) for (const e of els) if (!e.el.classList.contains('focus')) { e.lw = Math.max(40, e.hint.offsetWidth + 4); e.lh = Math.max(20, e.hint.offsetHeight); }
+      if (!(tick % 10)) { const cp = ui.cap.classList.contains('on') && ui.cap.querySelector('p'); low = Math.max(150, cp ? st.h - cp.getBoundingClientRect().top + TGT / 2 + 8 : 0); } /* 작은 화면에서 긴 자막이 누르는 자리를 덮지 않게, 자막 위까지만 내려간다 */
+      const H = TGT / 2, fit = (e) => { const mx = Math.max(H + 6, e.lw / 2 + 6); e.x = clamp(e.x, Math.min(mx, st.w / 2), Math.max(st.w - mx, st.w / 2)); e.y = clamp(e.y, 110 + e.lh, Math.max(110 + e.lh, st.h - low)); };
       const boxes = (e) => [[e.x - H, e.y - H, e.x + H, e.y + H], [e.x - e.lw / 2, e.y - H + 4 - e.lh, e.x + e.lw / 2, e.y - H + 4]];
       for (const e of els) fit(e);
       for (let n = 0; n < 16; n++) { let hit = false;
@@ -235,12 +237,13 @@ export class Journey {
           if (!bx && !by) continue; hit = true; a.x += bx * .52; c.x -= bx * .52; a.y += by * .52; c.y -= by * .52; fit(a); fit(c); }
         if (!hit) break; }
       for (const e of els) e.el.style.transform = `translate(${Math.round(e.x)}px,${Math.round(e.y)}px)`;
+      if (!(tick++ % 4)) for (const e of els) { const on = e.el.classList.contains('focus'), w2 = on ? e.hint.offsetWidth / 2 + 4 : 0, dx = on ? Math.round(clamp(e.x, Math.min(w2, st.w / 2), Math.max(st.w - w2, st.w / 2)) - e.x) : 0; if (dx !== (e.hx || 0)) { e.hx = dx; e.hint.style.left = dx ? `calc(50% + ${dx}px)` : ''; } } /* 살펴보는 동안 커진 이름표가 화면 밖으로 나가면 이름표만 안으로 민다(누르는 자리는 그대로 둔다: 두 번째 손길이 빗나가지 않게). 자리를 다 잡은 뒤의 x로 잰다 */
       if (hold) { hold.t += dt; const t = b.targets.get(hold.id); t.marker.hold = clamp(hold.t / .6); if (hold.t >= .6) { const ch = hold.ch; hold = null; commit(ch); } }
     };
     // 손을 뗀 자리가 다른 단추 위여도 길게 누르기가 남아 저절로 고르지 않게 한다
     const drop = () => { if (hold) { const t = b.targets.get(hold.id); if (t) t.marker.hold = 0; hold = null; } };
     window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop); window.addEventListener('blur', drop);
-    let tick = 0; st.onFrame = frame; frame(0);
+    let tick = 0, low = 150; st.onFrame = frame; frame(0);
     return { remove: () => { st.onFrame = null; window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop); window.removeEventListener('blur', drop); wrap.remove(); } };
   }
   // 고른 뒤의 연기. 어느 쪽이든 같은 길이와 같은 정성으로.
@@ -348,7 +351,9 @@ export class Journey {
     const wp = b.hooks.wellPos || V(0, .5, -3), P0 = st.portrait;
     if (!here) st.setCam({ pos: wp.clone().add(P0 ? V(0, 5.0, 5.3) : V(0, 3.6, 5.6)), look: wp.clone().add(P0 ? V(0, -.3, .2) : V(0, -.1, -.4)), fov: P0 ? 58 : 38 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
     const pl = st.player; if (here) pl.root.position.set(b.S.home.x, 0, b.S.home.z); else { pl.root.position.set(wp.x - (P0 ? 1.0 : 2.0), 0, wp.z + (P0 ? 1.8 : .9)); pl.face(wp.x, wp.z); pl.lookAt(wp.clone()); } st.companions.forEach(c => { c.root.visible = false; });
-    const cine = here ? new QuickCine(this, b, R, here) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again); app.cineKind = here ? 'quick' : 'memory';
+    const cine = here ? new QuickCine(this, b, R, here) : new MemoryCine(this, st.mood), again = () => setTimeout(() => cine.again(), 80); window.addEventListener('resize', again);
+    { /* 컷 사이의 가림막은 다음 그림 때 걷힌다(cinema.js). 그림 부름이 끊겨 있어도 걷히게 시계로 받친다. 그사이 다시 가렸으면 건드리지 않는다 */
+      let covers = 0; const cover = cine.cover.bind(cine), uncover = cine.uncover.bind(cine); cine.cover = (k) => { covers++; cover(k); }; cine.uncover = () => { const n = covers; uncover(); setTimeout(() => { if (n === covers && cine.veil) cine.veil.classList.remove('on'); }, 160); }; } app.cineKind = here ? 'quick' : 'memory';
     // 수면 그림
     const cv = document.createElement('canvas'); cv.width = cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; if (app._recallTex) app._recallTex.dispose(); app._recallTex = tex; /* 앞 회상의 수면 그림은 그 장면이 치워진 뒤인 지금 버린다 */
     const water = b.hooks.water; if (water) { water.material.map = tex; water.material.needsUpdate = true; }
@@ -380,7 +385,7 @@ export class Journey {
         item.answers.forEach((a, i) => { const ai = i; if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id, i: ai, n: item.answers.length }); }; sl.append(bn); });
         try { cine.show(item, box, wkey); } catch (e) { app.cineErr = String(e && e.stack || e); try { cine.leave(); } catch (_) {} cine.uncover(); } /* 컷이 어긋나면 보던 눈과 자리로 되돌린다 */ /* 글과 답이 다 놓인 크기로 빈 자리를 재고 컷을 놓는다. 컷이 어긋나도 물음은 그대로 묻는다 */
         if (item.quick) ui.announce(item.text); else { sl.inert = true; rt.textContent = ''; await this.type(rt, item.text, box); sl.inert = false; } /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
-        requestAnimationFrame(() => sl.classList.add('on'));
+        soon(() => sl.classList.add('on'));
       });
       if (this._memClean) { this._memClean(); this._memClean = null; }
       if (ans.undo) { const before = app.session; app.session = P.undo(app.session); const ns = P.nextScene(app.session); if (!ns || ns.id !== scene.id) { app.session = before; if (scene.recall && scene.recall.more) continue; result = 'undo'; break; } continue; }
@@ -410,11 +415,11 @@ export class Journey {
     this.type(rt, item.text || M.pick, box);
     this._memClean = () => { st.onFrame = null; for (const m of Object.values(stones)) st.world.remove(m); };
     const finish = (answer, after) => res({ answer, after });
-    const render = () => {
+    let render = () => {
       for (const e of els) e.el.setAttribute('aria-pressed', String(sel === e.k));
       for (const [k, m] of Object.entries(stones)) if (!m.userData.sunk) m.position.y = sel === k ? .5 : .09;
       if (sel) {
-        bar.innerHTML = `<div class="age-box"><output>${esc(ageText(age))}</output><label class="sr" for="mem-age">${esc(M.age)}</label><input id="mem-age" type="range" min="${lo}" max="${hi}" step="1" value="${age}"></div><div class="row"><button type="button" class="go">${esc(M.place)}</button></div>`;
+        bar.innerHTML = `<div class="age-box"><output>${esc(ageText(age))}</output> <label class="sr" for="mem-age">${esc(M.age)}</label><input id="mem-age" type="range" min="${lo}" max="${hi}" step="1" value="${age}"></div><div class="row"><button type="button" class="go">${esc(M.place)}</button></div>`;
         const inp = bar.querySelector('input'), out = bar.querySelector('output'); paint('stones', ageText(age));
         inp.oninput = () => { age = +inp.value; out.textContent = ageText(age); paint('stones', ageText(age)); };
         bar.querySelector('.go').onclick = async () => { const k = sel, m = stones[k]; sel = null; m.userData.sunk = true; placed.push({ kind: k, ageFrom: Math.max(lo, age - 1), ageTo: Math.min(hi, age + 1) }); const p0 = m.position.clone(), ang = placed.length * 1.1; await T.run(.7, t => { m.position.lerpVectors(p0, V(wp.x + Math.cos(ang) * .6, wp.y, wp.z + Math.sin(ang) * .5), t); m.position.y += Math.sin(t * Math.PI) * 1.1; }, ease.io); ripple(); paint('stones'); const n = makeMemoryStone(k); n.scale.setScalar(1.5); n.position.copy(m.userData.home); st.world.add(n); n.castShadow = true; stones[k + placed.length] = m; stones[k] = n; n.userData.home = m.userData.home; ui.announce(`${M.kinds[k]}, ${ageText(age)}에 놓았다`); render(); };
@@ -425,8 +430,27 @@ export class Journey {
       }
     };
     kinds.forEach(k => { const el = $('button', 'stone-b', `<span>${esc(M.kinds[k])}</span>`); el.type = 'button'; el.setAttribute('aria-pressed', 'false'); el.onclick = () => { sel = sel === k ? null : k; app.audio.tick(); render(); }; wrap.append(el); els.push({ el, k }); });
-    st.onFrame = () => { for (const e of els) { const m = stones[e.k]; tmp.copy(m.userData.home); const p = st.project(tmp, pos); e.el.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`; } };
-    st.onFrame(); render();
+    // 돌 단추의 자리. 한 돌의 몫은 돌 아랫도리와 그 밑 이름표까지이고, 몫끼리는 겹치지 않는다(이름표를 눌렀는데 아랫줄 돌이 잡히면 안 된다).
+    // 화면이 작으면 돌 사이를 벌려 이름표가 나란히 들어가게 하고, 줄 사이가 좁으면 단추 키를 줄인다. 아래 판(나이 고르기, 다 놓았다)에 깔리는 단추는 판 위로 올리거나 잠깐 감춘다.
+    let barTop = 1e9, n = 0, sp0 = P0 ? .98 : 1.05; const p2 = {}, base = sp0;
+    const frame = () => {
+      if (!(n++ % 12)) { const r = bar.getBoundingClientRect(); barTop = r.height > 4 ? r.top : 1e9; }
+      const h0 = stones[kinds[0]].userData.home, ppu = Math.abs(st.project(tmp.set(h0.x + 1, h0.y, h0.z), p2).x - st.project(tmp.copy(h0), pos).x) || 88; /* 첫 줄에서 길이 1이 화면의 몇 px인가 */
+      const per = P0 ? 3 : kinds.length, sp = clamp(Math.min(104, (st.w - 16) / per) / ppu, base, base * 1.8); /* 좁은 화면에서만 벌린다(넓은 화면의 자리는 그대로) */
+      if (Math.abs(sp - sp0) > sp0 * .01) { sp0 = sp; kinds.forEach((k, i) => { const x = wp.x + (P0 ? i % 3 - 1 : i - 2.5) * sp; for (const [id, m] of Object.entries(stones)) if (id === k) { m.userData.home.x = x; if (!m.userData.sunk) m.position.x = x; } }); }
+      let dx = 1e9, dy = 1e9;
+      for (const e of els) { const p = st.project(tmp.copy(stones[e.k].userData.home), pos); e.x = p.x; e.y = p.y; }
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const ax = Math.abs(els[i].x - els[j].x), ay = Math.abs(els[i].y - els[j].y); if (ay < 24) dx = Math.min(dx, ax); else if (ax < 40) dy = Math.min(dy, ay); }
+      const W = Math.round(clamp(dx - 6, 56, 96)), H = Math.round(clamp(dy - 4, 44, 66)), drop = 26 * clamp(st.h / 844, .7, 1) + 27.5; /* 이름표의 아랫단은 돌 자리에서 이만큼 아래 */
+      if (W !== p2.W || H !== p2.H) { p2.W = W; p2.H = H; wrap.style.setProperty('--sw', W + 'px'); wrap.style.setProperty('--sh', H + 'px'); wrap.style.setProperty('--sf', clamp(W / 96 * 13.5, 11.5, 13.5).toFixed(1) + 'px'); }
+      for (const e of els) { e.top = e.y + drop - H; e.away = false; }
+      const s = sel && els.find(e => e.k === sel);
+      if (s) { s.top -= Math.max(0, s.top + H - (barTop - 6)); for (const e of els) if (e !== s) e.away = e.top + H > barTop + 1 || (Math.abs(e.x - s.x) < W && Math.abs(e.top - s.top) < H); }
+      else { const over = Math.min(48, Math.max(0, Math.max(...els.map(e => e.top)) + H - (barTop - 6))); if (over) for (const e of els) e.top -= over; }
+      for (const e of els) { e.el.style.transform = `translate(${Math.round(e.x)}px,${Math.round(e.top)}px)`; e.el.classList.toggle('away', e.away); }
+    };
+    const render0 = render; render = () => { render0(); n = 0; frame(); }; /* 아래 판이 바뀌면 곧바로 다시 잰다 */
+    st.onFrame = frame; render();
   }
 
   // ---------- 끝: 동트는 고개 ----------
@@ -488,7 +512,7 @@ export class Journey {
       if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 아직 묻지 않은 나이라 펴 보지 않았다.</span></li>`;
       if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었다.</span></li>';
       el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣는다</button></div>`;
-      ui.root.append(bg, el); requestAnimationFrame(() => el.classList.add('on')); const bn = el.querySelector('.btn'); bn.focus({ preventScroll: true });
+      ui.root.append(bg, el); soon(() => el.classList.add('on')); const bn = el.querySelector('.btn'); bn.focus({ preventScroll: true });
       bn.onclick = () => { el.classList.remove('on'); bg.classList.remove('on'); setTimeout(() => { el.remove(); bg.remove(); res(); }, 300); };
     });
   }

@@ -19,7 +19,7 @@ const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400),
 
 export async function runFlat(app) {
   const ui = app.ui, still = document.getElementById('still'), E = app.engines, a = app.answers;
-  Object.assign(app, drawRound(app.query)); app.seed = app.round ? roadSeed(app.round) : 1; /* 회차와 카드 소금: 태어난 때를 묻기 전에 한 번 뽑는다(창의 메모리에만). 글자 화면은 다시 걸을 때 창을 새로 열어 새로 뽑는다 */
+  Object.assign(app, drawRound(app.query)); app.seed = app.round ? roadSeed(app.round) : 1; /* 회차와 카드 소금: 태어난 때를 묻기 전에 한 번 뽑는다(창의 메모리에만). 글자 화면은 다시 걸을 때 처음부터 새로 시작해(main.js의 startOver) 새로 뽑는다 */
   const art = $('div', 'flat-art'); ui.layer.append(art);
   const scene = (key, title) => { still.style.background = PEN.on ? '' : SKY[key] || SKY.market; art.textContent = title || ''; };
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
@@ -119,5 +119,5 @@ export async function runFlat(app) {
   }
   ui.clear(); app.changed = null; app.walkedMore = false; app.wellDone = null; app.walking = false;
   for (;;) { const r = await showResult(app); if (r !== 'more') break; const before = app.persona, keep = app.session, mo = app.moreOpt || undefined; app.moreOpt = null; try { app.session = mo && mo.well ? P.openWell(app.session, mo.well) : mo && mo.walk ? P.walkOn(app.session, mo.walk) : mo && mo.quick ? P.deepen(app.session, { of: mo.of }) : P.extendSession(app.session, mo); } catch (_) { app.session = keep; app.moreFail = true; continue; } scene('well', mo && mo.well ? '깊은 우물' : '기억의 우물'); await walk(true); finish(app); app.changed = changedSlots(before, app.persona); app.walkedMore = !(mo && mo.well); app.wellDone = mo && mo.well ? mo.well : null; ui.clear(); }
-  location.reload();
+  const again = await import('./main.js'); if (!again.startOver(app)) location.reload(); /* 고른 그림은 이 창에 그대로 두고 처음부터 다시 */
 }
