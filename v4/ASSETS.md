@@ -12,13 +12,25 @@
 
 | 파일 | 원본 | 손댄 것 | 라이선스 | sha256 |
 |---|---|---|---|---|
-| `assets/fonts/NanumMyeongjo-Regular.sub.woff2` | 저장소의 `fonts/NanumMyeongjo-Regular.ttf` (네이버 나눔명조) | 한글 2,350자·영문·숫자·기호만 남기고 woff2로 묶음 | SIL OFL 1.1 — `assets/fonts/OFL-NanumMyeongjo.txt` | `8b1ab426b69a1fe5d62d2adc5331790b934367146d31c281da2577c1a81c1f1b` |
-| `assets/fonts/NanumMyeongjo-Bold.sub.woff2` | 저장소의 `fonts/NanumMyeongjo-Bold.ttf` | 위와 같음 | SIL OFL 1.1 | `44f7f1ddb0febbc62092fae44cb57fe3701f6b0f3f3c65e10656bd3b7048a72e` |
+| `assets/fonts/BottariSerif-Regular.woff2` | 저장소의 `fonts/NanumMyeongjo-Regular.ttf` (네이버 나눔명조 Regular, 원본 sha256 `7ed9e8653a8ed04285d51dc343ffea6eb3d9c73afc27383ea8929ee4ffd03205`) | 한글 2,350자·영문·숫자·기호만 남기고 woff2로 묶음. 고친 판이므로 파일 이름과 파일 안의 글꼴 이름을 `Bottari Serif`로 바꿈(아래 「예약된 글꼴 이름」) | SIL OFL 1.1 — `assets/fonts/OFL-NanumMyeongjo.txt` | `60c9c09ab738b14826ee12a6185f3b0d528abc40d8817d1d1f5c1478af109283` |
+| `assets/fonts/BottariSerif-Bold.woff2` | 저장소의 `fonts/NanumMyeongjo-Bold.ttf` (네이버 나눔명조 Bold, 원본 sha256 `bc9ed8e60d93fe6db054b8fb988481b625f2eef8cb2317ad0e9834681b8fe3f3`) | 위와 같음 | SIL OFL 1.1 — `assets/fonts/OFL-NanumMyeongjo.txt` | `e51cb285cdb5fae5dcf829704520ba00bb8624300f71290a72fe20f12fc97c9d` |
 | `assets/fonts/NotoSerifKR-Bold.hanja.woff2` | Noto Serif CJK KR Bold, `notofonts/noto-cjk` 저장소 태그 `Serif2.003`의 `Serif/SubsetOTF/KR/NotoSerifKR-Bold.otf` (원본 sha256 `263408609ef416d597718ea91055379867d3e7086fa32f049996995d4e715e55`) | 천간·지지·오행 등 화면에 쓰는 한자 50자만 남김 (나눔명조에는 한자가 없어서 따로 넣음) | SIL OFL 1.1 — `assets/fonts/OFL-NotoSerifKR.txt` | `6e694c5bdca880ca234eb03c74c7de3f777438c09ac88c5b9fcd60a44f86693c` |
 | `assets/fonts/Jua-Regular.sub.woff2` | 주아(Jua) Regular, `google/fonts` 저장소의 `ofl/jua/Jua-Regular.ttf` (원본 sha256 `769677aef240bfc3b9965f2b50748075bff885e6c6992fc591a3fb268279f898`) | 한글 2,350자와 영문·숫자·기본 기호만 남기고 woff2로 묶음(2,447자). 새 겉모습 본보기(`look.html`)의 말풍선·이름표·단추에만 쓴다. 낫표와 말줄임표, 한자는 이 글꼴에 없어 기기 글꼴로 나온다 | SIL OFL 1.1 — `assets/fonts/OFL-Jua.txt` (Copyright 2018 The Jua Project Authors, 예약된 글꼴 이름 선언 없음) | `5b927e685c3681d54197817510cf778e8d59b5461d7e9ca67e6341eba5d5fb45` |
 
-- 글꼴을 줄이는 데 쓴 도구(fonttools, brotli)는 작업용으로만 썼고 저장소에 넣지 않았다.
-- 확인할 점: 나눔명조 OFL에는 「예약된 글꼴 이름」 조항이 있다. 글자를 덜어 낸 파일은 고친 판으로 볼 수 있으므로, 공개 배포 전에 파일 이름·글꼴 이름을 바꿀지 판단이 필요하다. 화면 CSS에서는 `Nanum Myeongjo Sub`, `Hanja Serif`라는 이름으로 부른다.
+### 예약된 글꼴 이름 (2026-12-25에 정리)
+
+SIL OFL 1.1은 고친 판이 원본의 「예약된 글꼴 이름」을 글꼴 이름으로 쓰지 못하게 한다. 글자를 덜어 낸 파일은 고친 판이다. 라이선스 글 세 개를 읽어 정리했다.
+
+| 글꼴 | 라이선스 글에 적힌 예약된 이름 | 한 일 |
+|---|---|---|
+| 나눔명조 (`OFL-NanumMyeongjo.txt`) | Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen | 파일 이름을 `BottariSerif-Regular.woff2`·`BottariSerif-Bold.woff2`로, 파일 안 이름 표의 글꼴 이름 칸(1·3·4·6)을 `Bottari Serif`·`BottariSerif-Regular`·`BottariSerif-Bold`로 바꿨다. 화면 꾸밈에서 부르는 이름도 `Bottari Serif`다. 글자 모양과 치수가 든 다른 표는 한 바이트도 바꾸지 않았다(다시 풀어 견줌). 덜어 낼 때 빠졌던 원본의 저작권 줄(이름 표 0번 「Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX.」)을 도로 적고, 13·14번에 OFL 안내를 적었다 |
+| Noto Serif KR (`OFL-NotoSerifKR.txt`) | Source | 파일 이름과 파일 안 이름(Noto Serif KR, NotoSerifKR-Bold) 어디에도 「Source」가 없어 그대로 둔다. 파일 안에 「Noto is a trademark of Google Inc.」 줄이 그대로 있다 |
+| 주아 (`OFL-Jua.txt`) | 없음 | 그대로 둔다 |
+
+- 라이선스 글 파일(`OFL-*.txt`, `vendor/three-LICENSE.txt`)은 받은 그대로이고 게임과 함께 올린다. 이름을 `OFL-NanumMyeongjo.txt`로 둔 것은 원본이 무엇인지 밝히는 글이라서다.
+- 화면 꾸밈(`game/app.css`, `game/kit.js`)의 글꼴 목록에 남은 `"Nanum Myeongjo"`는 보는 사람 기기에 원본 나눔명조가 깔려 있을 때 그것을 쓰라는 뜻이다. 우리가 고친 파일을 가리키지 않는다.
+- 이름을 바꾼 도구: `node v4/tests/font_names.mjs`(node만 쓴다. 저장소에 들어 있다). 예약된 이름이 다시 들어왔는지, 아래 해시가 맞는지는 `node --test v4/tests/fonts.test.mjs`가 본다.
+- 글꼴을 처음 줄일 때 쓴 도구(fonttools, brotli)는 작업용으로만 썼고 저장소에 넣지 않았다.
 
 ## 직접 만든 것 (바깥 자료 아님)
 
