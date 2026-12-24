@@ -211,7 +211,7 @@ export class Intake {
       st.camTo(st.rig('yardWide'), app.reduced ? 0 : 2.2, ease.io); await ui.captionWait(STORY.dream[1], 1500); ui.caption('');
       st.camTo(st.rig('yard'), app.reduced ? 0 : 3.6, ease.io);
       await ui.sleep(ui.fast ? 0 : 900); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
-      await ui.say(STORY.intro, { actor: e });
+      await ui.say(STORY.introFor((app.plan || []).length), { actor: e });
     } else { st.setCam(st.rig('yard')); await ui.fade(false); }
     e.lookAt(st.camera.position);
     let step = this.done.date ? 'confirm' : 'date';

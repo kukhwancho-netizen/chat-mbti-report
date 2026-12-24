@@ -318,5 +318,5 @@ test('받는 화면과 보내는 종이는 기기에 쓰지 않고, 주소에서
   assert.match(boot, /Promise\.race\(\[job\.done, new Promise\(\(r\) => setTimeout\(r, 3000\)\)\]\)/);
   const sw = read('../sw.js'); assert.ok(!/\.put\(|cache\.add\(/.test(sw), 'sw.js가 요청을 보관함에 넣는다');
   // 첫 인사는 엽서를 덮을 때까지 기다린다(3D 화면과 글자 화면 모두)
-  assert.match(read('../game/main.js'), /await app\.noteGate\(\);[^\n]*\n\s*try \{ await it\.run\(\); \}/); assert.match(read('../game/flat.js'), /await app\.noteGate\(\);[^\n]*\n\s*if \(!resumed\) \{ await ui\.say\(STORY\.dream\[0\], \{ who: '꿈' \}\); ui\.hush\(\); await askDraw\(app\); await ui\.say\(STORY\.dream\[1\], \{ who: '꿈' \}\); await ui\.say\(STORY\.intro\); \}/);
+  assert.match(read('../game/main.js'), /await app\.noteGate\(\);[^\n]*\n\s*try \{ await it\.run\(\); \}/); assert.match(read('../game/flat.js'), /await app\.noteGate\(\);[^\n]*\n\s*if \(!resumed\) \{ await ui\.say\(STORY\.dream\[0\], \{ who: '꿈' \}\); ui\.hush\(\); await askDraw\(app\); await ui\.say\(STORY\.dream\[1\], \{ who: '꿈' \}\); await ui\.say\(STORY\.introFor\(\(app\.plan \|\| \[\]\)\.length\)\); \}/);
 });

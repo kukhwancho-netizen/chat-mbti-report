@@ -1,17 +1,17 @@
-// 새로 쓴 글이 말투 길잡이의 선을 지키는지 본다: 할아버지의 말, 쉬는 자리와 고개의 속말, 대답 단추, 고장 이름과 때, 계단 쓸기 장면,
-// 장터 한 고장의 장면 글(글 둘째 묶음), 보따리 물건마다의 한 줄과 사주 풀이 머리말(할아버지 말풍선으로 나오는 두 군데).
+// 새로 쓴 글이 말투 길잡이의 선을 지키는지 본다: 할아버지의 말, 쉬는 자리와 마지막 문 앞의 속말, 대답 단추, 고장 이름과 때, 계단 쓸기 장면,
+// 일곱 세계의 장면 글과 끝 장면 글(글 둘째·셋째 묶음), 보따리 물건마다의 한 줄과 사주 풀이 머리말(할아버지 말풍선으로 나오는 두 군데).
 // 실행: node --test v4/tests/story_text.test.mjs
-// 여기서 보지 않는 글(아직 손대지 않은 묶음): 나머지 여섯 고장의 장면 글, 우물, 짧은 물음, 결과 카드(사주 한마디의 옛 말투 포함).
+// 여기서 보지 않는 글(손대지 않은 묶음): 우물, 짧은 물음(옛 장소 낱말만 본다), 결과 카드(사주 한마디의 옛 말투 포함). 만남의 글은 meet.test.mjs가 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { STORY, NEXT } from '../game/story.js';
+import { STORY, NEXT, ROOM } from '../game/story.js';
 import { REGIONS, ENDING, TRAVELER, NAME_TITLE, SCENES, SCENE_BY_ID, WEIGHTS, PLANS } from '../engine/scenes.js';
 import { fuse, nameParts, GAIT, CARRY } from '../engine/fusion.js';
 import { WITNESSES } from '../engine/persona-cards-witness.js';
 import { BLANKS } from '../engine/persona-cards-text.js';
-import { INTROS } from '../engine/quick-text.js';
+import * as QUICK from '../engine/quick-text.js';
 import { KEEP_NAMES } from '../game/keeps-text.js';
 import { resultCards } from '../engine/persona-cards.js';
 import { computeSaju } from '../engine/saju.js';
@@ -111,7 +111,7 @@ test('말풍선과 자막의 길이가 고치기 전의 기준을 넘지 않는�
   for (const [p, t] of buttons) assert.ok(t.length <= 10, `${p}: ${t}`);
 });
 
-test('별은 정해 둔 자리에만 나온다: 첫 화면 한 줄, 길 고르기의 꼬리, 쉬는 자리, 별 뜨는 고개', () => {
+test('별은 정해 둔 자리에만 나온다: 첫 화면 한 줄, 길 고르기의 꼬리, 쉬는 자리, 별이 돋는 들판', () => {
   const ok = /^(subtitle|road\.ask|road\.ask3|rest\.passed|regions\.starpass\.name)/;
   for (const [p, t] of story) if (/별/.test(t.replace(/별일|별명|별호|성별/g, ''))) assert.match(p, ok, `${p}: ${t}`); // 「성별」은 엽서에 적지 않는 것을 늘어놓는 안내(note.omit)에 나온다
   for (const [p, t] of closing) assert.ok(!/별/.test(t), `${p}: ${t}`);
@@ -119,12 +119,17 @@ test('별은 정해 둔 자리에만 나온다: 첫 화면 한 줄, 길 고르�
 
 test('고장의 이름과 때는 엔진의 표 한 곳에서 나오고, 화면의 글과 결과에 붙는 때 말이 같은 이름을 쓴다', () => {
   for (const r of [...REGIONS, ENDING]) { assert.equal(STORY.regions[r.id].name, r.title); assert.equal(STORY.regions[r.id].stage, r.stageTitle); assert.ok(STORY.regions[r.id].age > 0); }
-  assert.deepEqual(REGIONS.map((r) => r.title), ['나보다 큰 숲', '안개 낀 다리', '그림자 주막', '거북 계단', '사공 없는 나루', '물 든 마을', '별 뜨는 고개']);
+  assert.deepEqual(REGIONS.map((r) => r.title), ['나보다 큰 숲', '아직 없는 다리', '속 보이는 달', '자라는 산', '되묻는 강', '서로 붙든 마을', '별이 돋는 들판']);
+  assert.equal(ENDING.title, '이름이 적힌 문');
   assert.deepEqual([...REGIONS, ENDING].map((r) => r.stageTitle), ['어린 날', '열몇 살', '스무 살 무렵', '일하는 날들', '반쯤 건너온 날들', '나누며 지내는 날들', '머리가 하얘진 날들', '동틀 무렵']);
   // 결과에 붙는 때 말(moment)이 고장을 부를 때는 이 이름을 쓴다(옛 이름이 남지 않았다)
-  const old = /주막의 밤|끝없는 돌계단|돌계단에서|물이 든 마을|어린 시절|일하는 나이|삶의 한가운데|돌보고 나누는|늙어서/;
+  const old = /안개 낀 다리|그림자 주막|거북 계단|사공 없는 나루|물 든 마을|별 뜨는 고개|주막의 밤|끝없는 돌계단|돌계단에서|물이 든 마을|어린 시절|일하는 나이|삶의 한가운데|돌보고 나누는|늙어서/;
   for (const s of SCENES.filter((x) => x.kind === 'choice')) for (const c of s.choices) assert.ok(!old.test(c.moment), `${s.id}/${c.id}: ${c.moment}`);
-  for (const src of ['../game/story.js', '../game/result.js', '../game/journey.js', '../game/intake.js', '../game/flat.js', '../game/cards.js', '../game/cast.js', '../index.html']) assert.ok(!old.test(read(src)), `${src}에 옛 이름이 남았다`);
+  for (const src of ['../game/story.js', '../game/result.js', '../game/journey.js', '../game/intake.js', '../game/flat.js', '../game/cards.js', '../game/cast.js', '../index.html']) {
+    assert.ok(!old.test(read(src)), `${src}에 옛 이름이 남았다`);
+    // 끝 장면의 옛 이름은 개발용 주석에 아직 남아 있어, 주석을 걷어 낸 코드에서 본다
+    assert.ok(!/동트는 고개/.test(read(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${src}에 끝 장면의 옛 이름이 남았다`);
+  }
 });
 
 test('같은 낱말은 한 곳에서 꺼내 쓴다: 여행자, 이름 카드의 머리말, 대답 단추, 첫 화면 한 줄', () => {
@@ -152,6 +157,10 @@ test('첫 장면: 속말 둘, 할아버지 말풍선 셋. 문이 일곱이라는
   assert.deepEqual(STORY.dream, ['또 그 꿈이다. 문이 하나 있고, 내 이름이 반만 적혀 있다.', '오늘은 꿈에서 안 깼다. 문 앞에 할아버지가 앉아 있다.']);
   for (const t of [STORY.depart, ...SAMPLES.map((a) => STORY.name.depart(...a))]) assert.equal(t.split('문을 지날 때마다 키가 좀 달라질 거야').length, 2, t);
   assert.equal(STORY.intro.join(' ').split('일곱').length, 2);
+  // 짧은 길에서는 실제로 지나는 문의 수로 말한다. 화면 둘이 길의 길이를 넘기고, 길을 아직 고르지 않았으면 일곱이다
+  assert.deepEqual(STORY.introFor(0), STORY.intro); assert.deepEqual(STORY.introFor(PLANS.full.length), STORY.intro);
+  assert.match(STORY.introFor(PLANS.first.length)[1], /문을 세 개 지나면 나와/); assert.ok(!/일곱/.test(STORY.introFor(3).join(' '))); assert.match(STORY.preview, /문을 세 개만/);
+  for (const src of ['intake.js', 'flat.js']) assert.match(read(`../game/${src}`), /STORY\.introFor\(\(app\.plan \|\| \[\]\)\.length\)/);
   for (const k of ['full', 'short', 'deepLetters', 'deepNature']) assert.ok(!/키가|일곱/.test(STORY.road.picked[k]), k);
   // 깊은 길은 쉬는 자리에서 그칠 수 있다는 안내가 남아 있다
   for (const k of ['deepLetters', 'deepNature']) assert.match(STORY.road.picked[k], /쉬는 자리에서 그만 걷고 결과를 볼 수/);
@@ -174,16 +183,16 @@ test('사실 안내의 뜻은 그대로다: 셈에 쓰는 것, 모를 때 하는
 });
 
 test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로이며 등불을 가리키는 글이 남지 않았다', () => {
-  assert.equal(sweep.caption, '계단 쓰는 일을 맡았다. 한 칸을 쓸면 윗칸에 잎이 또 내려앉는다.');
+  assert.equal(sweep.caption, '계단 쓰는 일을 맡았다. 산이 자라서, 한 칸을 쓸면 윗칸에 잎이 또 내려앉는다.');
   assert.deepEqual(sweep.choices.map((c) => [c.id, c.action, c.consequence.sets.flags[0]]), [['all', 'pick', 'lit_all'], ['share', 'approach', 'shared_lamps'], ['mark', 'wait', 'marked_lamps']]);
   assert.deepEqual(sweep.choices.map((c) => c.weights), [{ SN: 0.3, endure: 0.9, together: 0.4 }, { EI: 0.6, together: -0.7 }, { JP: 0.6, endure: -0.6, steer: 0.4 }]);
   // 답 셋의 행동: 다 한다, 나눠 한다, 몫을 정해 표시한다
   assert.match(sweep.choices[0].label, /오늘 다 /); assert.match(sweep.choices[1].label, /불러 .*나눠 /); assert.match(sweep.choices[2].label, /오늘 몫을 정해 .*내일 자리를 표시해 둔다$/);
   for (const [p, t] of sweepText.filter(([q]) => !/대체 설명/.test(q))) assert.ok(!/등불|켜|켠|켰|불빛/.test(t), `${p}: ${t}`);
-  // 뒤 고장에서 이 장면을 다시 부르는 글은 잎을 말한다(그 장면의 등불 길은 물 든 마을의 것이다)
+  // 뒤 고장에서 이 장면을 다시 부르는 글은 잎을 말한다(그 장면의 등불 길은 서로 붙든 마을의 것이다)
   const echoes = sweepText.filter(([q]) => /대체 설명/.test(q));
   assert.equal(echoes.length, 1); assert.match(echoes[0][1], /^계단에서 쓸어 낸 잎들이/); assert.ok(!/계단에서 켰|켰던 등불/.test(echoes[0][1]));
-  // 그 글에 남은 등불은 물 든 마을이 이은 길의 것이라고 적혀 있고, 계단 쪽 문장에는 등불이 없다
+  // 그 글에 남은 등불은 서로 붙든 마을이 이은 길의 것이라고 적혀 있고, 계단 쪽 문장에는 등불이 없다
   const [fromStairs, atVillage] = echoes[0][1].split('. '); assert.ok(!/등불/.test(fromStairs), fromStairs); assert.match(atVillage, /^마을이 등불로 이은 길/);
   for (const s of SCENES) for (const t of [s.caption, ...(s.echoes || []).map((e) => e.caption)].filter(Boolean)) assert.ok(!/계단(에서|의)? ?(켰|켜|등불)|등불지기/.test(t), `${s.id}: ${t}`);
   for (const [id, w] of Object.entries(WITNESSES)) for (const t of Object.values(w.lines)) assert.ok(!/등불지기|계단 등불/.test(t), `${id}: ${t}`);
@@ -191,7 +200,7 @@ test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로�
   assert.deepEqual(sweep.props.map((p) => p.kind), ['basket', 'bench']);
 });
 
-test('겹과 길에서 생긴 것의 글(NEXT)은 화면이 바로 읽지 않고 layers.js·keeps.js·keeps-art.js를 거친다', () => {
+test('문패와 길에서 생긴 것의 글(NEXT)은 화면이 바로 읽지 않고 layers.js·keeps.js·keeps-art.js를 거친다', () => {
   for (const src of ['intake.js', 'flat.js', 'journey.js', 'result.js', 'cards.js', 'main.js', 'trail.js', 'ui.js']) assert.ok(!/\bNEXT\b/.test(read(`../game/${src}`)), `${src}가 NEXT를 읽는다`);
   for (const src of ['layers.js', 'keeps.js', 'keeps-art.js']) assert.ok(/import \{[^}]*\bNEXT\b[^}]*\} from '\.\/story\.js'/.test(read(`../game/${src}`)), `${src}가 NEXT를 읽지 않는다`);
   assert.deepEqual(Object.keys(NEXT.layer), REGIONS.map((r) => r.id)); assert.deepEqual(Object.keys(NEXT.enter), REGIONS.map((r) => r.id));
@@ -291,13 +300,13 @@ test('숲: 점수·깃발·대상·소품의 지문은 장터이던 때와 같�
 });
 
 test('숲: 장터 때의 낱말이 숲에 딸린 글 어디에도 남지 않았다', () => {
-  // 지금은 숲만 본다. 다른 여섯 고장은 아직 옛 글이다. 「고개를 끄덕인다」의 고개는 몸이라 보지 않는다
+  // 다른 여섯 세계는 아래 「여섯 세계」 시험이 본다. 「고개를 끄덕인다」의 고개는 몸이라 보지 않는다
   const old = /장터|주막|나루|사공|국밥|(?<![가-힣])국(은|이|을|도)|상인|좌판|엽전|천막|골목|가게|떡집|(?<![가-힣])엿|단지|품삯|수레|초가/;
   const names = KEEP_NAMES, lines = [
     ...marketText, ...market.flatMap((s) => s.choices.flatMap((c) => [[`${s.id}/${c.id} 이름표`, c.hint], [`${s.id}/${c.id} 때 말`, c.moment], [`${s.id}/${c.id} 결과 한 줄`, WEIGHTS[s.id][c.id].read]])),
     ...market.flatMap((s) => [[`${s.id} 만난 이`, WITNESSES[s.id].who], ...Object.entries(WITNESSES[s.id].lines).map(([k, v]) => [`${s.id}/${k} 만난 이의 말`, v])]),
     ...market.flatMap((s) => [[`${s.id} 얻는 것`, names[s.id].from], ...Object.entries(names[s.id].names).flatMap(([k, v]) => v.map((x) => [`${s.id}/${k} 얻는 것`, x]))]),
-    ['이름', STORY.regions.market.name], ['문패', NEXT.enter.market], ['떠날 때', NEXT.leave.market], ['곰의 사촌', NEXT.innCousin], ...Object.entries(INTROS.market)];
+    ['이름', STORY.regions.market.name], ['문패', NEXT.enter.market], ['떠날 때', NEXT.leave.market], ['곰의 사촌', NEXT.innCousin], ...Object.entries(QUICK.INTROS.market)];
   none(lines, old, '숲에 남은 장터 낱말');
   // 숲에서 세운 깃발을 받아 뒤 고장이 다시 부르는 글: 숲의 물건은 숲의 이름으로 부른다
   const mine = new Set(market.flatMap((s) => s.choices.flatMap((c) => c.consequence.sets.flags || [])));
@@ -357,6 +366,72 @@ test('숲: 뒷일에 뒤 고장에서 다시 불리는 낱말과 만난 이의 �
     [after('market_price', 'fair'), /같은 값이요/, 'market_price', 'fair', /바로 깎아 드렸/], [after('market_price', 'reason'), /열매지기 얼굴이 조금 펴졌다/, 'market_price', 'reason', /오늘 힘드셨어요/]]) { assert.match(mine, re); assert.match(met(scene, id), theirs, `${scene}/${id}`); }
   // 뒷일은 상이나 벌로 읽히지 않게: 한 답만 이겼다고 말하지 않는다
   for (const [p, t] of marketText.filter(([q]) => / 뒷일$/.test(q))) assert.ok(!/통했다|내 것이다|혼도 |혼났다|말했을 뿐인데|위로만 하고|이겼|잘했다|칭찬/.test(t), `${p}: ${t}`);
+});
+
+// ───────── 글 셋째 묶음: 나머지 여섯 세계(bridge ~ starpass)와 끝 장면. id와 점수는 그대로이고 장소·물건·배역 이름과 곁말만 바뀌었다 ─────────
+const WORLDS = REGIONS.slice(1).map((r) => r.id), six = SCENES.filter((s) => s.kind === 'choice' && WORLDS.includes(s.region));
+const sixText = six.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes || []).map((e, i) => [`${s.id} 대체 설명 ${i}`, e.caption]), ...s.choices.map((c) => [`${s.id}/${c.id} 뒷일`, c.consequence.caption])]);
+const sixLabels = six.flatMap((s) => s.choices.map((c) => [`${s.id}/${c.id} 답`, c.label]));
+const room = flat(ROOM, 'ROOM');
+// 재는 글의 지문: 답 글과, 자리 이름표·때 말·결과 한 줄. 2026-12-25에 장소·물건·배역 이름만 새 세계의 것으로 바꾸고 새로 떴다(점수·깃발의 지문 ALL_POINTS는 옛 값 그대로다)
+const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '3a78938f4f409cb9', stairs: '72fc8c82733a0ffe', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
+const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'e5376825f9af07d7', stairs: 'e8c2d2798f0e7708', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
+
+test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔 글 그대로이고, 새 세계의 이름으로 부른다', () => {
+  for (const id of WORLDS) { const list = six.filter((s) => s.region === id);
+    assert.equal(sha(list.map((s) => s.choices.map((c) => [c.id, c.label]))), SIX_LABELS[id], `${id}: 답 글이 바뀌었다`);
+    assert.equal(sha(list.map((s) => s.choices.map((c) => [c.id, c.hint, c.moment, WEIGHTS[s.id][c.id].read]))), SIX_NAMES[id], `${id}: 이름표·때 말·결과 한 줄이 바뀌었다`); }
+  // 물건 이름이 바뀐 답 아홉: 하는 일과 가르는 낱말은 그대로다
+  for (const [scene, id, re] of [['bridge_step', 'cross', /단단한지 발로 눌러 보며 건넌다$/], ['bridge_dare', 'own', /^손만 흔들어 주고 .*혼자 건넌다$/], ['bridge_fog', 'slow', /^확인한 .*만 디디며 천천히 나아간다$/], ['inn_call', 'lie', /^손만 흔들어 주고 .*조금 더 눕는다$/],
+    ['inn_umbrella', 'wait', /에 서서 말없이 비가 가늘어지기를 기다린다$/], ['ferry_empty', 'hours', /돌아오는 때를 알아보고 맞춰 준비한다$/], ['ferry_letter', 'entrust', /어떻게 하면 좋을지 물어 맡긴다$/], ['flood_loads', 'order', /높이를 재고 먼저 옮길 순서를 정한다$/], ['flood_lamps', 'count', /^표지를 짚어 가며 .*단단한 데를 찾는다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
+  // 때 말이 세계를 부를 때는 새 이름으로 부른다
+  const says = Object.fromEntries(WORLDS.map((id) => [id, six.filter((s) => s.region === id).flatMap((s) => s.choices.map((c) => c.moment)).join(' ')]));
+  for (const [id, w] of Object.entries({ bridge: '아직 없는 다리', inn: '속 보이는 달', stairs: '자라는 산', ferry: '되묻는 강', flood: '서로 붙든 마을', starpass: '별이 돋는 들판' })) assert.ok(says[id].includes(w), id);
+});
+
+test('여섯 세계: 설명·대체 설명·뒷일은 62자와 세 문장 안이고, 답 글은 34자 안에서 「~다」로 끝난다', () => {
+  for (const [p, t] of sixText) { assert.ok(t.length <= 62, `${p}: ${t.length}자 ${t}`); assert.ok((t.match(/[.?!”](\s|$)/g) ?? []).length <= 3, `${p}: 문장이 많다 ${t}`); assert.ok((t.match(/“/g) || []).length <= 1, `${p}: 대사가 둘이다 ${t}`);
+    for (const one of t.split(/(?<=[.?!”])\s/)) assert.ok(one.replace(/\s/g, '').length <= 26, `${p}: 긴 문장 ${one}`); }
+  for (const [p, t] of sixLabels) { assert.ok(t.length <= 34, `${p}: ${t}`); assert.match(t, /다$/, p); assert.ok(!/[.,!?]/.test(t), `${p}: ${t}`); }
+});
+
+test('여섯 세계와 끝 장면: 쓰지 않는 낱말과 입버릇이 없다', () => {
+  const all = [...sixText, ...room];
+  none(all, /(?<![가-힣])자네|일세|구먼|허허|느냐(?!고)|겠나|는가\?|겠는가|걸세|다네|[가-힣]시오|품삯|책력/, '옛 말투');
+  none(all, /나그네|넘어야|동트기 전에|끝없는|마지막까지|길의 끝|용케|밤길|잃었|되찾/, '순례와 시련의 말');
+  none(all, /표지|징조|운명|팔자|자아|신화|우주|순례|구원|죄|축복|시련|시험|통과|심판|지옥|벌을|벌로/, '화면에 쓰지 않는 낱말');
+  none(all, /싸움|싸웠|싸우|기도|신령|부처|하느님|천국|저승/, '싸움과 신앙의 색');
+  none(all, /무겁|다리 아|허리|반평생|분하지만/, '어른의 푸념');
+  none(all, /반드시|틀림없|타고났|될 것입니다|한 사람입니다|진단|검사/, '진단, 예언, 확정');
+  none(all, /내려간다|내려가|내려갔|떨어진다|떨어지|아래로|층|지하|깊은 곳|가장 낮은/, '깊어짐을 층이나 내려감으로 말하지 않는다');
+  none(all.filter(([p]) => p !== 'star_child/imagine 뒷일'), /하필|갑자기|벌써|자꾸|분명히|이제 와서|기로 했다|걸로 하자|인 척|결국|진정한|비로소|하는 법이다/, '서술의 입버릇과 명언투'); // 「바다가 있기로 했다」는 아이와 지어내는 놀이라 둔다
+  none(all, /다들 [^.]*본다/, '「다들 ~만 본다」는 게임 전체에 한 번(짧은 물음에 남겨 둔다)');
+  none(all, /벚꽃|종이 등|석등|요괴|신사|[가-힣]짱|장미|여우|바오바브|목도리/, '일본 느낌과 남의 이야기');
+  none(all, /그녀|그는 |그가 |그의 |그를 /, '성별 대명사');
+  none(all, /…|\.\.\.|!!|\?!|ㅋ|ㅎㅎ|\p{Extended_Pictographic}/u, '글 밖의 것');
+});
+
+test('옛 장소 낱말이 화면에 나오는 이야기 글 어디에도 남지 않았다', () => {
+  // 「고개를 끄덕인다」처럼 몸을 말하는 고개, 결과 카드의 「나라는 국밥」, 회상과 짧은 물음의 요즘 살림(잔치 천막, 골목)은 보지 않는다
+  const old = /장터|주막|나루|사공|고갯|(?<![가-힣])고개(?!([를만는]|도)? ?(끄덕|숙|젓|저))|엽전|좌판|상인|평상|처마|널빤지|(?<![가-힣])널(?![가-힣])|거북 계단|별 강|안개 다리|물 든|[째곱] 겹|동트는|마당 불|품삯/;
+  const lines = [...marketText, ...sixText, ...sixLabels, ...room, ...flat(NEXT, 'NEXT'), ...closing, ...names, ...place,
+    ...story, ...[...market, ...six].flatMap((s) => s.choices.flatMap((c) => [[`${s.id}/${c.id} 이름표`, c.hint], [`${s.id}/${c.id} 때 말`, c.moment], [`${s.id}/${c.id} 결과 한 줄`, WEIGHTS[s.id][c.id].read]])),
+    ...Object.entries(WITNESSES).flatMap(([id, w]) => [[`${id} 만난 이`, w.who], ...Object.entries(w.lines).map(([k, v]) => [`${id}/${k} 만난 이의 말`, v])]),
+    ...flat(KEEP_NAMES, '얻는 것'), ...flat(QUICK, '짧은 물음')];
+  assert.ok(lines.length > 2000, String(lines.length)); none(lines, old, '옛 장소 낱말');
+  // 배경이 물에서 구름으로 바뀐 마을에는 물난리의 말이 없다
+  none([...sixText, ...sixLabels].filter(([p]) => /^flood/.test(p)), /물에|물이|물 밑|젖은 바닥|떠내려/, '마을에 남은 물');
+  none(sixText, /국밥|천막/, '수프 솥으로 바뀐 국밥'); assert.ok(!/장터|주막|고개/.test(read('../index.html')));
+});
+
+test('끝 장면: 만난 나만 부르고 못 만난 나를 말하지 않으며, 다 걷지 않은 판은 문 앞에서 끝난다', () => {
+  assert.deepEqual(Object.keys(ROOM.selves), REGIONS.map((r) => r.id));
+  for (const [p, t] of room) { assert.ok(t.length <= 62, `${p}: ${t}`); assert.ok((t.match(/[.?!”](\s|$)/g) ?? []).length <= 3, p); }
+  none(room, /못 만난|안 온|빠졌|모자라|일곱|다음에 또|한 명 더|덜 걸/, '못 만난 나나 덜 걸은 길을 짚지 않는다');
+  for (const t of [ROOM.elder, ROOM.elderShut]) assert.ok(!/습니다|요[.?!]|[가-힣]네[.?!,]|(가|주|하|보|두|오)게[.?!,]/.test(t), t);
+  assert.equal(new Set(Object.values(ROOM.selves).flatMap((x) => [x.line, x.say])).size, 14);
+  for (const x of Object.values(ROOM.selves)) { assert.match(x.line, /다\.$/); assert.ok(x.say.length <= 23, x.say); }
+  assert.match(ROOM.chair, /의자가 하나 비어 있다/); assert.match(ROOM.open.join(' '), /책상 위에 등불/); assert.ok(!/문을 열/.test(ROOM.shut.join(' ')));
 });
 
 // ───────── 글 둘째 묶음: 첫 3분에 남아 있던 옛 말투 두 군데 ─────────
