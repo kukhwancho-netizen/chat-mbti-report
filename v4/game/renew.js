@@ -38,7 +38,7 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
   const go = () => { if (!going) { going = true; Promise.resolve().then(gate).catch(() => {}).then(() => location.reload()); } return true; };
   const turn = (hello) => { changed = true; if (hello) moved = true; tell(); if (failed) go(); };
   // 새 서비스 워커가 자리를 잡을 때까지 기다린다 → 잡았는가. 깔다가 그만두었거나 너무 오래 걸리면 기다리지 않는다
-  const coming = (reg) => !!reg && !!(reg.installing || reg.waiting || (reg.active && reg.active.state === 'activating')); // 새 서비스 워커가 오는 중인가(받는 중·기다리는 중·자리 잡는 중)
+  const coming = (reg) => !!reg && !!(reg.installing || reg.waiting || (reg.active && reg.active.state === 'activating' && reg.active !== SW.controller)); // 새 서비스 워커가 오는 중인가(받는 중·기다리는 중·자리 잡는 중). 이미 이 창을 맡은 것이면 기다릴 「바뀜」이 없다
   const taken = (reg) => new Promise((res) => {
     if (changed) return res(true); const t = setTimeout(() => res(false), WAIT); turned.then(() => { clearTimeout(t); res(true); });
     const w = reg && (reg.installing || reg.waiting); if (w) w.addEventListener('statechange', () => { if (w.state === 'redundant') { clearTimeout(t); res(changed); } });

@@ -1,6 +1,6 @@
 // 필요한 파일을 모두 기기에 갖춰 두어 인터넷이 끊겨도 열리게 한다. 사용자가 넣은 값은 여기 저장하지 않는다.
 // 받을 때는 늘 서버에 바뀌었는지 묻는다(no-cache). 바뀌지 않았으면 방금 받은 것을 그대로 쓰고, 새 판이 올라왔으면 다시 온 사람이 새로 고치지 않아도 새 판을 본다.
-const VERSION = 'bottari-v4b-5fa72b9ba54b';
+const VERSION = 'bottari-v4b-c58c0a9e60ff';
 const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js', 'game/kit.js', 'game/wash.js', 'game/tints.js', 'game/paper.js', 'game/pen.js', 'game/draw.js', 'game/places-pen.js', 'game/people.js', 'game/props.js', 'game/places.js', 'game/places-late.js', 'game/save.js', 'game/stage.js', 'game/intake.js', 'game/journey.js', 'game/result.js', 'game/ui.js', 'game/story.js', 'game/audio.js', 'game/engines.js', 'game/flat.js',
   'game/labels.js', 'game/cast.js', 'game/trail.js', 'game/cards.js', 'game/round.js', 'engine/persona-grains.js', 'engine/persona-grains-text.js', 'engine/scenes-quick.js', 'engine/quick-text.js', 'engine/saju.js', 'engine/saju-calendar.js', 'engine/saju-chart.js', 'engine/saju-reading.js', 'engine/saju-bundle.js', 'engine/saju-life.js', 'engine/persona-details.js', 'engine/persona-cards.js', 'engine/persona-cards-text.js', 'engine/persona-cards-witness.js', 'engine/persona-facets.js', 'engine/persona-detail-text.js', 'engine/saju-details.js', 'engine/saju-weave.js', 'engine/data/saju-weave-text.js', 'engine/data/saju-detail-text.js', 'engine/data/saju-days.js', 'engine/data/lunar-years.js', 'engine/data/solar-terms.js', 'engine/data/saju-text.js', 'engine/persona.js', 'engine/fusion.js', 'engine/scenes-recall.js', 'engine/scenes.js',
   'vendor/three-0.170.0.module.min.js', 'assets/fonts/BottariSerif-Regular.woff2', 'assets/fonts/BottariSerif-Bold.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
@@ -28,7 +28,8 @@ async function sweep() {
   const mine = (c) => { try { const u = new URL(c.url); return u.origin === location.origin && (u.pathname === home || u.pathname === home + 'index.html') && u.searchParams.get('nosw') !== '1' && c.frameType === 'top-level'; } catch (_) { return false; } };
   for (const c of (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(mine)) {
     const ch = new MessageChannel(); let done = false;
-    const fin = (heard) => { if (done) return; done = true; if (heard) return; try { if (c.visibilityState === 'visible' && !c.url.includes('#')) c.navigate(c.url).catch(() => {}); } catch (_) { /* 못 불러오는 브라우저에서는 그대로 둔다 */ } };
+    // 기다리는 사이에 창이 가려졌거나 주소가 바뀌었을 수 있으므로, 새로 불러오기 직전에 그 창의 지금 모습을 다시 묻는다
+    const fin = async (heard) => { if (done) return; done = true; if (heard) return; try { const cur = await self.clients.get(c.id); if (cur && mine(cur) && cur.visibilityState === 'visible' && !cur.url.includes('#')) cur.navigate(cur.url).catch(() => {}); } catch (_) { /* 못 불러오는 브라우저에서는 그대로 둔다 */ } };
     ch.port1.onmessage = () => fin(true); try { c.postMessage({ hello: VERSION }, [ch.port2]); } catch (_) { /* 답이 없으면 옛 화면으로 본다 */ } setTimeout(() => fin(false), 1500);
   }
 }
