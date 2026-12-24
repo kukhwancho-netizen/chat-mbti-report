@@ -69,7 +69,7 @@ export class Journey {
     const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region), again = !!this.again;
     const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
     dab('camp');
-    const b = st.buildScene({ place: 'campfire', time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
+    const b = st.buildScene({ place: 'campfire', region: prevId, time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
     const S = b.S, fz = S.center_near.z - .6, pl = st.player, P0 = st.portrait;
     st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
     // 별자리: 고장 하나에 별 하나. 지나온 만큼 켜진다
@@ -266,7 +266,8 @@ export class Journey {
     const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + sideOf(x, i), z + 1.1 + i * .3, { speed: 1.4 }));
     const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
     // 그 순간 가까이 들어갔다가 나오는 카메라
-    const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(pl.root.position.x > 0 ? -sd : sd); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d)).add(side).setY(Math.max(1.05, h * Sc + .55)), look: focus.clone().setY(Math.max(.55, focus.y)), fov: R0.fov * .86 }, 1.2, ease.io); };
+    const pull = PEN.on ? clamp((st.portrait ? .72 : .5) / Math.tan(R0.fov * Math.PI / 360), 1, 4.4) : 1; /* 펜 선 그림은 멀리서 당겨 보므로(tele) 가까이 갈 때도 그만큼 물러선다. 그러지 않으면 뒤통수만 보인다. 옆으로도 더 비키되 늘 앞쪽으로 비켜, 무대 뒤의 빈 데가 보이지 않게 한다 */
+    const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(PEN.on ? ((Math.abs(dir.x) < .3 ? pl.root.position.x > 0 : dir.x < 0) ? -sd : sd) * pull * 1.9 : pl.root.position.x > 0 ? -sd : sd); const fy = Math.max(.55, focus.y); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d * pull)).add(side).setY(fy + (Math.max(1.05, h * Sc + .55) - fy) * pull), look: focus.clone().setY(fy), fov: R0.fov * .86 }, 1.2, ease.io); };
     const away = () => st.camTo({ pos: R0.pos.clone().lerp(V(pl.root.position.x * .6, R0.pos.y * .7, pl.root.position.z + 5.2), .5), look: R0.look.clone().lerp(pl.root.position.clone().setY(.9), .7), fov: R0.fov }, 1.4, ease.io);
     const spark = async (at2, col = 0xfff0cc, size = 1.6) => { const g = glow(col, size, 0); g.position.copy(at2); st.world.add(g); await T.run(.8, k => { g.material.opacity = Math.sin(k * Math.PI) * .75; g.scale.setScalar(size * (.6 + k * .7)); }); st.world.remove(g); };
     st.camTo({ pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .7, tp.z + 5.6), .4), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov }, 2.2, ease.io);
@@ -288,7 +289,7 @@ export class Journey {
       await pl.walkTo(tp.x, tp.z, { speed: 1.5, stop: kind === 'hold' ? .75 : 1.1 });
       const ah = (a.body ? a.body.scale.y : 1) * 1.3 + a.root.position.y, mid = pl.root.position.clone().lerp(a.root.position, .5).setY(Math.max(.9, (1.25 * Sc + ah) / 2));
       a.face && a.face(pl.root.position.x, pl.root.position.z); a.lookAt(pl.root.position.clone().setY(1.3 * Sc)); pl.lookAt(a.root.position.clone().setY(ah)); if (a.feel) a.feel('surprise', .9);
-      { const d2 = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z).normalize(); let pp = V(-d2.z, 0, d2.x); if (pp.z < 0) pp.multiplyScalar(-1); pp.lerp(V(0, 0, 1), .35).normalize(); st.camTo({ pos: mid.clone().add(pp.multiplyScalar(st.portrait ? 4.4 : 4.2)).setY(1.2 * Sc + .35), look: mid.clone().setY(.82 * Sc), fov: R0.fov * (st.portrait ? .9 : .8) }, 1.2, ease.io); } await ui.sleep(500); showCap(); // 두 사람이 다 보이게 옆에서 잡는다
+      { const d2 = V(tp.x - pl.root.position.x, 0, tp.z - pl.root.position.z).normalize(); let pp = V(-d2.z, 0, d2.x); if (pp.z < 0) pp.multiplyScalar(-1); pp.lerp(V(0, 0, 1), .35).normalize(); st.camTo({ pos: mid.clone().add(pp.multiplyScalar((st.portrait ? 4.4 : 4.2) * pull)).setY(.82 * Sc + (.38 * Sc + .35) * pull), look: mid.clone().setY(.82 * Sc), fov: R0.fov * (st.portrait ? .9 : .8) }, 1.2, ease.io); } await ui.sleep(500); showCap(); // 두 사람이 다 보이게 옆에서 잡는다
       if (kind === 'talk') { pl.bow = .35; await ui.sleep(400); pl.bow = 0; pl.say(true); pl.gesture = 1; await ui.sleep(900); pl.say(false); pl.gesture = 0; if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); a.say(true); if ('gesture' in a) a.gesture = 1; await ui.sleep(1100); a.say(false); if ('gesture' in a) a.gesture = 0; pl.nod(1); }
       else if (kind === 'hold') { pl.offer = 1; await ui.sleep(500); if ('offer' in a) a.offer = 1; if (a.feel) a.feel('smile', 3); await spark(mid.clone().setY(.95 * Sc), 0xffe2b0, .9); a.nod && a.nod(1); await ui.sleep(500); pl.offer = 0; if ('offer' in a) a.offer = 0; }
       else if (kind === 'give') { pl.offer = 1; await ui.sleep(450); const it = makeItem({ item: { shape: 'pouch' } }); it.scale.setScalar(.9); it.position.copy(pl.root.position).setY(1.0 * Sc); st.world.add(it); const p0 = it.position.clone(), p1 = a.root.position.clone().setY(Math.min(ah - .25, 1.05)); if ('offer' in a) a.offer = 1; await T.run(.7, k => { it.position.lerpVectors(p0, p1, k); it.position.y += Math.sin(k * Math.PI) * .18; }, ease.io); if (a.feel) a.feel('smile', 3); a.nod && a.nod(2); await ui.sleep(600); st.world.remove(it); pl.offer = 0; if ('offer' in a) a.offer = 0; }
@@ -300,7 +301,7 @@ export class Journey {
       pl.root.rotation.y = Math.PI * (seat ? 0 : 1); pl.setPose('sit'); pl.root.position.y = seat ? .36 : 0; near(pl.root.position.clone().setY(.7), 3.4); showCap(); watch();
       const m0 = st.mood; await st.moodTo(mixMood(m0, moodFor('night', 'mist'), .3), 1.4); await ui.sleep(500); await st.moodTo(m0, 1.0);
     } else { // 물건에게
-      const stop = kind === 'sit' ? .0 : kind === 'strike' ? .8 : .9;
+      const stop = kind === 'sit' ? (o && o.userData.kind === 'tea' ? .95 : .0) /* 찻상은 뚫고 들어가지 않고 곁에 앉는다. 걸상·돗자리·바위는 그 자리에 */ : kind === 'strike' ? .8 : .9;
       await pl.walkTo(tp.x, tp.z + (kind === 'sit' ? .12 : 0), { speed: 1.5, stop }); follow(tp.x - dir.x * 2, tp.z - dir.z * 2 + .6);
       const oh = o ? Math.min(1.1, .35 * (o.scale.y || 1)) : .4, focus = V(tp.x, Math.max(.6, (oh + 1.0 * Sc) / 2), tp.z);
       if (kind !== 'sit') pl.lookAt(V(tp.x, oh, tp.z));

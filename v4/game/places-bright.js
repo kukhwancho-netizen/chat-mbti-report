@@ -6,7 +6,7 @@ import { WASH, dabify, washFlat } from './wash.js';
 import { tintOf } from './tints.js';
 import { doorNight } from './places-forest.js';
 import { doorPen, campPen } from './places-pen.js';
-import { worldStages } from './worlds.js';
+import { worldStages, ownStage } from './worlds.js';
 import { PEN } from './pen.js';
 import { Part, G, toonMat } from './look.js';
 import { setPropAccent, hangingLamp } from './props-bright.js';
@@ -424,6 +424,6 @@ function starPass(c) {
   c.light(0, 2.2, N.z - 1, 0xfff0e0, 3, 10);
 }
 
-export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well, dawn_pass: dawnPass, campfire: PEN.on ? campPen : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
+export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well: (c) => (ownStage(c, 'well') || well)(c), dawn_pass: dawnPass, campfire: PEN.on ? (c) => campPen(c, ownStage(c, 'rest')) : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
 
 
