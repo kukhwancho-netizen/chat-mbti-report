@@ -964,6 +964,23 @@ def t_own(br, base, shots, out):
 
 
 # ---------- bundle ----------
+def plain_intake(r):
+    """첫 물음들을 단추와 숫자판으로만 답한다. 손으로 밀고 돌리는 것(두루마리·해시계·지도)은 game_e2e.py의 intake()가 따로 본다.
+    묶음 시험이 보려는 것은 「묶음만으로 처음부터 결과까지 가는가」이므로, 3D 물건이 놓인 자리에 기대지 않는 길로 걷는다."""
+    pg = r.pg; B = G.BIRTH; time.sleep(2.2); r.shot('first5s')
+    r.until(lambda p: '이날이에요' in p['go']); time.sleep(.8)
+    r.keypad({'#kp-y': B['year'], '#kp-m': B['month'], '#kp-d': B['day']}); time.sleep(.5); r.shot('date'); r.click_text('이날이에요')
+    r.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
+    r.keypad({'#kp-h': B['hour'], '#kp-mi': B['minute']}); time.sleep(.3); r.shot('time'); r.click_text('이때요')
+    r.until(lambda p: '여자' in p['chips'], advance=False); time.sleep(.6); r.click_text('여자', '.bar .chip')
+    r.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
+    r.keypad(select=('#kp-p', B['city'])); r.until(lambda p: '여기요' in p['go'], advance=False); r.click_text('여기요')
+    r.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5); r.shot('confirm'); r.click_text('보따리를 싸 주세요')
+    r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); time.sleep(.6)
+    a = pg.evaluate('__app.answers'); assert str(a['year']) == B['year'] and str(a['hour']) == str(int(B['hour'])) and a['place']['name'] == B['city'], a
+    r.click_text('길을 떠난다')
+
+
 def t_bundle(br, tmp, shots, out):
     """공개 묶음만 띄워 처음부터 결과까지. make_release.mjs로 뽑은 폴더를 깊은 하위 경로에 두고, 저장소의 다른 파일 없이 돈다.
     서버는 cache-control 없이 last-modified만 보낸다(흔한 정적 서버). 서비스 워커를 켠 채로 걷는다."""
@@ -990,7 +1007,7 @@ def t_bundle(br, tmp, shots, out):
         t0 = time.time()
         while pg.evaluate("document.documentElement.dataset.offline") != 'ready': assert time.time() - t0 < 60, f"서비스 워커가 파일을 다 모으지 못했다: {pg.evaluate('__app.offline')}"; time.sleep(.3)
         # 처음부터 결과까지
-        r.intake(load=False); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
+        plain_intake(r); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
         r.journey(limit=300, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'; r.result_seen(); time.sleep(.6)
         res = rep['result'] = pg.evaluate("({ title: __app.fusion.title, own: [...document.querySelectorAll('.res .own')].length, ownText: [...document.querySelectorAll('.res .own .own-c')].map(e => e.textContent).join(''), foot: !!document.querySelector('.own.foot') })")
         assert res['title'] and res['own'] >= 1 and res['ownText'] == '' and not res['foot'], res
@@ -1004,7 +1021,12 @@ def t_bundle(br, tmp, shots, out):
         stray = [x for x in log if not x['path'].startswith('/' + pre)]; assert not stray, f'경로 밖으로 나간 요청: {stray[:5]}'
         notok = [x for x in log if x['status'] not in (200, 304)]; assert not notok, f'200이 아닌 응답: {notok[:5]}'
         assert not bad_status, bad_status[:5]
-        r.checks(privacy=True); rep['scenes'] = len(r.scenes); r.close(); r.ctx.close()
+        r.checks(privacy=True); rep['scenes'] = len(r.scenes)
+        # 인터넷을 끊고 다시 열어도 첫 화면이 뜬다(기기에 갖춘 파일만으로)
+        n0 = len(server_log(base)); r.ctx.set_offline(True); r.errors.clear(); pg.reload(); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        G.wait_js(pg, "!!window.__app && !!document.querySelector('.cap.on, .draw-ask.on')", 25); rep['offline_reopen'] = {'first': True, 'requests': len(server_log(base)) - n0, 'errors': r.errors[:3]}
+        assert not r.errors and rep['offline_reopen']['requests'] == 0, rep['offline_reopen']; r.shot('bundle_offline'); r.ctx.set_offline(False)
+        r.close(); r.ctx.close()
     finally:
         stop(proc)
 
