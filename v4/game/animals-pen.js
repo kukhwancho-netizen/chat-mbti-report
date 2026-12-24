@@ -2,6 +2,7 @@
 // 뼈대와 움직임은 animals.js의 것을 그대로 쓰고 여기서는 덩어리만 짓는다. 동물을 늘리려면 QUOK에 한 칸만 더한다. 없는 동물은 예전 몸으로 선다.
 import { THREE } from './kit.js';
 import { Part, G, INK } from './look.js';
+import { INKU } from './pen.js';
 
 /** 본보기 그림의 한 눈금. 앉은키(귀 빼고)가 90눈금 */
 export const U = .0112;
@@ -46,14 +47,14 @@ const both = (f) => { f(-1); f(1); };
 const muzzle = (p, c, y = -17.5, a = 17, b = 10) => decal(p, FACE, c, oval(0, y, a, b, 0, 24), .004, 4);
 const NOSE = [[-4.6, -9], [0, -8.2], [4.6, -9], [4.2, -11], [1.2, -14], [0, -14.4], [-1.2, -14], [-4.2, -11]];
 
-const GOLD = { fur: 0xffcb52, light: 0xffffff, dark: 0xe8973e };
+const GOLD = { fur: 0xffcb52, light: 0xffffff, belly: 0xfdf0d6, dark: 0xe6a04c };
 // ---------- 동물마다 다른 것 ----------
 // color: 털빛, face: 머리에 붙는 무늬, ear·tail: 덩어리, rest: 쉴 때 배에 안고 있는 것, tilt: 갸웃한 만큼, size: 다른 고장에서 물건을 가리지 않는 크기(귀가 길면 조금 작게), tongue: 웃을 때 내민 혀
 export const QUOK = {
   // 개는 골든리트리버. 털은 늘 황금빛이고, 태어난 해의 빛깔은 목에 두른 천에만 쓴다
   dog: { tilt: .1, tongue: true, band: true, color: () => GOLD,
-    face(p, C) { muzzle(p, 0xfbf1de, -17.5, 18.5, 11.5); both((k) => decal(p, FACE, 0xf8edd2, oval(k * 18.5, 6, 5.6, 3.3, k * .08), .004)); tuft(p); },
-    ear(p, C, k) { p.add(G.ball(16), C.dark, k * 9.5 * U, -15 * U, 1 * U, 9 * U, 19.5 * U, 9.5 * U, 0, 0, k * .5); }, earAt: [25, 19.5, 5], // 눈높이에서 접혀 짧게 늘어진 귀
+    face(p, C) { muzzle(p, 0xfaeaca, -17.8, 21, 12.4); both((k) => decal(p, FACE, 0xf5e0b3, oval(k * 18.5, 6, 5.4, 3.1, k * .08), .004)); tuft(p); },
+    ear(p, C, k) { limb(p, C.dark, [[k * -4, -1, 0], [k * 5, 0, 1], [k * 11.5, -9, 2], [k * 14.5, -22, 2], [k * 13.5, -35, 2]], [4, 6.6, 8.6, 9.6, 9.4, 7.4], { flat: .62, n: 18, d: 12 }); }, earAt: [23, 18.5, 4], // 머리 위쪽 모서리에서 접혀 바깥으로 벌어지며 눈 아래까지 늘어진 큰 귀
     body(p) { for (const [x, y] of [[-7, 13], [7, 13], [0, 9]]) stroke(p, BODY, [[x - 2.8, y + 1.5], [x, y - 1.2], [x + 2.8, y + 1.5]], .7, .016); },
     tail(p, C) { limb(p, C.fur, [[2, 7, -19], [22, 4, -27], [40, 8, -24], [48, 22, -19], [46, 38, -16], [40, 48, -14]], [6, 9, 12, 13, 12, 8], { flat: .8 }); } },
   rabbit: { size: .76, tilt: .08, color: (C) => C,
@@ -72,10 +73,10 @@ export const QUOK = {
     R: [.25, .188, .22], head(p, C) { p.add(G.ball(24), C.fur, 0, 0, 0, ...this.R); } },
 };
 
-let LINE = null;
+let LINE = null; // 굵기의 아래끝은 화면 높이에 견준 몫(uBold)이라 멀리 작게 서도 선이 남는다
 /** 덩어리마다 두르는 먹선 테. 눈 쪽으로 조금 당겨 그려 배에 붙은 앞발이나 머리에 붙은 귀에도 선이 산다. 굵기는 고르지 않고 군데군데 끊긴다 */
 export function inked(p, mesh) {
-  if (!LINE) { LINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: true }); LINE.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'float inkN = sin( position.x * 11.0 + position.y * 17.0 + 1.3 ) * sin( position.y * 9.0 - position.z * 13.0 + position.x * 5.0 ); vec3 transformed = position + normalize( normal ) * 0.0062 * smoothstep( -0.80, 0.45, inkN );').replace('#include <project_vertex>', '#include <project_vertex>\n\tmvPosition.z += 0.034; gl_Position = projectionMatrix * mvPosition;'); }; LINE.customProgramCacheKey = () => 'inked'; }
+  if (!LINE) { LINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: true }); LINE.onBeforeCompile = (sh) => { sh.uniforms.uBold = INKU.uBold; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uBold;').replace('#include <begin_vertex>', 'float inkN = sin( position.x * 11.0 + position.y * 17.0 + 1.3 ) * sin( position.y * 9.0 - position.z * 13.0 + position.x * 5.0 ); float inkD = - ( modelViewMatrix * vec4( position, 1.0 ) ).z; vec3 transformed = position + normalize( normal ) * max( 0.0062, uBold.x * 2.0 * inkD / projectionMatrix[1][1] / length( modelMatrix[1].xyz ) ) * mix( smoothstep( -0.80, 0.45, inkN ), 1.0, uBold.y );').replace('#include <project_vertex>', '#include <project_vertex>\n\tmvPosition.z += 0.034; gl_Position = projectionMatrix * mvPosition;'); }; LINE.customProgramCacheKey = () => 'inked'; }
   const all = mesh.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', all.attributes.position); g.setAttribute('normal', all.attributes.normal); g.setDrawRange(0, p.hull ?? Infinity); g.boundingSphere = (all.computeBoundingSphere(), all.boundingSphere); g.boundingBox = (all.computeBoundingBox(), all.boundingBox); const o = new THREE.Mesh(g, LINE); o.userData.outline = true; o.userData.live = true; o.castShadow = false; mesh.add(o); return mesh;
 }
 /** 머리에 붙는 얼굴. 돌려주는 update(k)가 기분에 맞춰 눈과 입을 바꾼다 */

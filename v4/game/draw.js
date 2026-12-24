@@ -8,8 +8,8 @@ const maker = (seed) => { let a = seed | 0; return () => { a |= 0; a = a + 0x6D2
 // 종이에 쓰는 물감. 펜 선에는 등불의 노랑만 있다
 const LAMP = '#f3c455', TONE = {
   line: { star: INK },
-  wash: { sky: '#cdd9d6', wood: '#d3dccb', ground: '#eadfbd', cap: '#d8a698', cap2: '#ddbf8b', stem: '#f0e5c8', leaf: '#bcc7a6', fur: '#d9b48c', star: INK },
-  night: { sky: '#5f7697', deep: '#2f3d5c', wood: '#7fa196', woodDeep: '#446a61', ground: '#dccb9f', cap: '#c57f70', cap2: '#cfa964', stem: '#ece0c0', leaf: '#8fa47f', fur: '#cba176', star: '#fbf4de' } };
+  wash: { sky: '#cdd9d6', wood: '#d3dccb', ground: '#eadfbd', cap: '#d8a698', cap2: '#ddbf8b', stem: '#f0e5c8', leaf: '#bcc7a6', fur: '#f0d09a', ear: '#dba866', muz: '#fbf1da', nose: '#d98a7c', star: INK },
+  night: { sky: '#5f7697', deep: '#2f3d5c', wood: '#7fa196', woodDeep: '#446a61', ground: '#dccb9f', cap: '#c57f70', cap2: '#cfa964', stem: '#ece0c0', leaf: '#8fa47f', fur: '#e8c284', ear: '#cd9650', muz: '#f6e8c8', nose: '#c97a6c', star: '#fbf4de' } };
 
 // ---------- 손으로 그은 것 ----------
 function pen(g, pts, w = 1.6, r = Math.random, gap = .05) { // 조금 떨리고 눌린 힘이 고르지 않은 줄. 군데군데 끊긴다
@@ -37,8 +37,13 @@ export function forestCard(draw, W = 330, H = 420) {
   pen(g, P(Array.from({ length: 21 }, (_, i) => [10 + i * 15.5, h - 84 - Math.sin(i / 20 * Math.PI) * 26])), 1.5 * u, r, .12);
   const lampAt = (x, y0, y) => { pen(g, P([[x, y0], [x + 1, y - 13]]), 1 * u, r); glowAt(g, x * u, y * u, 34 * u); const o = P(ring(x, y, 9, 13)); shape(g, o); g.fillStyle = PAPER; g.fill(); shape(g, P(ring(x, y, 5, 11))); g.fillStyle = LAMP; g.fill(); pen(g, o, 1.4 * u, r); }; lampAt(142, 128, 176); lampAt(168, 192, 236);
   const blade = (x, dx, t) => { const a = [x, h - 40], b = [x + dx, h - 40 - t], m = [x + dx * .25, h - 40 - t * .55], q = P([a, m, b, [m[0] + 11, m[1] + 8], [a[0] + 13, a[1]]]); shape(g, q); g.fillStyle = PAPER; g.fill(); wash(g, q, T.leaf, r, { mott: 2 }); pen(g, [...q, q[0]], 1.4 * u, r); }; blade(22, 22, 120); blade(296, -20, 104);
-  // 앉아 있는 작은 이
-  { const x = 166, y = h - 52, body = P([[x - 9, y - 32], [x + 9, y - 32], [x + 16, y], [x - 16, y]]), tail = P(ring(x + 25, y - 8, 13, 8)), head = P(ring(x, y - 42, 15, 13)), ears = [-1, 1].map((s) => P([[x + s * 13, y - 49], [x + s * 15, y - 74], [x + s * 2, y - 54]])); for (const q of [tail, body, ...ears, head]) { shape(g, q); g.fillStyle = PAPER; g.fill(); wash(g, q, T.fur, r, { mott: 1 }); pen(g, [...q, q[0]], 1.5 * u, r); } g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.arc((x + s * 7) * u, (y - 39) * u, 1.7 * u, 0, 7); g.fill(); } g.beginPath(); g.arc(x * u, (y - 34) * u, 1.6 * u, 0, 7); g.fill(); }
+  // 앉아 있는 강아지: 넓적한 머리, 밖으로 벌어져 늘어진 귀, 옅은 주둥이, 올라온 꼬리
+  { const x = 162, y = h - 46, Q = (a) => P(a.map(([dx, dy]) => [x + dx * 1.12, y + dy * 1.12])), R = (cx, cy, a, b, n = 24) => ring(cx, cy, a, b, 0, 6.283, n), put = (q, col, w = 1.5) => { shape(g, q); g.fillStyle = PAPER; g.fill(); wash(g, q, col, r, { mott: 1, alpha: 1 }); if (w) pen(g, [...q, q[0]], w * u, r, .02); };
+    const bend = (a, n = 6) => a.flatMap((p, k) => { const m = a.length, p0 = a[(k + m - 1) % m], p2 = a[(k + 1) % m], p3 = a[(k + 2) % m]; return Array.from({ length: n }, (_, e) => { const t = e / n, f = (c) => .5 * (2 * p[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p[c] + 4 * p2[c] - p3[c]) * t * t + (3 * p[c] - p0[c] - 3 * p2[c] + p3[c]) * t * t * t); return [f(0), f(1)]; }); }); // 점을 지나는 둥근 줄
+    put(Q(bend([[10, -4], [24, -2], [35, -12], [37, -26], [31, -34], [24, -28], [21, -14]])), T.fur); put(Q(bend([[-13, -34], [13, -34], [20, -14], [18, 0], [-18, 0], [-20, -14]])), T.fur); { const q = Q(R(0, -13, 11, 12)); shape(g, q); g.fillStyle = PAPER; g.fill(); }
+    for (const k of [-1, 1]) put(Q(R(k * 12, -3, 7.4, 5.2, 16)), T.fur, 1.3); put(Q(bend([[0, -66], [17, -62], [26, -49], [24, -36], [12, -29], [-12, -29], [-24, -36], [-26, -49], [-17, -62]])), T.fur); { const q = Q(R(0, -39, 13, 8.2)); shape(g, q); g.fillStyle = T.muz || PAPER; g.fill(); }
+    for (const k of [-1, 1]) put(Q(bend([[k * 15, -63], [k * 25, -62], [k * 33, -50], [k * 33, -37], [k * 27, -34], [k * 22, -45]])), T.ear); if (T.nose) { const q = Q([[-3.2, -34], [3.2, -34], [2.6, -29], [0, -27.6], [-2.6, -29]]); shape(g, q); g.fillStyle = T.nose; g.fill(); }
+    g.fillStyle = INK; for (const k of [-1, 1]) { const [[a, b]] = Q([[k * 12.5, -46]]); g.beginPath(); g.arc(a, b, 2.7 * u, 0, 7); g.fill(); } shape(g, Q([[-3.6, -43.4], [3.6, -43.4], [0, -39.2]])); g.fill(); pen(g, Q([[-6, -37.4], [-3, -34.8], [0, -34], [3, -34.8], [6, -37.4]]), 1.3 * u, r, 0); }
   return c; }
 
 /** 고른 그림으로 칠한 종이 한 장: 위에 하늘, 아래에 땅. 글은 그 사이의 흰 종이나 하늘에 얹는다. sky·land는 높이에서 차지하는 몫, quiet는 글이 놓일 네모 */

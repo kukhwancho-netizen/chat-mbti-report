@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three-0.170.0.module.min.js';
 
 /** 고를 수 있는 그림. base가 기본(고르지 않거나 건너뛰면 이것) */
 export const DRAWS = [{ id: 'line', name: '펜 선' }, { id: 'wash', name: '묽은 수채', base: true }, { id: 'night', name: '깊은 밤' }];
+export const BOLD = { line: [.0021, .7], wash: [.0011, .15], night: [.0011, .15] };
 export const DRAW_BASE = DRAWS.find((d) => d.base).id;
 export const PEN = { on: true, draw: DRAW_BASE };
 export const PAPER = 0xfdf9ee, LAMP = 0xf3c455;
@@ -12,6 +13,8 @@ const BEND = PEN.on ? .0125 : 0; // 땅이 둥글게 휜 정도
 export const bendY = (x, z) => { if (z > 28) z -= 46; return -BEND * (x * x + z * z); }; // 회상 무대는 멀리(z 46) 따로 서 있으므로 거기서는 그 자리가 가운데다
 if (BEND) THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `vec4 penW = modelMatrix * mvPosition; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, modelMatrix[3].z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); mvPosition = viewMatrix * penW;`);
 
+// 빛무리와 김(늘 눈을 보는 조각)도 같은 만큼 내려앉는다. 그러지 않으면 멀리 매달린 등불의 빛이 등불 위에 뜬다
+if (BEND) THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(/vec4 mvPosition = modelViewMatrix\[ ?3 ?\];/, `vec4 penW = modelMatrix[ 3 ]; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, penW.z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); vec4 mvPosition = viewMatrix * penW;`);
 // 화면 밖이라 그리지 않아도 되는지 가르는 셈도 휜 자리로 한다(그러지 않으면 먼 자리의 머리가 통째로 빠진다). 그림자 쪽 셈은 휘지 않은 자리라 둘 중 하나만 들어와도 그린다
 if (BEND) { const F = THREE.Frustum.prototype, was = F.intersectsSphere; F.intersectsSphere = function (s) { if (was.call(this, s)) return true; const y = s.center.y; s.center.y += bendY(s.center.x, s.center.z); const r = was.call(this, s); s.center.y = y; return r; }; }
 
@@ -19,7 +22,7 @@ if (BEND) { const F = THREE.Frustum.prototype, was = F.intersectsSphere; F.inter
 const hear = new Set();
 const mark = () => { try { const c = document.documentElement.classList; c.toggle('pen', PEN.on); for (const d of DRAWS) c.toggle('ink-' + d.id, PEN.on && d.id === PEN.draw); } catch (_) { /* 창이 없는 시험 */ } };
 /** 그림을 바꾼다. 모르는 이름이면 그대로 둔다 */
-export function setDraw(id) { if (!DRAWS.some((d) => d.id === id) || id === PEN.draw) return PEN.draw; PEN.draw = id; mark(); for (const f of hear) f(id); return id; }
+export function setDraw(id) { if (!DRAWS.some((d) => d.id === id) || id === PEN.draw) return PEN.draw; PEN.draw = id; INKU.uBold.value.set(...BOLD[id]); mark(); for (const f of hear) f(id); return id; }
 /** 그림이 바뀔 때 부를 것. 돌려주는 함수를 부르면 그만 듣는다 */
 export const onDraw = (f) => { hear.add(f); return () => hear.delete(f); };
 /** 잉크 선이 안 되는 기기: 예전 그림으로 돌아가고 고르는 자리도 내지 않는다 */
@@ -31,8 +34,10 @@ export function nightOf(m) { const c = new THREE.Color(m.top), L = c.r * .2126 +
 export const drawValues = (draw, night) => ({ wet: draw === 'line' ? 0 : 1, dark: draw === 'line' ? 0 : draw === 'night' ? 1 : night });
 
 // ---------- 셈에 넣는 값 ----------
-export const INKU = { uWet: { value: PEN.draw === 'line' ? 0 : 1 }, uDark: { value: 0 }, uPage: { value: new THREE.Vector2(1, 1) }, uTele: { value: 1 },
+export const INKU = { uBold: { value: new THREE.Vector2() }, // 주인공과 말 거는 이의 선: 가장 가는 굵기(화면 높이에 견준 몫), 끊기지 않는 정도
+  uWet: { value: PEN.draw === 'line' ? 0 : 1 }, uDark: { value: 0 }, uPage: { value: new THREE.Vector2(1, 1) }, uTele: { value: 1 },
   uSkyD: { value: new THREE.Color(0xc4d3d3) }, uSkyN: { value: new THREE.Color(0x67809f) }, uSkyM: { value: new THREE.Color(0x2c3a58) }, uStar: { value: 0 }, uMoon: { value: 0 } };
+INKU.uBold.value.set(...BOLD[PEN.draw]);
 const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xc6d0b8], [.47, 0xc3d3cc], [.58, 0xc2d2d4], [.7, 0xc6d0d6], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
 /** 하늘빛 표(mood)를 물감 셋으로: 낮의 한 겹, 밤의 옅은 겹, 밤의 짙은 겹 */
 export function skyPigments(m, u = INKU) {
@@ -52,7 +57,7 @@ vec3 penDry( vec3 c, out float amt, out float warm, out float ink ) {
 	p = mix( p, ${lin(0xc58a78)}, clamp( 1.0 - smoothstep( 0.035, 0.075, h ) + smoothstep( 0.93, 0.97, h ), 0.0, 1.0 ) * smoothstep( 0.30, 0.50, sat ) );
 	p = mix( p, ${lin(0xa9b795)}, smoothstep( 0.165, 0.215, h ) * ( 1.0 - smoothstep( 0.42, 0.50, h ) ) );
 	p = mix( p, ${lin(0x9fb8c2)}, smoothstep( 0.44, 0.52, h ) * ( 1.0 - smoothstep( 0.88, 0.95, h ) ) );
-	p = mix( p, ${lin(0xf3c67e)}, smoothstep( 0.095, 0.106, h ) * ( 1.0 - smoothstep( 0.14, 0.16, h ) ) * smoothstep( 0.60, 0.67, sat ) * smoothstep( 0.86, 0.96, mx ) ); // 밝은 황금빛 털
+	p = mix( p, ${lin(0xf6d496)}, smoothstep( 0.095, 0.106, h ) * ( 1.0 - smoothstep( 0.14, 0.16, h ) ) * smoothstep( 0.60, 0.67, sat ) * smoothstep( 0.86, 0.96, mx ) ); // 밝은 황금빛 털
 	p = mix( p, ${lin(0xe09a58)}, smoothstep( 0.055, 0.066, h ) * ( 1.0 - smoothstep( 0.082, 0.092, h ) ) * smoothstep( 0.64, 0.70, sat ) * smoothstep( 0.76, 0.84, mx ) ); // 당근빛
 	p *= mix( 0.62, 1.0, smoothstep( 0.30, 0.74, mx ) );
 	ink = 1.0 - smoothstep( 0.24, 0.34, mx ); amt = smoothstep( 0.10, 0.34, sat ); warm = smoothstep( 0.045, 0.09, h ) * ( 1.0 - smoothstep( 0.17, 0.22, h ) ) * smoothstep( 0.18, 0.4, sat );
@@ -80,7 +85,9 @@ export const penBody = (lift, kind) => { const cloud = kind === 'cloud'; return 
 		// 그늘은 물기 많은 잿빛 한 번. 펜 선 그림에는 없다
 		float pSh = ( 1.0 - wLit ) * ( 1.0 - wKeep ) * ( 1.0 - pFlat * 0.4 ) * ( 1.0 - smoothstep( 16.0, 34.0, pFar ) )${cloud ? ' * 0.0' : ''};
 		wOut *= mix( vec3( 1.0 ), vec3( 0.80, 0.82, 0.81 ), pSh * uWet * ( 0.35 + 0.5 * wBlot ) );
-		// 하나뿐인 따뜻한 빛: 등불과 그 언저리의 노란 물감
+${kind === 'soft' ? `		// 흰 털은 흰 종이에 묻히지 않게 가장자리와 아래쪽에 옅은 회갈색을 한 번 더
+		float pPale = ( 1.0 - smoothstep( 0.28, 0.46, pAmt ) ) * ( 1.0 - pInk ) * uWet; wOut = mix( wOut, ${lin(0xae9e87)}, pPale * clamp( 0.05 + 0.66 * ( 1.0 - smoothstep( 0.30, 0.86, wNdv + ( wBlot - 0.5 ) * 0.25 ) ) + 0.22 * ( 1.0 - wLit ), 0.0, 0.8 ) );
+` : ''}		// 하나뿐인 따뜻한 빛: 등불과 그 언저리의 노란 물감
 		float pLamp = smoothstep( 1.1, 6.0, dot( wLampD * PI, vec3( 0.2126, 0.7152, 0.0722 ) ) + ( wBlot - 0.5 ) * 1.2 );
 		wOut = mix( wOut, wOut * ${lin(0xffdc8c)}, pLamp * 0.62 * ( 1.0 - wKeep ) );
 		wOut = mix( wOut, mix( ${lin(LAMP)}, ${lin(0xf7d98a)}, wBlot ), smoothstep( 0.85, 1.0, wKeep ) * pWarm );

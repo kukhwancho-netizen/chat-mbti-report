@@ -26,15 +26,25 @@ const cap = (seed, under, n = 26) => once('cap' + seed + (under ? 'u' : '') + n,
   for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = Math.max(0, r - .45) / .55; const w = (Math.sin(a * 3 + seed) * .07 + Math.sin(a * 5 + seed * 2.3) * .045) * k; A.setXYZ(i, x * (1 + w * .8), y + w * .9, z * (1 + w * .8)); }
   g.computeVertexNormals(); return g; });
 const stem = (n) => once('stem' + n, () => new THREE.LatheGeometry([[.0001, 0], [.62, 0], [.5, .06], [.34, .22], [.27, .5], [.27, .8], [.36, .97], [.44, 1.02]].map(([a, b]) => new THREE.Vector2(a, b)), n));
-/** 버섯. h 갓 밑까지의 높이, r 갓의 너비. col [갓, 갓 밑, 대, 얼룩] */
+/** 버섯. h 갓 밑까지의 높이, r 갓의 너비, dome 갓이 봉긋한 정도, foot 대를 세우나. col [갓, 갓 밑, 대, 얼룩] */
 /** 펜으로 그은 한 줄: 세모난 가는 대롱 하나(둥근 막대보다 조각이 훨씬 적다) */
 export function thread(p, pts, r, col = 0x34333a) { const V = pts.map((q) => new THREE.Vector3(...q)), path = new THREE.CurvePath(); for (let i = 1; i < V.length; i++) path.add(new THREE.LineCurve3(V[i - 1], V[i])); p.add(new THREE.TubeGeometry(path, V.length - 1, r, 3, false).toNonIndexed(), col, 0, 0, 0); }
-export function mushroom(p, x, z, h, r, col, { seed = 1, lean = 0, gills = true, y = 0 } = {}) {
+export function mushroom(p, x, z, h, r, col, { seed = 1, lean = 0, gills = true, y = 0, dome = 1, foot = true } = {}) {
   const rr = rng(seed * 13 + 5), tx = x + Math.sin(-lean) * h, ty = y + Math.cos(lean) * h, sw = r * (.62 + rr() * .12);
-  const N = gills ? 26 : 13; p.add(stem(gills ? 14 : 8), col[2], x, y - .05, z, sw, h + .1, sw, 0, rr() * 6, lean);
-  const cy = ty - .04 * r, ca = rr() * 6; p.add(cap(seed % 4, false, N), col[0], tx, cy, z, r, r * .86, r, 0, ca, lean * .7).add(cap(seed % 4, true, N), col[1], tx, cy, z, r, r * .86, r, 0, ca, lean * .7);
-  if (gills) for (let i = 0; i < (PEN.on ? 28 : 22); i++) { const a = i / (PEN.on ? 28 : 22) * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; if (PEN.on) thread(p, [[tx + c0 * .34, cy + r * .062, z + s0 * .34], [tx + c0 * .86, cy - r * .055, z + s0 * .86]], r * .0026); else p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062, z + s0 * .34, tx + c0 * .86, cy - r * .055, z + s0 * .86, r * (PEN.on ? .0026 : .006), 3); } // 갓 밑의 가는 주름
-  for (let i = 0; i < (gills ? 7 : 3); i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07) * (PEN.on ? 1.9 : 1); if (PEN.on && gills) { const q = []; for (let j = 0; j <= 10; j++) { const u = j / 10 * 6.283, X = Math.cos(a) * r * k + Math.cos(u) * s * 1.1, Z = Math.sin(a) * r * k + Math.sin(u) * s * 1.1, K = Math.min(.98, Math.hypot(X, Z) / r), Y = ty + r * .84 * (Math.sqrt(1 - K * K) * .56 + .02) + s * .16, v = [tx + X, Y, z + Z]; q.push(v); } thread(p, q, r * .0042); } p.add(G.ball(gills ? 7 : 5), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
+  const N = gills ? 26 : 13; if (foot) p.add(stem(gills ? 14 : 8), col[2], x, y - .05, z, sw, h + .1, sw, 0, rr() * 6, lean);
+  const cy = ty - .04 * r, ca = rr() * 6; p.add(cap(seed % 4, false, N), col[0], tx, cy, z, r, r * .86 * dome, r, 0, ca, lean * .7).add(cap(seed % 4, true, N), col[1], tx, cy, z, r, r * .86 * dome, r, 0, ca, lean * .7);
+  if (gills) for (let i = 0; i < (PEN.on ? 28 : 22); i++) { const a = i / (PEN.on ? 28 : 22) * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; if (PEN.on) thread(p, [[tx + c0 * .34, cy + r * .062 * dome, z + s0 * .34], [tx + c0 * .86, cy - r * .055 * dome, z + s0 * .86]], r * .0026); else p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062 * dome, z + s0 * .34, tx + c0 * .86, cy - r * .055 * dome, z + s0 * .86, r * (PEN.on ? .0026 : .006), 3); } // 갓 밑의 가는 주름
+  if (PEN.on && gills) return dots(p, [tx, cy, z, r, r * .86 * dome, ca, lean * .7], seed % 4, col[3], r, rr);
+  for (let i = 0; i < (gills ? 7 : 3); i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07); p.add(G.ball(gills ? 7 : 5), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * dome * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
+}
+// 펜 선 그림의 큰 갓: 얼룩이 갓 겉을 따라 붙고 이쪽을 본다. [도는 각, 꼭대기(0)에서 가장자리(1)까지, 크기]
+const DOTS = [[1.72, .47, .2], [1.02, .6, .14], [2.42, .66, .15], [.5, .76, .1], [2.86, .84, .08]];
+function dots(p, [x, y, z, r, ry, turn, lean], seed, color, R, rr) {
+  const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, lean)), new THREE.Vector3(r, ry, r)), C = CAP.slice(0, 6), L = [0]; for (let i = 1; i < C.length; i++) L.push(L[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
+  const on = (a, t, o) => { const l = Math.min(1, Math.max(0, t)) * L[5]; let i = 1; while (i < 5 && L[i] < l) i++; const u = (l - L[i - 1]) / (L[i] - L[i - 1]), k = (C[i - 1][0] + (C[i][0] - C[i - 1][0]) * u) * o, h = (C[i - 1][1] + (C[i][1] - C[i - 1][1]) * u) * o, w = (Math.sin(a * 3 + seed) * .07 + Math.sin(a * 5 + seed * 2.3) * .045) * Math.max(0, k - .45) / .55; return new THREE.Vector3(Math.cos(a) * k * (1 + w * .8), h + w * .9, Math.sin(a) * k * (1 + w * .8)).applyMatrix4(M).toArray(); };
+  const at = [], N = 14; for (const [a0, t0, s0] of DOTS) { const a = a0 + turn + (rr() - .5) * .16, t = t0 + (rr() - .5) * .08, s = s0 * (.9 + rr() * .25), k = Math.max(.25, Math.sin(Math.min(1, t) * 1.5)), rim = (f, o) => Array.from({ length: N + 1 }, (_, i) => { const u = i / N * 6.283; return on(a + Math.cos(u) * s * f / k, t + Math.sin(u) * s * f * .82, o); });
+    const c = on(a, t, 1.03), m = rim(.55, 1.025), e = rim(1, 1.015); for (let i = 0; i < N; i++) at.push(...c, ...m[i], ...m[i + 1], ...m[i], ...e[i], ...e[i + 1], ...m[i], ...e[i + 1], ...m[i + 1]); thread(p, rim(1, 1.02), R * .0042); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.computeVertexNormals(); p.add(g, color, 0, 0, 0);
 }
 // 소리 열매: 껍질이 한쪽으로 벌어져 속의 꿀빛이 보인다
 const shell = once('shell', () => new THREE.SphereGeometry(1, 15, 9, Math.PI / 2 + .52, Math.PI * 2 - 1.04));
