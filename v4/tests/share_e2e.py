@@ -513,9 +513,9 @@ def t_note_get(br, base, shots, out):
     try:
         # 첫 인사는 「어떤 그림으로 볼까」를 먼저 묻는다(그 대목이 생긴 뒤로 말풍선은 그림을 고른 다음에 뜬다). 고르고 나서 할아버지의 말이 이어지는지까지 본다
         G.wait_js(pg, "!!document.querySelector('.bubble.on, .draw-ask.on [data-a=draw-go]')", 25); rep['greeting_first'] = 'draw' if pg.locator('.draw-ask.on [data-a=draw-go]').count() else 'bubble'
-        if rep['greeting_first'] == 'draw': time.sleep(.5); pg.locator('.draw-ask.on [data-a=draw-go]').click()
-        G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['greeting_after_close'] = True
-    except AssertionError: bad.need(False, '「나도 해 보기」 뒤 첫 인사가 시작하지 않았다')
+        if rep['greeting_first'] == 'draw': time.sleep(.5); pg.locator('.draw-ask.on [data-a=draw-go]').click(timeout=8000); G.wait_js(pg, "!document.querySelector('.draw-ask')", 10)
+        G.wait_js(pg, "!!document.querySelector('.bubble.on') && !document.querySelector('.draw-ask')", 25); rep['greeting_after_close'] = True
+    except Exception as e: bad.need(False, f'「나도 해 보기」 뒤 첫 인사가 시작하지 않았다 ({type(e).__name__})')
     time.sleep(.5); r.shot('after_start'); tr = rep['trace_after'] = pg.evaluate(NOTE_TRACE, [NOTE_FULL, '쉬는 시간부터', '얼큰 왁자', 'postcard']); bad.need(not tr, f'친구 엽서의 흔적이 남았다 {tr}')
     bad.need(pg.url == base + 'index.html?rm=1&nosw=1' and pg.evaluate("__app.look") is None and not pg.evaluate("Object.keys(__app.cardFaces || {}).length"), f'주소나 내 모습이 달라졌다 {pg.url}')
     st2 = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st2.values()), f'닫은 뒤 기기에 남은 것이 있다 {st2}')
@@ -981,7 +981,7 @@ def plain_intake(r):
     r.keypad(select=('#kp-p', B['city'])); r.until(lambda p: '여기요' in p['go'], advance=False); r.click_text('여기요')
     r.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5); r.shot('confirm'); r.click_text('보따리를 싸 주세요')
     r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); time.sleep(.6)
-    a = pg.evaluate('__app.answers'); assert str(a['year']) == B['year'] and str(a['hour']) == str(int(B['hour'])) and a['place']['name'] == B['city'], a
+    a = pg.evaluate('__app.answers'); assert [str(a[k]) for k in ('year', 'month', 'day', 'hour', 'minute')] == [str(int(B[k])) for k in ('year', 'month', 'day', 'hour', 'minute')] and a['gender'] == 'F' and not a.get('timeUnknown') and a['place']['name'] == B['city'], a
     r.click_text('길을 떠난다')
 
 
@@ -1029,7 +1029,7 @@ def t_bundle(br, tmp, shots, out):
         # 서버를 끄고 다시 열어도 첫 화면이 뜬다(기기에 갖춘 파일만으로). 창의 인터넷만 끊으면 서비스 워커의 요청은 그대로 나가므로, 서버를 아예 끈다
         stop(proc); r.ctx.set_offline(True); r.errors.clear(); pg.reload(); pg.wait_for_selector('#loading', state='detached', timeout=30000)
         G.wait_js(pg, "!!window.__app && !!document.querySelector('.cap.on, .draw-ask.on')", 25); time.sleep(.8); rep['offline_reopen'] = {'first': True, 'errors': r.errors[:3]}
-        assert not r.errors, rep['offline_reopen']; r.shot('bundle_offline'); r.ctx.set_offline(False)
+        assert not r.errors and not bad_status, (rep['offline_reopen'], bad_status[:5]); r.shot('bundle_offline'); r.ctx.set_offline(False)
         r.close(); r.ctx.close()
     finally:
         stop(proc)
