@@ -7,6 +7,7 @@
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
 - 회차(할 때마다 다른 길): 시험은 주소에 round=0을 붙여 옛 식(태어난 날에서 나온 씨앗)으로 돌린다. 그래야 같은 화면이 되풀이된다. 판마다 새로 뽑는 길과 0이 아닌 회차는 --only round에서 본다.
 - --engine webkit: 아이폰 사파리와 같은 엔진으로 연다(휴대폰 크기 시험은 배율 3, 아이폰 이름표). 먼저 python3 -m playwright install webkit.
+- 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험은 v4/tests/bugs_e2e.py에 있고, 여기서 --only sheets|pulse|home|taps 로 돌린다.
 - 링크로 받은 사람의 휴대폰에서 생기는 일(그림 저장, 링크 보내기, 하위 경로, 새 판, 느린 통신 등)은 v4/tests/share_e2e.py에 있다.
 """
 import re, urllib.parse
@@ -205,7 +206,7 @@ class Run:
         self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
         # 해시계를 돌려 본다(시각이 바뀌어야 한다)
         h0 = pg.evaluate('__app.answers.hour * 60 + __app.answers.minute')
-        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[1]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        r = pg.evaluate("__app.intake.handPoint('dial')")  # 손에 든 해시계가 화면에 그려진 자리
         pg.mouse.move(r[0] + 40, r[1] - 10); pg.mouse.down()
         for i in range(1, 9):
             pg.mouse.move(r[0] + 40 - i * 4, r[1] - 10 + i * 9); time.sleep(.03)
@@ -219,7 +220,7 @@ class Run:
         self.shot('gender_reason')
         self.click_text('여자', '.bar .chip')
         self.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
-        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[2]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        r = pg.evaluate("__app.intake.handPoint('map')")  # 손에 든 지도가 화면에 그려진 자리
         pg.mouse.click(r[0] + 8, r[1] + 30); time.sleep(.5)
         assert pg.evaluate('!!__app.answers.place'), '지도를 짚어도 곳이 정해지지 않았다'
         self.shot('place_map')
@@ -777,8 +778,8 @@ def main():
                 assert df['round'] and df['round'] == d0['round'] and df['salt'] == d0['salt'] and df['round'] != df['salt'] and df['seed'] == df['mix'] and df['seed'] != df['birth'] and df['session'] == df['result'] == str(df['seed']), '글자 화면의 길 씨앗이 뽑은 회차에서 나오지 않았다'
                 assert seeds and set(seeds) == {str(df['salt'])}, '글자 화면에서 카드를 지을 때 넘긴 값이 소금이 아니다'
                 no_trace(f, [df['round'], df['salt'], df['seed']], '글자 화면'); f.checks(privacy=True)
-                with f.pg.expect_navigation(): f.pg.evaluate("document.querySelector('.res [data-a=again]').click()")
-                f.pg.wait_for_selector('#loading', state='detached', timeout=30000); f.until(lambda p: p['sheet']); dn = f.pg.evaluate(RS)
+                f.pg.evaluate("(() => { window.__same = 1; document.querySelector('.res [data-a=again]').click(); })()")  # 창을 새로 열지 않고 다시 시작한다(고른 그림이 그 창 안에서 이어진다)
+                f.until(lambda p: p['sheet'], timeout=40); assert f.pg.evaluate('window.__same === 1'), '글자 화면의 「처음부터」가 창을 새로 열었다(고른 그림이 사라진다)'; dn = f.pg.evaluate(RS)
                 assert dn['round'] and dn['round'] != df['round'] and dn['salt'] != df['salt'], '글자 화면에서 처음부터 다시 해도 회차가 그대로다'
                 f.checks(); f.close(); f.ctx.close(); rep['flat_drawn_to_result'] = True
                 # ⑤ 3D 시험 길(at=)은 회차 0. 거기서 「처음부터」 하면 새로 뽑고, 지난 여정은 제 회차로 다시 보인다(메모리에만)
@@ -1202,6 +1203,8 @@ def main():
                 r.ctx.set_offline(True); srv.shutdown(); srv.server_close()
                 r.errors.clear(); r.intake(); r.journey(); r.result(); d = r.checks(privacy=True); out['offline'] = {'cached_files': len(d['caches'])}; r.close(); r.ctx.close()
                 srv, base = serve()
+            if a.only in ('sheets', 'pulse', 'home', 'taps'):  # 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험(bugs_e2e.py). 하나씩 골라 돌린다
+                import bugs_e2e; out[a.only] = getattr(bugs_e2e, a.only)(sys.modules[__name__], br, base, a)
             if want('fps'):  # 화질 고정 없이 장면별 프레임
                 fps = {}
                 for nm, size in (('phone', (390, 844)), ('desktop', (1440, 900))):

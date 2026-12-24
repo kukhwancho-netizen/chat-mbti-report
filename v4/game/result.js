@@ -1,6 +1,7 @@
 // 결과: 한 화면에 한 가지. 사주(보따리) · 성향(고른 길) · 둘을 겹쳐 본 것을 따로 표시한다.
 import { buildCards, cardById, openNoteSheet } from './cards.js';
 import { $, esc } from './ui.js';
+import { soon } from './pulse.js';
 import { THREE } from './kit.js';
 import { washCalm } from './wash.js';
 import { PEN } from './pen.js';
@@ -147,7 +148,7 @@ function showDetail(app) {
     root.querySelector('[data-a=cards]').onclick = () => { root.remove(); resolve('cards'); };
     root.querySelector('[data-a=trail]').onclick = async () => { const { openTrail } = await import('./trail.js'); openTrail(app); };
     root.querySelector('[data-a=share]').onclick = () => shareSheet(app, type);
-    requestAnimationFrame(() => { root.classList.add('on'); app.mark && app.mark('result-shown'); });
+    soon(() => { root.classList.add('on'); app.mark && app.mark('result-shown'); });
   });
 }
 

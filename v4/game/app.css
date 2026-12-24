@@ -118,6 +118,8 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .age-box input[type=range]::-moz-range-track{height:3px;background:rgba(255,246,226,.5)}
 .age-box input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:#fff6e2}
 .eq .chip{flex:1 1 30%;justify-content:center;padding:0 8px;font-size:14.5px;min-width:0}
+@media (max-width:380px),(max-height:700px){.bar{gap:6px}.bar .row:not(.eq) .chip{padding:0 11px;font-size:14.5px}.bar .tag{padding:0 8px;font-size:12.5px;gap:4px}}/* 작은 휴대폰: 아래 단추 줄이 한 줄 덜 접혀, 손에 든 지도와 해시계가 들어갈 자리가 남는다 */
+.chip,.go,.btn{word-break:keep-all}.eq .chip{line-height:1.2;text-align:center}/* 단추 글이 두 줄이 될 때 낱말 가운데서 끊기지 않게(「기억나지 않는/다」가 되지 않게) */
 
 /* 봉투를 여는 종이 */
 .letter{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(90vw,440px);max-height:78vh;overflow:auto;background:var(--paper);border-radius:6px;padding:30px 26px 24px;box-shadow:0 24px 60px rgba(10,8,20,.45);opacity:0;transition:opacity .4s ease,transform .4s ease;z-index:62}
@@ -160,8 +162,8 @@ body.rm *{transition-duration:.01ms!important;animation:none!important}
 .rsmall{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .rsmall button{min-height:44px;padding:0 14px;color:#f1e8d6;font-size:14.5px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(241,232,214,.5);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 .stones{position:absolute;inset:0;pointer-events:none}
-.stone-b{position:absolute;left:0;top:0;width:96px;height:66px;margin:-34px 0 0 -48px;pointer-events:auto;display:flex;align-items:flex-end;justify-content:center;border-radius:14px}
-.stone-b span{background:rgba(14,18,32,.72);color:#fff3dc;font:600 13.5px/1 var(--sans);padding:7px 9px;border-radius:8px;white-space:nowrap;transform:translateY(20px)}
+.stone-b{position:absolute;left:0;top:0;width:var(--sw,96px);height:var(--sh,66px);margin:0 0 0 calc(var(--sw,96px) / -2);pointer-events:auto;display:flex;align-items:flex-end;justify-content:center;border-radius:14px}/* 자리와 크기는 journey.js가 화면에 맞춰 정한다: 단추끼리 겹치지 않고, 이름표는 단추 안 아랫단에 든다 */
+.stone-b span{background:rgba(14,18,32,.72);color:#fff3dc;font:600 var(--sf,13.5px)/1 var(--sans);padding:7px 9px;border-radius:8px;white-space:nowrap}.stone-b.away{visibility:hidden}
 .stone-b[aria-pressed=true] span{background:var(--paper);color:var(--ink)}
 .rbar{margin-top:auto;width:min(100%,460px);display:flex;flex-direction:column;gap:12px;align-items:center}
 .rbar .row{display:flex;gap:8px;width:100%;justify-content:center}

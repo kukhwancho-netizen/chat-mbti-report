@@ -3,6 +3,7 @@
 // 엽서에 싣는 것은 engine/persona-cards-note.js가 정한다(카드 앞면 넉 장의 줄 번호, 다섯 칸 눈금, 고른 그림, 적은 이름). 태어난 때와 거기서 나온 값은 칸이 없어 실리지 않는다.
 // 이 파일은 주소를 글자로 만들기만 한다. 주소창(location, history)을 고쳐 쓰지 않고, 기기에 남기는 것도 없다.
 import { $, esc } from './ui.js';
+import { soon } from './pulse.js';
 import { STORY } from './story.js';
 import { scaleRow } from './card-front.js';
 import { NOTE_ANIMALS, NOTE_ANIMAL_KO, noteName, nameBlocked, notePicks, packNote, readNote, noteCards, frontsOf } from '../engine/persona-cards-note.js';
@@ -36,7 +37,7 @@ const canShareFile = (file) => { try { return !!(file && navigator.share && navi
 export function toast(text, ms = 2800) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = $('div', 'toast'); t.setAttribute('role', 'status'); t.textContent = text; document.body.append(t);
-  requestAnimationFrame(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 320); }, ms);
+  soon(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 320); }, ms);
   return t;
 }
 

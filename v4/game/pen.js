@@ -11,12 +11,21 @@ export const PEN = { on: true, draw: DRAW_BASE };
 export const PAPER = 0xfdf9ee, LAMP = 0xf3c455;
 const BEND = PEN.on ? .0125 : 0; // 땅이 둥글게 휜 정도
 export const bendY = (x, z) => { if (z > 28) z -= 46; return -BEND * (x * x + z * z); }; // 회상 무대는 멀리(z 46) 따로 서 있으므로 거기서는 그 자리가 가운데다
+const FLAT_VERTEX = THREE.ShaderChunk.project_vertex; // 휘기 전의 셈(눈에 붙어 다니는 물건에 쓴다: unbent)
 if (BEND) THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `vec4 penW = modelMatrix * mvPosition; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, modelMatrix[3].z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); mvPosition = viewMatrix * penW;`);
 
 // 빛무리와 김(늘 눈을 보는 조각)도 같은 만큼 내려앉는다. 그러지 않으면 멀리 매달린 등불의 빛이 등불 위에 뜬다
 if (BEND) THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(/vec4 mvPosition = modelViewMatrix\[ ?3 ?\];/, `vec4 penW = modelMatrix[ 3 ]; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, penW.z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); vec4 mvPosition = viewMatrix * penW;`);
 // 화면 밖이라 그리지 않아도 되는지 가르는 셈도 휜 자리로 한다(그러지 않으면 먼 자리의 머리가 통째로 빠진다). 그림자 쪽 셈은 휘지 않은 자리라 둘 중 하나만 들어와도 그린다
 if (BEND) { const F = THREE.Frustum.prototype, was = F.intersectsSphere; F.intersectsSphere = function (s) { if (was.call(this, s)) return true; const y = s.center.y; s.center.y += bendY(s.center.x, s.center.z); const r = was.call(this, s); s.center.y = y; return r; }; }
+
+/** 눈에 붙어 다니는 물건(손에 들어 보는 두루마리·해시계·지도)의 재질은 땅을 따라 휘지 않게 한다.
+ *  휘면 눈이 멀리 있을수록 화면 아래로 가라앉아 단추 밑에 깔리고, 손가락으로 누른 자리(휘지 않은 셈)와도 어긋난다. */
+export function unbent(m) {
+  if (!BEND || !m) return m; const c = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; /* 제 몫의 사본: 같은 재질을 나눠 쓰는 세상의 물건은 그대로 휜다 */
+  c.onBeforeCompile = function (sh, r) { if (was) was.call(this, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', FLAT_VERTEX).replace(/vec4 penW = modelMatrix\[ 3 \];[^]*?vec4 mvPosition = viewMatrix \* penW;/, 'vec4 mvPosition = modelViewMatrix[ 3 ];'); };
+  c.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|unbent'; }; return c;
+}
 
 // ---------- 고른 그림 ----------
 const hear = new Set();

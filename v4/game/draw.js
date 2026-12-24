@@ -2,6 +2,7 @@
 // 그림은 재는 것이 아니다. 점수·깃발·씨앗·길·만남·글 어디에도 쓰지 않는다. 고른 것은 pen.js의 변수에만 있고 기기·주소·엽서에 남지 않는다.
 import { DRAWS, PEN, setDraw, onDraw, DRAW_BASE } from './pen.js';
 import { STORY } from './story.js';
+import { soon } from './pulse.js';
 
 const INK = '#2b282a', PAPER = '#fdf9ee';
 const maker = (seed) => { let a = seed | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -78,4 +79,4 @@ export function askDraw(app, { hud = null } = {}) {
   if (!PEN.on || app.ui.fast) return Promise.resolve();
   return new Promise((res) => { const ui = app.ui, box = document.createElement('div'); box.className = 'draw-ask'; box.innerHTML = `<h2 id="draw-h">${STORY.draw.ask}</h2><div class="set"></div><button type="button" class="go" data-a="draw-go">${STORY.draw.go}</button>`; box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', 'draw-h');
     let over = false; const quit = () => { if (over) return; over = true; box.classList.remove('on'); setTimeout(() => box.remove(), app.reduced ? 0 : 300); res(PEN.draw); };
-    drawCards(box.querySelector('.set'), { say: (t) => ui.announce(t) }); box.querySelector('[data-a=draw-go]').onclick = quit; if (hud) hud(quit); ui.caption(''); ui.root.append(box); requestAnimationFrame(() => box.classList.add('on')); ui.announce(STORY.draw.ask); setTimeout(() => { const b = box.querySelector('[aria-checked=true]'); if (!over && b && !box.contains(document.activeElement)) b.focus({ preventScroll: true }); }, 90); /* 앞 글을 넘긴 손가락이 떨어진 뒤에 초점을 옮긴다 */ }); }
+    drawCards(box.querySelector('.set'), { say: (t) => ui.announce(t) }); box.querySelector('[data-a=draw-go]').onclick = quit; if (hud) hud(quit); ui.caption(''); ui.root.append(box); soon(() => box.classList.add('on')); ui.announce(STORY.draw.ask); setTimeout(() => { const b = box.querySelector('[aria-checked=true]'); if (!over && b && !box.contains(document.activeElement)) b.focus({ preventScroll: true }); }, 90); /* 앞 글을 넘긴 손가락이 떨어진 뒤에 초점을 옮긴다 */ }); }

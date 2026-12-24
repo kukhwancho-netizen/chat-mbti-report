@@ -1,4 +1,5 @@
 import { paper } from './paper.js';
+import { soon } from './pulse.js';
 // 화면 위 글과 단추. 장면을 가리지 않게 적게 쓰고, 화면낭독기에는 같은 내용을 글로 전한다.
 const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,7 +15,7 @@ const lampDots = (lamps) => (Array.isArray(lamps) ? lamps : []).map((on) => `<i$
 export class UI {
   constructor(root, { reduced = false } = {}) {
     this.root = root; this.reduced = reduced; this.live = document.getElementById('live'); this.fadeEl = document.getElementById('fade');
-    this.hud = $('div', 'hud'); this.bubble = $('button', 'bubble'); this.bubble.type = 'button'; this.bubble.innerHTML = '<span class="who"></span><span class="tx"></span><i class="nx"></i>';
+    this.hud = $('div', 'hud'); this.bubble = $('button', 'bubble'); this.bubble.type = 'button'; this.bubble.innerHTML = '<span class="who"></span> <span class="tx"></span><i class="nx"></i> '; /* 이름과 말, 말과 그 아래 적는 값 사이를 띄운다(읽어 주는 글에서 붙지 않게) */
     this.cap = $('div', 'cap'); this.bar = $('div', 'bar'); this.layer = $('div'); this.layer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     root.append(this.layer, this.cap, this.bubble, this.bar, this.hud);
     this.bar.hidden = true; this.bubble.hidden = true; this.skipFlag = false; paper();
@@ -39,7 +40,7 @@ export class UI {
     const my = this._sayId = (this._sayId || 0) + 1, stale = () => this._sayId !== my; // 새 말이 시작되면 앞의 말은 바로 그친다
     for (const line of [].concat(lines)) {
       if (!line) continue; if (stale()) return;
-      b.classList.remove('wait'); requestAnimationFrame(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
+      b.classList.remove('wait'); soon(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
       if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
@@ -95,7 +96,7 @@ export class UI {
       const key = (e) => { if (e.key === 'Escape') close(null); if (e.key === 'Tab') { const f = sh.querySelectorAll('button,input,select,summary'); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
       bg.onclick = () => close(null); addEventListener('keydown', key); build(sh, close);
       const h3 = sh.querySelector('h3'); if (h3) { h3.id = h3.id || 'sheet-title'; sh.setAttribute('aria-labelledby', h3.id); }
-      requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); const f = sh.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); });
+      soon(() => { if (!sh.isConnected) return; bg.classList.add('on'); sh.classList.add('on'); const f = sh.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); }); /* 그림이 멈춘 화면에서도 창이 뜬다(안 보이는 가림막만 남아 화면을 막지 않게) */
     });
   }
   clear() { this.hush(); this.caption(''); this.setBar(null); this.layer.innerHTML = ''; }
