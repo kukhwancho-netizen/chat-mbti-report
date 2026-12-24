@@ -140,7 +140,7 @@ const SCENE = {
     // 그림자: 소보다 훨씬 크고, 뿔은 더 크다
     const z = -11.5, s = new Part(), B = (x, y, a, b, r = 0) => s.add(G.ball(22), VIO_D, x, y, 0, a, b, .02, 0, 0, r), X = L ? -1.6 : -.75, Y = lift(1, z) + 5.1; B(X + .9, Y - .5, 2.5, 1.85); B(X - 1.35, Y + 1.0, 1.42, 1.3); B(X - 1.5, Y + .3, .95, .7); for (const k of [-1, 1]) { B(X - 1.35 + k * 1.5, Y + 1.25, .5, .24, k * -.35); let a = null; for (const [u, v] of [[.7, 1.05], [1.35, 1.45], [1.65, 2.1], [1.5, 2.75]]) { const b = [X - 1.35 + k * u, Y + 1 + v]; if (a) s.rod(VIO_D, a[0], a[1], 0, b[0], b[1], 0, .34 - v * .1, 7); a = b; } } for (const k of [-.9, .0, 1.6, 2.6]) s.rod(VIO_D, X + k, Y - 1.6, 0, X + k, Y - 5.2, 0, .42, 8);
     const m = s.mesh({ shadow: false, receive: false, lift: .5 }); m.scale.z = .02; m.position.z = z; m.userData.tick = (t) => { m.position.x = Math.sin(t * 9) * .02 * (Math.sin(t * .8) > .4 ? 1 : 0); }; put(c, m);
-    mistPass([[-13, 6.6, 1.9, 41, { col: VIO_L, depth: 7 }], [-9.2, .7, 1.2, 43, { col: VIO_L }], [-2.6, -1.9, .9, 46, { col: VIO }], [2.8, -3.0, .7, 48, { col: VIO_L, curl: 3 }]])(c); c.after = ({ b, st }) => { const ox = st.actors.find((a) => a.spec && a.spec.id === 'ox'); if (!ox) return; ox.root.scale.multiplyScalar(1.3); for (const t of b.targets.values()) if (t.actor === ox) t.h = new THREE.Box3().setFromObject(ox.root).max.y + .2; };
+    mistPass([[-13, 6.6, 1.9, 41, { col: VIO_L, depth: 7 }], [-9.2, .7, 1.2, 43, { col: VIO_L }], [-2.6, -1.9, .9, 46, { col: VIO }], [2.8, -3.0, .7, 48, { col: VIO_L, curl: 3 }]])(c); c.after = ({ b, st }) => { const ox = st.actors.find((a) => a.spec && a.spec.id === 'ox'); if (!ox) return; ox.root.scale.multiplyScalar(1.3); for (const t of b.targets.values()) if (t.actor === ox) t.h = new THREE.Box3().setFromObject(ox.root).max.y * 1.5; };
   },
   // 안개 속: 위에서 내려다본다. 켜진 발판 한 칸 말고는 켜켜이 안개뿐이다
   bridge_fog({ c, S, L, p, q, w, R }) {
@@ -150,8 +150,8 @@ const SCENE = {
   },
   // 목소리: 어른이 된 내가 안개에 커다랗게 비친다
   bridge_voice({ c, S, L, p, q, w, far }) {
-    const O = S.left_far, A = hero({ age: 34 }); A.setAct('talk'); const big = outline(A, VIO_D, .02), k = L ? 5.2 : 5.9, z = -10.5, hd = A.head.getWorldPosition(new THREE.Vector3()), face = new Part(), ln = (P) => thread(face, P.map(([x, y]) => [hd.x + x, hd.y + y, .06]), .012, PAPER);
-    for (const s of [-1, 1]) ln([[s * .2 - .075, .03], [s * .2 - .03, -.0], [s * .2 + .03, -.0], [s * .2 + .075, .03]]); ln([[-.06, -.13], [-.03, -.165], [.03, -.165], [.06, -.13]]); const fm = lit(face); fm.position.z = 0; big.add(fm); // 감은 눈과 입
+    const O = S.left_far, A = hero({ age: 34 }); A.setAct('talk'); const big = outline(A, VIO_D, .02), k = L ? 5.2 : 5.9, z = -10.5, hd = A.head.getWorldPosition(new THREE.Vector3()), face = new Part(), ln = (P) => thread(face, P.map(([x, y]) => [hd.x + x, hd.y + y, .06]), .009, INK);
+    for (const s of [-1, 1]) ln([[s * .2 - .075, .03], [s * .2 - .03, -.0], [s * .2 + .03, -.0], [s * .2 + .075, .03]]); ln([[-.06, -.13], [-.03, -.165], [.03, -.165], [.06, -.13]]); const fm = face.mesh(two); fm.position.z = 0; big.add(fm); // 감은 눈과 입
     big.scale.setScalar(k); big.position.set(O.x + (L ? 1.4 : 1.6), 2.0 + lift(1, z), z); big.userData.tick = (t) => { big.position.y = 2.0 + lift(1, z) + Math.sin(t * .7) * .08; big.rotation.z = Math.sin(t * .5) * .025; }; put(c, big);
     // 젖은 발자국이 난 발판이 그리로 이어진다
     const T = along([[S.right_near.x - .9, S.right_near.z - 1.3], [O.x + 1.7, O.z - .9], [O.x + .6, O.z - 4]], 1.0); T.forEach(([x, z0, ry], i) => { board(p, x, z0, 1.35, .6, ry, { seed: i + 3 }); w.add(G.ball(10), 0x7fa8c4, x + (i % 2 ? .22 : -.22), .02, z0, .13, .012, .2, 0, ry, 0).add(G.ball(7), 0x7fa8c4, x + (i % 2 ? .22 : -.22) + Math.sin(ry) * .24, .02, z0 + Math.cos(ry) * .24, .075, .012, .06); });

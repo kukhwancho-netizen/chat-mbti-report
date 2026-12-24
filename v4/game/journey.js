@@ -301,7 +301,7 @@ export class Journey {
       pl.root.rotation.y = Math.PI * (seat ? 0 : 1); pl.setPose('sit'); pl.root.position.y = seat ? .36 : 0; near(pl.root.position.clone().setY(.7), 3.4); showCap(); watch();
       const m0 = st.mood; await st.moodTo(mixMood(m0, moodFor('night', 'mist'), .3), 1.4); await ui.sleep(500); await st.moodTo(m0, 1.0);
     } else { // 물건에게
-      const stop = kind === 'sit' ? (o && !/bench|table/.test(o.userData.kind || '') ? .95 : .0) /* 찻잔 옆에 앉을 때는 상을 뚫고 들어가지 않고 곁에 앉는다 */ : kind === 'strike' ? .8 : .9;
+      const stop = kind === 'sit' ? (o && o.userData.kind === 'tea' ? .95 : .0) /* 찻상은 뚫고 들어가지 않고 곁에 앉는다. 걸상·돗자리·바위는 그 자리에 */ : kind === 'strike' ? .8 : .9;
       await pl.walkTo(tp.x, tp.z + (kind === 'sit' ? .12 : 0), { speed: 1.5, stop }); follow(tp.x - dir.x * 2, tp.z - dir.z * 2 + .6);
       const oh = o ? Math.min(1.1, .35 * (o.scale.y || 1)) : .4, focus = V(tp.x, Math.max(.6, (oh + 1.0 * Sc) / 2), tp.z);
       if (kind !== 'sit') pl.lookAt(V(tp.x, oh, tp.z));
