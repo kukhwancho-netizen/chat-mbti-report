@@ -61,6 +61,7 @@ export async function playMeet(J, m, { hero, npc, makeDoor, thingOf, doorLook })
   const turned = () => { if (PEN.on) { kid.face(kx - f * .7, z0 + 2.2); if (pose !== 'sleep') kid.lookAt(pl.root.position.clone().add(new THREE.Vector3(0, .7, 1.2))); } else { kid.face(-f * .55, z0 + 1.3); if (pose !== 'sleep') kid.lookAt(pl.root.position.clone().setY(.9)); } };
   if (calm) { kid.root.position.set(kx, up, kz); kid.setAct(act); } else { if (o.from) kid.root.position.set(x + f * o.from[0], 0, z0 + o.from[1]); else kid.root.position.set(f * .66, 0, z0 - 1.5); kid.setAct('hide'); kid.face(-f * .3, z0 + 3); } // 처음에는 뒤쪽에 웅크리고 있다
   pl.root.position.set(-f * .8, 0, z0 + 2.6); if (calm) turned(); st.companions.forEach((c, i) => { c.root.position.set(-f * (1.0 + i * .55), 0, z0 - .9 - i * .4); c.face(x, z0); });
+  for (const [a, sx] of [[pl, -f], [kid, f]]) a.tailTo && a.tailTo(sx); // 꼬리가 둘 사이의 그릇에서 솟은 것처럼 보이지 않게 바깥으로 돌린다
   if (W.build) W.build({ J, st, m, kid, f, x, z0, S, add, thing, THREE });
   let eye = { pos: new THREE.Vector3(0, 1.45, z0 + (P0 ? 5.5 : 6.2)), look: new THREE.Vector3(0, P0 ? .98 : .8, z0 - .6), fov: P0 ? 50 : 34 }; if (PEN.on) { eye.fov = P0 ? 40 : 30; eye.look.set(0, P0 ? 1.12 : 1.0, z0 - .3); eye.pos.set(0, 1.5, z0 + (P0 ? 6.4 : 6.6)); Object.assign(eye, tele(eye, 2)); } if (W.eye) eye = W.eye({ eye, z0, portrait: P0, THREE, tele }) || eye; st.setCam({ ...eye, pos: eye.pos.clone().add(new THREE.Vector3(0, .5, 1.1)) }); st.baseRig = eye;
   // 넘기기: 머리 줄의 「건너뛰기」나 두 번 빠르게 누르기. 한 번 누르면 다음 줄로 간다

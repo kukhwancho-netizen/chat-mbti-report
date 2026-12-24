@@ -65,7 +65,8 @@ vec3 penDry( vec3 c, out float amt, out float warm, out float ink ) {
 }`;
 export const penBody = (lift, kind) => { const cloud = kind === 'cloud'; return `
 	{
-		float pAmt, pWarm, pInk; vec3 pPig = penDry( diffuseColor.rgb, pAmt, pWarm, pInk );
+		float pAmt, pWarm, pInk; vec3 pPig = penDry( diffuseColor.rgb, pAmt, pWarm, pInk );${kind === 'soft' ? `
+		float pOwn = step( vWashE.x, -40.0 ); pPig = mix( pPig, diffuseColor.rgb, pOwn ); pAmt = mix( pAmt, 1.06, pOwn ); float pLum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), pLight = smoothstep( 0.62, 0.84, pLum ), pCream = pOwn * smoothstep( 0.865, 0.895, pLum ); // 제 물감을 그대로 쓰는 털(animals-pen.js의 inked)` : ''}
 		vec3 pPap = ${lin(PAPER)};
 		vec4 wA = texture2D( uWashTex, vWashP.xy * 0.21 + vWashP.zz * vec2( 0.19, 0.13 ) );
 		vec4 wB = texture2D( uWashTex, vWashP.xz * 0.27 + vWashP.yy * vec2( -0.27, 0.31 ) + vec2( 0.37, 0.61 ) );
@@ -84,9 +85,9 @@ export const penBody = (lift, kind) => { const cloud = kind === 'cloud'; return 
 		wOut = mix( wOut, ${lin(0x34333a)}, pInk * ( 1.0 - smoothstep( 20.0, 34.0, pFar ) ) );
 		// 그늘은 물기 많은 잿빛 한 번. 펜 선 그림에는 없다
 		float pSh = ( 1.0 - wLit ) * ( 1.0 - wKeep ) * ( 1.0 - pFlat * 0.4 ) * ( 1.0 - smoothstep( 16.0, 34.0, pFar ) )${cloud ? ' * 0.0' : ''};
-		wOut *= mix( vec3( 1.0 ), vec3( 0.80, 0.82, 0.81 ), pSh * uWet * ( 0.35 + 0.5 * wBlot ) );
+		wOut *= mix( vec3( 1.0 ), vec3( 0.80, 0.82, 0.81 ), pSh * ${kind === 'soft' ? '( 1.0 - 0.55 * pCream ) * ' : ''} uWet * ( 0.35 + 0.5 * wBlot ) );
 ${kind === 'soft' ? `		// 흰 털은 흰 종이에 묻히지 않게 가장자리와 아래쪽에 옅은 회갈색을 한 번 더
-		float pPale = ( 1.0 - smoothstep( 0.28, 0.46, pAmt ) ) * ( 1.0 - pInk ) * uWet; wOut = mix( wOut, ${lin(0xae9e87)}, pPale * clamp( 0.05 + 0.66 * ( 1.0 - smoothstep( 0.30, 0.86, wNdv + ( wBlot - 0.5 ) * 0.25 ) ) + 0.22 * ( 1.0 - wLit ), 0.0, 0.8 ) );
+		float pPale = mix( 1.0 - smoothstep( 0.28, 0.46, pAmt ), 0.46 * pLight * ( 1.0 - pCream ), pOwn ) * ( 1.0 - pInk ) * uWet; wOut = mix( wOut, ${lin(0xae9e87)}, pPale * clamp( 0.05 + 0.66 * ( 1.0 - smoothstep( 0.30, 0.86, wNdv + ( wBlot - 0.5 ) * 0.25 ) ) + 0.22 * ( 1.0 - wLit ), 0.0, 0.8 ) );
 ` : ''}		// 하나뿐인 따뜻한 빛: 등불과 그 언저리의 노란 물감
 		float pLamp = smoothstep( 1.1, 6.0, dot( wLampD * PI, vec3( 0.2126, 0.7152, 0.0722 ) ) + ( wBlot - 0.5 ) * 1.2 );
 		wOut = mix( wOut, wOut * ${lin(0xffdc8c)}, pLamp * 0.62 * ( 1.0 - wKeep ) );
