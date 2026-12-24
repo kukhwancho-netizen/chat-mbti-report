@@ -21,17 +21,17 @@ const blade = (bend) => once('blade' + bend, () => { const N = 8, P = [], at = (
 export const grass = (p, x, z, h, bend, ry, col, w = 1) => p.add(blade(bend), col, x, -.1, z, h * w, h, h, 0, ry, 0);
 // 버섯 갓: 가장자리가 물결치고 안으로 말린다
 const CAP = [[.0001, .62], [.3, .6], [.6, .5], [.84, .32], [.97, .1], [1, -.02], [.96, -.08], [.9, -.075]], UNDER = [[.92, -.07], [.72, .0], [.45, .07], [.0001, .1]];
-const cap = (seed, under) => once('cap' + seed + (under ? 'u' : ''), () => { const g = new THREE.LatheGeometry((under ? UNDER : CAP).map(([a, b]) => new THREE.Vector2(a, b)), 26), A = g.attributes.position;
+const cap = (seed, under, n = 26) => once('cap' + seed + (under ? 'u' : '') + n, () => { const g = new THREE.LatheGeometry((under ? UNDER : CAP).map(([a, b]) => new THREE.Vector2(a, b)), n), A = g.attributes.position;
   for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = Math.max(0, r - .45) / .55; const w = (Math.sin(a * 3 + seed) * .07 + Math.sin(a * 5 + seed * 2.3) * .045) * k; A.setXYZ(i, x * (1 + w * .8), y + w * .9, z * (1 + w * .8)); }
   g.computeVertexNormals(); return g; });
-const stem = once('stem', () => new THREE.LatheGeometry([[.0001, 0], [.62, 0], [.5, .06], [.34, .22], [.27, .5], [.27, .8], [.36, .97], [.44, 1.02]].map(([a, b]) => new THREE.Vector2(a, b)), 14));
+const stem = (n) => once('stem' + n, () => new THREE.LatheGeometry([[.0001, 0], [.62, 0], [.5, .06], [.34, .22], [.27, .5], [.27, .8], [.36, .97], [.44, 1.02]].map(([a, b]) => new THREE.Vector2(a, b)), n));
 /** 버섯. h 갓 밑까지의 높이, r 갓의 너비. col [갓, 갓 밑, 대, 얼룩] */
 export function mushroom(p, x, z, h, r, col, { seed = 1, lean = 0, gills = true, y = 0 } = {}) {
   const rr = rng(seed * 13 + 5), tx = x + Math.sin(-lean) * h, ty = y + Math.cos(lean) * h, sw = r * (.62 + rr() * .12);
-  p.add(stem, col[2], x, y - .05, z, sw, h + .1, sw, 0, rr() * 6, lean);
-  const cy = ty - .04 * r, ca = rr() * 6; p.add(cap(seed % 4), col[0], tx, cy, z, r, r * .86, r, 0, ca, lean * .7).add(cap(seed % 4, true), col[1], tx, cy, z, r, r * .86, r, 0, ca, lean * .7);
-  if (gills) for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062, z + s0 * .34, tx + c0 * .86, cy - r * .055, z + s0 * .86, r * .006, 3); } // 갓 밑의 가는 주름
-  for (let i = 0; i < 7; i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07); p.add(G.ball(7), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
+  const N = gills ? 26 : 13; p.add(stem(gills ? 14 : 8), col[2], x, y - .05, z, sw, h + .1, sw, 0, rr() * 6, lean);
+  const cy = ty - .04 * r, ca = rr() * 6; p.add(cap(seed % 4, false, N), col[0], tx, cy, z, r, r * .86, r, 0, ca, lean * .7).add(cap(seed % 4, true, N), col[1], tx, cy, z, r, r * .86, r, 0, ca, lean * .7);
+  if (gills) for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062, z + s0 * .34, tx + c0 * .86, cy - r * .055, z + s0 * .86, r * .006, 3); } // 갓 밑의 가는 주름
+  for (let i = 0; i < (gills ? 7 : 3); i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07); p.add(G.ball(gills ? 7 : 5), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
 }
 // 소리 열매: 껍질이 한쪽으로 벌어져 속의 꿀빛이 보인다
 const shell = once('shell', () => new THREE.SphereGeometry(1, 15, 9, Math.PI / 2 + .52, Math.PI * 2 - 1.04));
