@@ -29,7 +29,7 @@ function sow(p, q, { n = 26, seed = 5, zb = -9.6, X = 1, z0 = -2.4, z1 = -14, w 
 /** 언덕 앞면 위의 한 점: 왼쪽 오른쪽 x와 높이 y를 주면 겉에 붙은 자리가 나온다 */
 const onHill = (x0, z0, w, h, d = w * .6) => (x, y, up = .05) => [x, y, z0 + d * Math.sqrt(Math.max(.02, 1 - ((x - x0) / w) ** 2 - ((y + 1.2) / (h + 1.2)) ** 2)) + up];
 /** 언덕에 돋은 별자리: 점마다 별, 사이는 언덕을 따라 휘는 가는 줄 */
-function onSlope(p, q, at, pts, links, r = .2) { for (const [a, b] of links) thread(p, Array.from({ length: 6 }, (_, i) => { const t = .1 + i * .16; return at(pts[a][0] + (pts[b][0] - pts[a][0]) * t, pts[a][1] + (pts[b][1] - pts[a][1]) * t, .06); }), .026, PAPER); pts.forEach(([x, y, s = 1], i) => { const v = at(x, y, .14); q.add(starG, LT, v[0], v[1], v[2], r * s, r * s, r * s, -.35, 0, i * .7); }); }
+function onSlope(p, q, at, pts, links, r = .2) { for (const [a, b] of links) thread(q, Array.from({ length: 6 }, (_, i) => { const t = .1 + i * .16; return at(pts[a][0] + (pts[b][0] - pts[a][0]) * t, pts[a][1] + (pts[b][1] - pts[a][1]) * t, .06); }), .024, 0xffd978); pts.forEach(([x, y, s = 1], i) => { const v = at(x, y, .14); q.add(starG, LT, v[0], v[1], v[2], r * s, r * s, r * s, -.35, 0, i * .7); }); }
 const glows = (c, list) => { for (const [x, y, z, s, o = .7] of list) { const g = softGlow(0xffc766, s, o); g.position.set(x, y, z); g.userData.noBlock = true; c.live(g); } };
 /** 언덕 위의 문 */
 function doorAt(c, x, y, z, k, open = 0, ry = 0) { const d = makeDoor({ look: { ...DOORS.first, ...DOOR } }); d.scale.setScalar(k); d.position.set(x, y, z); d.rotation.y = ry; d.userData.open(open); d.traverse((o) => { o.userData.noBlock = true; }); c.live(d); return d; }

@@ -27,6 +27,7 @@ export function mixMood(a, b, t) {
   for (const k of ['fogNear', 'fogFar', 'sunI', 'hemiI', 'discSize', 'stars']) m[k] = lerp(a[k], b[k], t);
   m.sunDir = a.sunDir.map((v, i) => lerp(v, b.sunDir[i], t)); m.discPos = a.discPos.map((v, i) => lerp(v, b.discPos[i], t)); m.ridge = a.ridge.map((c, i) => C(c).lerp(C(b.ridge[i]), t).getHex());
   m.shade = C(a.shade ?? SHADE0).lerp(C(b.shade ?? SHADE0), t).getHex(); m.light = C(a.light ?? 0xffffff).lerp(C(b.light ?? 0xffffff), t).getHex(); for (const [k, d] of [['layers', 3], ['ridgeH', 1], ['lamp', LAMP0]]) m[k] = lerp(a[k] ?? d, b[k] ?? d, t);
+  m.paint = t < 1 ? a.paint ?? b.paint : b.paint; // 세계가 스스로 고른 하늘 물감은 빛이 바뀌는 동안에도 지킨다
   return m;
 }
 // 해시계를 돌릴 때 하늘이 따라 바뀌도록, 시각에서 하늘을 얻는다.
