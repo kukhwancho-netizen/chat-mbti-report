@@ -132,6 +132,8 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .letter .note{font-size:13.5px;line-height:1.65;color:var(--ink2);margin:0 0 18px;word-break:keep-all}
 .name-card{position:absolute;left:0;right:0;top:calc(var(--st) + 13vh);text-align:center;color:#3a2418;opacity:0;transition:opacity 1.2s ease;z-index:9;padding:0 24px;pointer-events:none}
 .name-card.on{opacity:1}
+.name-card small{display:table!important;margin:0 auto 6px!important;padding:6px 10px 6px 13px;border-radius:12px;background:rgba(255,250,240,.86);opacity:1!important}.name-card h2{display:inline-block;padding:6px 18px 8px;border-radius:18px;background:rgba(255,250,240,.86)}
+.name-card h2 span{opacity:.4;transition:opacity .9s ease,text-shadow .9s ease}.name-card.front .nf,.name-card.back .nb{opacity:1;text-shadow:0 0 18px rgba(255,214,130,.95),0 0 4px rgba(255,240,214,.9)}
 .name-card small{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.24em;margin-bottom:16px;opacity:.75}
 .name-card h2{text-shadow:0 0 22px rgba(255,240,214,.95),0 0 4px rgba(255,240,214,.8);font:700 clamp(26px,7.4vw,40px)/1.4 var(--serif);margin:0;word-break:keep-all;letter-spacing:.02em}
 

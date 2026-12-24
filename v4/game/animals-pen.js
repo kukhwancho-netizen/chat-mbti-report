@@ -10,8 +10,11 @@ export const LEG = 11 * U, HEAD_AT = 62 * U, SPREAD = { stand: [13, 3, 0], sit: 
 
 // ---------- 겉: 옆으로 돌린 몸의 앞면을 (x, y)로 읽어 무늬와 선을 그 위에 붙인다 ----------
 const smooth = (pts, n) => new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(p[0] * U, p[1] * U))).getPoints(n).map((v) => [Math.max(v.x, .0001), v.y]);
+/** 결의 촘촘함. 끝 장면의 방처럼 일곱이 작게 모이는 자리에서만 잠깐 낮춘다(room.js) */
+export const FINE = { k: 1 };
+const cut = (n, least) => (FINE.k === 1 ? n : Math.max(least, Math.round(n * FINE.k)));
 export const surface = (pts, deep, n = 24) => { const prof = smooth(pts, n), wide = (y) => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const a = prof[i - 1], b = prof[i], k = (y - a[1]) / Math.max(1e-6, b[1] - a[1]); return a[0] + (b[0] - a[0]) * Math.max(0, k); } return .0001; };
-  return { prof, deep, z: (x, y) => deep * Math.sqrt(Math.max(1e-6, wide(y) ** 2 - x * x)), geo: (d, r = n) => new THREE.LatheGeometry((r === n ? prof : smooth(pts, r)).map((p) => new THREE.Vector2(...p)), d).toNonIndexed() }; };
+  return { prof, deep, z: (x, y) => deep * Math.sqrt(Math.max(1e-6, wide(y) ** 2 - x * x)), geo: (d0, r0 = n, d = cut(d0, 12), r = cut(r0, 10)) => new THREE.LatheGeometry((r === n ? prof : smooth(pts, r)).map((p) => new THREE.Vector2(...p)), d).toNonIndexed() }; };
 export const BODY = surface([[0, 0], [15, .2], [27, 4], [31, 13], [29.5, 22], [25.5, 31], [21, 39], [15, 47], [0, 52]], .84);
 export const FACE = surface([[0, -28], [24, -26.8], [33.5, -20.5], [37.5, -8], [35, 6], [28.5, 17], [18, 25], [0, 28]], .84); // 머리 가운데가 0
 export const ball = (a, b, c) => ({ z: (x, y) => c * U * Math.sqrt(Math.max(.002, 1 - (x / (a * U)) ** 2 - (y / (b * U)) ** 2)) });
@@ -22,7 +25,7 @@ export const dome = (cx, cy, cz, a, b, c) => ({ R: [cx, cy, cz, a, b, c], z: (x,
 const at = (S, x, y, o) => { const e = .004, z = S.z(x, y), n = new THREE.Vector3(-(S.z(x + e, y) - S.z(x - e, y)) / (2 * e), -(S.z(x, y + e) - S.z(x, y - e)) / (2 * e), 1).normalize(); return { p: [x + n.x * o, y + n.y * o, z + n.z * o], n: [n.x, n.y, n.z] }; };
 /** 겉에 붙는 납작한 무늬. pts는 눈금으로 적은 테두리, o는 겉에서 뜬 만큼 */
 export function decal(p, S, color, pts, o = .005, rings = 3) {
-  fine(p); let A = 0; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1]; }); if (A < 0) pts = [...pts].reverse();
+  rings = cut(rings, 1); fine(p); let A = 0; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1]; }); if (A < 0) pts = [...pts].reverse();
   const cx = pts.reduce((s, a) => s + a[0], 0) / pts.length, cy = pts.reduce((s, a) => s + a[1], 0) / pts.length, pos = [], nor = [], v = (i, r) => { const a = pts[i % pts.length], k = r / rings; return at(S, (cx + (a[0] - cx) * k) * U, (cy + (a[1] - cy) * k) * U, o); };
   const tri = (...q) => q.forEach((e) => { pos.push(...e.p); nor.push(...e.n); });
   for (let i = 0; i < pts.length; i++) for (let r = 0; r < rings; r++) { const a = v(i, r), b = v(i, r + 1), c = v(i + 1, r + 1), d = v(i + 1, r); tri(a, b, c); if (r) tri(a, c, d); }
@@ -37,6 +40,7 @@ export function stroke(p, S, pts, w = .9, o = .009, n = 8) {
 }
 /** 굵기가 달라지는 폭신한 줄기(꼬리, 접힌 귀). pts·rad는 눈금 */
 export function limb(p, color, pts, rad, { flat = 1, n = 14, d = 10 } = {}) {
+  n = cut(n, 6); d = cut(d, 6);
   const cv = new THREE.CatmullRomCurve3(pts.map((a) => new THREE.Vector3(a[0] * U, a[1] * U, (a[2] || 0) * U))), pos = [], nor = [], ring = [];
   for (let i = 0; i <= n; i++) { const t = i / n, c = cv.getPoint(t), T = cv.getTangent(t), B = new THREE.Vector3(0, 0, 1).addScaledVector(T, -T.z).normalize(), N = new THREE.Vector3().crossVectors(B, T), f = t * (rad.length - 1), j = Math.min(rad.length - 2, Math.floor(f)), r = (rad[j] + (rad[j + 1] - rad[j]) * (f - j)) * U * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - .8) / .2) ** 2)) + .0004;
     ring.push(Array.from({ length: d }, (_, k) => { const a = k / d * Math.PI * 2, m = N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a) * flat); return { p: c.clone().addScaledVector(m, r).toArray(), n: N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a) / flat).normalize().toArray() }; })); }

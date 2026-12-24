@@ -1,6 +1,7 @@
 // 밝은 동화 마을 모습으로 다시 지은 고장들. 자리(슬롯)와 뜻은 그대로 두고 모양·색·빛만 바꾼다.
 // 고장마다 빛깔이 다르다: 안개 다리는 민트와 연보라, 나루는 밝은 푸른 저녁.
 // 조각은 Part로 한 덩이에 묶어 그리는 횟수를 줄인다(한 고장의 풍경이 스무 번 안쪽).
+import { nameDoor, myRoom } from './places-room.js';
 import { THREE, rng, canvasTex, glowTex } from './kit.js';
 import { WASH, dabify, washFlat } from './wash.js';
 import { tintOf } from './tints.js';
@@ -424,6 +425,6 @@ function starPass(c) {
   c.light(0, 2.2, N.z - 1, 0xfff0e0, 3, 10);
 }
 
-export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well: (c) => (ownStage(c, 'well') || well)(c), dawn_pass: dawnPass, campfire: PEN.on ? (c) => campPen(c, ownStage(c, 'rest')) : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
+export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well: (c) => (ownStage(c, 'well') || well)(c), dawn_pass: PEN.on ? nameDoor : dawnPass, my_room: myRoom, campfire: PEN.on ? (c) => campPen(c, ownStage(c, 'rest')) : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
 
 

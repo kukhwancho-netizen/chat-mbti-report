@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|keeps|sweep|leap|unknown|dawn|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|keeps|sweep|leap|unknown|dawn|room|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -295,6 +295,8 @@ class Run:
         pg.wait_for_selector('.sheet', state='detached')
 
     # ---------- 여정 → 고개 → 결과 ----------
+    def go_home(self):  # 이름이 켜진 문을 열고 방에 앉은 뒤 결과로 간다
+        self.click_text('문을 연다', '.bar .go'); self.until(lambda p: any('이야기 펼쳐 보기' in g for g in p['go']), timeout=60); room = self.pg.evaluate('__app.room'); assert room and room['seated'], f'방에 앉지 않았다 {room}'; self.click_text('이야기 펼쳐 보기', '.bar .go')
     def journey(self, flat=False, stop_at_rest=False, limit=420, quick=False, stop_at_name=False):
         nap = (lambda t: time.sleep(max(.15, t * .22))) if quick else time.sleep; self.mute = quick; regions_seen = set()
         pg = self.pg; seen_recall = 0; undone = False; k = 0; rests = 0
@@ -312,9 +314,12 @@ class Run:
                 self.click_text('우물에 놓기', '.sheet .btn'); nap(.4); continue
             if p['letter']:
                 nap(.5); self.shot('envelope_opened'); self.click_text('접어 넣는다', '.letter .btn'); nap(.5); continue
-            if p['name'] or any('이야기 펼쳐 보기' in g for g in p['go']):
+            if any('문을 연다' in g for g in p['go']):  # 끝까지 걸은 판: 이름이 다 켜진 문을 열고 내 방으로 들어간다
                 if stop_at_name: return 'name'
-                nap(1.5); self.shot('name_at_dawn'); self.click_text('이야기 펼쳐 보기'); nap(1); continue
+                nap(1.5); self.shot('name_at_dawn'); self.click_text('문을 연다', '.bar .go'); self.opened = True; nap(.6); continue
+            if any('이야기 펼쳐 보기' in g for g in p['go']):
+                if stop_at_name: return 'name'
+                nap(1.5); self.shot('my_room' if getattr(self, 'opened', False) else 'name_at_dawn'); self.click_text('이야기 펼쳐 보기'); nap(1); continue
             if p['tgt'] and not p['fade']:
                 nap(1.2); k += 1; self.scenes.append(p['where'])
                 boxes = pg.evaluate("[...document.querySelectorAll('.tgt')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.getAttribute('aria-label')]; })")
@@ -971,7 +976,7 @@ def main():
                 laid(pg, (390, 844), ['.name-card .kr', '.name-card h2', '.bar .go', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); r.must_see(['.name-card h2', '.name-card .kr-k']); r.shot('dawn')
                 seen = rep['seen'] = pg.evaluate('__seen'); assert any('그 물건들, 어디에 쓰는지 알아냈니?' in t for t in seen['says']), seen['says']; assert '아직 모른다. 대신 주머니가 불룩하다.' in seen['caps'], seen['caps']
                 heads = [t.split(' | ')[0] for t in seen['plates']]; assert heads == ['첫째 문', '둘째 문', '셋째 문', '이름이 적힌 문'], seen['plates']; assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 3
-                r.click_text('이야기 펼쳐 보기'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen()
+                r.go_home(); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen()
                 kept = rep['result_head'] = pg.evaluate("[...document.querySelectorAll('.res.on [data-note=kept]')].map(e => e.textContent)"); assert kept == ['궁금해서 나섰다가 셋을 주워 왔습니다.'], kept; r.must_see(['.res.on [data-note=kept]']); r.shot('result')
                 assert pg.evaluate("document.querySelectorAll('.cards [data-note=kept], .pcard [data-keep], .pcard .kp').length") == 0, '결과 카드에 길에서 생긴 것이 실렸다'
                 dump = r.checks(privacy=True); blob = json.dumps(dump, ensure_ascii=False) + ' '.join(r.logs) + ' '.join(u for u in r.requests if not u.startswith(('blob:', 'data:'))); blob += ' ' + urllib.parse.unquote(blob)
@@ -1003,7 +1008,7 @@ def main():
                 assert r.journey(stop_at_name=True, limit=90, quick=True) == 'name'; r.mute = False; r.until(lambda p: p['name'], timeout=20, advance=False); time.sleep(1.2)
                 assert pg.evaluate("document.querySelectorAll('.name-card .kr-row').length") == 2 and pg.evaluate("document.querySelectorAll('.name-card .kp').length") == 3 and pg.evaluate("document.querySelectorAll('.name-card .kp.new').length") == 0
                 laid(pg, (320, 568), ['.name-card .kr', '.name-card h2', '.bar .go', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); r.must_see(['.name-card h2', '.name-card .kr-k']); r.shot('dawn')
-                r.click_text('이야기 펼쳐 보기'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen(); time.sleep(.3)
+                r.go_home(); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen(); time.sleep(.3)
                 assert pg.evaluate("document.querySelector('.res.on [data-note=kept]').textContent") == '궁금해서 나섰다가 셋을 주워 왔습니다.'; laid(pg, (320, 568), ['.res.on .panel:not([hidden]) .pg.hero h1', '.res.on [data-note=kept]']); r.shot('result')
                 pg.locator('.res.on [data-a=trail]').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.5); tr = pg.evaluate(ROWS); assert tr['rows'] == 2 and tr['kt'] == 8 and tr['kp'] == 3 and len(tr['names']) == 3 and tr['wide'], tr; r.shot('trail')
                 r.checks(privacy=True); r.close(); r.ctx.close()
@@ -1051,6 +1056,9 @@ def main():
                 assert r.journey(stop_at_rest=1, limit=150, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'
                 asked0 = pg.evaluate("__app.engines.persona.result(__app.session).grains.asked"); assert asked0 >= 4, f'짧은 물음이 나오지 않았다 {asked0}'
                 assert pg.locator('.bar button', has_text='여기까지로 결과 보기').count() == 1, '쉬는 자리에 멈추는 단추가 없다'; r.shot('rest_stop'); pg.locator('.bar button', has_text='여기까지로 결과 보기').click()
+                # 덜 걸은 판: 이름의 뒤쪽이 흐린 채 문 앞에서 끝난다. 방은 나오지 않는다
+                assert r.journey(limit=120, quick=True, stop_at_name=True) == 'name'; shut = pg.evaluate("(() => { const c = document.querySelector('.name-card'), o = (q) => [...c.querySelectorAll(q)].map(e => +getComputedStyle(e).opacity); return { front: Math.min(...o('.nf')), back: Math.max(...o('.nb')), plate: __app.stage.hooks.plate.map(m => m.visible), room: __app.room || null, go: [...document.querySelectorAll('.bar .go')].map(e => e.textContent) }; })()")
+                assert shut['front'] == 1 and shut['back'] < .5 and shut['plate'] == [True, False] and shut['room'] is None and shut['go'] == ['이야기 펼쳐 보기'], shut; r.shot('door_shut')
                 r.journey(limit=120, quick=True); r.mute = False; r.result_seen(); n = pg.locator('#panel-me .pg.grains .sc').count(); assert n == 20, f'성향 스무 결 눈금이 {n}줄'
                 pg.evaluate("document.querySelector('#panel-me .pg.grains').scrollIntoView()"); time.sleep(.4); r.shot('grains'); assert '다른 사람과 견준 값이 아닙니다' in pg.inner_text('#panel-me .pg.grains')
                 assert pg.evaluate("localStorage.length + sessionStorage.length") == 0
@@ -1145,6 +1153,21 @@ def main():
                     r = Run(br, base, 'name_j', (390, 844), 'q=low&nosw=1&rm=1&plan=first&at=dawn&name=' + urllib.parse.quote(word), None); r.pg.goto(r.url)
                     r.until(lambda p: p['bubble'] and '오는 길은' in p['bubbleText'], timeout=40, advance=False); t = r.probe()['bubbleText']; rep.setdefault('josa', []).append(t); assert t.startswith(expect + ','), t; r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('room'):  # 끝 장면의 방: 만난 나들이 다 와 있고, 빈 의자에 앉은 뒤 결과로 간다. 방에서 건너뛰어도 앉은 모습으로 끝난다. 그리는 횟수와 세모 수
+                rep = out['room'] = {}; INFO = "({ calls: __app.stage.renderer.info.render.calls, tris: __app.stage.renderer.info.render.triangles, room: __app.room, y: __app.stage.player.root.position.y, age: __app.stage.player.style.ageBand, hud: !!document.querySelector('.hud button[aria-label=\"끝 장면 건너뛰기\"]') })"
+                for look, size, skip in (('wash', (390, 844), False), ('line', (390, 844), True), ('night', (1280, 720), True)):
+                    r = Run(br, base, 'room_' + look, size, f'q=high&nosw=1&plan=full&at=dawn&look={look}' + ('&rm=1' if skip and look == 'night' else ''), a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                    r.until(lambda p: p['letter'] or any('문을 연다' in g for g in p['go']), timeout=60)
+                    if r.probe()['letter']: r.click_text('접어 넣는다', '.letter .btn')
+                    r.until(lambda p: any('문을 연다' in g for g in p['go']), timeout=60); time.sleep(1.2)
+                    lit = pg.evaluate("[...document.querySelectorAll('.name-card h2 span')].map(e => +getComputedStyle(e).opacity)"); assert lit and min(lit) == 1, f'이름이 다 켜지지 않았다 {lit}'; r.must_see(['.name-card h2']); r.shot('door')
+                    r.click_text('문을 연다', '.bar .go'); r.until(lambda p: pg.evaluate("!!__app.room"), timeout=30); assert len(pg.evaluate("__app.room.selves")) == 7
+                    if skip: time.sleep(1.5); t1 = time.time(); pg.locator('.hud button[aria-label="끝 장면 건너뛰기"]').click()
+                    r.until(lambda p: any('이야기 펼쳐 보기' in g for g in p['go']), timeout=90, advance=not skip)
+                    if skip: assert time.time() - t1 < 2.5, f'{look}: 방에서 건너뛰기 뒤 {time.time() - t1:.1f}초'
+                    time.sleep(.6); i = rep[look] = pg.evaluate(INFO); assert i['room']['seated'] and i['y'] > .4, i; assert i['calls'] <= 110 and i['tris'] <= 95000, i; r.shot('seated')
+                    r.click_text('이야기 펼쳐 보기', '.bar .go'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen(); r.checks(); r.close(); r.ctx.close()
+                print(json.dumps(rep, ensure_ascii=False))
             if want('dawnskip'):  # 동트는 고개의 「건너뛰기」: 걷기 전·걷는 중·말하는 중 어디서 눌러도 2초 안에 「이야기 펼쳐 보기」, 끝난 뒤에는 보통 걸음
                 rep = out['dawnskip'] = {}
                 RUSH = "({ rush: !!__app.stage.player.rush, mates: __app.stage.companions.filter(c => c.rush).length, fast: !!__app.ui.fast, speed: __app.stage.tweens.speed })"

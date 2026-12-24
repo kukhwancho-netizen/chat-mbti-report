@@ -3,16 +3,18 @@ import { THREE, glow, lerp, clamp, ease, canvasTex, FONT_SERIF, at, sc } from '.
 import { moodFor, mixMood } from './stage.js';
 import { hero, npc, sideOf, bodyBox } from './cast.js';
 import { makeMemoryStone, makeEnvelope, makeItem } from './props.js';
-import { STORY } from './story.js';
+import { STORY, ROOM } from './story.js';
 import { twoLines, recallCompare, josa } from './labels.js';
 import { openTrail } from './trail.js';
 import { doorplate, plateHold, lamps, lampsLabel, layerOf, walkedCount, restLine, stoneAt, pocketLine, dawnTalk } from './layers.js';
 import { keepsOf, keepFor } from './keeps.js';
+import { doorEye } from './places-room.js';
+import { nameHtml, frontOf, lightName, enterRoom } from './room.js';
 import { TINTS } from './tints.js';
 import { WASH } from './wash.js';
 import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 import { side } from './round.js';
-import { meetNow, playMeet } from './meet.js';
+import { meetNow, playMeet, selvesOf } from './meet.js';
 import { makeDoor } from './door.js';
 import { PEN, tele } from './pen.js';
 import { thingOf, doorLook } from './worlds.js';
@@ -438,16 +440,17 @@ export class Journey {
     const b = st.buildScene(spec, app.session.state, { age: R.age, seed: app.seed + 9 });
     const elder = st.objs['cast:elder'], pl = st.player, home = b.S.home; elder.root.rotation.y = 0;
     // 건너뛰기: 걷기까지 넘긴다. rush가 남으면 다음 판에서 순간 이동하니 걷기가 끝나면, 그리고 이 장면이 어떻게 끝나든 끈다.
-    let skipped = false, walked = false; const rushAll = (on) => { pl.rush = on; st.companions.forEach(c => { c.rush = on; }); };
+    let skipped = false, walked = false, onSkip = null; const rushAll = (on) => { pl.rush = on; st.companions.forEach(c => { c.rush = on; }); };
     try {
-    st.applyMood(mixMood(moodFor('night'), moodFor('dawn'), .25)); pl.root.position.set(home.x, 0, home.z + 2.5);
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, R.name, walkedN), 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); } }]);
-    ui.fade(false, { ms: 1200 }); st.moodTo(moodFor('dawn'), app.reduced ? 0 : 7);
+    const own = PEN.on && b.hooks.mood ? { ...moodFor('day'), ...b.hooks.mood } : moodFor('dawn'), first = mixMood(moodFor('night'), own, PEN.on ? .6 : .25); if (PEN.on) first.discSize = 0; st.applyMood(first); pl.root.position.set(home.x, 0, home.z + 2.5);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, R.name, walkedN), 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); if (onSkip) onSkip(); } }]);
+    if (PEN.on) { st.baseRig = doorEye('far', st.portrait); st.setCam(st.baseRig); }
+    ui.fade(false, { ms: 1200 }); st.moodTo(own, app.reduced ? 0 : 7);
     ui.caption(D.caption);
     const ep = elder.root.position; elder.lookAt(V(home.x, 1.3, home.z)); elder.wave = 1;
-    st.camTo({ pos: V(ep.x + 1.5, 1.9, ep.z + 5.4), look: V(ep.x - .25, 1.3, ep.z), fov: st.baseRig.fov }, 5);
-    st.companions.forEach((c, i) => c.walkTo(ep.x + (i % 2 ? 1.6 : -1.6), ep.z + 2.6, { speed: 1 }));
-    const walk = pl.walkTo(ep.x - 1.05, ep.z + 1.45, { speed: .95, stop: .1 }); if (skipped) rushAll(true); await walk; walked = true; rushAll(false); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
+    st.camTo(PEN.on ? doorEye('near', st.portrait) : { pos: V(ep.x + 1.5, 1.9, ep.z + 5.4), look: V(ep.x - .25, 1.3, ep.z), fov: st.baseRig.fov }, 5);
+    st.companions.forEach((c, i) => c.walkTo(ep.x + (i % 2 ? 1.6 : PEN.on ? .2 : -1.6), ep.z + 2.6, { speed: 1 }));
+    const walk = pl.walkTo(ep.x + (PEN.on ? 1.05 : -1.05), ep.z + (PEN.on ? .9 : 1.45), { speed: .95, stop: .1 }); if (skipped) rushAll(true); await walk; walked = true; rushAll(false); pl.face(ep.x, ep.z); elder.wave = 0; pl.lookAt(V(ep.x, 1.4, ep.z)); elder.lookAt(pl.root.position.clone().setY(1.3)); ui.caption('');
     // 봉투를 연다: 기억을 듣기 전에 짚어 둔 것과 견준다
     const mem = safe(() => E.persona.memories(app.session), []), fc = (app.forecast || []); app.memories = mem; app.compare = recallCompare(E, fc, mem, app.untilAge);
     // 인사에 물음 하나를 잇고(말풍선은 늘리지 않는다) 속말 한 줄로 받는다. 길에서 생긴 것이 하나도 없으면 묻지 않는다
@@ -459,15 +462,19 @@ export class Journey {
     app.persona = safe(() => E.persona.result(app.session), null); app.fusion = safe(() => E.fusion.fuse(app.saju, app.persona, { stopped: !!this.stopped }), null) || { title: STORY.dawn.plain, sameness: [], difference: [], advice: [], cards: [], elderLines: [] };
     const lines = (app.fusion.elderLines || []).slice(0, 5);
     await ui.say(lines.slice(0, -1), { actor: elder });
-    st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
+    if (!PEN.on) st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
     // 이름 카드: 위에 작은 두 줄(올 때부터 들고 있던 것 / 길에서 생긴 것), 그 아래 이름. 일곱째 것은 여기서 처음 보인다(어느 답이든 같은 자리, 같은 방식)
     app.keepHold = null;
-    const card = $('div', 'name-card', `${rowsHtml(app.bundle, kept, { fresh })}<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
-    if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
+    const card = $('div', 'name-card', `${rowsHtml(app.bundle, kept, { fresh })}<small>${esc(D.name)}</small><h2>${nameHtml(app.fusion.title, frontOf(app))}</h2>`); ui.root.append(card);
+    if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush();
     await ui.sleep(400); card.classList.add('on'); ui.announce([`${D.name}: ${app.fusion.title}`, rowsSay(app.bundle, kept)].filter(Boolean).join('. '));
-    ui.fast = false; T.speed = app.reduced ? 100 : 1;
-    await new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
-    card.remove(); ui.clear();
+    // 이름은 앞쪽부터 켜진다. 덜 걸은 판은 뒤쪽이 흐린 채 문 앞에서 끝난다
+    const stopped = !!this.stopped, calm = () => { rushAll(false); ui.fast = false; T.speed = app.reduced ? 100 : 1; };
+    await lightName(this, card, { count: kept.length, stopped });
+    if (!skipped) { if (stopped) { for (const t of ROOM.shut) await ui.captionWait(t, 1600); await ui.say([ROOM.elderShut], { actor: elder }); ui.hush(); } else await ui.captionWait(ROOM.name, 1200); }
+    calm(); const ask = (text) => new Promise(res => { onSkip = () => res(); ui.setBar([[{ kind: 'go', text, on: res }]], {}); }), end = () => new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
+    if (!stopped && !skipped) { await ask(ROOM.go); onSkip = null; if (!skipped) { card.remove(); await enterRoom(this, selvesOf(app.session.history, app.round, app.met), { elder, gone: () => skipped, rushAll: (on) => { st.player.rush = on; } }); } calm(); }
+    await end(); card.remove(); ui.clear();
     } finally { rushAll(false); ui.fast = false; T.speed = app.reduced ? 100 : 1; }
   }
   letter(cmp, forecast) {
