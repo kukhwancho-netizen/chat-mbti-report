@@ -27,7 +27,7 @@ self.addEventListener('activate', (e) => { e.waitUntil((async () => {
   if (!moved) return;
   for (const c of await self.clients.matchAll({ type: 'window' })) {
     if (c.frameType !== 'top-level' || c.visibilityState !== 'visible') continue;
-    const mine = await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(true); try { c.postMessage({ hello: VERSION }, [ch.port2]); } catch (_) { /* 답이 없으면 옛 화면으로 본다 */ } setTimeout(() => res(false), 3000); });
+    const mine = await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(true); try { c.postMessage({ hello: VERSION }, [ch.port2]); } catch (_) { /* 답이 없으면 옛 화면으로 본다 */ } setTimeout(() => res(false), 1500); });
     // 새로 불러오라고 이르기만 하고 끝나기를 기다리지 않는다: 그 화면의 첫 요청은 이 자리 잡기가 끝나야 받을 수 있으므로, 기다리면 서로 물려 멈춘다
     if (!mine) { try { c.navigate(c.url.split('#')[0]).catch(() => {}); } catch (_) { /* 못 불러오는 브라우저에서는 그대로 둔다 */ } }
   }

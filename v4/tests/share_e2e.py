@@ -750,7 +750,7 @@ def t_update(br, tmp, shots, out, root=None):
         # 새 판을 올린다: 화면 파일 두 개와 서비스 워커의 판 이름이 바뀐다
         d = site / 'v4'; boot = (d / 'game/boot.js').read_text(); (d / 'game/boot.js').write_text("document.documentElement.dataset.build = 'v2';\n" + boot)
         idx = (d / 'index.html').read_text(); (d / 'index.html').write_text(idx.replace('<title>', '<meta name="build" content="v2">\n<title>'))
-        sw = (d / 'sw.js').read_text(); import re; (d / 'sw.js').write_text(re.sub(r"const VERSION = '[^']+'", "const VERSION = 'bottari-v4-newbuild0002'", sw))
+        sw = (d / 'sw.js').read_text(); import re; (d / 'sw.js').write_text(re.sub(r"const VERSION = '[^']+'", "const VERSION = 'bottari-v4b-newbuild0002'", sw))
         server_log(base, reset=True)
         # 같은 사람이 다시 연다(새로 고침이 아니라 주소로 들어온다)
         pg = ctx.new_page(); pg.on('console', lambda m: errors.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -760,12 +760,12 @@ def t_update(br, tmp, shots, out, root=None):
         t0 = time.time()
         while True:
             v = pg.evaluate(ver); ks = pg.evaluate("caches.keys()")
-            if v == 'bottari-v4-newbuild0002' and ks == ['bottari-v4-newbuild0002']: break
+            if v == 'bottari-v4b-newbuild0002' and ks == ['bottari-v4b-newbuild0002']: break
             assert time.time() - t0 < 60, f'새 서비스 워커가 자리를 잡지 못했다: {v} {ks}'; time.sleep(.5)
         rep['v2'] = v; rep['takeover_sec'] = round(time.time() - t0, 1); rep['requests_on_return'] = len(server_log(base))
         # 새 판이 자리 잡은 뒤에는 인터넷이 끊겨도 새 판이 열린다
         t0 = time.time()
-        while not pg.evaluate("caches.open('bottari-v4-newbuild0002').then((c) => c.keys()).then((k) => k.length)") >= 60: assert time.time() - t0 < 30; time.sleep(.3)
+        while not pg.evaluate("caches.open('bottari-v4b-newbuild0002').then((c) => c.keys()).then((k) => k.length)") >= 60: assert time.time() - t0 < 30; time.sleep(.3)
         ctx.set_offline(True); pg.goto(home); wait_ready(pg); rep['offline_build'] = pg.evaluate("document.documentElement.dataset.build || 'v1'"); assert rep['offline_build'] == 'v2'; ctx.set_offline(False)
         assert not errors, errors[:5]; pg.close(); ctx.close()
     finally:
