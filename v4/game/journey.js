@@ -244,7 +244,7 @@ export class Journey {
   // 고른 뒤의 연기. 어느 쪽이든 같은 길이와 같은 정성으로.
   // 선택의 뜻에 맞는 연기를 고른다. 엔진의 action은 여섯 가지뿐이라 글과 물건 종류를 함께 본다.
   actKind(ch, t) {
-    const txt = `${ch.label || ''} ${(ch.consequence && ch.consequence.caption) || ''}`, kind = (t.obj && (t.obj.userData.kind || (t.obj.userData.spec && t.obj.userData.spec.kind))) || '', sets = (ch.consequence && ch.consequence.sets) || {};
+    const txt = `${ch.label || ''} ${(ch.consequence && ch.consequence.caption) || ''}`.replace(/비친다|동그라미를 친다/g, '') /* 두드리는 「친다」가 아니다 */, kind = (t.obj && (t.obj.userData.kind || (t.obj.userData.spec && t.obj.userData.spec.kind))) || '', sets = (ch.consequence && ch.consequence.sets) || {};
     if (t.type === 'path') return /배웅|떠나보|손을 흔/.test(txt) ? 'farewell' : 'cross';
     if (t.type === 'self') return 'wait';
     if (t.type === 'cast') return /손을 잡|손잡|업고|부축|끌어|안아/.test(txt) ? 'hold' : /건네|내민|나눠|쥐여|준다|놓고/.test(txt) && ch.action === 'give' ? 'give' : /배웅|떠나보|보내/.test(txt) ? 'farewell' : 'talk';
