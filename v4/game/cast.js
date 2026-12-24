@@ -1,6 +1,6 @@
 // 주인공과 만나는 이들을 짓는 곳은 여기 하나다. 무대·여정·들머리는 hero()와 npc()만 부른다.
 // 고른 동물과 색(LOOK)은 얼려 둔 답(app.answers)과 따로 담는다. 사주 풀이나 성향 점수에는 쓰지 않고 겉모습에만 쓴다.
-import { makeHero, makeNpc, heroName, NPC, ZODIAC, SPECIES } from './animals.js';
+import { makeHero, makeNpc, heroName, kindName, NPC, ZODIAC, SPECIES } from './animals.js';
 import { STEM_COLORS } from './look.js';
 import { makeCharacter } from './people.js';
 import { THREE } from './kit.js';
@@ -16,7 +16,7 @@ export function bodyBox(root) {
 export const LOOK = { animal: null, color: null };
 const DEFAULT = { animal: 'rabbit', color: 'white' }; // 고르기 전에도 막히지 않게 쓰는 모습
 export const COLORS = Object.keys(STEM_COLORS);
-export { ZODIAC, SPECIES, STEM_COLORS, heroName };
+export { ZODIAC, SPECIES, STEM_COLORS, heroName, kindName };
 
 /** 고른 모습을 담는다. 모르는 이름은 받지 않는다. null이면 비운다. */
 export function setLook(l) {

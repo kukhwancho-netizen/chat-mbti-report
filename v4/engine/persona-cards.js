@@ -9,7 +9,7 @@ const CODES = Object.freeze({
   A: ['newness', 1], a: ['newness', -1], R: ['risk', 1], r: ['risk', -1], W: ['warmth', 1], w: ['warmth', -1], D: ['endure', 1], d: ['endure', -1],
   H: ['steer', 1], h: ['steer', -1], G: ['together', 1], g: ['together', -1], B: ['beyond', 1], b: ['beyond', -1],
 });
-const ANIMALS = Object.freeze({ rat: '쥐', ox: '소', tiger: '호랑이', rabbit: '토끼', dragon: '용', snake: '뱀', horse: '말', sheep: '양', monkey: '원숭이', rooster: '닭', dog: '개', pig: '돼지' });
+const ANIMALS = Object.freeze({ rat: '쥐', ox: '소', tiger: '호랑이', rabbit: '토끼', dragon: '용', snake: '뱀', horse: '말', sheep: '양', monkey: '원숭이', rooster: '닭', dog: '강아지', pig: '돼지' });
 const COLORS = Object.freeze({ blue: '푸른', red: '붉은', yellow: '누런', white: '하얀', black: '검은' });
 const CODE_OF = Object.fromEntries(Object.entries(CODES).map(([c, [d, s]]) => [d + (s > 0 ? '+' : '-'), c]));
 const DIMS = [...Object.keys(AXES), ...Object.keys(TRAITS)];
@@ -96,7 +96,7 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
   const ask = (dims = aims) => ({ focus: dims.length ? dims : DIMS.filter((d) => read[d].tier !== 'clear') });
 
   const animalName = ANIMALS[animal] ?? (/^[가-힣]+$/.test(animal ?? '') && animal !== '사람' ? animal : TRAVELER);
-  const colorName = animalName === TRAVELER ? '' : COLORS[color] ?? (/^[가-힣]+$/.test(color ?? '') ? color : '');
+  const colorName = animalName === TRAVELER || animalName === ANIMALS.dog ? '' /* 강아지는 빛깔 없이 부른다 */ : COLORS[color] ?? (/^[가-힣]+$/.test(color ?? '') ? color : '');
   const who = [colorName, animalName].filter(Boolean).join(' ');
 
   // 1. 별호

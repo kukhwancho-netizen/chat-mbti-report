@@ -4,7 +4,7 @@ import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex
 import { moodFor, moodAtHour, mixMood } from './stage.js';
 import { Part, G } from './look.js';
 import { tintOf } from './tints.js';
-import { hero, npc, setLook, bornLooks, lookName, bodyBox, COLORS, ZODIAC, SPECIES, STEM_COLORS } from './cast.js';
+import { hero, npc, setLook, bornLooks, lookName, kindName, bodyBox, COLORS, ZODIAC, SPECIES, STEM_COLORS } from './cast.js';
 import { facePics } from './animals.js';
 import { makeItem, makeEnvelope } from './props.js';
 import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
@@ -321,7 +321,7 @@ export class Intake {
     const stand = (quiet) => { if (h) drop(h); setLook(cur); h = hero({}); h.root.position.set(at[0], at[1], at[2]); { const bx = bodyBox(h.root), mh = Math.max(1, bx.max.y) * 1.08, mw = Math.max(.8, bx.max.x - bx.min.x, bx.max.z - bx.min.z) * 1.08; if (!size) size = { h: mh, w: mw }; else if (mh > size.h + .01 || mw > size.w + .01) { size = { h: Math.max(size.h, mh), w: Math.max(size.w, mw) }; if (camAt) aim(); } } /* 더 큰 동물을 고르면 그만큼 물러나 다시 잡는다 */ /* 귀가 긴 동물도 들어오게 조금 넉넉히 잡는다 */ if (camAt) h.face(camAt.x, camAt.z); h.showPack && h.showPack(true); /* 할아버지가 싸 준 봇짐은 여기서만 보인다 */ st.addActor(h); if (!quiet) { h.hop && h.hop(1); h.feel && h.feel('smile', 1.2); } e.lookAt(new THREE.Vector3(at[0], .9, at[2])); };
     const box = $('div', 'pick'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', '어떤 모습으로 길을 나설지');
     box.innerHTML = `<div class="pk-born">${born.map((o, i) => `<button type="button" class="pk-b" data-i="${i}"><em>${esc(o.tag)}</em>${esc(lookName(o))}</button>`).join('')}</div>
-      <div class="kinds" hidden>${ZODIAC.map(k => `<button type="button" class="kind" data-k="${k}"><img alt="" data-k="${k}"><span>${esc(nm(k))}</span></button>`).join('')}</div>
+      <div class="kinds" hidden>${ZODIAC.map(k => `<button type="button" class="kind" data-k="${k}"><img alt="" data-k="${k}"><span>${esc(kindName(k))}</span></button>`).join('')}</div>
       <div class="sws" hidden>${COLORS.map(c => `<button type="button" class="sw" data-c="${c}" aria-label="${esc(STEM_COLORS[c].name)} 빛" style="background:#${STEM_COLORS[c].fur.toString(16).padStart(6, '0')}"><span>${esc(STEM_COLORS[c].name)}</span></button>`).join('')}</div>
       <p class="pk-note">길에서 보이는 모습만 고릅니다. 풀이에는 쓰지 않습니다.</p>
       <div class="pk-row"><button type="button" class="cbtn b2 sm" data-a="more">다른 동물</button><button type="button" class="cbtn" data-a="go">이 모습으로 떠나기</button></div>`;
@@ -345,7 +345,7 @@ export class Intake {
       st.camTo(r, app.reduced ? 0 : .6); };
     this.pickRect = () => { if (!h) return null; const o = {}, v = new THREE.Vector3(); let l = 1e9, t = 1e9, rr = -1e9, bt = -1e9; for (const [X, Y, Z] of hull()) { v.set(X, Y, Z); st.project(v, o); l = Math.min(l, o.x); rr = Math.max(rr, o.x); t = Math.min(t, o.y); bt = Math.max(bt, o.y); } return { l, t, r: rr, b: bt, top: (ui.bubble.classList.contains('on') ? ui.bubble.getBoundingClientRect().bottom : 0), bottom: box.getBoundingClientRect().top, w: st.w }; }; /* 시험용: 내 동물이 화면에서 차지한 네모 */
     const note = () => { box.querySelector('.pk-note').textContent = other ? `${lookName(cur)} · 풀이에는 쓰지 않는 겉모습입니다.` : '길에서 보이는 모습만 고릅니다. 풀이에는 쓰지 않습니다.'; };
-    const iya = (w) => (last(w) ? '이야' : '야'), LK = STORY.look, mine = () => LK.other(lookName(cur), last(nm(cur.animal)) ? '이라' : '라');
+    const iya = (w) => (last(w) ? '이야' : '야'), LK = STORY.look, mine = () => LK.other(lookName(cur), last(lookName(cur)) ? '이라' : '라');
     const line = () => { note(); if (other && P0) { ui.hush(); ui.announce(mine()); return; } ui.say(other ? mine() : born.length > 1 ? LK.two(nm(born[0].animal), nm(born[1].animal), iya(nm(born[1].animal))) : LK.one(nm(born[0].animal), iya(nm(born[0].animal))), { actor: e, hold: true }); };
     box.querySelectorAll('.pk-b').forEach(b => { b.onclick = () => { const o = born[+b.dataset.i]; cur = { animal: o.animal, color: o.color }; stand(); mark(); }; });
     box.querySelectorAll('.kind').forEach(b => { b.onclick = () => { cur.animal = b.dataset.k; stand(); mark(); line(); }; });
