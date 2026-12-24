@@ -781,7 +781,7 @@ FAIL_TEXT = '문제가 생겨 열지 못했습니다'
 def old_site(dst):
     """옛 판의 v4 폴더를 git에서 꺼낸다."""
     import io, tarfile
-    got = subprocess.run(['git', '-C', str(V4.parent), 'archive', OLD_REV, 'v4'], capture_output=True)
+    got = subprocess.run(['git', '-C', os.environ.get('V4_REPO') or str(V4.parent), 'archive', OLD_REV, 'v4'], capture_output=True)  # V4_REPO: 저장소 밖에 떠 둔 사본에서 돌릴 때 저장소 자리
     assert got.returncode == 0, f'옛 판({OLD_REV})을 꺼내지 못했다: {got.stderr.decode()[:200]}'
     tarfile.open(fileobj=io.BytesIO(got.stdout)).extractall(dst); return dst / 'v4'
 
@@ -873,7 +873,7 @@ def t_fontlook(br, base, shots, out):
     """이름을 바꾼 글꼴 파일로 글자가 그대로 나오는지: 바꾸기 전 파일(git의 옛 판)과 지금 파일로 같은 글을 그려 낱점까지 같은지 견준다."""
     rep = out['fontlook'] = {}; was = {}
     for k, f in (('Regular', 'NanumMyeongjo-Regular.sub.woff2'), ('Bold', 'NanumMyeongjo-Bold.sub.woff2')):
-        got = subprocess.run(['git', '-C', str(V4.parent), 'show', f'{FONT_REV}:v4/assets/fonts/{f}'], capture_output=True); assert got.returncode == 0, got.stderr.decode()[:200]; was[k] = got.stdout
+        got = subprocess.run(['git', '-C', os.environ.get('V4_REPO') or str(V4.parent), 'show', f'{FONT_REV}:v4/assets/fonts/{f}'], capture_output=True); assert got.returncode == 0, got.stderr.decode()[:200]; was[k] = got.stdout
     ctx = touch_ctx(br, (390, 844)); ctx.route('**/__was/*.woff2', lambda route: route.fulfill(status=200, content_type='font/woff2', body=was[route.request.url.rsplit('/', 1)[1].split('.')[0]]))
     r = G.Run(br, base, 'fontlook', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
     got = pg.evaluate(FONT_CMP); rep.update(got); r.shot('cards')
