@@ -13,8 +13,8 @@ import { INK } from './look.js';
 const lit = (p) => { const m = p.mesh({ shadow: false, receive: false, lift: .95 }); m.material = toonMat({ lift: .95 }); return m; }, put = (c, m) => { m.userData.noBlock = true; return c.live(m); }, two = { lift: .22, side: THREE.DoubleSide, shadow: false };
 const GR = 0x86ad5e, SAND = 0xeed29a, WOOD = 0xc9a47c, LEG = 0xf4dfba;
 // 땅은 모랫빛 물감 한 번, 풀 몇 포기만
-function land(c, { seed = 3, z = -1, tufts = 12, keep = 1.6, wide = 7, dome = 0 } = {}) {
-  const p = new Part(), g = new Part(), r = rng(seed); if (dome) p.add(new THREE.SphereGeometry(16, 56, 22, 0, 6.2832, 0, .95).toNonIndexed(), SAND, 0, dome - 16, 0); else for (let i = 1; i < 14; i++) p.add(new THREE.RingGeometry(i * 4 - 4, i * 4, 44, 1).rotateX(-Math.PI / 2).toNonIndexed(), SAND, 0, 0, 0); // 땅이 둥글게 휘도록 잘게 나눈다
+function land(c, { seed = 3, z = -1, tufts = 12, keep = 1.6, wide = 7, dome = 0, col = SAND } = {}) {
+  const p = new Part(), g = new Part(), r = rng(seed); if (dome) p.add(new THREE.SphereGeometry(16, 56, 22, 0, 6.2832, 0, .95).toNonIndexed(), col, 0, dome - 16, 0); else for (let i = 1; i < 14; i++) p.add(new THREE.RingGeometry(i * 4 - 4, i * 4, 44, 1).rotateX(-Math.PI / 2).toNonIndexed(), col, 0, 0, 0); // 땅이 둥글게 휘도록 잘게 나눈다
   const Y = (x, zz) => (dome ? dome - 16 + Math.sqrt(256 - x * x - zz * zz) : 0); put(c, p.mesh({ shadow: false, lift: .2 }));
   for (let i = 0; i < tufts; i++) { const x = (r() - .5) * wide * 2, zz = z + 4 - r() * 13; if (Math.abs(x) < keep) continue; for (let k = 0; k < 5; k++) { const a = (k - 2) * .34, h = .15 + r() * .1; thread(g, [[x + (k - 2) * .02, Y(x, zz), zz], [x + Math.sin(a) * h, Y(x, zz) + Math.cos(a) * h, zz]], .0065); } } // 펜으로 짧게 그은 풀
   put(c, g.mesh(two)); }
@@ -51,8 +51,8 @@ export function forestPen(c) {
 }
 
 export function campPen(c) {
-  const { S } = c, z = S.center_near.z - .6; c.hooks.mood = tintOf('yard'); land(c, { seed: 21, z: z + 1, keep: 1.6 }); hills(c, -36, [[-18, 22, 6], [22, 24, 8]]);
-  const p = new Part(), g = new Part(); p.rod(WOOD, 4.6, 0, z - 5, 4.3, 3.4, z - 5, .16, 8).rod(WOOD, 4.3, 3.2, z - 5, 3.2, 5.0, z - 5, .08, 6).rod(WOOD, 4.35, 3.0, z - 5, 5.6, 4.7, z - 5, .08, 6).rod(WOOD, 3.7, 4.2, z - 5, 3.8, 5.4, z - 5, .05, 5); for (const [x, y, s] of [[3.1, 5.4, .8], [4.2, 5.9, 1.0], [5.6, 5.1, .85]]) p.add(G.ball(12), GR, x, y, z - 5.1, s, s * .72, s * .7);
-  p.add(G.ball(10), 0xcfd3d6, -2.6, .1, z - .3, .4, .26, .32).add(G.ball(10), 0xcfd3d6, -3.1, .06, z + .1, .22, .15, .2); for (const [x, h] of [[-3.7, 1.5], [-3.9, 1.1], [3.1, 1.2]]) grass(g, x, z - 1, h, .85, x < 0 ? 0 : Math.PI, GR, .9);
+  const { S } = c, z = S.center_near.z - .6, D = (c.spec && c.spec.region && tintOf(c.spec.region).deep) || {}, LEAF = D.leaf || GR; c.hooks.mood = { ...tintOf('yard'), ...D.campSky }; land(c, { seed: 21, z: z + 1, keep: 1.6, col: D.camp || SAND }); /* 쉬는 자리도 방금 지나온 세계의 물감(TINT.deep)으로 */ hills(c, -36, [[-18, 22, 6], [22, 24, 8]]);
+  const p = new Part(), g = new Part(); p.rod(WOOD, 4.6, 0, z - 5, 4.3, 3.4, z - 5, .16, 8).rod(WOOD, 4.3, 3.2, z - 5, 3.2, 5.0, z - 5, .08, 6).rod(WOOD, 4.35, 3.0, z - 5, 5.6, 4.7, z - 5, .08, 6).rod(WOOD, 3.7, 4.2, z - 5, 3.8, 5.4, z - 5, .05, 5); for (const [x, y, s] of [[3.1, 5.4, .8], [4.2, 5.9, 1.0], [5.6, 5.1, .85]]) p.add(G.ball(12), LEAF, x, y, z - 5.1, s, s * .72, s * .7);
+  p.add(G.ball(10), 0xcfd3d6, -2.6, .1, z - .3, .4, .26, .32).add(G.ball(10), 0xcfd3d6, -3.1, .06, z + .1, .22, .15, .2); for (const [x, h] of [[-3.7, 1.5], [-3.9, 1.1], [3.1, 1.2]]) grass(g, x, z - 1, h, .85, x < 0 ? 0 : Math.PI, LEAF, .9);
   c.live(p.mesh({ lift: .22 })); put(c, g.mesh(two)); const f = makeProp('fire'); f.position.set(0, 0, z); c.live(f); c.light(0, .7, z, 0xffb070, 6, 8); const s = softGlow(0xffc470, 4.2, .75); s.position.set(0, .6, z); c.live(s);
 }

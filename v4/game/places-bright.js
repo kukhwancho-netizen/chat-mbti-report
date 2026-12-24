@@ -277,10 +277,10 @@ const farHills = (c, cols, z, y = -.4, seed = 2) => { const far = new Part(), r 
 // 할아버지의 문 앞(yard)과 첫째 세계의 숲(market)은 places-forest.js에 있다.
 
 // ---------- 깊은 우물: 푸르스름한 풀밭 한가운데 ----------
-const WL = { grass: [0x8fd8c8, 0x78c8ba, 0xa8e6d8], stone: [0xd9dcec, 0xc4c8e0, 0xe8eaf4, 0xf3dcd6], leaf: [0x7fcfc0, 0x66bfb2, 0xa0e0d2] };
+const WL0 = { grass: [0x8fd8c8, 0x78c8ba, 0xa8e6d8], stone: [0xd9dcec, 0xc4c8e0, 0xe8eaf4, 0xf3dcd6], leaf: [0x7fcfc0, 0x66bfb2, 0xa0e0d2] };
 const WELL_MOOD = tintOf('well'); // 색은 tints.js의 표
 function well(c) {
-  const { S } = c, z = S.center_far.z + 1.2; c.hooks.mood = WELL_MOOD; setPropAccent(0xf7b0a0, 0x8fd0e0);
+  const { S } = c, z = S.center_far.z + 1.2, D = tintOf(c.spec && c.spec.region).deep, WL = D ? { ...WL0, ...D.well } : WL0; c.hooks.mood = D ? { ...WELL_MOOD, ...D.wellSky } : WELL_MOOD; /* 세계가 제 물감(TINT.deep)을 적어 두었으면 우물도 그 물감으로 */ setPropAccent(0xf7b0a0, 0x8fd0e0);
   land(c, WL.grass, { z: 0, seed: 4, extra: (gp) => path(gp, 0, 9.5, 0, z + 1.8, 1.4, [0xfdeccc, 0xf3d8ac, 0xfff6e2], 2) }); farHills(c, [0xa8dcd4, 0xbce6de, 0x98d0cc], -34);
   const p = new Part(); p.add(G.lathe([[1.24, 0], [1.42, .04], [1.42, .5], [1.34, .62], [1.2, .62], [1.2, .3]], 20), 0xe2e4f0, 0, 0, z);
   for (let i = 0; i < 12; i++) p.add(G.ball(8), WL.stone[i % 4], Math.cos(i * .5236) * 1.32, .63, z + Math.sin(i * .5236) * 1.32, .32, .17, .25, 0, -i * .5236);

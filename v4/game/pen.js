@@ -38,12 +38,13 @@ export const INKU = { uBold: { value: new THREE.Vector2() }, // 주인공과 말
   uWet: { value: PEN.draw === 'line' ? 0 : 1 }, uDark: { value: 0 }, uPage: { value: new THREE.Vector2(1, 1) }, uTele: { value: 1 },
   uSkyD: { value: new THREE.Color(0xc4d3d3) }, uSkyN: { value: new THREE.Color(0x67809f) }, uSkyM: { value: new THREE.Color(0x2c3a58) }, uStar: { value: 0 }, uMoon: { value: 0 } };
 INKU.uBold.value.set(...BOLD[PEN.draw]);
-const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xc6d0b8], [.47, 0xc3d3cc], [.58, 0xc2d2d4], [.7, 0xc6d0d6], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
+const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xc6d0b8], [.47, 0xc3d3cc], [.58, 0xc2d2d4], [.7, 0xc6d0d6], [.75, 0xc4bbd2], [.8, 0xd2cccc], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
 /** 하늘빛 표(mood)를 물감 셋으로: 낮의 한 겹, 밤의 옅은 겹, 밤의 짙은 겹 */
 export function skyPigments(m, u = INKU) {
   const h = {}; new THREE.Color(m.top).getHSL(h, THREE.SRGBColorSpace); let i = 0; while (i < HUES.length - 2 && HUES[i + 1][0] < h.h) i++; const [a, ca] = HUES[i], [b, cb] = HUES[i + 1];
   u.uSkyD.value.set(ca).lerp(new THREE.Color(cb), Math.min(1, Math.max(0, (h.h - a) / (b - a)))); const green = h.h > .16 && h.h < .5 ? 1 : 0; // 숲의 밤은 청록
-  u.uSkyN.value.set(green ? 0x7da095 : 0x6a809e); u.uSkyM.value.set(green ? 0x41685f : 0x2c3957);
+  const violet = h.h > .738 && h.h < .8 ? 1 : 0; // 다리의 안개는 보랏빛
+  u.uSkyN.value.set(green ? 0x7da095 : violet ? 0x857aa8 : 0x6a809e); u.uSkyM.value.set(green ? 0x41685f : violet ? 0x4a3f68 : 0x2c3957);
 }
 
 const lin = (h) => { const c = new THREE.Color(h); return `vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} )`; }, f = (x) => x.toFixed(3);
@@ -57,6 +58,7 @@ vec3 penDry( vec3 c, out float amt, out float warm, out float ink ) {
 	p = mix( p, ${lin(0xc58a78)}, clamp( 1.0 - smoothstep( 0.035, 0.075, h ) + smoothstep( 0.93, 0.97, h ), 0.0, 1.0 ) * smoothstep( 0.30, 0.50, sat ) );
 	p = mix( p, ${lin(0xa9b795)}, smoothstep( 0.165, 0.215, h ) * ( 1.0 - smoothstep( 0.42, 0.50, h ) ) );
 	p = mix( p, ${lin(0x9fb8c2)}, smoothstep( 0.44, 0.52, h ) * ( 1.0 - smoothstep( 0.88, 0.95, h ) ) );
+	p = mix( p, ${lin(0xa396ba)}, smoothstep( 0.695, 0.710, h ) * ( 1.0 - smoothstep( 0.745, 0.760, h ) ) * smoothstep( 0.17, 0.21, sat ) ); // 보랏빛 안개(검은 털은 이 자리 밖이다)
 	p = mix( p, ${lin(0xf6d496)}, smoothstep( 0.095, 0.106, h ) * ( 1.0 - smoothstep( 0.14, 0.16, h ) ) * smoothstep( 0.60, 0.67, sat ) * smoothstep( 0.86, 0.96, mx ) ); // 밝은 황금빛 털
 	p = mix( p, ${lin(0xe09a58)}, smoothstep( 0.055, 0.066, h ) * ( 1.0 - smoothstep( 0.082, 0.092, h ) ) * smoothstep( 0.64, 0.70, sat ) * smoothstep( 0.76, 0.84, mx ) ); // 당근빛
 	p *= mix( 0.62, 1.0, smoothstep( 0.30, 0.74, mx ) );
