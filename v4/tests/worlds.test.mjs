@@ -72,3 +72,12 @@ test('만난 나들의 목록은 기기와 주소에 남지 않고, 하늘 빛�
   for (const f of ['meet.js', 'worlds.js', ...ids.map((r) => `meet-${r === 'market' ? 'forest' : r}.js`)]) for (const w of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'fetch(', 'http']) assert.ok(!read(f).includes(w), `${f}: ${w}`);
   const it = read('intake.js').split('\n').filter((l) => /moodTo\(|applyMood\(/.test(l)); assert.ok(it.length >= 5); for (const l of it) assert.equal((l.match(/calmly\(\(\) => (st|this\.stage)\.(moodTo|applyMood)\(/g) || []).length, (l.match(/\.(moodTo|applyMood)\(/g) || []).length, l.slice(0, 90));
 });
+
+test('소품의 크기는 묶음이든 메시 하나든 먹고, 문은 적은 값만 바뀐다', async () => {
+  const { THREE } = await import('../game/kit.js'), W = WORLDS.bridge, keep = W.props, one = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), wide = (g) => new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).x;
+  try { W.props = { PROPS: { a: one, b: () => new THREE.Group().add(one()) }, BY_ID: { s: { x: ['a', 2], y: ['b', 2], z: 'a' } }, BY_KIND: { box: ['b'] }, DOOR: { wood: 1 } };
+    for (const [id, w] of [['x', 2], ['y', 2], ['z', 1]]) { const g = propOf('bridge', 's', { id, kind: 'box' }); assert.equal(wide(g), w, id); assert.equal(g.scale.x, 1); assert.equal(g.userData.kind, 'box'); }
+    assert.equal(wide(propOf('bridge', '짧은 물음', { id: 'x', kind: 'box' })), 1); assert.equal(propOf('bridge', 's', { id: '없음', kind: 'box' }), null);
+    const d = doorLook('bridge'); assert.equal(d.wood, 1); assert.equal(d.mark, DOORS.bridge.mark);
+  } finally { W.props = keep; }
+});

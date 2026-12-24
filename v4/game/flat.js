@@ -58,7 +58,7 @@ export async function runFlat(app) {
   app.walking = true; const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null, stopped = false; /* stopped: 쉬는 자리에서 「여기까지로 결과 보기」를 골랐다 */
   // again: 결과를 본 뒤의 더 걷기 바퀴. 쉬는 자리에서 떠날 때의 글, 주머니 글, 쪽지를 내지 않는다
   const plated = new Set(), road = () => app.plan || E.plan || null, mem = () => { try { return P.memories(app.session) || []; } catch (_) { return []; } };
-  const met = app.met = new Set() /* 이번 판에서 만난 나들. 창의 메모리에만 있다 */, meet = async (region, again) => { const m = meetNow(region, app.session.history, app.round, { again, met }); if (!m) return; met.add(m.key); scene(region, STORY.regions[region].name); ui.setHud(app.hudItems()); const H = headOf(region); await ui.say([H.open, `${H.found} ${m.line}`.trim()].filter(Boolean), { who: MEETINGS[region].where || STORY.regions[region].name }); if (m.say) await ui.say(m.say, { who: H.who }); ui.hush(); }; // 세계를 떠나기 전 그 나이의 나와의 만남
+  const met = app.met = new Set() /* 이번 판에서 만난 나들. 창의 메모리에만 있다 */, meet = async (region, again) => { const m = meetNow(region, app.session.history, app.round, { again, met }); if (!m) return; met.add(m.key); scene(region, STORY.regions[region].name); ui.setHud(app.hudItems()); const H = headOf(region); const lines = [H.open, `${H.found} ${m.line}`.trim()].filter(Boolean); if (lines.length) await ui.say(lines, { who: MEETINGS[region].where || STORY.regions[region].name }); if (m.say) await ui.say(m.say, { who: H.who }); ui.hush(); }; // 세계를 떠나기 전 그 나이의 나와의 만남
   const walk = async (again = false) => {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };

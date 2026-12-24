@@ -3,6 +3,7 @@
 import { THREE } from './kit.js';
 import { TINTS, tintOf } from './tints.js';
 import { PEN } from './pen.js';
+import { DOORS } from './door.js';
 import { forest } from './places-forest.js';
 import { forestPen } from './places-pen.js';
 import { forestProp, forestThing } from './props-forest.js';
@@ -22,17 +23,18 @@ export const WORLDS = {
 };
 for (const [id, W] of Object.entries(WORLDS)) if (W.TINT) Object.assign(TINTS[id], W.TINT);
 
-const wrap = (g, k) => { if (k === 1) return g; const s = new THREE.Group(); s.add(...g.children); s.scale.setScalar(k); g.add(s); return g; };
+// 크기를 안쪽에 준다(바깥 크기는 무대가 쓴다). 메시 하나로 지은 소품은 묶음에 넣어서 준다
+const wrap = (g, k) => { if (k === 1) return g; if (g.isMesh) { const o = new THREE.Group(); o.userData = { ...g.userData }; g.userData = { noBlock: g.userData.noBlock }; g.scale.multiplyScalar(k); g.position.multiplyScalar(k); o.add(g); return o; } const s = new THREE.Group(); s.add(...g.children); s.scale.setScalar(k); g.add(s); return g; };
 /** 모습 이름으로 하나 짓는다(만남에서 쓴다). 없는 이름이면 null */
 export function thingOf(region, name) { const W = WORLDS[region]; if (!W || !name) return null; if (W.thing) return W.thing(name); const f = W.props.PROPS[name]; if (!f) return null; const g = f(); g.userData.world = name; return g; }
 /** 장면의 소품 하나. 이 세계에 따로 없는 것이면 null(부르는 쪽이 원래 소품을 쓴다) */
 export function propOf(region, sceneId, p) {
   const W = WORLDS[region]; if (!W) return null; if (W.prop) return W.prop(sceneId, p);
-  const row = W.props.BY_ID[sceneId], hit = row ? row[p.id] : W.props.BY_KIND[p.kind], [name, k] = Array.isArray(hit) ? hit : [hit, 1], g = thingOf(region, name); if (!g) return null;
-  wrap(g, k); g.userData.kind = p.kind; g.traverse((o) => { if (o.isMesh && o.castShadow !== false && !o.material.transparent) o.castShadow = true; }); return g;
+  const row = W.props.BY_ID[sceneId], hit = row ? row[p.id] : W.props.BY_KIND[p.kind], [name, k = 1] = Array.isArray(hit) ? hit : [hit], g0 = thingOf(region, name); if (!g0) return null;
+  const g = wrap(g0, k); g.userData.kind = p.kind; g.traverse((o) => { if (o.isMesh && o.castShadow !== false && !o.material.transparent) o.castShadow = true; }); return g;
 }
 /** 그 세계로 들어오는 문의 모습(door.js의 makeDoor에 넘길 look) */
-export const doorLook = (region) => { const W = WORLDS[region]; return (W && W.props && W.props.DOOR) || region; };
+export const doorLook = (region) => { const W = WORLDS[region], D = W && W.props && W.props.DOOR; return D ? { ...DOORS[region], ...D } : region; };
 
 /** place 이름 → 무대 짓는 함수. 지어 둔 세계만 들어 있다(places-bright.js가 제 표 위에 덮는다) */
 export function worldStages() {

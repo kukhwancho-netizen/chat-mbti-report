@@ -684,14 +684,14 @@ def main():
                 r = Run(br, base, 'worlds', (390, 844), 'q=high&nosw=1&rm=1&at=sweep&round=0', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate("__app.sweepList(60)"); pg.evaluate(LN)
                 GO = "async ([r, skip]) => { const S = (await import('./engine/scenes.js')).SCENES.filter(s => s.region === r && s.kind === 'choice'), A = __app; if (A._sw) A._sw.remove(); A.ui.clear(); const J = A._mj = new A.Journey(A); A.session = { ...A.session, history: S.map(s => ({ sceneId: s.id, choiceId: s.choices[0].id })) }; A.meet = null; A._md = 0; J.meet(r).then(() => { A._md = 1; }); }"
                 for w in ('market', 'bridge', 'inn', 'stairs', 'ferry', 'flood', 'starpass'):
-                    pg.evaluate(GO, [w, 0]); pg.wait_for_function("__app.meet && __app.stage.actors.length > 1", timeout=8000); beats = set(); t0 = time.time()
+                    pg.evaluate(GO, [w, 0]); wait_js(pg, "!!__app.meet && __app.stage.actors.length > 1", 8); beats = set(); t0 = time.time()
                     while time.time() - t0 < 20 and not pg.evaluate("__app._md"):
                         b1 = pg.evaluate("__app.meet.beat")
                         if b1 not in beats: beats.add(b1); time.sleep(.7); r.shot(f'meet_{w}') if b1 == 2 else None; pg.mouse.click(195, 380)
                         time.sleep(.1)
                     assert pg.evaluate("__app._md") and 2 in beats, f'{w}: 만남이 끝까지 가지 않았다 {beats}'
                     again = pg.evaluate("async (w) => { const n = __app.meet; await __app._mj.meet(w); return __app.meet === n; }", w); assert again, f'{w}: 같은 만남이 또 나왔다'
-                    pg.evaluate(GO, [w, 1]); pg.wait_for_selector('.hud button[aria-label="이 대목 건너뛰기"]', timeout=8000); time.sleep(.3); pg.locator('.hud button[aria-label="이 대목 건너뛰기"]').click(); pg.wait_for_function("__app._md === 1", timeout=4000); rep[w] = sorted(beats)
+                    pg.evaluate(GO, [w, 1]); pg.wait_for_selector('.hud button[aria-label="이 대목 건너뛰기"]', timeout=8000); time.sleep(.3); pg.locator('.hud button[aria-label="이 대목 건너뛰기"]').click(); wait_js(pg, "__app._md === 1", 4); rep[w] = sorted(beats)
                 r.checks(); r.close(); r.ctx.close(); print(json.dumps(rep, ensure_ascii=False))
             if a.only == 'worldsroad':  # 맛보기 길을 글자 화면과 3D로 끝까지: 만난 나들이 걸은 세계의 수만큼 메모리에 있고 기기에는 없다
                 rep = out['worldsroad'] = {}

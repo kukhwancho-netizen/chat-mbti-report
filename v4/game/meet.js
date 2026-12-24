@@ -5,9 +5,9 @@
 //   self   { age 만나는 나의 나이(63부터 백발), size 몸 크기, pose 'sit'|'sleep', calm: true면 숨거나 뛰지 않고 처음부터 제자리에 있다 }
 //   sets   '장면:답' → [소품 이름(props-<세계>.js), 소품 크기, 몸짓, 더 할 것]. 없는 답은 소품 없이 나란히 앉는다
 //          더 할 것: dx·dz 소품이 만나는 나에게서 떨어진 자리(가운데 쪽이 +), kz 만나는 나의 앞뒤 자리, on 앉은 높이, by 곁에 있는 이(역할), two 소품을 하나 더,
-//          hop 이따금 폴짝, from [x, z] 처음 숨어 있던 자리, bare: 1이면 hide를 세우지 않는다, pose·calm은 self보다 앞선다
+//          hop 이따금 폴짝, from [x, z] 처음 숨어 있던 자리, bare: 1이면 hide를 세우지 않는다, pose·calm은 self보다 앞선다(pose: null이면 선 자세)
 //   hide   { thing 소품 이름, at [x, z] } 숨어 있던 것
-//   door   뒤에 열려 있는 문: 비우면 다음 세계의 문, null이면 없음, 세계 id나 makeDoor의 look도 된다. doorAt [x, y, z]
+//   door   뒤에 열려 있는 문: 비우면 다음 세계의 문(마지막 세계는 door.js의 last, 없으면 first), null이면 없음, 세계 id나 makeDoor의 look도 된다. doorAt [x, y, z]
 //   where  글자 화면에서 몸짓 글을 말하는 자리의 이름. 비우면 세계의 이름
 //   eye    ({ eye, z0, portrait, THREE, tele }) => eye  보는 눈을 바꿀 때
 //   build  ({ J, st, m, kid, f, x, z0, S, add, thing, THREE }) => {}  물에 비친 모습처럼 더 세울 것이 있을 때. m.choiceId로 답마다 다르게 한다
@@ -48,11 +48,11 @@ export const MEET_SETS = Object.freeze(Object.keys(market.sets));
 const PLAIN = [null, 1, 'wait', {}]; // 차림이 아직 없는 답
 /** 3D 무대의 만남. 다 보거나 넘기면 돌아온다. session은 읽기만 한다 */
 export async function playMeet(J, m, { hero, npc, makeDoor, thingOf, doorLook }) {
-  const { app, ui, stage: st } = J, W = MEETINGS[m.region], H = headOf(m.region), R = STORY.regions[m.region], T = st.tweens, P0 = st.portrait, f = m.flip, [kind, size, act, o] = W.sets[m.key] || PLAIN, calm = o.calm ?? W.self.calm ?? false, pose = o.pose || W.self.pose || null;
+  const { app, ui, stage: st } = J, W = MEETINGS[m.region], H = headOf(m.region), R = STORY.regions[m.region], T = st.tweens, P0 = st.portrait, f = m.flip, [kind, size, act, o] = W.sets[m.key] || PLAIN, calm = o.calm ?? W.self.calm ?? false, pose = (o.pose === undefined ? W.self.pose : o.pose) || null;
   const b = st.buildScene({ id: 'meet', region: m.region, place: PLACE[m.region], time: 'noon', weather: 'clear', cast: [], props: [], choices: [], meet: m }, { ...app.session.state, weather: 'clear' }, { age: R.age, seed: app.seed + 17 }), S = b.S, z0 = S.center_near.z - .2, pl = st.player;
   const x = f * .36, at = (dx, dz) => [x - f * dx, z0 + dz], add = (g, dx, dz, k = size) => { if (!g) return null; const [px, pz] = at(dx, dz); g.position.set(px, 0, pz); g.scale.setScalar(k); st.world.add(g); g.userData.noBlock = true; g.traverse((q) => { q.userData.noBlock = true; if (q.userData.tick) st.tickers.push(q.userData.tick); }); return g; }, thing = (k) => thingOf(m.region, k);
   // 뒤에 다음 문이 조금 열려 있다
-  if (W.door !== null) { const next = W.door || ORDER[ORDER.indexOf(m.region) + 1] || 'first', [ox, oy, oz] = W.doorAt || [-.5, .02, -3.0], door = makeDoor({ look: typeof next === 'string' ? doorLook(next) : next }); door.position.set(f * ox, oy, z0 + oz); door.rotation.y = f * .12; door.userData.open(.42); st.world.add(door); }
+  if (W.door !== null) { const next = W.door || ORDER[ORDER.indexOf(m.region) + 1] || 'last', [ox, oy, oz] = W.doorAt || [-.5, .02, -3.0], door = makeDoor({ look: typeof next === 'string' ? doorLook(next) : next }); door.position.set(f * ox, oy, z0 + oz); door.rotation.y = f * .12; door.userData.open(.42); st.world.add(door); }
   if (kind) { const dx = o.dx ?? .52, dz = o.dz ?? .36; add(thing(kind), dx, dz); if (o.two) add(thing(kind), .82, -.62); }
   const hid = W.hide && !o.bare && !calm ? thing(W.hide.thing) : null; if (hid) { hid.position.set(f * W.hide.at[0], 0, z0 + W.hide.at[1]); hid.rotation.y = f; hid.userData.noBlock = true; st.world.add(hid); } // 숨어 있던 것
   // 만나는 나: 같은 동물, 같은 색, 그 나이의 몸
@@ -73,7 +73,7 @@ export async function playMeet(J, m, { hero, npc, makeDoor, thingOf, doorLook })
     if (await beat(() => (H.open ? ui.captionWait(H.open, 2200) : ui.sleep(900)))) return 'skip';
     // 찾았다: 폴짝 나와 제자리로 온다. 어느 답이든 똑같이 반긴다
     if (!calm) { kid.setAct(null); kid.hop(1); } if (pose !== 'sleep') kid.feel('smile', 2.2); app.audio.chime(5);
-    if (await beat(async () => { const told = ui.captionWait(`${H.found} ${m.line}`.trim(), 1900); if (!calm) { await kid.walkTo(kx, kz, { speed: 1.7 }); if (up) await T.run(.25, (t) => { kid.root.position.y = lerp(0, up, ease.out(t)) + Math.sin(t * Math.PI) * .15; }); if (up) kid.root.position.y = up; turned(); kid.setAct(act); if (pose) kid.setPose(pose); if (o.hop) hops(kid, st); } pl.feel('smile', 2.2); toKid(); await told; })) return 'skip';
+    if (await beat(async () => { const line = `${H.found} ${m.line}`.trim(), told = line ? ui.captionWait(line, 1900) : ui.sleep(1200); if (!calm) { await kid.walkTo(kx, kz, { speed: 1.7 }); if (up) await T.run(.25, (t) => { kid.root.position.y = lerp(0, up, ease.out(t)) + Math.sin(t * Math.PI) * .15; }); if (up) kid.root.position.y = up; turned(); kid.setAct(act); if (pose) kid.setPose(pose); if (o.hop) hops(kid, st); } pl.feel('smile', 2.2); toKid(); await told; })) return 'skip';
     ui.caption(''); if (pose !== 'sleep') { kid.wave = 1; setTimeout(() => { kid.wave = 0; }, 1300); }
     if (m.say && await beat(() => ui.say(m.say, { who: H.who, actor: kid }))) return 'skip';
     ui.hush(); if (!calm) { kid.hop(.8); pl.hop(.6); } await ui.sleep(ui.fast ? 0 : 350); return 'ok';
