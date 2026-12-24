@@ -52,6 +52,8 @@ vec3 penDry( vec3 c, out float amt, out float warm, out float ink ) {
 	p = mix( p, ${lin(0xc58a78)}, clamp( 1.0 - smoothstep( 0.035, 0.075, h ) + smoothstep( 0.93, 0.97, h ), 0.0, 1.0 ) * smoothstep( 0.30, 0.50, sat ) );
 	p = mix( p, ${lin(0xa9b795)}, smoothstep( 0.165, 0.215, h ) * ( 1.0 - smoothstep( 0.42, 0.50, h ) ) );
 	p = mix( p, ${lin(0x9fb8c2)}, smoothstep( 0.44, 0.52, h ) * ( 1.0 - smoothstep( 0.88, 0.95, h ) ) );
+	p = mix( p, ${lin(0xf3c67e)}, smoothstep( 0.095, 0.106, h ) * ( 1.0 - smoothstep( 0.14, 0.16, h ) ) * smoothstep( 0.60, 0.67, sat ) * smoothstep( 0.86, 0.96, mx ) ); // 밝은 황금빛 털
+	p = mix( p, ${lin(0xe09a58)}, smoothstep( 0.055, 0.066, h ) * ( 1.0 - smoothstep( 0.082, 0.092, h ) ) * smoothstep( 0.64, 0.70, sat ) * smoothstep( 0.76, 0.84, mx ) ); // 당근빛
 	p *= mix( 0.62, 1.0, smoothstep( 0.30, 0.74, mx ) );
 	ink = 1.0 - smoothstep( 0.24, 0.34, mx ); amt = smoothstep( 0.10, 0.34, sat ); warm = smoothstep( 0.045, 0.09, h ) * ( 1.0 - smoothstep( 0.17, 0.22, h ) ) * smoothstep( 0.18, 0.4, sat );
 	return p;

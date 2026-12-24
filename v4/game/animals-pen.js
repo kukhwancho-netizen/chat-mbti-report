@@ -46,13 +46,13 @@ const both = (f) => { f(-1); f(1); };
 const muzzle = (p, c, y = -17.5, a = 17, b = 10) => decal(p, FACE, c, oval(0, y, a, b, 0, 24), .004, 4);
 const NOSE = [[-4.6, -9], [0, -8.2], [4.6, -9], [4.2, -11], [1.2, -14], [0, -14.4], [-1.2, -14], [-4.2, -11]];
 
-const GOLD = { fur: 0xe9bc74, light: 0xffffff, dark: 0xb9803e };
+const GOLD = { fur: 0xffcb52, light: 0xffffff, dark: 0xe8973e };
 // ---------- 동물마다 다른 것 ----------
 // color: 털빛, face: 머리에 붙는 무늬, ear·tail: 덩어리, rest: 쉴 때 배에 안고 있는 것, tilt: 갸웃한 만큼, size: 다른 고장에서 물건을 가리지 않는 크기(귀가 길면 조금 작게), tongue: 웃을 때 내민 혀
 export const QUOK = {
   // 개는 골든리트리버. 털은 늘 황금빛이고, 태어난 해의 빛깔은 목에 두른 천에만 쓴다
   dog: { tilt: .1, tongue: true, band: true, color: () => GOLD,
-    face(p, C) { muzzle(p, 0xfbf1de, -17.5, 18.5, 11.5); both((k) => decal(p, FACE, 0xf5e6c4, oval(k * 18.5, 6, 5.6, 3.3, k * .08), .004)); tuft(p); },
+    face(p, C) { muzzle(p, 0xfbf1de, -17.5, 18.5, 11.5); both((k) => decal(p, FACE, 0xf8edd2, oval(k * 18.5, 6, 5.6, 3.3, k * .08), .004)); tuft(p); },
     ear(p, C, k) { p.add(G.ball(16), C.dark, k * 9.5 * U, -15 * U, 1 * U, 9 * U, 19.5 * U, 9.5 * U, 0, 0, k * .5); }, earAt: [25, 19.5, 5], // 눈높이에서 접혀 짧게 늘어진 귀
     body(p) { for (const [x, y] of [[-7, 13], [7, 13], [0, 9]]) stroke(p, BODY, [[x - 2.8, y + 1.5], [x, y - 1.2], [x + 2.8, y + 1.5]], .7, .016); },
     tail(p, C) { limb(p, C.fur, [[2, 7, -19], [22, 4, -27], [40, 8, -24], [48, 22, -19], [46, 38, -16], [40, 48, -14]], [6, 9, 12, 13, 12, 8], { flat: .8 }); } },
