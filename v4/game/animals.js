@@ -263,6 +263,7 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   const GT = GAITS[P.gait] || GAITS.walk;
   P.showPack = (on = true) => { if (bundle) bundle.visible = !!on; return P; };
   P.setPose = (pose) => { P.pose = pose; return P; };
+  P.tailTo = (sx) => { if (tail && Q && Q.lite) tail.scale.x = (sx < 0) !== !!Q.bird ? -1 : 1; /* 닭의 꽁지는 처음부터 오른쪽으로 뻗었다 */ return P; }; // 꼬리를 어느 쪽에 부려 놓을까(제 왼쪽 1, 오른쪽 -1). 이미 정해진 개·토끼·뱀은 그대로 둔다
   P.say = (on) => { P.talking = on; };
   P.nod = (n = 2) => { P.nodT = n * .45; };
   P.feel = (mood, sec = 1.6) => { P.mood = mood; P.moodUntil = sec; };

@@ -29,7 +29,7 @@ function facesFor(app, cards) {
   return paint(store, need);
 }
 /**
- * 받은 엽서에 그릴 얼굴: 엽서에 적힌 동물을 기본 털빛(흰빛)으로 한 번 그린 그림(data: 주소). 3D가 안 되거나 모르는 동물이면 null.
+ * 받은 엽서에 그릴 얼굴: 엽서에 적힌 동물을 본보기 그림의 털빛으로 한 번 그린 그림(data: 주소). 3D가 안 되거나 모르는 동물이면 null.
  * 내 모습(cast.js의 LOOK)과 내 카드의 얼굴 보관함(app.cardFaces)은 건드리지 않는다. 그린 것은 돌려주기만 하고 어디에도 두지 않는다.
  */
 export function faceFor(animal) {
