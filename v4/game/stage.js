@@ -175,7 +175,7 @@ export class Stage {
       a.face(0, S.home.z); this.addActor(a); a.spec = c; objs['cast:' + c.id] = a; this.applyLook(a.root, c.look, a);
     }
     for (const p of spec.props || []) {
-      const o = makeProp(p.kind), pos = this.slotPos(p.slot).clone(), n = used[p.slot] || 0; used[p.slot] = n + 1;
+      const o = (hooks.prop && hooks.prop(p)) || makeProp(p.kind), pos = this.slotPos(p.slot).clone(), n = used[p.slot] || 0; used[p.slot] = n + 1;
       if (n > 0) { const out = Math.sign(pos.x) || 1; pos.x += out * .85 * Math.ceil(n / 2) * (n % 2 ? 1 : -1) * (p.kind === 'table' ? .0 : 1); pos.z += p.kind === 'table' ? .62 : -.25; }
       o.position.set(pos.x, p.kind === 'table' ? (hooks.seatY[p.slot] || 0) : 0, pos.z); if (big > 1 && /pot|lantern|box|basket|cart/.test(p.kind)) o.scale.setScalar(big * .9);
       o.rotation.y = Math.atan2(-pos.x, S.home.z - pos.z) * .6; this.world.add(o); this.registerTicks(o); objs['prop:' + p.id] = o; o.userData.spec = p;
@@ -196,7 +196,7 @@ export class Stage {
       else if (tg.type === 'prop' && objs['prop:' + tg.id]) { obj = objs['prop:' + tg.id]; pos = obj.position.clone(); }
       else if (tg.type === 'self') pos = new THREE.Vector3(home.x + (this.portrait ? 1.05 : 1.5), 0, home.z - .35); // 나그네에게 가려지지 않게 곁에 둔다
       else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
-      pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
+      pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor && hooks.prop ? new THREE.Box3().setFromObject(actor.root).max.y + .12 : actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
     }
     this.targets = targets;
     this.sun.target.position.set(0, 0, -2); this.shadowDirty();

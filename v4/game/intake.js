@@ -2,7 +2,8 @@
 // 그 뒤 여덟 글자가 등불로 떠올라 여덟 물건이 되어 보따리에 들어간다.
 import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex, lerp, clamp, ease, FONT_SERIF, ELEMENT_TINT, jitter } from './kit.js';
 import { moodFor, moodAtHour, mixMood } from './stage.js';
-import { makeBundleMesh } from './people.js';
+import { Part, G } from './look.js';
+import { tintOf } from './tints.js';
 import { hero, npc, setLook, bornLooks, lookName, bodyBox, COLORS, ZODIAC, SPECIES, STEM_COLORS } from './cast.js';
 import { facePics } from './animals.js';
 import { makeItem, makeEnvelope } from './props.js';
@@ -10,6 +11,14 @@ import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
 import { makeProp } from './props.js';
+
+// 보자기: 살굿빛 천에 버터빛 테와 도톰한 가장자리. 둘레의 나무·풀과 같은 물감과 색연필로 칠한다
+const CLOTH = 0xe89a84, HEM = 0xf6d49a, KNOT = 0x8fb48c;
+const clothMesh = () => { const p = new Part().add(G.rbox(.74, .74, .012, .05), CLOTH, 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, 0); for (const [x, z, c] of [[-.2, -.2, 0xf4b8a2], [.2, .2, 0xf4b8a2], [.2, -.2, HEM], [-.2, .2, HEM], [0, 0, 0xfbe6c4]]) p.add(G.rbox(.13, .13, .006, .03), c, x, .009, z, 1, 1, 1, Math.PI / 2, 0, 0); return p.mesh({ shadow: false, lift: .24 }); };
+const hemMesh = () => { const p = new Part(), k = .345; for (const [a, b, c, d] of [[-k, -k, k, -k], [k, -k, k, k], [k, k, -k, k], [-k, k, -k, -k]]) p.rod(HEM, a, .012, b, c, .012, d, .011, 5); return p.mesh({ shadow: false, lift: .24 }); };
+const bundleMesh = () => { const g = new THREE.Group(), p = new Part().add(G.ball(18), CLOTH, 0, 0, 0, .22, .17, .19); for (const s of [-1, 1]) p.add(G.ball(9), CLOTH, s * .09, .2, 0, .085, .045, .04, 0, 0, s * .55).add(G.ball(7), HEM, s * .155, .235, 0, .025, .03, .03); p.add(G.ball(9), KNOT, 0, .165, .01, .05); for (const [x, y, z] of [[-.1, .04, .165], [.09, -.02, .172], [0, -.09, .16], [.16, .07, .11], [-.17, -.05, .1]]) p.add(G.ball(7), HEM, x, y, z, .022, .022, .012); g.add(p.mesh({ lift: .24 })); return g; };
+// 첫 장면의 밤빛(tints.js의 yard). 시각을 물을 때와 글자를 띄울 때만 하늘이 바뀌고, 끝나면 이 빛으로 돌아온다
+const NIGHT = () => ({ ...moodFor('day'), ...tintOf('yard') });
 
 const LABEL_PX = 31; // 지도 이름: 휴대폰에서 11px 넘게 보이는 크기
 const BRANCH = '子丑寅卯辰巳午未申酉戌亥', BRANCH_KO = '자축인묘진사오미신유술해';
@@ -25,12 +34,12 @@ export class Intake {
 
   build() {
     const st = this.stage;
-    st.buildScene({ place: 'yard', time: 'dusk', weather: 'clear' }, {}, { rig: 'yardWide' });
+    st.buildScene({ place: 'yard', time: 'night', weather: 'clear' }, {}, { rig: 'yardWide' });
     st.player.root.visible = false;
     const e = this.elder = npc('elder', { pose: 'sit' }); e.root.position.set(0, .38, -.3); st.addActor(e);
     // 펼쳐 둔 보자기
-    const cloth = this.cloth = new THREE.Mesh(new THREE.PlaneGeometry(.74, .74, 4, 4), mat(0x2f4468, { side: THREE.DoubleSide })); cloth.rotation.x = -Math.PI / 2; cloth.rotation.z = Math.PI / 4; cloth.position.set(0, .392, .42); cloth.receiveShadow = true;
-    const hem = new THREE.Mesh(new THREE.RingGeometry(.47, .5, 4, 1), mat(0xb5493a, { side: THREE.DoubleSide })); hem.rotation.x = -Math.PI / 2; hem.position.set(0, .394, .42); hem.rotation.z = Math.PI / 2;
+    const cloth = this.cloth = clothMesh(); cloth.rotation.y = Math.PI / 4; cloth.position.set(0, .39, .42);
+    const hem = hemMesh(); hem.rotation.y = Math.PI / 4; hem.position.set(0, .39, .42);
     st.world.add(cloth, hem); this.hem = hem;
     // 손 가까이 들어 보는 물건이 놓일 자리(카메라에 붙는다)
     this.hand = new THREE.Group(); st.camera.add(this.hand); this.layoutHand();
@@ -192,9 +201,12 @@ export class Intake {
     const { ui, stage: st, app } = this, e = this.elder; this.done = this.done || {};
     ui.setHud(app.hudItems({ skip: () => this.skipIntro() }));
     if (!app.resumed) {
-      await ui.fade(false, { ms: 900 });
+      // 또 그 꿈이다: 문만 먼저 보이고, 눈이 내려오면 그 앞에 할아버지가 앉아 있다
+      const near = this.doorView(); e.root.visible = false; st.setCam(near); await ui.fade(false, { ms: 900 }); ui.hush();
+      await ui.captionWait(STORY.dream[0], 1500); await ui.fade(true, { ms: 260 }); e.root.visible = true; await ui.fade(false, { ms: 420 }); // 눈을 한 번 깜빡이면 할아버지가 있다
+      st.camTo(st.rig('yardWide'), app.reduced ? 0 : 2.2, ease.io); await ui.captionWait(STORY.dream[1], 1500); ui.caption('');
       st.camTo(st.rig('yard'), app.reduced ? 0 : 3.6, ease.io);
-      await ui.sleep(1300); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
+      await ui.sleep(ui.fast ? 0 : 900); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
       await ui.say(STORY.intro, { actor: e });
     } else { st.setCam(st.rig('yard')); await ui.fade(false); }
     e.lookAt(st.camera.position);
@@ -207,11 +219,13 @@ export class Intake {
       if (step !== 'confirm' && ['date', 'time', 'gender', 'place'].every(k => this.done[k]) && r === 'next') step = 'confirm';
     }
   }
+  // 문을 바라보는 눈: 이름판과 문틈의 빛이 한눈에 든다
+  doorView() { const d = this.stage.hooks.door, P0 = this.stage.portrait, y = d ? d.position.y + 1.0 : 1.4, z = d ? d.position.z : -2; return { pos: new THREE.Vector3(P0 ? .35 : .8, y + .25, z + (P0 ? 4.4 : 5.2)), look: new THREE.Vector3(0, y - .05, z), fov: P0 ? 44 : 34 }; }
   jump(k) { if (this._resolve) this._resolve({ jump: k }); }
   step(name) {
     return new Promise(async (resolve) => {
       const { ui, stage: st, answers: a, elder: e } = this; let settled = false;
-      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; if (name === 'time') st.moodTo(moodFor('dusk'), .8); resolve(v); };
+      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; if (name === 'time') st.moodTo(NIGHT(), .8); resolve(v); };
       this._resolve = fin;
       const quick = { kind: 'ghost', text: '숫자로 넣기', label: '숫자 자판으로 넣기', on: async () => { await this.keypad(name); render(); } };
       let refs = {};
@@ -383,7 +397,7 @@ export class Intake {
     ui.setHud(app.hudItems({ skip: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }));
     ui.hush(); e.lookAt(new THREE.Vector3(0, 1.0, 1.6));
     const dm = (r.dayMaster && r.dayMaster.element) || 'earth';
-    st.camTo(st.rig('pack'), 1.4); st.moodTo(mixMood(moodFor('dusk'), moodFor('night'), .8), 1.6); await st.tintTo(dm, .55, 1.4);
+    st.camTo(st.rig('pack'), 1.4); st.moodTo(mixMood(NIGHT(), moodFor('night'), .45), 1.6); await st.tintTo(dm, .55, 1.4);
     // 등불 여덟(시각 모름이면 여섯, 빈 자리 둘)
     const bundle = app.bundle, keys = ['year', 'month', 'day', 'hour'], P = st.portrait, sx = P ? .2 : .25, lamps = [];
     const group = new THREE.Group(); st.world.add(group);
@@ -421,7 +435,7 @@ export class Intake {
     await T.run(.8, t => { env.position.set(lerp(.1, 0, t), lerp(.95, .47, t) + Math.sin(t * Math.PI) * .12, lerp(-.05, .42, t)); env.rotation.x = lerp(.6, 0, t); env.rotation.y = t * 1.2; }, ease.io);
     // 보자기를 묶는다
     app.audio.chime(9); ui.hush();
-    const bm = makeBundleMesh(); bm.position.set(0, .56, .42); bm.scale.setScalar(.01); st.world.add(bm);
+    const bm = bundleMesh(); bm.position.set(0, .56, .42); bm.scale.setScalar(.01); st.world.add(bm);
     await T.run(.9, t => { this.cloth.scale.setScalar(1 - t * .8); this.hem.scale.setScalar(1 - t); for (const it of items) { it.position.y = lerp(.45, .56, t); it.scale.setScalar(lerp(1.25, .01, t)); it.position.x *= (1 - t * .1); } env.scale.setScalar(1 - t * .99); bm.scale.setScalar(lerp(.01, .8, t)); bm.rotation.y = t * 6.28; }, ease.io);
     this.cloth.visible = false; this.hem.visible = false; for (const it of items) st.world.remove(it); st.world.remove(env, group);
     const i = st.tickers.indexOf(bob); if (i >= 0) st.tickers.splice(i, 1);
@@ -433,7 +447,7 @@ export class Intake {
     // 떠나기 전에 고칠 수 있다
     const choice = await new Promise(res => { const rf = ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], { readout: '' }); if (rf.readout) { rf.readout.classList.add('leave'); rf.readout.textContent = STORY.leave; } });
     ui.setBar(null);
-    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); st.moodTo(moodFor('dusk'), .8); const r2 = await this.reedit(); return r2; }
+    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); st.moodTo(NIGHT(), .8); const r2 = await this.reedit(); return r2; }
     await this.pickAnimal(); await this.pickName();
     if (!app.planFixed) await this.pickRoad();
     const cam = st.camera.position.clone();

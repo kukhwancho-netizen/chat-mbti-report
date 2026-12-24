@@ -7,10 +7,12 @@ import { openTrail } from './trail.js';
 import { drawRound, roadSeed, side } from './round.js';
 import { doorplate, lamps, lampsLabel, layerOf, restLine, stoneAt, pocketLine, dawnTalk } from './layers.js';
 import { keepsOf, keepFor } from './keeps.js';
+import { meetNow } from './meet.js';
+import { MEET } from './meet-text.js';
 import { noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 
 const wash = (a, b, c) => `radial-gradient(90% 50% at 16% 4%,${a},transparent 74%),radial-gradient(80% 46% at 96% 34%,${b},transparent 74%),radial-gradient(110% 44% at 50% 104%,${c},transparent 76%),#fff5e2`; // 종이에 번진 물감 세 방울
-const SKY = { yard: wash('#ffdc96', '#f6bca4', '#cfe0a0'), market: wash('#a8d8ee', '#ffd48c', '#f2c48c'), bridge: wash('#f8b0b4', '#ffd8a8', '#b4dcb8'), inn: wash('#b49cd0', '#f8b888', '#f2b080'), well: wash('#a4d4e0', '#ffe0a8', '#b4dcc0'), dawn: wash('#b8cdf0', '#ffc0a8', '#ffe2a0') };
+const SKY = { yard: wash('#a9a2d4', '#ffcf96', '#b4c8b0'), market: wash('#bcd69a', '#ffdc94', '#e8b892'), bridge: wash('#f8b0b4', '#ffd8a8', '#b4dcb8'), inn: wash('#b49cd0', '#f8b888', '#f2b080'), well: wash('#a4d4e0', '#ffe0a8', '#b4dcc0'), dawn: wash('#b8cdf0', '#ffc0a8', '#ffe2a0') };
 const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 
 export async function runFlat(app) {
@@ -19,10 +21,10 @@ export async function runFlat(app) {
   const art = $('div', 'flat-art'); ui.layer.append(art);
   const scene = (key, title) => { still.style.background = SKY[key] || SKY.market; art.textContent = title || ''; };
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
-  ui.setHud(app.hudItems()); scene('yard', '해 질 녘 초가 마당'); await ui.fade(false);
+  ui.setHud(app.hudItems()); scene('yard', '밤, 작은 문 앞'); await ui.fade(false);
   const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
   await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
-  if (!resumed) await ui.say(STORY.intro);
+  if (!resumed) { await ui.say(STORY.dream, { who: '꿈' }); await ui.say(STORY.intro); }
   // 태어난 때: 칸에 적는다
   for (;;) {
     const ok = resumed ? true : await ui.sheet((sh, close) => {
@@ -55,10 +57,11 @@ export async function runFlat(app) {
   app.walking = true; const P = E.persona; app.session = resumed || P.createSession({ seed: app.seed, plan: app.plan || E.plan || STORY.plan, untilAge: app.untilAge }); let sc, doneRegion = null, stopped = false; /* stopped: 쉬는 자리에서 「여기까지로 결과 보기」를 골랐다 */
   // again: 결과를 본 뒤의 더 걷기 바퀴. 쉬는 자리에서 떠날 때의 글, 주머니 글, 쪽지를 내지 않는다
   const plated = new Set(), road = () => app.plan || E.plan || null, mem = () => { try { return P.memories(app.session) || []; } catch (_) { return []; } };
+  const met = new Set(), meet = async (region, again) => { const m = meetNow(region, app.session.history, app.round, { again, met }); if (!m) return; met.add(m.key); scene(region, STORY.regions[region].name); ui.setHud(app.hudItems()); await ui.say([MEET.open, `${MEET.found} ${m.line}`], { who: '숲' }); await ui.say(m.say, { who: MEET.who }); ui.hush(); }; // 숲을 떠나기 전 어린 나와의 만남
   const walk = async (again = false) => {
   while ((sc = P.nextScene(app.session))) {
     const R = STORY.regions[sc.region] || { name: '', stage: '' };
-    if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prevId = doneRegion, nth = layerOf(prevId, road()), stone = stoneAt(mem(), prevId), keep = again ? null : keepFor(app.session.history, prevId); doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems());
+    if (doneRegion && sc.region !== doneRegion && !(sc.recall && sc.recall.more)) { const prevId = doneRegion; await meet(prevId, again); const nth = layerOf(prevId, road()), stone = stoneAt(mem(), prevId), keep = again ? null : keepFor(app.session.history, prevId); doneRegion = null; scene('well', '쉬어 가는 자리'); ui.hush(); ui.setHud(app.hudItems());
       // 떠나온 고장의 한 줄, 걷는 사이 자란 것, 주머니 속말(첫째와 둘째 쉬는 자리). 생긴 것은 단추 위 쪽지로 남는다
       await ui.say([restLine(prevId, { again, sideValue: side(app.round, 'light'), stone, history: app.session.history }), STORY.rest.grown(R.stage), keep ? pocketLine(nth, keep, { stone }) : ''].filter(Boolean), { who: '모닥불', hold: true });
       const note = keep ? $('div', 'keep-note', noteHtml(keep)) : null; if (note) { app.keepHold = null; ui.announce(keep.text); }
@@ -90,6 +93,7 @@ export async function runFlat(app) {
     app.session = P.applyChoice(app.session, sc.id, pick.id); doneRegion = sc.region;
     if (pick.consequence && pick.consequence.caption) await ui.say(pick.consequence.caption, { who: R.name });
   }
+  if (!sc && doneRegion) await meet(doneRegion, again); // 숲이 마지막 고장인 짧은 길
   };
   if ((await walk()) === 'home') return;
   // 동트는 고개

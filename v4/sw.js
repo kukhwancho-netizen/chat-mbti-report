@@ -1,6 +1,6 @@
 // 필요한 파일을 모두 기기에 갖춰 두어 인터넷이 끊겨도 열리게 한다. 사용자가 넣은 값은 여기 저장하지 않는다.
 // 받을 때는 늘 서버에 바뀌었는지 묻는다(no-cache). 바뀌지 않았으면 방금 받은 것을 그대로 쓰고, 새 판이 올라왔으면 다시 온 사람이 새로 고치지 않아도 새 판을 본다.
-const VERSION = 'bottari-v4-4b6ab189551f';
+const VERSION = 'bottari-v4-e222b4a2e3bc';
 const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js', 'game/kit.js', 'game/wash.js', 'game/tints.js', 'game/paper.js', 'game/people.js', 'game/props.js', 'game/places.js', 'game/places-late.js', 'game/save.js', 'game/stage.js', 'game/intake.js', 'game/journey.js', 'game/result.js', 'game/ui.js', 'game/story.js', 'game/audio.js', 'game/engines.js', 'game/flat.js',
   'game/labels.js', 'game/cast.js', 'game/trail.js', 'game/cards.js', 'game/round.js', 'engine/persona-grains.js', 'engine/persona-grains-text.js', 'engine/scenes-quick.js', 'engine/quick-text.js', 'engine/saju.js', 'engine/saju-calendar.js', 'engine/saju-chart.js', 'engine/saju-reading.js', 'engine/saju-bundle.js', 'engine/saju-life.js', 'engine/persona-details.js', 'engine/persona-cards.js', 'engine/persona-cards-text.js', 'engine/persona-cards-witness.js', 'engine/persona-facets.js', 'engine/persona-detail-text.js', 'engine/saju-details.js', 'engine/saju-weave.js', 'engine/data/saju-weave-text.js', 'engine/data/saju-detail-text.js', 'engine/data/saju-days.js', 'engine/data/lunar-years.js', 'engine/data/solar-terms.js', 'engine/data/saju-text.js', 'engine/persona.js', 'engine/fusion.js', 'engine/scenes-recall.js', 'engine/scenes.js',
   'vendor/three-0.170.0.module.min.js', 'assets/fonts/NanumMyeongjo-Regular.sub.woff2', 'assets/fonts/NanumMyeongjo-Bold.sub.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
@@ -11,7 +11,9 @@ const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js
   // 결과 엽서(링크): 주소의 # 뒤 다루기, 받은 엽서 화면, 카드 앞면 꼴, 엽서 싸기와 풀기
   'game/hash.js', 'game/note.js', 'game/card-front.js', 'engine/persona-cards-note.js',
   // 겹의 표시와 길에서 생긴 것: 겹과 등불 점의 셈, 생긴 것의 셈, 이름 표, 작은 그림
-  'game/layers.js', 'game/keeps.js', 'game/keeps-text.js', 'game/keeps-art.js'];
+  'game/layers.js', 'game/keeps.js', 'game/keeps-text.js', 'game/keeps-art.js',
+  // 첫 장면의 문, 첫째 세계의 숲과 소품, 어린 나와의 만남
+  'game/door.js', 'game/places-forest.js', 'game/props-forest.js', 'game/meet.js', 'game/meet-text.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
