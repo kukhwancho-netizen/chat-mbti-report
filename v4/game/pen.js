@@ -41,7 +41,7 @@ INKU.uBold.value.set(...BOLD[PEN.draw]);
 const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xc6d0b8], [.47, 0xc3d3cc], [.58, 0xc2d2d4], [.7, 0xc6d0d6], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
 /** 하늘빛 표(mood)를 물감 셋으로: 낮의 한 겹, 밤의 옅은 겹, 밤의 짙은 겹 */
 export function skyPigments(m, u = INKU) {
-  const h = {}; new THREE.Color(m.top).getHSL(h, THREE.SRGBColorSpace); let i = 0; while (i < HUES.length - 2 && HUES[i + 1][0] < h.h) i++; const [a, ca] = HUES[i], [b, cb] = HUES[i + 1];
+  const h = {}, T = m.paint ? [[0, m.paint], [1, m.paint]] : HUES /* paint: 표에 없는 하늘 물감을 세계가 스스로 고를 때 */; new THREE.Color(m.top).getHSL(h, THREE.SRGBColorSpace); let i = 0; while (i < T.length - 2 && T[i + 1][0] < h.h) i++; const [a, ca] = T[i], [b, cb] = T[i + 1];
   u.uSkyD.value.set(ca).lerp(new THREE.Color(cb), Math.min(1, Math.max(0, (h.h - a) / (b - a)))); const green = h.h > .16 && h.h < .5 ? 1 : 0; // 숲의 밤은 청록
   u.uSkyN.value.set(green ? 0x7da095 : 0x6a809e); u.uSkyM.value.set(green ? 0x41685f : 0x2c3957);
 }

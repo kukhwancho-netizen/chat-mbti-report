@@ -50,9 +50,13 @@ export function forestPen(c) {
   c.live(p.mesh({ lift: .21 })); c.live(g.mesh(two)) /* 큰 풀잎과 버섯은 눈을 가린다: 컷이 비켜 가게 표시하지 않는다 */; put(c, lit(q)); put(c, far.mesh({ shadow: false, lift: .3 })); hills(c, zb - 32, [[-f * 16, 22, 5], [f * 20, 18, 7]]);
 }
 
-export function campPen(c) {
-  const { S } = c, z = S.center_near.z - .6; c.hooks.mood = tintOf('yard'); land(c, { seed: 21, z: z + 1, keep: 1.6 }); hills(c, -36, [[-18, 22, 6], [22, 24, 8]]);
+export function campPen(c, own = null) {
+  const { S } = c, z = S.center_near.z - .6; if (own) own(c, z); else campWood(c, z); // 떠나온 세계가 제 풍경을 내면 그것을, 없으면 숲의 빈터를
+  const f = makeProp('fire'); f.position.set(0, 0, z); c.live(f); c.light(0, .7, z, 0xffb070, 6, 8); const s = softGlow(0xffc470, 4.2, .75); s.position.set(0, .6, z); c.live(s);
+}
+function campWood(c, z) {
+  c.hooks.mood = tintOf('yard'); land(c, { seed: 21, z: z + 1, keep: 1.6 }); hills(c, -36, [[-18, 22, 6], [22, 24, 8]]);
   const p = new Part(), g = new Part(); p.rod(WOOD, 4.6, 0, z - 5, 4.3, 3.4, z - 5, .16, 8).rod(WOOD, 4.3, 3.2, z - 5, 3.2, 5.0, z - 5, .08, 6).rod(WOOD, 4.35, 3.0, z - 5, 5.6, 4.7, z - 5, .08, 6).rod(WOOD, 3.7, 4.2, z - 5, 3.8, 5.4, z - 5, .05, 5); for (const [x, y, s] of [[3.1, 5.4, .8], [4.2, 5.9, 1.0], [5.6, 5.1, .85]]) p.add(G.ball(12), GR, x, y, z - 5.1, s, s * .72, s * .7);
   p.add(G.ball(10), 0xcfd3d6, -2.6, .1, z - .3, .4, .26, .32).add(G.ball(10), 0xcfd3d6, -3.1, .06, z + .1, .22, .15, .2); for (const [x, h] of [[-3.7, 1.5], [-3.9, 1.1], [3.1, 1.2]]) grass(g, x, z - 1, h, .85, x < 0 ? 0 : Math.PI, GR, .9);
-  c.live(p.mesh({ lift: .22 })); put(c, g.mesh(two)); const f = makeProp('fire'); f.position.set(0, 0, z); c.live(f); c.light(0, .7, z, 0xffb070, 6, 8); const s = softGlow(0xffc470, 4.2, .75); s.position.set(0, .6, z); c.live(s);
+  c.live(p.mesh({ lift: .22 })); put(c, g.mesh(two));
 }

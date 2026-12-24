@@ -36,6 +36,8 @@ export function propOf(region, sceneId, p) {
 /** 그 세계로 들어오는 문의 모습(door.js의 makeDoor에 넘길 look) */
 export const doorLook = (region) => { const W = WORLDS[region], D = W && W.props && W.props.DOOR; return D ? { ...DOORS[region], ...D } : region; };
 
+/** 회상 우물과 쉬는 자리도 그 세계의 물감으로: 무대 파일이 well(c)·rest(c)를 내면 그것을 쓰고, 없으면 null(함께 쓰는 모습) */
+export const ownStage = (c, kind) => { const W = WORLDS[c.spec && c.spec.region]; return (PEN.on && W && W[kind]) || null; };
 /** place 이름 → 무대 짓는 함수. 지어 둔 세계만 들어 있다(places-bright.js가 제 표 위에 덮는다) */
 export function worldStages() {
   const out = {};
