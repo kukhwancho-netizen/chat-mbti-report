@@ -2,6 +2,7 @@
 // 다른 기기에서 사람이 해 본 시험에서 「버릇는」「인(寅)가」「목(木)로」가 나왔다. 낱말을 끼워 넣는 자리는 받침을 보고 토씨를 골라야 한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as P from '../engine/persona.js';
 import { PLANS } from '../engine/scenes.js';
 import { personaDetails } from '../engine/persona-details.js';
@@ -38,4 +39,12 @@ test('사주 「자세히 보기」: 한자를 곁들인 낱말 뒤의 토씨', 
     for (const t of strings(details(r, { year: 2026, month: 12, day: 25 }))) for (const x of t.matchAll(RX)) { seen++; kinds.add(x[2]); assert.ok(fits(x[1], x[2]), `토씨가 받침과 어긋난다: «${t.slice(Math.max(0, x.index - 20), x.index + 24)}»`); }
   }
   assert.ok(seen > 50 && kinds.size >= 2, `살펴본 자리가 너무 적다(${seen}곳, ${[...kinds].join('·')})`);
+});
+
+test('줄을 바꾸는 자리(<br>) 앞에는 빈칸이 있다: 글로 읽거나 베낄 때 앞뒤 낱말이 붙지 않게', () => {
+  // 화면에서는 두 줄이지만 글(textContent)로는 「부터묻는」처럼 붙는다. 결과·카드·엽서·발자취를 짓는 파일만 본다(글 파일의 본문은 따로 지킨다)
+  for (const f of ['result.js', 'journey.js', 'cards.js', 'share.js', 'note.js', 'ui.js', 'trail.js', 'look-demo.js', 'intake.js', 'flat.js']) {
+    const src = readFileSync(new URL(`../game/${f}`, import.meta.url), 'utf8'), bad = [...src.matchAll(/[^ \n]<br>|join\('<br>'\)/g)].map((m) => src.slice(Math.max(0, m.index - 30), m.index + 8));
+    assert.deepEqual(bad, [], `${f}: 줄바꿈 앞에 빈칸이 없다`);
+  }
 });

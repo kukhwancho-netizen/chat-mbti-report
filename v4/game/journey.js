@@ -484,7 +484,7 @@ export class Journey {
     st.camTo({ pos: V(ep.x + .9, 1.6, ep.z + 4.9), look: V(ep.x - .4, 1.35, ep.z), fov: st.baseRig.fov }, 2.4); st.tintTo(null, 0, 2);
     // 이름 카드: 위에 작은 두 줄(올 때부터 들고 있던 것 / 길에서 생긴 것), 그 아래 이름. 일곱째 것은 여기서 처음 보인다(어느 답이든 같은 자리, 같은 방식)
     app.keepHold = null;
-    const card = $('div', 'name-card', `${rowsHtml(app.bundle, kept, { fresh })}<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join('<br>')}</h2>`); ui.root.append(card);
+    const card = $('div', 'name-card', `${rowsHtml(app.bundle, kept, { fresh })}<small>${esc(D.name)}</small><h2>${twoLines(app.fusion.title).map(esc).join(' <br>')}</h2>`); ui.root.append(card);
     if (lines.length) await ui.say(lines.slice(-1), { actor: elder }); ui.hush(); app.audio.chime(7);
     await ui.sleep(400); card.classList.add('on'); ui.announce([`${D.name}: ${app.fusion.title}`, rowsSay(app.bundle, kept)].filter(Boolean).join('. '));
     ui.fast = false; T.speed = app.reduced ? 100 : 1;
