@@ -25,8 +25,8 @@ export function sheet(p, x0, x1, z, f, depth, cols, { n = 56, bow = 0 } = {}) {
 }
 // 뭉게뭉게한 안개 한 겹: 크고 작은 봉우리가 이어진 윗선
 const puffs = (y, amp, seed, w = 2.1) => { const r = rng(seed), P = []; for (let x = -27; x < 27;) { const s = w * (.55 + r() * .9); P.push([x + s / 2, s * .62, amp * (.35 + r() * .8)]); x += s * .86; } return (x) => { let m = 0; for (const [c, s, h] of P) { const d = (x - c) / s; if (Math.abs(d) < 1) m = Math.max(m, h * Math.sqrt(1 - d * d)); } return y + m; }; };
-function mist(c, z, y, amp, seed, { col = VIO, depth = 3.6, w = 2.1, wide = 12, n = 90, curl = 5, drift = .25 } = {}) { if (wide === 12) { wide = 17; n = 120; }
-  if (c.wide) { n = Math.round(n * 1.9); wide = wide < 17 ? wide * 2.2 : 25; } // 가로 화면에서는 끝이 보이지 않게 넓힌다
+function mist(c, z, y, amp, seed, { col = VIO, depth = 3.6, w = 2.1, wide = 12, n = 90, curl = 5, drift = .25 } = {}) { if (wide === 12) { wide = 24; n = 150; }
+  if (c.wide) { n = Math.round(n * (wide < 17 ? 1.9 : 1.4)); wide = wide < 17 ? wide * 2.2 : 26; } // 가로 화면에서는 끝이 보이지 않게 넓힌다
   const f = puffs(y, amp, seed, w), p = new Part(), r = rng(seed + 9); sheet(p, -wide, wide, z, f, depth, [[0, col], [.16, col], [.62, PAPER], [1, PAPER]], { n });
   for (let i = 0; i < curl; i++) { const x = (r() - .5) * Math.min(wide * 1.6, 11), s = .22 + r() * .3, y0 = f(x) - .35 - r() * .5, d = r() < .5 ? -1 : 1, pts = []; for (let k = 0; k <= 9; k++) { const a = .3 + k * .52, q = s * (1 - k * .085); const X = x + d * Math.cos(a) * q; pts.push([X, y0 + Math.sin(a) * q * .7 + lift(X, z), z + .03]); } thread(p, pts, .012 + Math.max(0, -z) * .0007, 0x6a6078); }
   const m = p.mesh({ shadow: false, receive: false, lift: .5, side: THREE.DoubleSide }); m.userData.noBlock = true; const ph = seed; m.userData.tick = (t) => { m.position.x = Math.sin(t * .16 + ph) * drift; }; return put(c, m);
