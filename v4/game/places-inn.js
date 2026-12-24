@@ -7,11 +7,11 @@ import { put, lit, two } from './places-pen.js';
 import { thread } from './places-forest.js';
 import { PAPER, tele, PEN } from './pen.js';
 import { hero, npc } from './cast.js';
-import { outline } from './places-bridge.js';
+import { outline, wellAt } from './places-bridge.js';
+import { tintOf } from './tints.js';
 
 /** 이 세계의 하늘과 빛에서 바꿀 값만(tints.js의 칸 이름 그대로) */
-export const TINT = { top: 0x263056, mid: 0x4c5a80, hor: 0xe8d8b8, fog: 0x8c98ac, ridge: [0x4a587c, 0x66749a, 0x8894b0], shade: 0xa8a4b0, light: 0xd8d0cc, hemiSky: 0xfff0d8, hemiGround: 0xd8c8b0, stars: 1, discSize: 0, lamp: 1, phase: .5, ui: '222,170,84',
-  deep: { well: { grass: [0xf0dcae, 0xe6cf9c, 0xf8eccc], stone: [0xf0dcae, 0xdcc290, 0xfff4dc, 0x8fa4b8], leaf: [0x8fa4b8, 0x7a92aa, 0xa8bacb] }, wellSky: { top: 0x263056, mid: 0x4c5a80, hor: 0xe8d8b8, fog: 0xe8dcc4, stars: 1, ridge: [0x66749a, 0x8894b0, 0xa8b2c4] }, camp: 0xf0dcae, leaf: 0x8fa4b8, campSky: { top: 0x263056, mid: 0x4c5a80 } } }; // deep: 이 세계를 지나며 만나는 회상의 우물과 쉬는 자리의 물감
+export const TINT = { top: 0x263056, mid: 0x4c5a80, hor: 0xe8d8b8, fog: 0x8c98ac, ridge: [0x4a587c, 0x66749a, 0x8894b0], shade: 0xa8a4b0, light: 0xd8d0cc, hemiSky: 0xfff0d8, hemiGround: 0xd8c8b0, stars: 1, discSize: 0, lamp: 1, phase: .5, ui: '222,170,84' };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
 const MOON = 0xf0dcae, MOON_D = 0xdcc290, CRATER = 0xc9b48c, WOOD = 0xb98a5c, WOOD_D = 0x8a6448, SHADE = 0x8fa4b8, NIGHT = 0x5f7698, RUST = 0xb8604a, GLOW = 0xffcc66;
@@ -49,7 +49,7 @@ const glowAt = (c, x, y, z, s, k = .8) => { const g = softGlow(0xffc766, s, k); 
 const hang = (c, p, q, w, x, y, z, top, s = 1) => { thread(w, [[x + .04, top, z], [x, (top + y) / 2, z], [x, y + .3 * s, z]], .009); q.add(G.ball(14), GLOW, x, y, z, .27 * s, .24 * s, .27 * s); p.add(G.half(12), WOOD_D, x, y + .16 * s, z, .22 * s, .13 * s, .22 * s).add(G.cyl(1, 1, 10), WOOD_D, x, y - .23 * s, z, .12 * s, .04 * s, .12 * s); glowAt(c, x, y, z - .15, 2.7 * s, .9); };
 /** 그릇 탑 */
 const bowls = (p, w, x, z, n, r, seed = 1) => { const q = rng(seed); let X = x, y = 0; n = Math.round(n * .62); for (let i = 0; i < n; i++) { const k = r * (i ? .74 + q() * .36 : 1.1), h = k * .56; X += (q() - .5) * .16 + Math.sin(i * .5 + seed) * .06; p.add(BOWL(), [PAPER, MOON, PAPER, SHADE, PAPER, PAPER, RUST][Math.floor(q() * 6.4)], X, y, z, k, k, k, 0, i, (q() - .5) * .17); y += h * (.62 + q() * .12); } return [X, y]; };
-let BG = null; const BOWL = () => BG || (BG = G.lathe([[.0001, 0], [.42, 0], [.44, .07], [.74, .2], [.98, .47], [1.02, .54], [.95, .53], [.7, .3], [.0001, .2]], 14));
+let BG = null; const BOWL = () => BG || (BG = G.lathe([[.0001, 0], [.42, 0], [.46, .06], [.82, .13], [.98, .3], [1.0, .54], [.93, .54], [.8, .3], [.0001, .2]], 14));
 
 // ---------- 장면마다의 자리 ----------
 const SET = {
@@ -130,7 +130,7 @@ const SCENE = {
     const F = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.02 + i / 8 * .62); return [Math.cos(a) * (L ? 6.6 : 4.1), 0, -1.6 + Math.sin(a) * 4.9]; }); for (let i = 0; i < 8; i++) { p.rod(WOOD, F[i][0], .82, F[i][2], F[i + 1][0], .82, F[i + 1][2], .055, 6); p.rod(WOOD, F[i][0], 0, F[i][2], F[i][0], .82, F[i][2], .05, 6); }
     for (const [u, v, s] of [[-1.2, -2.0, .62], [-2.6, -2.2, .4], [-.1, -3.4, .5], [-3.0, 1.5, .5], [1.0, 2.0, .42]]) { p.add(G.disc(18), 0x86a8c0, u, .015, v, s, 1, s * .8); thread(w, Array.from({ length: 9 }, (_, i) => [u + Math.cos(i * .7) * s * .55, .03, v + Math.sin(i * .7) * s * .42]), .009); }
     // 웅덩이에서 하늘로 올라가는 빗줄기: 꼬리가 아래에 있다
-    const r = rng(8), rains = [0, 1].map((k) => { const P = new Part(); for (let i = 0; i < 80; i++) { const X = (r() - .5) * (L ? 18 : 10), Y = r() * 13 - .3, Z = -7.5 + r() * 7.5, l = .28 + r() * .42; if (X > x - W - .5 && Z < z + 1.4 && Y < 3.6 && X < x + W) continue; const u = -.06 * l; thread(P, [[X, Y, Z], [X + u * .5, Y + l * .5, Z], [X + u, Y + l, Z]], .005, 0x6f98b4); P.add(G.ball(5), 0x9cc0d8, X + u, Y + l + .03, Z, .03, .05, .02); } const m = P.mesh({ shadow: false, receive: false, lift: .7, side: THREE.DoubleSide }); m.userData.tick = (t) => { const y = (t * (2.6 + k * .9) + k * 5) % 13; m.position.y = y > 6.5 ? y - 13 : y; }; return put(c, m); });
+    const r = rng(8), rains = [0, 1].map((k) => { const P = new Part(); for (let i = 0; i < 80; i++) { const X = (r() - .5) * (L ? 18 : 10), Y = r() * 13 - .3, Z = -7.5 + r() * 7.5, l = .2 + r() * .3; if (X > x - W - .5 && Z < z + 1.4 && Y < 3.6 && X < x + W) continue; const u = -.06 * l; thread(P, [[X, Y, Z], [X + u * .5, Y + l * .5, Z], [X + u, Y + l, Z]], .005, 0x6f98b4); P.add(G.ball(7), 0x86a8c0, X + u, Y + l + .05, Z, .05, .085, .03); } const m = P.mesh({ shadow: false, receive: false, lift: .7, side: THREE.DoubleSide }); m.userData.tick = (t) => { const y = (t * (2.6 + k * .9) + k * 5) % 13; m.position.y = y > 6.5 ? y - 13 : y; }; return put(c, m); });
     K.after = ({ st }) => { st.world.traverse((o) => { if (o.isLineSegments) o.visible = false; }); };
   },
 };
@@ -147,3 +147,14 @@ function meetStage(c) {
   const sh = (age, x, s, turn, ph) => { const A = hero({ age }); const o = outline(A, SHADE, .01, (q, k) => q.rod(k, -.2, .5, 0, -.46, .92, 0, .075, 8).add(G.ball(9), k, -.47, .97, 0, .1, .1, .01)); /* 마주 든 손 */ o.scale.set(s * turn, s, s); o.position.set(x, 1.38, zb + .06); o.userData.tick = (t) => { o.rotation.z = Math.sin(t * 1.6 + ph) * .05; }; put(c, o); }; sh(22, f * 1.18, .82, f, 0); sh(18, f * .4, .76, -f, 1.6);
   c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, w.mesh(two)); put(c, lit(q)); put(c, far.mesh({ shadow: false, receive: false, lift: .5 }));
 }
+
+// ---------- 회상의 우물과 쉬는 자리 ----------
+/** 우물: 달바닥의 둥근 구덩이에 물이 고였다. 둘레에 작은 구덩이와 불 켜진 창 둘 */
+export function well(c) { c.hooks.mood = { ...tintOf('inn'), stars: 0 }; const p = new Part(), w = new Part(), z = wellAt(c, p, MOON, [MOON, PAPER, MOON_D]); ground(p, w, { z: z + .4, rx: 5.2, rz: 4.6, deep: 3.6 });
+  for (const [x, zz, s] of [[-2.6, 1.0, .5], [2.5, 1.7, .42], [2.9, -.9, .6], [-3.3, -1.0, .34], [1.7, 2.9, .26], [-1.6, 3.1, .3]]) { p.add(G.disc(18), CRATER, x, .02, z + zz, s, 1, s * .8); thread(w, Array.from({ length: 9 }, (_, i) => [x + Math.cos(3.3 + i * .36) * s * 1.05, .03, z + zz + Math.sin(3.3 + i * .36) * s * .84]), .014); }
+  c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); const f = new Part(), g = new Part(); for (const s of [-1, 1]) pane(f, g, w, [s * 2.3, .1, z - 2.6], -s * .3, 1.35, { kind: s + 1 }); put(c, f.mesh(two)); put(c, lit(g)); put(c, w.mesh(two)); for (const s of [-1, 1]) glowAt(c, s * 2.3, .7, z - 2.4, 2.2, .7); }
+/** 쉬는 자리: 달 바깥의 너른 등. 뒤로 속이 환한 달이 보인다 */
+export function rest(c, z) { c.hooks.mood = { ...tintOf('yard'), top: 0x263056, mid: 0x4c5a80 }; const p = new Part(), q = new Part(), w = new Part(), far = new Part(); ground(p, w, { z: z + .2, rx: 6.2, rz: 4.4, deep: 3.4 });
+  const M = { x: 2.7, y: 2.6, z: z - 10, R: 2.1, d: .5 }; shell(far, M, { seed: 5, y0: .6 }); rim(far, w, M, { t0: .18, t1: .55, lean: 5.4, holes: 6 }); ring(far, q, w, M, 2.6, { n: 6, s: .62, seed: 2, rail: false, a0: -1.2, a1: 1.2 }); glowAt(c, M.x, 2.6, z - 9, 4.4, .6);
+  for (const [x, zz, s] of [[-2.7, -.4, .5], [2.8, .6, .4], [-3.4, 1.4, .3]]) { p.add(G.disc(16), CRATER, x, .02, z + zz, s, 1, s * .7); thread(w, Array.from({ length: 9 }, (_, i) => [x + Math.cos(3.3 + i * .36) * s * 1.05, .03, z + zz + Math.sin(3.3 + i * .36) * s * .75]), .012); }
+  c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, far.mesh({ shadow: false, lift: .34, side: THREE.DoubleSide })); put(c, lit(q)); put(c, w.mesh(two)); }

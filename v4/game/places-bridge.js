@@ -4,13 +4,13 @@ import { THREE, rng, lerp } from './kit.js';
 import { Part, G, toonMat, INK } from './look.js';
 import { softGlow } from './props-bright.js';
 import { put, lit, two } from './places-pen.js';
+import { tintOf } from './tints.js';
 import { thread } from './places-forest.js';
 import { PAPER, tele, PEN } from './pen.js';
 import { hero, npc } from './cast.js';
 
 /** 이 세계의 하늘과 빛에서 바꿀 값만(tints.js의 칸 이름 그대로) */
-export const TINT = { top: 0xaf96c8, mid: 0xc8bcd8, hor: 0xf6e4c8, fog: 0xece2ea, ridge: [0xb0a2cc, 0xc4b8d6, 0xdcd2e2], shade: 0xb8a8c8, light: 0xfaf4f6, hemiSky: 0xf6ecf2, hemiGround: 0xd8ccd8, lamp: .8, phase: .08, ui: '150,132,190',
-  deep: { well: { grass: [0xb09ed0, 0xa08cc8, 0xc4b6de], stone: [0xe4d6b6, 0xd8c8a8, 0xf0e6cc, 0xb6a4d2], leaf: [0xa08cc8, 0x8470b4, 0xbcaedd] }, wellSky: { top: 0xaf96c8, mid: 0xc8bcd8, hor: 0xf6e4c8, fog: 0xece2ea, ridge: [0xb0a2cc, 0xc4b8d6, 0xdcd2e2] }, camp: 0xb09ed0, leaf: 0xa08cc8, campSky: { top: 0x46306c, mid: 0x7a689c } } }; // deep: 이 세계를 지나며 만나는 회상의 우물과 쉬는 자리의 물감
+export const TINT = { top: 0xaf96c8, mid: 0xc8bcd8, hor: 0xf6e4c8, fog: 0xece2ea, ridge: [0xb0a2cc, 0xc4b8d6, 0xdcd2e2], shade: 0xb8a8c8, light: 0xfaf4f6, hemiSky: 0xf6ecf2, hemiGround: 0xd8ccd8, lamp: .8, phase: .08, ui: '150,132,190' };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
 const VIO = 0xa08cc8, VIO_D = 0x8470b4, VIO_L = 0xbcaedd, STONE = 0xe4d6b6, STONE_D = 0xb6a4d2, WOOD = 0xb58d62, WOOD_D = 0x8f6c50, ROPE = 0xcfa566, GLOW = 0xffbe62, SIDE = 0xef9a4e;
@@ -24,8 +24,9 @@ export function sheet(p, x0, x1, z, f, depth, cols, { n = 56, bow = 0 } = {}) {
   for (let j = 0; j < K.length - 1; j++) for (let i = 0; i < n; i++) for (const q of [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j)]) { p.pos.push(q[0], q[1], q[2]); p.nor.push(0, 0, 1); p.col.push(q[3].r, q[3].g, q[3].b); p.edge.push(-20, -20, -20, -20); }
 }
 // 뭉게뭉게한 안개 한 겹: 크고 작은 봉우리가 이어진 윗선
-const puffs = (y, amp, seed, w = 2.1) => { const r = rng(seed), P = []; for (let x = -16; x < 16;) { const s = w * (.55 + r() * .9); P.push([x + s / 2, s * .62, amp * (.35 + r() * .8)]); x += s * .86; } return (x) => { let m = 0; for (const [c, s, h] of P) { const d = (x - c) / s; if (Math.abs(d) < 1) m = Math.max(m, h * Math.sqrt(1 - d * d)); } return y + m; }; };
+const puffs = (y, amp, seed, w = 2.1) => { const r = rng(seed), P = []; for (let x = -27; x < 27;) { const s = w * (.55 + r() * .9); P.push([x + s / 2, s * .62, amp * (.35 + r() * .8)]); x += s * .86; } return (x) => { let m = 0; for (const [c, s, h] of P) { const d = (x - c) / s; if (Math.abs(d) < 1) m = Math.max(m, h * Math.sqrt(1 - d * d)); } return y + m; }; };
 function mist(c, z, y, amp, seed, { col = VIO, depth = 3.6, w = 2.1, wide = 12, n = 90, curl = 5, drift = .25 } = {}) {
+  if (c.wide) { n = Math.round(n * 1.9); wide = 25; } // 가로 화면에서는 끝이 보이지 않게 넓힌다
   const f = puffs(y, amp, seed, w), p = new Part(), r = rng(seed + 9); sheet(p, -wide, wide, z, f, depth, [[0, col], [.16, col], [.62, PAPER], [1, PAPER]], { n });
   for (let i = 0; i < curl; i++) { const x = (r() - .5) * Math.min(wide * 1.6, 11), s = .22 + r() * .3, y0 = f(x) - .35 - r() * .5, d = r() < .5 ? -1 : 1, pts = []; for (let k = 0; k <= 9; k++) { const a = .3 + k * .52, q = s * (1 - k * .085); const X = x + d * Math.cos(a) * q; pts.push([X, y0 + Math.sin(a) * q * .7 + lift(X, z), z + .03]); } thread(p, pts, .012 + Math.max(0, -z) * .0007, 0x6a6078); }
   const m = p.mesh({ shadow: false, receive: false, lift: .5, side: THREE.DoubleSide }); m.userData.noBlock = true; const ph = seed; m.userData.tick = (t) => { m.position.x = Math.sin(t * .16 + ph) * drift; }; return put(c, m);
@@ -70,16 +71,17 @@ const tileG = (w, d) => new Part().add(G.box(), GLOW, 0, -.045, 0, w, .09, d).ad
 function follow(c, solid, { n = 5, w = 1.25, d = .62, max = 2 } = {}) {
   c.hooks.dress = (o) => { const st = o.st, J = o.J; if (c.after) c.after(o);
     const mk = (a, count, k) => { const pool = Array.from({ length: count }, () => { const m = lit(tileG(w * k, d)); m.userData.noBlock = true; m.visible = false; const g = softGlow(0xffb95e, 1.9 * k, .75); g.position.set(0, .06, .1); m.add(g); st.world.add(m); return { m, x: 1e9, z: 0, k: 0 }; }); let i = 0, lx = 1e9, lz = 1e9;
-      const drop = (x, z, ry, snap) => { const t = pool[i++ % count]; t.x = x; t.z = z; t.k = snap ? 1 : 0; t.m.position.set(x, 0, z); t.m.rotation.y = ry; lx = x; lz = z; return t; }, up = a.update;
+      const drop = (x, z, ry, snap) => { const t = pool[i++ % count]; t.x = x; t.z = z; t.k = snap ? 1 : 0; t.y = c.climb ? c.climb(x, z) : 0; t.m.position.set(x, t.y, z); t.m.rotation.y = ry; lx = x; lz = z; return t; }, up = a.update;
       a.update = (dt, t, still) => { up(dt, t, still); const P = a.root.position, far = Math.hypot(P.x - lx, P.z - lz); if (P.z < 28 && !solid(P.x, P.z) && far > d * 1.12) { const jump = far > 2.4; drop(P.x, P.z, jump ? 0 : Math.atan2(P.x - lx, P.z - lz), still || jump); if (!still && a === st.player && !jump && J && J.app.audio) J.app.audio.tick(); }
-        for (const q of pool) { const on = a.root.visible && q.x < 1e8 && !solid(q.x, q.z), near = Math.hypot(P.x - q.x, P.z - q.z); q.k = still ? 1 : Math.min(1, q.k + dt * 7); const fade = Math.min(1, Math.max(0, (3.6 - near) / 1.6)); q.m.visible = on && fade > .02; const s = q.k * fade; q.m.scale.set(.4 + .6 * s, 1, .4 + .6 * s); q.m.position.y = -.5 * (1 - s); } }; };
+        for (const q of pool) { const on = a.root.visible && q.x < 1e8 && !solid(q.x, q.z), near = Math.hypot(P.x - q.x, P.z - q.z); q.k = still ? 1 : Math.min(1, q.k + dt * 7); const fade = Math.min(1, Math.max(0, (3.6 - near) / 1.6)); q.m.visible = on && fade > .02; const s = q.k * fade; q.m.scale.set(.4 + .6 * s, 1, .4 + .6 * s); q.m.position.y = (q.y || 0) - .5 * (1 - s); } }; };
+    if (c.climb) st.tickers.push(() => { for (const a of [st.player, ...st.companions]) { const P = a.root.position; if (P.z < 28 && P.z < -4) P.y = c.climb(P.x, P.z); } });
     mk(st.player, n, 1); st.companions.slice(0, max).forEach((a) => mk(a, 2, .7)); };
 }
 
 // ---------- 장면마다의 자리 ----------
 // home 주인공, 나머지는 소품과 사람의 자리. [세로 화면, 가로 화면]
 const SET = {
-  bridge_step: { home: [[-.35, 1.0], [-.6, 2.0]], left_near: [[-2.35, -1.2], [-4.2, -.6]], right_near: [[2.35, -.5], [3.9, .1]], center_far: [[.55, -7.4], [.8, -6.4]] },
+  bridge_step: { home: [[-.35, 1.0], [-.6, 2.0]], left_near: [[-2.35, -1.2], [-4.2, -.6]], right_near: [[2.35, -.5], [3.9, .1]], center_far: [[.9, -7.0], [2.4, -6.6]] },
   bridge_dare: { home: [[1.0, 1.2], [1.2, 2.2]], left_near: [[-2.2, .1], [-3.8, .7]], right_near: [[2.5, -1.7], [4.6, -.8]], center_far: [[-.1, -2.9], [-.3, -2.2]], left_far: [[-1.75, -8.0], [-3.2, -7.0]] },
   bridge_ox: { home: [[-1.75, 1.2], [-2.6, 2.2]], right_near: [[2.25, .2], [4.4, .6]], center_far: [[2.3, -4.6], [3.3, -4.4]], left_far: [[-.15, -4.4], [-.4, -4.2]] },
   bridge_fog: { home: [[0, .4], [0, 1.4]], left_near: [[-2.2, -1.5], [-4.0, -.8]], right_near: [[2.2, -1.0], [4.0, -.4]], center_far: [[.15, -5.6], [.2, -5.4]] },
@@ -97,7 +99,7 @@ const ENTER = { bridge_step: V(-.6, -2.0, -2.4), bridge_dare: V(3.0, .4, -.6), b
 /** (c) => { … } */
 export const stage = PEN.on ? (c) => {
   const { S } = c, id = (c.spec && c.spec.id) || '', wide = S.right_far.x > 2.4, L = wide ? 1 : 0, T = SET[id], meet = id === 'meet';
-  c.hooks.noPath = true; if (meet) return meetStage(c);
+  c.wide = wide; c.hooks.noPath = true; if (meet) return meetStage(c);
   if (T) for (const [k, v] of Object.entries(T)) S[k].set(v[L][0], 0, v[L][1]); c.hooks.heroK = 1.4; c.hooks.enter = ENTER[id] || V(-1.4, -1.0, -1.4);
   const e = (EYE[id] || [[0, 3.2, 2.2, 0, 6.4], [0, 2.5, 2.1, 0, 5.0]])[L]; c.hooks.eye = { make: (B) => { const look = V(e[0], e[1], -2.5); return tele({ look, pos: V(e[0] + e[3], e[1] + e[2], B.pos.z + e[4]), fov: B.fov }, 2.2); } };
   const R = [], p = new Part(), q = new Part(), w = new Part(), far = new Part(), K = { c, S, L, wide, p, q, w, far, R, isle: (x, z, r, o) => { R.push([x, z, r * .92, r * .8]); rock(p, x, z, r, o); } };
@@ -111,7 +113,8 @@ export const stage = PEN.on ? (c) => {
 const SCENE = {
   // 첫 걸음: 난간 줄만 하늘로 휘어 올라가고 발판은 점선이다. 저 끝 바위기둥에 작은 불 하나
   bridge_step({ c, S, L, p, q, w, far }) {
-    const x = S.home.x + .3, tx = L ? 7.4 : 2.9, P = [[x, -.7, 0, 1.12], [x + .25, -4.2, .5, 1.0], [lerp(x, tx, .42), -8.4, 1.75, .88], [lerp(x, tx, .72), -12.6, 3.6, .74], [tx, -16.2, 5.0, .6]], side = (s) => P.map(([X, z, y, g], i) => post(p, X + s * g, z, 1.55 + i * .1, { y: y + (i ? lift(X, z) * .6 : 0), lean: s * .06, r: .1 + i * .012, foot: 2.4 }));
+    const x = S.home.x + .3, tx = L ? 7.4 : 2.9, P = [[x, -.7, 0, 1.12], [x + .25, -4.2, 0, 1.0], [lerp(x, tx, .42), -8.4, 1.3, .88], [lerp(x, tx, .72), -12.6, 3.6, .74], [tx, -16.2, 5.0, .6]], side = (s) => P.map(([X, z, y, g], i) => post(p, X + s * g, z, 1.55 + i * .1, { y: y + (i ? lift(X, z) * .6 : 0), lean: s * .06, r: .1 + i * .012, foot: 2.4 }));
+    const yy = (X, z, y, i) => y + (i ? lift(X, z) * .6 : 0); c.climb = (X, z) => { if (z > P[1][1]) return 0; let i = 1; while (i < P.length - 2 && z < P[i + 1][1]) i++; const a = P[i], b = P[i + 1], t = Math.min(1, (z - a[1]) / (b[1] - a[1])); return yy(X, z, lerp(a[2], b[2], t), 1) - lift(X, P[1][1]) * .6 * (1 - Math.min(1, (P[1][1] - z) / 3)); }; /* 건너는 이는 난간을 따라 올라간다 */
     rail(w, side(-1), { sag: .45, loops: 4 }); rail(w, side(1), { sag: .45, loops: 4 }); for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = 4; for (let k = i ? 0 : 1; k < n; k++) { const t = k / n, X = lerp(a[0], b[0], t), Z = lerp(a[1], b[1], t); ghost(w, X, Z, 1.28 - (i * n + k) * .02, .62, Math.atan2(b[0] - a[0], a[1] - b[1]) * -.5, .02 + i * .004, lerp(a[2], b[2], t) + lift(X, Z) * .6); } }
     for (const [i, z] of [2.0, 3.0, 4.1].entries()) board(p, S.home.x + (i % 2 ? .1 : -.08), z, 1.45, .55, .06 - i * .07, { y: -.05 * i, seed: i + 2, tilt: i === 1 ? -.05 : .02 }); // 여기까지 온 낡은 발판
     spire(far, L ? 7.4 : 2.9, -17, 1.7, 4.6, 3); lampAt(c, far, q, L ? 7.4 : 2.9, 5.7 + lift(3, 17), -16.6, 1.7); spire(far, L ? -8 : -4.3, -19, 1.9, 2.0, 1);
@@ -191,11 +194,26 @@ function plain({ c, S, L, p, q, w, far, R, isle }) {
 // 만남: 발판 끝. 앞은 허공이고 둘이 나란히 걸터앉는다. 위에는 난간 줄과 등불 하나, 뒤에는 다음 문이 선 바위
 function meetStage(c) {
   const { S } = c, z0 = S.center_near.z - .2, f = (c.spec.meet && c.spec.meet.flip) || 1, p = new Part(), q = new Part(), w = new Part(), far = new Part();
-  for (let i = 0; i < 4; i++) board(p, Math.sin(i * 3) * .05, z0 + .46 - i * .5, 3.3, .46, Math.sin(i * 5) * .015, { seed: i + 2, tilt: Math.sin(i * 2) * .008 }); q.add(G.box(), GLOW, 0, -.075, z0 + .705, 3.24, .1, .03); // 맨 끝 발판의 앞면만 켜져 있다
+  for (let i = 0; i < 2; i++) p.add(G.box(), i ? 0xc7a47a : WOOD, 0, -.06, z0 + .2 - i * 1.02, 3.3, .12, .98, 0, Math.sin(i * 5) * .015, 0); q.add(G.box(), GLOW, 0, -.075, z0 + .705, 3.24, .1, .03); // 맨 끝 발판의 앞면만 켜져 있다
   for (const x of [-1.3, 1.3]) thread(p, [[x, -.05, z0 + .5], [x * 1.02, -.5, z0 + .5], [x * .98, -.95, z0 + .55]], .014, 0x6b5444); p.add(G.box(), WOOD_D, .35 * f, -.86, z0 + .6, .62, .07, .22, .2, .3, .32 * f); thread(p, [[.35 * f, -.05, z0 + .5], [.32 * f, -.45, z0 + .56], [.14 * f, -.8, z0 + .6]], .011, 0x6b5444); // 매달린 헌 발판
-  const A = post(p, f * 1.12, z0 - 1.15, 3.0, { lean: f * -.05, r: .085 }), B = post(p, -f * 1.75, z0 - 2.4, 2.4, { lean: -f * .06, r: .08 }); rail(w, [[f * 2.6, 2.2, z0 - .2], A, B, [-f * 3.4, 1.9, z0 - 3.6]], { sag: .22, r: .014, loops: 4, down: .4 });
-  const lx = A[0] - f * .42; w.rod(WOOD, A[0], A[1] + .12, A[2], lx, A[1] + .2, A[2], .03, 6); thread(w, [[lx, A[1] + .2, A[2]], [lx, A[1] - .12, A[2]]], .007); q.add(G.ball(12), 0xffcc66, lx, A[1] - .28, A[2], .12, .15, .12); w.add(G.half(10), WOOD_D, lx, A[1] - .17, A[2], .11, .07, .11).add(G.cyl(1, 1, 10), WOOD_D, lx, A[1] - .43, A[2], .075, .03, .075); const g = softGlow(0xffc766, 1.15, 1); g.position.set(lx, A[1] - .28, A[2] - .1); g.userData.noBlock = true; c.live(g); c.light(lx, A[1] - .3, A[2] + .5, 0xffc470, 1.6, 2.6);
+  // 굵은 밧줄 난간 하나가 비스듬히 지나가고, 등불은 그 줄에 걸려 있다
+  const A = post(p, f * 1.2, z0 - 1.2, 2.05, { lean: f * -.09, r: .1 }), B = post(p, -f * 1.9, z0 - 2.4, 2.75, { lean: f * .07, r: .09 }), rope = line(p, [A[0], A[1] + .1, A[2]], [B[0], B[1] + .1, B[2]], .34, .03, ROPE), [lx, ly, lz] = rope(.36); line(p, [f * 2.8, 1.9, z0 - .4], [A[0], A[1] + .1, A[2]], .12, .03, ROPE);
+  thread(w, [[lx, ly, lz], [lx, ly - .16, lz]], .008); q.add(G.ball(12), 0xffcc66, lx, ly - .34, lz, .13, .16, .13); w.add(G.half(10), WOOD_D, lx, ly - .22, lz, .12, .08, .12).add(G.cyl(1, 1, 10), WOOD_D, lx, ly - .5, lz, .08, .03, .08); const g = softGlow(0xffc766, 1.3, 1); g.position.set(lx, ly - .34, lz - .1); g.userData.noBlock = true; c.live(g); c.light(lx, ly - .4, lz + .6, 0xffc470, 1.6, 2.6);
   rock(p, -f * .5, z0 - 3.0, 1.15, { seed: 3, y: .0, tall: .8 }); spire(far, f * 2.7, -14, 1.2, 1.5, 2); spire(far, -f * 2.9, -17, 1.0, 2.6, 1);
   c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, w.mesh(two)); put(c, lit(q)); put(c, far.mesh({ shadow: false, lift: .3, side: THREE.DoubleSide }));
   mistPass([[-19, .9, 1.0, 21, { col: VIO_L, w: 1.4, wide: 8 }], [-11, -.1, .7, 23, { col: VIO, w: 1.1, wide: 7 }], [-5.6, -.95, .5, 26, { col: VIO_L, w: .9, wide: 6 }], [z0 + 1.1, -1.35, .3, 28, { col: VIO, w: .7, wide: 5, curl: 3, depth: 2 }]])(c);
 }
+
+// ---------- 회상의 우물과 쉬는 자리 ----------
+/** 우물 하나: 둥근 테 위에 돌을 얹었다. 물낯(hooks.water)에는 본편이 그림을 입힌다 */
+export function wellAt(c, p, rim, stone, light = 0xffe9c0) { const z = c.S.center_far.z + 1.2; p.add(G.lathe([[1.24, 0], [1.42, .04], [1.42, .5], [1.34, .62], [1.2, .62], [1.2, .3]], 24), rim, 0, 0, z); for (let i = 0; i < 12; i++) { const a = i * .5236; p.add(G.ball(10), stone[i % stone.length], Math.cos(a) * 1.32, .63, z + Math.sin(a) * 1.32, .33, .17, .25, 0, -a); }
+  const w = new THREE.Mesh(new THREE.CircleGeometry(1.22, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); w.rotation.x = -Math.PI / 2; w.position.set(0, .5, z); w.userData.live = true; c.live(w); c.hooks.water = w; c.hooks.wellPos = new THREE.Vector3(0, .5, z); c.light(0, 1.3, z, light, 3, 9); return z; }
+/** 우물: 안개에 뜬 바위 하나. 디디고 온 발판이 아직 켜져 있다 */
+export function well(c) { c.hooks.mood = tintOf('bridge'); const p = new Part(), q = new Part(), w = new Part(), z = wellAt(c, p, STONE, [STONE, PAPER, STONE_D]); rock(p, 0, z + .5, 3.3, { seed: 2, y: -.02, dz: .9, cracks: 6 });
+  for (let i = 0; i < 3; i++) q.add(G.box(), GLOW, -2.0 - i * .85, -.05, z + 3.2 + i * .5, .72, .09, .5, 0, .5, 0).add(G.box(), SIDE, -2.0 - i * .85, -.12, z + 3.2 + i * .5, .7, .08, .48, 0, .5, 0); for (const [x, zz, k] of [[2.9, .4, 0], [3.4, 1.7, .3], [-3.1, -1.6, .2]]) ghost(w, x, z + zz, 1.0, .5, k);
+  c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, lit(q)); put(c, w.mesh(two)); mistPass([[z - 5.5, -.6, 1.0, 21, { col: VIO_L }], [z - 3.4, -1.4, .8, 23, { col: VIO }], [z + 4.4, -1.5, .6, 26, { col: VIO_L, curl: 3 }]])(c); }
+/** 쉬는 자리: 다리 어귀의 넓은 바위. 지나온 난간이 뒤로 이어진다 */
+export function rest(c, z) { c.hooks.mood = { ...tintOf('yard'), top: 0x432c66, mid: 0x7a689c }; const p = new Part(), w = new Part(); rock(p, 0, z + .6, 4.6, { seed: 1, y: -.02, dz: .8, cracks: 7 });
+  const P = (s) => [[2.7 + s * .8, z - 1.6, 1.5], [3.2 + s * .75, z - 6, 1.6], [2.9 + s * .7, z - 11, 1.7]].map(([x, zz, h]) => post(p, x, zz, h, { lean: s * .06, r: .1 })); rail(w, P(-1), { sag: .3, loops: 4, down: .5 }); rail(w, P(1), { sag: .3, loops: 4, down: .5 });
+  along([[2.7, z - 2.2], [3.2, z - 6], [2.9, z - 11]], .82).forEach(([x, zz, ry], i) => board(p, x, zz, 1.3, .56, -ry, { seed: i + 2, tilt: Math.sin(i * 3) * .03 })); p.add(G.ball(12), STONE_D, -2.5, .12, z - .2, .42, .27, .34).add(G.ball(10), STONE, -3.0, .07, z + .2, .24, .15, .2);
+  c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, w.mesh(two)); mistPass([[z - 15, .6, 1.4, 41, { col: VIO_L }], [z - 8.5, -.9, 1.0, 43, { col: VIO }], [z + 4.6, -2.2, .7, 46, { col: VIO_L, curl: 3 }]])(c); }
