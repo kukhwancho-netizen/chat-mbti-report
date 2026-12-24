@@ -1,7 +1,7 @@
-// 겹의 표시: 겹 번호, 등불 점, 어느 글을 쓸지 고르는 순수한 셈. 화면도 저장소도 주소도 건드리지 않는다.
-// 고장 하나가 한 겹이다(첫째 문 나보다 큰 숲 ~ 일곱째 겹 별 뜨는 고개). 쉬는 자리와 동트는 고개는 세지 않는다. 겹은 위아래가 아니라 안쪽이다.
+// 문의 표시: 문 번호, 등불 점, 어느 글을 쓸지 고르는 순수한 셈. 화면도 저장소도 주소도 건드리지 않는다.
+// 세계 하나가 문 하나다(첫째 문 나보다 큰 숲 ~ 일곱째 문 별이 돋는 들판). 쉬는 자리와 이름이 적힌 문은 세지 않는다. 문은 위아래가 아니라 안쪽으로 이어진다.
 // 짧은 길(맛보기, 멈춘 깊은 길)도 지난 고장의 차례로 센다. 등불 점은 늘 일곱이고 지난 만큼 켜진다.
-// 화면(journey.js, flat.js)은 겹과 넘어감의 글(story.js의 NEXT)을 바로 읽지 않고 이 파일을 거친다.
+// 화면(journey.js, flat.js)은 문패와 넘어감의 글(story.js의 NEXT)을 바로 읽지 않고 이 파일을 거친다.
 import { REGIONS, SCENE_BY_ID } from '../engine/scenes.js';
 import { STORY, NEXT } from './story.js';
 
@@ -12,29 +12,29 @@ const picked = (h) => !!h && !!h.choiceId && !h.itemId; // 답을 고른 기록(
 /** 이번 길이 지나는 고장의 차례. plan이 없으면 일곱 고장 모두 */
 const roadOf = (plan) => { const ids = list(plan).map((p) => p && p.region).filter((id) => ORDER.includes(id)); return ids.length ? ids : ORDER; };
 
-/** 고장의 겹 번호(1부터). 동트는 고개와 모르는 곳은 0 */
+/** 세계의 문 번호(1부터). 이름이 적힌 문과 모르는 곳은 0 */
 export function layerOf(region, plan) { return roadOf(plan).indexOf(region) + 1; }
-/** 겹의 이름(「둘째 겹」). 세지 않는 곳은 빈 글 */
+/** 문의 이름(「둘째 문」). 세지 않는 곳은 빈 글 */
 export function layerName(region, plan) { return NAMES[layerOf(region, plan) - 1] || ''; }
 /** 등불 점 일곱: 켜진 수 n만큼 앞에서부터 true */
 export function lamps(n) { const on = Math.max(0, Math.min(LAMPS, n | 0)); return Array.from({ length: LAMPS }, (_, i) => i < on); }
-/** 등불 점을 글로(화면낭독기): 「일곱 겹 가운데 둘째 겹」. 겹을 세지 않는 곳(쉬는 자리, 동트는 고개)은 켜진 수만 */
+/** 등불 점을 글로(화면낭독기): 「일곱 문 가운데 둘째 문」. 문을 세지 않는 곳(쉬는 자리, 이름이 적힌 문)은 켜진 수만 */
 export function lampsLabel(n, counted = true) { const on = Math.max(0, Math.min(LAMPS, n | 0)); return counted && NAMES[on - 1] ? NEXT.lampsAt(NAMES[on - 1]) : NEXT.lampsLit(on); }
-/** 지금까지 지난 고장의 수(답을 하나라도 고른 고장). 동트는 고개의 등불에 쓴다 */
+/** 지금까지 지난 고장의 수(답을 하나라도 고른 고장). 이름이 적힌 문 앞의 등불에 쓴다 */
 export function walkedCount(history) { return new Set(list(history).filter(picked).map((h) => (SCENE_BY_ID[h.sceneId] || {}).region).filter((r) => ORDER.includes(r))).size; }
 
 /**
  * 고장에 들어설 때의 문패. { layer, on, line }
- * - 고장: 작은 글(「둘째 겹」), 켜진 등불 수(지금 고장까지), 들어설 때의 한 줄.
- * - 동트는 고개('dawn')와 모르는 곳: 겹 번호와 한 줄이 없다. 등불은 지난 고장만큼 켜져 있다(walked. 없으면 길의 길이).
- * scene과 history는 주막의 한 줄(곰의 사촌)을 낼지 가리는 데만 쓴다.
+ * - 고장: 작은 글(「둘째 문」), 켜진 등불 수(지금 고장까지), 들어설 때의 한 줄.
+ * - 이름이 적힌 문('dawn')과 모르는 곳: 문 번호와 한 줄이 없다. 등불은 지난 고장만큼 켜져 있다(walked. 없으면 길의 길이).
+ * scene과 history는 달의 한 줄(곰의 사촌)을 낼지 가리는 데만 쓴다.
  */
 export function doorplate(region, { plan = null, scene = null, history = null, walked = null } = {}) {
   const n = layerOf(region, plan);
   if (!n) return { layer: '', on: Math.max(0, Math.min(LAMPS, walked == null ? roadOf(plan).length : walked | 0)), line: '' };
   return { layer: NAMES[n - 1] || '', on: n, line: [NEXT.enter[region] || '', cousin(region, scene, history) ? NEXT.innCousin : ''].filter(Boolean).join(' ') };
 }
-// 「곰의 사촌」: 숲에서 열매지기 곰(merchant)을 만났고, 주막의 첫 장면이 셈을 치르는 자리(inn_bill)이며, 거기 주인이 상인 차림으로 서 있을 때만 낸다.
+// 「곰의 사촌」: 숲에서 열매지기 곰(merchant)을 만났고, 달의 첫 장면이 셈을 치르는 자리(inn_bill)이며, 거기 주인이 상인 차림으로 서 있을 때만 낸다.
 const merchants = (cast) => list(cast).filter((c) => c && c.role === 'merchant');
 function cousin(region, scene, history) {
   if (region !== 'inn' || !scene || scene.id !== 'inn_bill') return false;
@@ -74,5 +74,5 @@ export function pocketLine(nth, keep, { stone = false } = {}) {
   if (nth === 2) return NEXT.pocket.second(stone ? '' : NEXT.pocket.noMemory);
   return '';
 }
-/** 동트는 고개의 물음과 속말 */
+/** 이름이 적힌 문 앞의 물음과 속말 */
 export const dawnTalk = () => ({ ask: NEXT.dawnAsk, pocket: NEXT.dawnPocket });

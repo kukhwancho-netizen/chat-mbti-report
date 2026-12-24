@@ -26,7 +26,7 @@ export async function runFlat(app) {
   ui.setHud(app.hudItems()); scene('yard', '밤, 작은 문 앞'); await ui.fade(false);
   const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
   await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
-  if (!resumed) { await ui.say(STORY.dream[0], { who: '꿈' }); ui.hush(); await askDraw(app); await ui.say(STORY.dream[1], { who: '꿈' }); await ui.say(STORY.intro); }
+  if (!resumed) { await ui.say(STORY.dream[0], { who: '꿈' }); ui.hush(); await askDraw(app); await ui.say(STORY.dream[1], { who: '꿈' }); await ui.say(STORY.introFor((app.plan || []).length)); }
   // 태어난 때: 칸에 적는다
   for (;;) {
     const ok = resumed ? true : await ui.sheet((sh, close) => {
@@ -85,7 +85,7 @@ export async function runFlat(app) {
       }
       ui.setBar(null); ui.hush(); if (!left) doneRegion = sc.region; continue;
     }
-    // 고장에 처음 들어설 때: 겹 번호를 이름 앞에 적고, 들어설 때의 한 줄을 장면 글 앞에 한 번 말한다
+    // 고장에 처음 들어설 때: 문 번호를 이름 앞에 적고, 들어설 때의 한 줄을 장면 글 앞에 한 번 말한다
     const dp = doorplate(sc.region, { plan: road(), scene: sc, history: app.session.history }), first = !plated.has(sc.region); plated.add(sc.region); app.keepHold = sc.region;
     scene(sc.region, [dp.layer, R.name, R.stage].filter(Boolean).join(' · ')); ui.hush(); ui.caption('');
     await ui.say([first ? dp.line : '', sc.caption].filter(Boolean), { who: R.name, hold: true });
@@ -98,8 +98,8 @@ export async function runFlat(app) {
   if (!sc && doneRegion) await meet(doneRegion, again); // 숲이 마지막 고장인 짧은 길
   };
   if ((await walk()) === 'home') return;
-  // 동트는 고개
-  scene('dawn', '동트는 고개'); ui.setHud(app.hudItems()); ui.hush();
+  // 이름이 적힌 문 앞
+  scene('dawn', STORY.regions.dawn.name); ui.setHud(app.hudItems()); ui.hush();
   const { finish } = await import('./main.js'); finish(app, { stopped });
   // 물음 하나와 속말 한 줄(길에서 생긴 것이 있을 때만), 끝에는 두 줄(올 때부터 들고 있던 것 / 길에서 생긴 것)을 이름 아래에 둔다
   const kept = keepsOf(app.session.history), talk = dawnTalk(); app.keepHold = null;
