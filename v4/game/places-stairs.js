@@ -52,13 +52,15 @@ export function peak(p, { x = 0, y = 0, z = 0, r = 3, h = 6, seed = 1, pow = .72
   const f = (a, t) => { const w = Math.sin(a * 3 + seed) * .5 + Math.sin(a * 5 + seed * 2.1 + t * 3) * .34 + Math.sin(a * 8 + seed * 1.3) * .16, R = r * Math.pow(Math.max(0, 1 - t), pow) * (1 + wob * w * (1 - t * .4)); return [x + Math.cos(a) * R + lean * t * t, y + h * t, z + Math.sin(a) * R * flat]; };
   const edge = (a, t) => t <= 0 || t >= 1 ? t : t + Math.sin(a * 6 + seed) * .022 + Math.sin(a * 11 + seed * 3) * .014; // 물감 사이의 금은 손으로 그은 듯 구불거린다
   for (const [t0, t1, col] of bands) p.add(surf((a, k) => f(a, edge(a, t0) + (edge(a, t1) - edge(a, t0)) * k), 0, 6.2832, 0, .9995, n, Math.max(3, Math.round((t1 - t0) * 14))), col);
+  for (const [t0] of bands) if (t0 > 0) thread(p, Array.from({ length: 23 }, (_, i) => { const a = .06 + i / 22 * 3.02, q = f(a, edge(a, t0)); return [q[0], q[1], q[2] + r * .012]; }), r * .0052); // 물감이 없는 그림에서도 갈리는 데가 보이게
   return f;
 }
 /** 산비탈의 결: 펜으로 내리그은 짧은 줄 */
 function strokes(p, f, list, w = .02) { for (const [a, t0, t1, d = .08] of list) { const pts = []; for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4, q = f(a + d * Math.sin(i * 1.3), t); pts.push([q[0], q[1] + .01, q[2] + .03]); } thread(p, pts, w); } }
 /** 비탈을 갈지자로 오르는 계단. turns번 꺾는다 */
 function zig(p, q, f, { t0 = .02, t1 = .86, turns = 4, a0 = .75, a1 = 2.4, n = 64, w = .5, lamps = 0 } = {}) {
-  for (let i = 0; i < n; i++) { const s = i / n, k = s * turns, m = Math.floor(k), u = k - m, a = m % 2 ? a1 + (a0 - a1) * u : a0 + (a1 - a0) * u, t = t0 + (t1 - t0) * s, [x, y, z] = f(a, t), sz = w * (1 - t * .5); p.add(G.box(), PAPER, x + Math.cos(a) * sz * .25, y + .03, z + Math.sin(a) * sz * .25, sz * .82, .1 + sz * .16, sz * .8, 0, -a, 0); if (lamps && q && i % lamps === lamps - 3) q.add(G.ball(6), 0xffd070, x + Math.cos(a) * sz * .7, y + sz * .75, z + Math.sin(a) * sz * .7 + .1, sz * .2); }
+  const rail = [];   for (let i = 0; i < n; i++) { const s = i / n, k = s * turns, m = Math.floor(k), u = k - m, a = m % 2 ? a1 + (a0 - a1) * u : a0 + (a1 - a0) * u, t = t0 + (t1 - t0) * s, [x, y, z] = f(a, t), sz = w * (1 - t * .5); rail.push([x + Math.cos(a) * sz * .7, y - .02, z + Math.sin(a) * sz * .72]); p.add(G.box(), PAPER, x + Math.cos(a) * sz * .25, y + .03, z + Math.sin(a) * sz * .25, sz * .82, .1 + sz * .16, sz * .8, 0, -a, 0); if (lamps && q && i % lamps === lamps - 3) q.add(G.ball(6), 0xffd070, x + Math.cos(a) * sz * .7, y + sz * .75, z + Math.sin(a) * sz * .7 + .1, sz * .2); }
+  thread(p, rail, w * .032);
 }
 /** 작은 나무: 둥근 잎 하나와 줄기 */
 export const bushTree = (p, x, y, z, s, col = GREEN) => p.rod(WOOD, x, y - .05, z, x, y + s * .8, z, s * .06, 5).add(G.ball(10), col, x, y + s * 1.05, z, s * .42, s * .5, s * .4);
@@ -127,11 +129,11 @@ const SET = {
   stairs_lamps(c, T) {
     const { S } = c; S.right_far.set(T ? 2.15 : 3.6, 0, -6.4); S.center_near.set(T ? .5 : .6, 0, T ? -2.9 : -1.4); S.left_near.set(T ? -1.5 : -2.6, 0, T ? -1.2 : 0); soil(c, { seed: 18, z: -5, tufts: 9, keep: 1.9 });
     const p = new Part(), h = flight(p, T ? .3 : .6, -8.0, { n: 22, w: T ? 3.0 : 4.2, w1: 1.9, rise: T ? .46 : .36, run: .55, turn: .05, seed: 3 }), r = rng(8), L = [OCHRE, BRICK, 0xdca860]; climb(c, h);
-    for (let i = 0; i < 26; i++) { const s = Math.floor(r() * 9), x = (T ? .3 : .6) + (r() - .5) * 2.4; p.add(G.ball(6), L[i % 3], x, h(x, -8.1 - s * .55) + .03, -8.05 - s * .55 - r() * .3, .15, .03, .1, .2, r() * 6, 0); } for (let i = 0; i < 12; i++) p.add(G.ball(6), L[i % 3], (r() - .5) * (T ? 6 : 12), .03, -1 - r() * 6, .13, .025, .09, 0, r() * 6, 0);
+    for (let i = 0; i < 26; i++) { const s = Math.floor(r() * 9), x = (T ? .3 : .6) + (r() - .5) * 2.4; p.add(G.ball(6), L[i % 3], x, h(x, -8.1 - s * .55) + .07, -8.05 - s * .55 - r() * .3, .15, .03, .1, .2, r() * 6, 0); } for (let i = 0; i < 12; i++) p.add(G.ball(6), L[i % 3], (r() - .5) * (T ? 6 : 12), .03, -1 - r() * 6, .13, .025, .09, 0, r() * 6, 0);
     const q = new Part(), hx = T ? .5 : .9, hy = 22 * (T ? .46 : .36); cloud(q, hx - .5, hy - .5, -19.6, T ? 1.5 : 2.1, 3); cloud(q, hx + 1.3, hy + .5, -21.5, T ? 1.2 : 1.8, 6, 4); put(c, q.mesh({ shadow: false, lift: .3 }));
     const tx = T ? -3.5 : -7.2, H = T ? 1 : .72; let a = null; for (const [x, y, w] of [[0, -.2, .78], [-.15, 2.2, .62], [.1, 4.6, .52], [.9, 7.0, .42], [2.2, 8.9, .3], [3.6, 10, .2]]) { if (a) p.rod(WOOD, tx + a[0], a[1] * H, -10.5, tx + x, y * H, -10.5, (a[2] + w) / 2 * .8, 10); a = [x, y, w]; } for (const [x0, y0, x1, y1] of [[.1, 4.6, -1.4, 6.6], [.9, 7, .2, 9.4], [2.2, 8.9, 2.4, 10.8]]) p.rod(WOOD, tx + x0, y0 * H, -10.5, tx + x1, y1 * H, -10.6, .15, 7);
     for (const [x, y, s] of [[-1.7, 7.4, 1.5], [.1, 9.9, 1.7], [2.4, 11.2, 1.7], [4.3, 10.6, 1.4], [1.4, 8.6, 1.0]]) p.add(G.ball(14), y > 9.5 ? OCHRE : 0xdca860, tx + x, y * H, -10.8, s, s * .7, s * .8); c.live(p.mesh({ lift: .21, shadow: false }));
-    for (let k = 0; k < 3; k++) { const l = new Part(), W = T ? 3.4 : 7; for (let i = 0; i < 6; i++) l.add(G.ball(6), L[(i + k) % 3], (r() - .5) * W * 2, r() * 8, -6 - r() * 5, .17, .04, .11, r() * 3, r() * 3, r()); const m = l.mesh({ shadow: false, lift: .24 }); m.userData.tick = (t) => { const u = (t * .07 + k / 3) % 1; m.position.set(Math.sin(t * .6 + k * 2) * .5 + u * 1.2, 4 - u * 9, 0); m.visible = u < .92; }; put(c, m); }
+    for (let k = 0; k < 3; k++) { const l = new Part(), W = T ? 3.4 : 7; for (let i = 0; i < 6; i++) l.add(G.ball(6), L[(i + k) % 3], (r() - .5) * W * 2, r() * 8, -6 - r() * 5, .17, .04, .11, r() * 3, r() * 3, r()); const m = l.mesh({ shadow: false, lift: .24 }); m.userData.tick = (t) => { const u = (t * .07 + k / 3) % 1; m.position.set(Math.sin(t * .6 + k * 2) * .5 + u * 1.2, 4 - u * 9, 0); m.visible = u < .92; }; drift(c, m); }
     view(c, { ly: 4.3, up: 3.1, back: 6.8, dx: 1.0, sun: [.15, .14, .05] }, { ly: 3.2, up: 2.3, back: 5.4, dx: 1.4, sun: [.36, .24, .05] }, [0, 2.2, -.6]);
   },
   // 우리 집이 걸어서 따라 올라왔다
@@ -158,7 +160,7 @@ const SET = {
 /** 만남: 계단참에서 거북도 함께 존다. 뒤로 산과 계단이 높다 */
 function meetStage(c, T) {
   const f = c.spec.meet ? c.spec.meet.flip : 1, z0 = c.S.center_near.z - .2; c.hooks.mood = { ...c.hooks.mood, discSize: .05, discPos: [-f * .1, .16, -1] }; soil(c, { seed: 5, z: z0 - 1, tufts: 7, keep: 1.4, wide: 4 });
-  const hd = turtleHead({ shut: true }), hy = 1.42; hd.scale.setScalar(.5); hd.position.set(f * (T ? .98 : 1.25), hy, z0 - .75); hd.rotation.y = -f * .3; hd.userData.tick = (t) => { hd.position.y = hy + Math.sin(t * .9) * .02; hd.rotation.z = -f * .1 + Math.sin(t * .9) * .02; }; c.live(hd); // 등짐에 턱을 얹고 존다
+  const hd = turtleHead({ shut: true }), hy = 1.42; hd.scale.setScalar(.5); hd.position.set(f * (T ? .98 : 1.25), hy, z0 - .75); hd.rotation.y = -f * .3; hd.rotation.z = -f * .1; hd.userData.tick = (t) => { hd.position.y = hy + Math.sin(t * .9) * .02; hd.rotation.z = -f * .1 + Math.sin(t * .9) * .02; }; c.live(hd); // 등짐에 턱을 얹고 존다
   const p = new Part(), g = peak(p, { x: f * (T ? 1.5 : 3.0), y: -.3, z: z0 - 6.5, r: T ? 1.75 : 2.7, h: T ? 4.7 : 4.2, seed: 2, pow: .72, wob: .08, n: 26 }); strokes(p, g, [[1.9, .55, .7], [2.4, .35, .5], [1.2, .84, .94]], .012); const q = new Part(); zig(p, q, g, { w: .32, n: 44, turns: 3, a0: 1.0, a1: 2.6, lamps: 9 });
   p.add(G.half(18), BRICK, f * (T ? 1.9 : 2.3), .5, z0 - 2.3, 1.15, 1.35, 1.0).rod(SKIN, f * (T ? 1.6 : 2.0), 1.0, z0 - 1.8, f * (T ? 1.1 : 1.4), 1.3, z0 - .95, .26, 10); cloud(p, -f * (T ? 1.1 : 3.4), 3.05, z0 - 8, .5, 3, 4); put(c, p.mesh({ lift: .22, shadow: false })); put(c, lit(q));
 }
