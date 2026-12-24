@@ -82,6 +82,7 @@ const P = {
   // 내 등불: 구름 위로 내민 막대 끝의 둥근 등
   lamp: () => { const p = new Part().add(G.cyl(.7, 1, 8), WD, 0, .7, 0, .05, 1.4, .05).rod(WD, 0, 1.38, 0, .36, 1.46, 0, .035, 6); puff(p, .44); lampAt(p, .34, 1.1, 0, 1); const g = grp(mk(p), lit(new Part().add(G.ball(12), LT, .34, 1.1, 0, .17, .2, .17))), s = softGlow(0xffc766, 1.7, .8); s.position.set(.34, 1.1, .1); g.add(s); g.userData.light = [.34, 1.2, .3, 0xffd08a, 4]; return g; },
   // 젖어서 줄에 널어 둔 지도
+  leftmap: () => { const m = P.wetmap(); m.rotation.y = -.6; return grp(m); }, // 오른쪽에 설 때: 다가가는 눈이 왼쪽에서 오므로 그쪽을 보게 돌려 둔다
   wetmap: () => { const p = new Part(); for (const s of [-1, 1]) p.rod(WD, s * .5, 0, 0, s * .46, 1.12, 0, .03, 5); rope(p, [-.46, 1.1, 0], [.46, 1.1, 0], .05, .012); p.add(G.box(), PL, 0, .74, 0, .74, .6, .02, 0, 0, .04); thread(p, [[-.28, .56, .02], [-.12, .72, .02], [.02, .64, .02], [.14, .84, .02], [.27, .88, .02]], .014, BR); for (const [x, y] of [[-.28, .56], [.27, .88]]) p.add(G.ball(6), BR, x, y, .02, .04, .04, .015); p.add(G.ball(8), CB, -.18, .92, .012, .12, .08, .008).add(G.ball(5), BL, .3, .32, 0, .03, .05, .03).add(G.ball(5), BL, -.2, .26, 0, .024, .04, .024); for (const x of [-.3, .3]) p.add(G.box(), MU, x, 1.06, .02, .035, .12, .04); return grp(mk(p)); },
   // 구름에 거의 잠긴 표지: 머리만 내밀고 기울었다
   sunksign: () => { const p = new Part().add(G.cyl(.8, 1, 8), WD, 0, .5, 0, .06, 1.1, .06, 0, 0, -.16).add(flat('arrow'), MU, .12, .92, .05, 1, 1, 2, 0, 0, -.1).add(flat('arrow'), PL, -.02, .62, .12, .86, .86, 2, 0, Math.PI, .22); for (const [x, y] of [[-.12, .95], [.02, .935], [.17, .92]]) thread(p, [[x, y - .04, .1], [x + .02, y + .05, .1]], .009); puff(p, .9); p.add(G.ball(10), PAPER, -.3, .12, .3, .4, .22, .26).add(G.ball(10), PAPER, .34, .1, .34, .36, .18, .26); return grp(mk(p)); },
@@ -91,7 +92,7 @@ const P = {
   porridge: () => { const p = new Part(); for (let i = 0; i < 3; i++) p.add(G.cyl(1, 1, 7), WD, 0, .07, 0, .055, .62, .055, Math.PI / 2, i * 1.05, 0); for (let i = 0; i < 3; i++) { const a = i * 2.09 + .5; p.rod(WD, Math.cos(a) * .58, 0, Math.sin(a) * .5, 0, 1.42, 0, .032, 5); } thread(p, [[0, 1.4, 0], [0, 1.0, 0]], .014); pot(p, 0, .4, 0, 1.0, BL); p.add(G.disc(14), PL, 0, .83, 0, .33, 1, .33).rod(WD, .08, .8, .04, .42, 1.12, .06, .024, 5);
     const g = grp(mk(p)), f = grp(lit(new Part().add(G.cone(7), 0xffb04a, 0, .22, .1, .16, .4, .12).add(G.cone(6), 0xffb04a, -.14, .16, .12, .09, .26, .08).add(G.cone(6), 0xffb04a, .15, .17, .12, .09, .28, .08))); f.userData.flame = true; g.add(f); const s = softGlow(0xffb84a, 2.0, .6); s.position.set(0, .35, .2); g.add(s, softSteam(1.0, .9)); g.userData.light = [0, .6, .5, 0xffb870, 5]; return g; },
   // 떠온 상자: 뚜껑이 젖혀지고 안에서 나팔 같은 소리통이 고개를 내밀었다. 밑은 구름이다
-  chest: () => { const p = new Part(); for (const [x, z, s] of [[-.66, .1, .8], [.66, .12, .85], [-.24, .4, 1], [.3, .38, .95], [0, -.2, 1]]) p.add(G.ball(11), PAPER, x, -.02, z, .42 * s, .2 * s, .3 * s);
+  chest: () => { const p = new Part(); for (const [x, z, s] of [[-.66, .1, .8], [.66, .12, .85], [-.24, .24, .85], [.3, .22, .8], [0, -.2, 1]]) p.add(G.ball(11), PAPER, x, -.05, z, .42 * s, .2 * s, .3 * s);
     p.add(G.box(), WD, 0, .32, 0, 1.06, .46, .62).add(G.box(), BR, -.36, .32, .01, .1, .47, .63).add(G.box(), BR, .36, .32, .01, .1, .47, .63).add(G.box(), MU, 0, .46, .32, .18, .18, .04).add(G.ball(5), INK, 0, .45, .35, .025).add(G.box(), INK, 0, .552, 0, .94, .012, .5);
     const lid = new Part().add(arch(.53, .62, .1), WD, 0, 0, 0).add(arch(.43, .5, .03), BL, 0, .03, .09).add(G.box(), PAPER, -.2, .2, .125, .2, .15, .01, 0, 0, .1); into(p, lid, 0, .54, -.36, 1, -.24, 0, 0); // 뚜껑 안쪽에 쪽지 한 장이 붙어 있다
     p.rod(MU, .1, .55, .05, .2, .84, .1, .04, 6); const horn = new Part().add(G.lathe([[.035, 0], [.05, .12], [.1, .26], [.2, .38], [.37, .46], [.35, .47], [.18, .4], [.0001, .3]], 15), MU, 0, 0, 0).add(G.disc(14), BR, 0, .405, 0, .215, 1, .215).add(G.disc(9), INK, 0, .415, 0, .08, 1, .08); into(p, horn, .2, .84, .1, 1, .82, 0, -.42); return grp(mk(p)); },
@@ -131,7 +132,7 @@ export const PROPS = P;
 export const BY_ID = {
   flood_loads: { load: ['pile', 1.05], cart: ['cart', 1.35], staff: ['ruler', 1.0] },
   flood_roof: { rope: ['coil', 1.1], things: ['drifting', 1.3], bell: ['bell', 1.5] },
-  flood_lamps: { lamp: ['lamp', 1.4], map: ['wetmap', 1.35], sign: ['sunksign', 2.0] },
+  flood_lamps: { lamp: ['lamp', 1.4], map: ['leftmap', 1.35], sign: ['sunksign', 2.0] },
   flood_food: { rice: ['supper', 1.1], fire: ['porridge', 1.0] },
   flood_chest: { chest: ['chest', 1.5], bell: ['bell', 1.5], roof: ['dryroof', 1.0] },
   flood_song: { drum: ['drum', 1.1], flute: ['flute', 1.2] },

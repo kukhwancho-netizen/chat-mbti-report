@@ -46,6 +46,7 @@ const P = {
   // 들꽃: 별 풀 사이에 핀 꽃 세 송이
   wildflower: () => { const p = new Part(); for (const [x, z, h, c, b] of [[-.16, 0, .98, BL, -.12], [.12, .06, .74, PAPER, .18], [.02, .14, .5, BL, .05]]) { thread(p, [[x, 0, z], [x + b * .3, h * .5, z], [x + b, h, z]], .016, GN); for (let i = 0; i < 5; i++) { const a = i * 1.257 + .3; p.add(G.ball(7), c, x + b + Math.cos(a) * .115, h + Math.sin(a) * .115, z + .02, .085, .06, .03, 0, 0, a); } p.add(G.ball(7), MU, x + b, h, z + .05, .055, .055, .04).add(G.ball(7), GN, x + .1, h * .3, z, .13, .025, .05, 0, 0, .6).add(G.ball(7), GN, x - .09, h * .42, z, .12, .025, .05, 0, 0, -.7); } return grp(mk(p)); },
   // 낡은 지도: 돌에 기대어 펼쳐 놓았다. 삐뚤빼뚤한 길과 작은 솥, 고래, 문
+  sidemap: () => { const m = P.map(); m.rotation.y = .6; return grp(m); }, // 왼쪽에 설 때: 다가가는 눈이 오른쪽에서 오므로 그쪽을 보게 돌려 둔다
   map: () => { const m = new Part().add(G.box(), PL, 0, .5, 0, 1.0, .74, .02).rod(PL, -.52, .13, .01, .52, .13, .01, .035, 7).rod(PL, -.52, .88, .01, .52, .88, .01, .035, 7); thread(m, [[-.4, .24, .02], [-.26, .36, .02], [-.32, .5, .02], [-.1, .56, .02], [.02, .42, .02], [.18, .46, .02], [.16, .64, .02], [.38, .76, .02]], .013, BR); m.add(G.half(8), BR, -.34, .6, .02, .07, .06, .015, Math.PI).add(G.ball(8), BL, .02, .32, .02, .08, .05, .012).add(G.box(), BL, .3, .56, .02, .08, .1, .012).add(starG, MU, .4, .78, .025, .05); for (const [x, y] of [[-.42, .4], [-.06, .74], [.3, .3]]) thread(m, [[x - .04, y, .02], [x, y + .05, .02], [x + .04, y, .02]], .007);
     const a = mk(m), s = new Part(); a.rotation.x = -.34; a.position.z = .1; rock(s, .1, .22, -.26, .46, .36, .26); rock(s, -.4, .1, -.12, .2, .15, .16); return grp(a, mk(s)); },
   // 지팡이: 손잡이가 굽은 마른 나무. 짚고 온 자국이 뒤로 이어진다
@@ -97,12 +98,12 @@ export const PROPS = P;
 /** 장면 id → { 소품 id: 모습 이름 또는 [모습 이름, 크기] }. 장면이 여기 있으면 적지 않은 소품은 원래 모습 그대로다 */
 export const BY_ID = {
   star_open: { bundle: ['spill', 1.25], lamp: ['starlamp', 1.25], flower: ['wildflower', 1.2] },
-  star_map: { map: ['map', 1.3], staff: ['cane', 1.15] },
+  star_map: { map: ['sidemap', 1.3], staff: ['cane', 1.15] },
   star_fire: { wood: ['logs', 1.15], fire: ['bigfire', 2.1], nook: ['nook', 1.45], seat: ['seatlog', 1.1] },
   star_umbrella: { umbrella: ['umbrella', 1.3], path: ['hilllamp', 1.4] },
   star_leave: { cairn: ['cairn', 1.6], bundle: ['bundle', 1.1] },
   star_question: { stick: ['drawstick', 1.2], sky: ['skystar', 1.6] },
-  star_child: { map: ['map', 1.2], seed: ['sapling', 1.5] },
+  star_child: { map: ['sidemap', 1.2], seed: ['sapling', 1.5] },
   star_dawn: { lamp: ['starlamp', 1.2] },
 };
 /** 소품 kind → 모습 이름. BY_ID에 없는 장면(짧은 물음)에서만 쓴다 */
