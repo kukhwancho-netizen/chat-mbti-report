@@ -230,10 +230,10 @@ const RAW = [
     cast: [who('peer', 'friend', 'left_far', 'wave')],
     props: [thing('rope', 'rope', 'left_near'), thing('stones', 'stone_pile', 'right_near')],
     caption: '건너편 바위섬에서 또래들이 빨리 오란다. 가운데 발판이 하나 없다. 쟤들은 어떻게 갔지?',
-    echoes: [{ when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 훌쩍 자라 “빨리 와!” 한다. 가운데 발판이 하나 없다.' }],
+    echoes: [{ when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 훌쩍 자라 또래들과 “빨리 와!” 한다. 가운데 발판이 하나 없다.' }],
     choices: [
       act('jump', 'walk', 'path:center_far', '빈틈', '부르는 쪽으로 빈틈을 그대로 건너뛴다', '열몇 살, 빈틈을 그대로 건너뛰었을', '뛰고 나서 무서웠다. 다들 환호하길래 나도 같이 환호했다.', { flags: ['jumped_gap'] }),
-      act('tie', 'pick', 'prop:rope', '밧줄', '밧줄로 난간을 묶어 두고 건넌다', '열몇 살, 건너기 전에 밧줄부터 묶었을', '“언제 와?”를 네 번 들었다. 다 묶고 나니 다들 내 줄을 잡고 건넌다.', { item: 'rope', flags: ['tied_bridge'] }),
+      act('tie', 'pick', 'prop:rope', '밧줄', '밧줄로 난간을 묶어 두고 건넌다', '열몇 살, 건너기 전에 밧줄부터 묶었을', '“언제 와?”를 네 번 들었다. 다 묶고 나니 다들 내 줄을 잡고 건너온다.', { item: 'rope', flags: ['tied_bridge'] }),
       act('own', 'walk', 'prop:stones', '옆 돌길', '손만 흔들어 주고 옆의 돌길로 혼자 건넌다', '열몇 살, 무리와 떨어져 돌길로 건넜을', '조금 신경 쓰여서 돌아봤다. 아무도 안 놀린다. 그새 딴 얘기 중이다.', { flags: ['own_way'] }),
     ],
   },
@@ -251,7 +251,7 @@ const RAW = [
   {
     id: 'bridge_fog', region: 'bridge', part: 'b', story: 2, time: 'night', weather: 'mist', fixedWeather: true,
     cast: [], props: [thing('seat', 'bench', 'left_near'), thing('lamp', 'lantern', 'right_near', 'glowing')],
-    caption: '안개가 발밑 한 칸만 남기고 다 가져갔다. 난간과 등불 하나는 깜빡 두고 간 모양이다.',
+    caption: '안개가 발밑 한 칸만 남기고 다 가져갔다. 한 치 앞도 안 보인다더니 진짜 한 칸이다.',
     echoes: [{ when: { flags: ['floating_lamp'] }, caption: '안개가 짙어지자 어릴 적 따라간 그 등불이 난간에 떠 있다. 그래 봐야 발밑 한 칸이다.' }],
     choices: [
       act('wait', 'wait', 'prop:seat', '난간 자리', '난간에 기대앉아 안개가 옅어지기를 기다린다', '짙은 안개 속에서 옅어질 때를 기다렸을', '한참 뒤 안개가 걷혔다. 가만히 있었을 뿐인데 뭔가 해낸 기분이다.', { weather: 'clear', flags: ['waited_fog'] }),
@@ -273,7 +273,7 @@ const RAW = [
     id: 'bridge_dog', region: 'bridge', part: 'b', time: 'night', weather: 'mist',
     cast: [who('dog', 'dog', 'center_far', 'sit')],
     props: [thing('rope', 'rope', 'right_near'), thing('bell', 'bell', 'left_near')],
-    caption: '강아지 줄이 다리 밖 바위에 걸렸다. 낑낑대다가 나를 보고 딱 멈춘다. 이제 내 일이 됐다.',
+    caption: '강아지 줄이 난간 밖 바위에 걸렸다. 낑낑대다가 나를 보고 딱 멈춘다. 이제 내 일이 됐다.',
     choices: [
       act('untie', 'pick', 'prop:rope', '걸린 줄', '난간 밖으로 몸을 내밀어 꼬인 줄을 푼다', '아직 없는 다리에서 난간 밖으로 손을 뻗어 강아지의 줄을 풀었을', '난간에 배를 걸치고 겨우 풀었다. 강아지가 저만치 앞에서 “안 와?” 하는 얼굴로 본다.', { companion: 'dog', flags: ['helped_dog'] }),
       act('soothe', 'approach', 'cast:dog', '강아지', '강아지 옆에 앉아 떨림이 가라앉기를 기다린다', '아직 없는 다리에서 겁먹은 강아지 옆에 먼저 앉았을', '옆에 앉으니 안 떤다. 줄도 느슨해졌다. 꼬리가 바닥을 톡톡 친다.', { companion: 'dog', flags: ['helped_dog'] }),
@@ -560,9 +560,9 @@ const RAW = [
     id: 'flood_lamps', region: 'flood', part: 'a', time: 'night', weather: 'clear',
     cast: [who('kid', 'child', 'center_far', 'wave')],
     props: [thing('lamp', 'lantern', 'left_near', 'glowing'), thing('map', 'map', 'right_near'), thing('sign', 'signpost', 'left_far')],
-    caption: '구름에 잠겨 바닥이 안 보이는 길을 등불로 이었다. 한 자리가 비어 아이가 못 건넌다. 줄을 놓으면 뜬다.',
+    caption: '구름에 잠겨 바닥이 안 보이는 길을 등불로 이었다. 한 자리가 비어 아이가 못 건넌다.',
     echoes: [
-      { when: { flags: ['carved_mark'] }, caption: '구름에 잠긴 길을 등불로 잇는데 한 자리가 비었다. 젊은 날 난간에 새긴 내 표시가 구름 밑에서 빛난다.' },
+      { when: { flags: ['carved_mark'] }, caption: '등불로 이은 길에 한 자리가 비어 아이가 못 건넌다. 구름 밑에서 젊은 날 난간에 새긴 내 표시가 빛난다.' },
       { when: { flags: ['lit_all'] }, caption: '계단에서 쓸어 낸 잎들이 구름에 실려 왔다. 마을이 등불로 이은 길에 한 자리가 비어 아이가 못 건넌다.' }, // lit_all은 자라는 산에서 잎을 다 쓸었다는 표시다(옛 이름 그대로). 등불은 이 마을의 것이다
     ],
     choices: [
@@ -587,7 +587,7 @@ const RAW = [
     id: 'flood_chest', region: 'flood', part: 'b', time: 'night', weather: 'clear',
     cast: [], props: [thing('chest', 'box', 'center_near', 'floating'), thing('bell', 'bell', 'right_far'), thing('roof', 'table', 'left_near')],
     caption: '임자 모를 상자가 구름에 실려 왔다. 안에서 누가 부른 옛 노래가 나온다. 음이 조금 틀렸다.',
-    echoes: [{ when: { flags: ['old_song'] }, caption: '임자 모를 상자가 구름에 실려 왔다. 어린 날 숲에서 청했던 그 자장가가 새어 나온다.' }],
+    echoes: [{ when: { flags: ['old_song'] }, caption: '임자 모를 상자가 구름에 실려 왔다. 어린 날 숲에서 청했던 그 자장가가 새어 나온다. 음이 조금 틀렸다.' }],
     choices: [
       act('search', 'pick', 'prop:chest', '떠온 상자', '상자를 살펴 임자를 알 단서를 직접 찾는다', '서로 붙든 마을에서 떠온 상자의 단서를 찾았을', '뚜껑 안쪽에 이름이 있다. 세 집 건너 산다. 온 동네를 돌 뻔했다.', { flags: ['found_owner'] }),
       act('spread', 'pick', 'prop:bell', '마을 종', '종을 울려 집집이 말을 전하게 한다', '서로 붙든 마을에서 상자 이야기를 집집이 전하게 했을', '지붕에서 지붕으로 말이 간다. 새벽 전에 임자가 왔다. 신발은 한 짝뿐이다.', { flags: ['spread_word'] }),
@@ -598,7 +598,7 @@ const RAW = [
     id: 'flood_song', region: 'flood', part: 'b', time: 'night', weather: 'clear',
     cast: [who('player', 'musician', 'left_far', 'sit')],
     props: [thing('drum', 'drum', 'left_near', 'floating'), thing('flute', 'flute', 'right_near')],
-    caption: '밤새 집들을 묶고 지붕에 모였다. 늙은 악사 곁에 북과 피리가 비었다.',
+    caption: '밤새 집들을 묶고 지붕에 모였다. 늙은 악사 곁에 북 자리와 피리 자리가 비었다.',
     echoes: [{ when: { flags: ['met_musician'] }, caption: '어린 날 숲의 악사가 늙어서 지붕에 앉아 있다. 나를 보더니 북과 피리를 가리킨다.' }],
     choices: [
       act('drum', 'pick', 'prop:drum', '북', '앞에 나가 북으로 판을 연다', '서로 붙든 마을 지붕 위에서 북으로 판을 열었을', '첫 박에 지붕이 다 흔들린다. 집들이 박자에 맞춰 둥실거린다. 조금 살살 칠 걸 그랬다.', { flags: ['opened_song'] }),
@@ -624,7 +624,7 @@ const RAW = [
     cast: [], props: [thing('bundle', 'bag', 'right_near', 'glowing'), thing('lamp', 'lantern', 'left_far'), thing('flower', 'flower', 'left_near')],
     caption: '보따리를 풀었다. 지나온 곳들이 발아래 별자리로 돋아 있다. 이 많은 걸 언제 다 넣었지.',
     echoes: [
-      { when: { items: ['box'] }, caption: '보따리를 풀자 빗소리 상자가 저절로 열린다. 이제 때가 됐나 보다. 지나온 곳들이 발아래 돋아 있다.' },
+      { when: { items: ['box'] }, caption: '보따리를 풀자 빗소리 상자가 저절로 열린다. 이제 때가 됐나 보다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
       { when: { items: ['letter'] }, caption: '보따리를 풀자 강에서 건진 편지가 나온다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
     ],
     choices: [
@@ -637,7 +637,7 @@ const RAW = [
     id: 'star_map', region: 'starpass', part: 'a', time: 'night', weather: 'clear', fixedWeather: true,
     cast: [], props: [thing('map', 'map', 'left_near'), thing('staff', 'staff', 'right_near')],
     caption: '별이 풀처럼 돋아 손에 닿는다. “다 왔다”는 말을 들은 지 한참인데 아직도 한참이다.',
-    echoes: [{ when: { flags: ['counted_steps'] }, caption: '별이 풀처럼 돋아 손에 닿는다. 열몇 살 안개 속에서 걸음을 세던 생각이 난다.' }],
+    echoes: [{ when: { flags: ['counted_steps'] }, caption: '별이 풀처럼 돋아 손에 닿는다. 안개 속을 걷던 열몇 살 때처럼, 다 왔다는데 아직 한참이다.' }],
     choices: [
       act('match', 'pick', 'prop:map', '낡은 지도', '북쪽 별을 찾아 내가 걸어온 길에 맞춘다', '별이 돋는 들판에서 북쪽 별과 걸어온 길을 맞춰 보았을', '걸어온 길이 삐뚤빼뚤하다. 그런데 북쪽 별 바로 앞으로 왔다. 신기하게.', { flags: ['matched_north'] }),
       act('reach', 'approach', 'path:center_far', '낮은 별', '나보다 오래 빛날 별들 사이에 앉아 본다', '별이 돋는 들판에서 오래 빛날 별들 사이에 앉아 보았을', '별 하나가 자리를 비켜 준다. 서로 나이는 안 물었다.', { flags: ['sat_among_stars'] }),
@@ -672,7 +672,7 @@ const RAW = [
     caption: '언덕에 닿았다. 먼저 온 이들이 물건을 하나씩 두고 간 돌탑이 있다.',
     echoes: [
       { when: { flags: ['r_shell'] }, caption: '언덕 위 돌탑에 닿았다. 보따리 맨 밑에서 어린 날의 조개껍데기가 나온다.' },
-      { when: { flags: ['raised_cairn'] }, caption: '언덕에 자라는 산에서 쌓던 그 돌탑이 와 있다. 저마다 물건을 하나씩 두고 갔다.' },
+      { when: { flags: ['raised_cairn'] }, caption: '자라는 산에서 쌓던 그 돌탑이 언덕에 와 있다. 저마다 물건을 하나씩 두고 갔다.' },
       { when: { flags: ['left_stones'] }, caption: '언덕 위 돌탑에 내가 모아 둔 돌들이 쌓여 있다. 저마다 물건도 하나씩 두고 갔다.' },
     ],
     choices: [

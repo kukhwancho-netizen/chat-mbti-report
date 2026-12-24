@@ -583,3 +583,5 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-v
 .m-draw{padding:12px 0;border-bottom:1px solid var(--line)}.m-draw>span{display:block;margin-bottom:8px;font-size:16.5px;font-weight:600}.menu .draw-b{min-height:0;justify-content:flex-start;border:1.5px solid #b9b0a0}.menu .draw-b[aria-checked=true]{border-color:#2b282a}.menu .draw-b span{color:#2b282a;font-size:inherit}.menu .draw-b img{aspect-ratio:330/250;object-position:50% 40%}
 @media (max-height:640px){.draw-b img{aspect-ratio:330/250}.draw-ask{gap:8px;padding-top:9px}}
 body.rm .draw-ask{transition:none}
+/* 폭 320px 휴대폰: 여덟 자짜리 세계 이름(「아직 없는 다리」「서로 붙든 마을」)이 오른쪽 등불 점과 겹치지 않게 머리 줄만 조금 좁힌다 */
+@media (max-width:359px){.hud{gap:5px}.hud .where{font-size:13.5px;padding:8px 9px 7px}}
