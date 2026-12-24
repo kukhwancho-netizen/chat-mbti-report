@@ -2,6 +2,7 @@
 // makePerson과 같은 모양의 값을 돌려주어 그대로 갈아 끼울 수 있다.
 // 동물을 늘리려면 SPECIES에 한 칸(머리·귀·꼬리 짓는 법)만 더하면 된다. 생김새만 바뀌고 성향·풀이에는 쓰지 않는다.
 import { THREE, clamp, lerp } from './kit.js';
+import { washCalm } from './wash.js';
 import { Part, G, INK, PAL, STEM_COLORS } from './look.js';
 
 // 둥근 덩어리의 겉에 납작한 무늬를 붙인다. R은 덩어리의 반지름 셋, d는 가운데에서 본 방향, w·l은 무늬의 너비와 길이, roll은 겉에서 돌린 각도
@@ -205,19 +206,19 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   const head = new THREE.Group(); head.position.y = HEAD_Y; spine.add(head); head.scale.setScalar(HS);
   const hp = new Part(); sp.head(hp, C, st, B); const ey = { ...sp.eye }, es0 = (ey.s || .9) * B.eyeS; ey.y += B.eyeDy; ey.x *= B.eyeX; if (FACE2) { ey.y -= .014; ey.x *= 1.06; } // 눈을 조금 낮고 넓게: 아기 얼굴
   const onHead = (x, y) => R[2] * Math.sqrt(Math.max(.05, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2)); ey.z = onHead(ey.x, ey.y) - .004 + (sp.faceZ || 0);
-  { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by) + (sp.faceZ || 0), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; if (FACE2) for (const sx of [-1, 1]) patch(hp, mixc(base, 0xff8f9c, .72), R, [sx * (bx + .02), by - .012, bz], .052, .046, 0, [0, 0, (sp.faceZ || 0) - .004], .008, 12); // 깨끗한 동그라미 하나
+  { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by) + (sp.faceZ || 0), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; if (FACE2) for (const sx of [-1, 1]) { patch(hp, mixc(base, 0xff8f84, .40), R, [sx * (bx + .03), by - .016, bz], .086, .066, 0, [0, 0, (sp.faceZ || 0) - .006], .007, 14); patch(hp, mixc(base, 0xff857c, .58), R, [sx * (bx + .026), by - .016, bz], .056, .042, 0, [0, 0, (sp.faceZ || 0) - .001], .008, 12); } // 볼의 홍조: 넓고 옅은 것 위에 작고 진한 것
     else for (const sx of [-1, 1]) hp.add(G.ball(8), mixc(base, PINK, .45), sx * bx, by, bz - .012, .082, .058, .016, 0, sx * ry).add(G.ball(8), mixc(base, PINK, .85), sx * bx, by, bz - .008, .052, .034, .016, 0, sx * ry); }
   head.add(mk(hp, sp.skin ? .36 : .3));
   const face = new THREE.Group(); head.add(face);
   let eyeM, eyes, mouth = null, tongue = null, v2f = null;
   if (FACE2) {
     // 평소에는 까만 눈동자가 눈을 거의 채우고 흰자는 얇게 비친다. 놀랄 때만 흰자가 드러난다. 눈꺼풀·눈썹·반달 눈·벌어지는 입
-    const ery = Math.atan2(ey.x / R[0] ** 2, ey.z / R[2] ** 2), erx = -Math.atan2(ey.y / R[1] ** 2, ey.z / R[2] ** 2) * .8, ew = .057 * es0, eh = .069 * es0, eyeG = new THREE.Group(); eyeG.position.y = ey.y; face.add(eyeG);
+    const ery = Math.atan2(ey.x / R[0] ** 2, ey.z / R[2] ** 2), erx = -Math.atan2(ey.y / R[1] ** 2, ey.z / R[2] ** 2) * .8, ew = .062 * es0, eh = .075 * es0, eyeG = new THREE.Group(); eyeG.position.y = ey.y; face.add(eyeG);
     const wp = new Part(), lp = new Part(), ap = new Part(), bp = new Part(), xp = new Part(), pups = [], wets = [], BR = mix(C.dark, INK, .45);
     for (const sx of [-1, 1]) { wp.add(G.ball(12), 0xffffff, sx * ey.x, 0, ey.z, ew, eh, .02, erx, sx * ery); lp.add(G.half(10), C.fur, sx * ey.x, 0, ey.z + .004, ew * 1.14, eh * 1.1, .04, erx, sx * ery); ap.add(G.torus(.24, 8, Math.PI), INK, sx * ey.x, -eh * .2, ey.z + .01, ew * .9, eh * .7, .03, erx, sx * ery);
       const by = eh * 1.42, xa = ey.x - ew * .8, xb = ey.x + ew * .65, ya = by + eh * .34, yb = by - eh * .1, fz = (sp.faceZ || 0) + .012; bp.rod(BR, sx * xa, ya, onHead(xa, ey.y + ya) + fz, sx * xb, yb, onHead(xb, ey.y + yb) + fz, .013, 5); // 안쪽이 올라간 눈썹
       if (st.old) xp.add(G.ball(8), 0xffffff, sx * ey.x, eh * 1.45, onHead(ey.x, ey.y + eh * 1.45) + .002, .055, .017, .012, erx * 1.6, sx * ery, -sx * .25);
-      const pm = new Part().add(G.ball(12), INK, 0, 0, 0, ew * .93, eh * .94, .012).add(G.ball(8), 0xffffff, -ew * .27, eh * .3, .01, ew * .32, ew * .32, .006).add(G.ball(6), 0xffffff, ew * .3, -eh * .28, .01, ew * .15, ew * .15, .005).mesh({ lift: .5, shadow: false }); pm.position.set(sx * ey.x, 0, ey.z + .014); pm.rotation.set(erx, sx * ery, 0); pups.push(pm);
+      const pm = new Part().add(G.ball(12), 0x3a241e, 0, 0, 0, ew * .93, eh * .94, .012).add(G.ball(10), 0x96603e, 0, -eh * .4, .007, ew * .6, eh * .36, .008).add(G.ball(8), 0xffffff, -ew * .27, eh * .3, .01, ew * .32, ew * .32, .006).add(G.ball(6), 0xffffff, ew * .3, -eh * .28, .01, ew * .15, ew * .15, .005).mesh({ lift: .5, shadow: false }); pm.position.set(sx * ey.x, 0, ey.z + .014); pm.rotation.set(erx, sx * ery, 0); pups.push(pm);
       const wm = new Part().add(G.ball(8), 0xffffff, 0, -eh * .58, .012, ew * .5, eh * .16, .005).add(G.ball(6), 0xffffff, -ew * .5, eh * .05, .012, ew * .13, ew * .13, .005).mesh({ lift: .5, shadow: false }); wm.position.copy(pm.position); wm.rotation.copy(pm.rotation); wm.visible = false; wets.push(wm); } // 촉촉한 눈물 빛
     for (const [x, y, z, c] of sp.dots || []) xp.add(G.ball(8), c ?? mix(C.dark, INK, .3), x, y - ey.y, z, .013, .019, .005);
     const whites = wp.mesh({ lift: .55, shadow: false }), lid = lp.mesh({ lift: .2, shadow: false, soft: true }), arcs = ap.mesh({ lift: .3, shadow: false }), brow = bp.mesh({ lift: .3, shadow: false }); lid.visible = false; arcs.visible = false; brow.visible = false; eyeG.add(whites, lid, arcs, brow, ...pups, ...wets); if (st.old || sp.dots) { const xm = xp.mesh({ lift: .5, shadow: false }); xm.position.y = ey.y; face.add(xm); } eyeM = eyeG; eyes = [eyeG];
@@ -420,7 +421,7 @@ export function facePics(kinds, color = 'white', px = 96) {
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(15.5, 1, .1, 20), sun = new THREE.DirectionalLight(0xfff4e0, 1.5); sun.position.set(1.5, 3, 4); sc.add(new THREE.HemisphereLight(0xffffff, 0xf0d8c0, 1.25), sun);
   const drop = (h) => { sc.remove(h.root); h.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
   try { for (const k of kinds) { const h = makeHero(k, color, { style: { pack: false } }); try { sc.add(h.root); h.update(0, 0, true); h.root.updateMatrixWorld(true);
-    const c = h.head.getWorldPosition(new THREE.Vector3()); c.y += .05; cam.position.set(c.x + .5, c.y + .25, c.z + 3.6); cam.lookAt(c); r.render(sc, cam); out[k] = cv.toDataURL('image/png'); } finally { drop(h); } } }
+    const c = h.head.getWorldPosition(new THREE.Vector3()); c.y += .05; cam.position.set(c.x + .5, c.y + .25, c.z + 3.6); cam.lookAt(c); washCalm(r, sc, cam); out[k] = cv.toDataURL('image/png'); } finally { drop(h); } } }
   catch (e) { /* 그림이 없으면 이름만 보인다 */ }
   finally { r.dispose(); r.forceContextLoss(); }
   return out;

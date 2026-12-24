@@ -1,5 +1,6 @@
 // 낮은 다각형 그리기 도구: 재질, 기본 도형, 합치기, 하늘, 날씨, 빛무리.
 import * as THREE from '../vendor/three-0.170.0.module.min.js';
+import { WASH, washTex, washMat, SKY_WASH, dabify, glowBlend } from './wash.js';
 export { THREE };
 
 export function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -15,7 +16,7 @@ export function mat(color, o = {}) {
   let m = MATS.get(key);
   if (!m) {
     if (o.basic) m = new THREE.MeshBasicMaterial({ color, transparent: (o.opacity ?? 1) < 1, opacity: o.opacity ?? 1, side: o.side || THREE.FrontSide, fog: o.fog !== false });
-    else m = new THREE.MeshLambertMaterial({ color, flatShading: true, emissive: o.emissive || 0x000000, emissiveIntensity: o.emissive ? (o.ei ?? 1) : 0, transparent: (o.opacity ?? 1) < 1, opacity: o.opacity ?? 1, side: o.side || THREE.FrontSide });
+    else m = washMat(new THREE.MeshLambertMaterial({ color, flatShading: true, emissive: o.emissive || 0x000000, emissiveIntensity: o.emissive ? (o.ei ?? 1) : 0, transparent: (o.opacity ?? 1) < 1, opacity: o.opacity ?? 1, side: o.side || THREE.FrontSide }), 'kitmat', { lift: o.emissive ? .6 : .22 });
     MATS.set(key, m);
   }
   return m;
@@ -69,7 +70,7 @@ export function bake(group, { shadow = true } = {}) {
     if (!b.pos.length) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-    if (!VC_MAT) { VC_MAT = new THREE.MeshLambertMaterial({ vertexColors: true }); VC_MAT_DS = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); }
+    if (!VC_MAT) { VC_MAT = washMat(new THREE.MeshLambertMaterial({ vertexColors: true }), 'kitvc'); VC_MAT_DS = washMat(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'kitvc'); }
     const m = new THREE.Mesh(g, k === 'ds' ? VC_MAT_DS : VC_MAT); m.castShadow = shadow; m.receiveShadow = true; out.add(m);
   }
   for (const o of keep) { m4.multiplyMatrices(inv, o.matrixWorld); const p = o.parent; if (p) p.remove(o); m4.decompose(o.position, o.quaternion, o.scale); out.add(o); }
@@ -89,8 +90,8 @@ export function glowTex() {
   return canvasTex('glow', 64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 }
 export function glow(color = 0xffc98a, size = 1, opacity = .8) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  s.scale.setScalar(size); s.userData.live = true; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: glowBlend(), depthWrite: false, fog: false }));
+  s.scale.setScalar(size); s.userData.live = true; s.userData.lit = true; return s;
 }
 export const FONT_SERIF = '"Hanja Serif","Nanum Myeongjo Sub","Nanum Myeongjo","AppleMyungjo",serif';
 // 글자가 적힌 종이(한자·한글). 등불과 꼬리표에 쓴다.
@@ -113,8 +114,9 @@ export const SKIES = {
 export const ELEMENT_TINT = { wood: 0x6fae7a, fire: 0xe8704a, earth: 0xd8a850, metal: 0xd9dde4, water: 0x4a78b8 };
 
 export function makeSky() {
-  const u = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, disc: { value: new THREE.Color() }, discDir: { value: new THREE.Vector3(0, .2, -1) }, discSize: { value: .08 }, tint: { value: new THREE.Color(0, 0, 0) }, tintAmt: { value: 0 } };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+  const u = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, disc: { value: new THREE.Color() }, discDir: { value: new THREE.Vector3(0, .2, -1) }, discSize: { value: .08 }, tint: { value: new THREE.Color(0, 0, 0) }, tintAmt: { value: 0 },
+    uPaper: WASH.u.uPaper, uWashTex: WASH.u.uWashTex, uPenTex: WASH.u.uPenTex, uLayers: { value: 3 }, uSeed: { value: 0 } };
+  const plain = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; }',
     fragmentShader: `varying vec3 d; uniform vec3 top, mid, hor, disc, discDir, tint; uniform float discSize, tintAmt;
       void main(){ float h = clamp(d.y, -0.2, 1.0);
@@ -125,14 +127,18 @@ export function makeSky() {
         c = mix(c, c * 0.55 + tint * 0.55, tintAmt * smoothstep(-0.1, 0.6, h));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
-      }` }));
+      }` });
+  let sm = plain; if (WASH.on) { washTex(); sm = plain.clone(); sm.uniforms = u; sm.fragmentShader = SKY_WASH; } // 새 하늘이 안 되면 plain으로 돌아간다
+  const m = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), sm); m.userData.plain = plain;
   m.renderOrder = -10; m.frustumCulled = false; m.userData.u = u; return m;
 }
 export function makeStars(seed = 7) {
   const r = rng(seed), n = 260, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const th = r() * Math.PI * 2, y = .08 + r() * .9, rad = Math.sqrt(1 - y * y); pos.set([Math.cos(th) * rad * 170, y * 170, Math.sin(th) * rad * 170], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff6dc, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 1, depthWrite: false, fog: false, map: glowTex(), blending: THREE.AdditiveBlending }));
+  const plain = new THREE.PointsMaterial({ color: 0xfff6dc, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 1, depthWrite: false, fog: false, map: glowTex(), blending: THREE.AdditiveBlending });
+  let m = plain; if (WASH.on) { const col = new Float32Array(n * 3), K = new THREE.Color(); for (let i = 0; i < n; i++) { K.set([0xfff6dc, 0xffe6a4, 0xffd6c8, 0xfff0c0][i % 4]); col.set([K.r, K.g, K.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); m = dabify(g, 4.2, { att: 0, seed: seed + 2, spread: [.4, 2.3], key: 'sky' }); }
+  const p = new THREE.Points(g, m); p.userData.plain = plain;
   p.renderOrder = -9; p.frustumCulled = false; return p;
 }
 // 겹겹이 물러나는 산 능선(수묵 느낌). 멀수록 옅다.
@@ -142,10 +148,13 @@ export function makeRidges(colors, seed = 3, { base = -1, spread = 1 } = {}) {
     const far = colors.length - 1 - li, z = -62 - far * 26, w = 300 + far * 80, n = 46, pts = [], hmax = (9 + far * 9) * spread;
     let ph = r() * 10;
     for (let i = 0; i <= n; i++) { const x = -w / 2 + w * i / n; const y = (Math.sin(i * .37 + ph) * .5 + Math.sin(i * .93 + ph * 2) * .28 + Math.sin(i * .17 + ph * .5) * .6 + 1.15) * hmax * .5 + r() * hmax * .08; pts.push([x, Math.max(1, y)]); }
-    const pos = [];
-    for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; pos.push(x0, base, z, x1, base, z, x1, y1 + base, z, x0, base, z, x1, y1 + base, z, x0, y0 + base, z); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, fog: false })); m.userData.live = true; m.renderOrder = -8 + li; m.material.depthWrite = false; g.add(m);
+    const pos = [], col = [];
+    if (WASH.on) for (let i = 0; i < n; i++) { // 마루에 물감이 고여 짙고, 아래로 물에 풀리듯 옅어진다
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], m0 = y0 * .5, m1 = y1 * .5, T = [.88, .84, .86, 1], M = [1, 1, 1, .62], B = [1, 1, 1, .08];
+      pos.push(x0, m0 + base, z, x1, m1 + base, z, x1, y1 + base, z, x0, m0 + base, z, x1, y1 + base, z, x0, y0 + base, z, x0, base, z, x1, base, z, x1, m1 + base, z, x0, base, z, x1, m1 + base, z, x0, m0 + base, z); col.push(...M, ...M, ...T, ...M, ...T, ...T, ...B, ...B, ...M, ...B, ...M, ...M); }
+    else for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; pos.push(x0, base, z, x1, base, z, x1, y1 + base, z, x0, base, z, x1, y1 + base, z, x0, y0 + base, z); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (col.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, fog: false, vertexColors: col.length > 0, transparent: col.length > 0 })); m.userData.live = true; m.renderOrder = -8 + li; m.material.depthWrite = false; g.add(m);
   });
   return g;
 }
@@ -155,7 +164,7 @@ export function makeMotes(n, { area = [8, 3, 8], color = 0xffe2a8, size = .09, c
   const r = rng(seed), pos = new Float32Array(n * 3), ph = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { pos.set([center[0] + (r() - .5) * area[0], center[1] + (r() - .5) * area[1], center[2] + (r() - .5) * area[2]], i * 3); ph.set([r() * 6.28, .3 + r() * .7, r() * 6.28], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: glowTex(), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: glowTex(), transparent: true, opacity, depthWrite: false, blending: glowBlend(), fog: false }));
   const base = pos.slice(); p.frustumCulled = false;
   p.userData.tick = (t) => { const a = g.attributes.position; for (let i = 0; i < n; i++) { const s = ph[i * 3 + 1]; a.setXYZ(i, base[i * 3] + Math.sin(t * .35 * s + ph[i * 3]) * .5, base[i * 3 + 1] + Math.sin(t * .5 * s + ph[i * 3 + 2]) * .3, base[i * 3 + 2] + Math.cos(t * .3 * s + ph[i * 3]) * .5); } a.needsUpdate = true; p.material.opacity = opacity * (.75 + .25 * Math.sin(t * 1.3)); };
   return p;

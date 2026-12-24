@@ -29,7 +29,7 @@ export function guardPhone(app) {
     const { THREE } = await import('./kit.js'), prev = st.renderer, old = prev.domElement, cv = document.createElement('canvas'); cv.className = 'stage2'; cv.setAttribute('aria-hidden', 'true');
     let r = null; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); if (r.getContext().isContextLost()) throw new Error('lost'); } catch (_) { r = null; }
     if (!r) { if (++tries < 3) timer = setTimeout(() => { if (!document.hidden) revive(); }, 2500); else giveUp(); return; }
-    r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.debug.onShaderError = () => { st.washBad = true; };
     // 처음 그림판은 손길을 받는 자리로 남기고(걸어 둔 손길 받이가 거기 있다) 보이지 않게만 한다. 새 그림판은 그 아래에 깐다
     st.canvas.before(cv); st.canvas.style.opacity = '0'; if (old !== st.canvas) old.remove();
     try { prev.dispose(); } catch (_) { /* 이미 사라진 그림판이라 치울 것이 없다 */ }

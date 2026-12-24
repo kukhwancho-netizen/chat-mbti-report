@@ -8,6 +8,8 @@ import { twoLines, recallCompare, josa } from './labels.js';
 import { openTrail } from './trail.js';
 import { doorplate, plateHold, lamps, lampsLabel, layerOf, walkedCount, restLine, stoneAt, pocketLine, dawnTalk } from './layers.js';
 import { keepsOf, keepFor } from './keeps.js';
+import { TINTS } from './tints.js';
+import { WASH } from './wash.js';
 import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 import { side } from './round.js';
 import { $, esc } from './ui.js';
@@ -18,11 +20,14 @@ const AGE_KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '�
 const ageText = (n) => (AGE_KO[n] ? `${AGE_KO[n]} 살 무렵` : `${n}살 무렵`);
 
 const TGT = 64, TGT_GAP = 10; // 누르는 자리의 크기와 서로 사이의 가장 좁은 틈(px). 시험은 44px 이상, 8px 이상으로 잰다
+/** 글 판 귀퉁이에 번지는 물감을 그 자리의 색으로(표에 없으면 그대로) */
+const dab = (name) => { const t = TINTS[name]; if (t) document.documentElement.style.setProperty('--tint', t.ui); };
 export class Journey {
   constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; this.plated = new Set(); this.again = false; /* again: 결과를 본 뒤의 더 걷기 바퀴(main.js가 켠다) */ }
 
   hud(scene, R, { onUndo, dots = true } = {}) {
     const { app, ui } = this, s = app.session.state || {}, canUndo = ((app.session.history || []).length) > 0 || !!onUndo;
+    dab(scene.region);
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', this.where(scene.region, R.name), 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
   // 머리 줄의 고장 이름과 그 아래 등불 점 일곱. 고장에서는 그 겹까지, 쉬는 자리와 동트는 고개에서는 지난 만큼(on) 켜진다
@@ -56,6 +61,7 @@ export class Journey {
   async rest(prevId, nextId) {
     const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region), again = !!this.again;
     const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
+    dab('camp');
     const b = st.buildScene({ place: 'campfire', time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
     const S = b.S, fz = S.center_near.z - .6, pl = st.player, P0 = st.portrait;
     st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
@@ -173,7 +179,7 @@ export class Journey {
     const st = this.stage, hooks = b.hooks;
     if (scene.place === 'bridge') for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
-      const black = new THREE.MeshBasicMaterial({ color: 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
+      const black = new THREE.MeshBasicMaterial({ color: WASH.on ? 0x8a5c70 : 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);
       // 그림자는 그 자리에 있는 동물의 윤곽 그대로다(귀·꼬리까지). 몸의 조각을 검은 한 겹으로 다시 그려 벽에 납작하게 붙이고, 주인과 다르게 기웃거리고 뛴다. 둘까지만 비춘다.
       const outline = (a) => { const g = new THREE.Group(); a.root.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert(); let n = 0;
@@ -414,6 +420,7 @@ export class Journey {
   // ---------- 끝: 동트는 고개 ----------
   async dawn() {
     const { app, ui, stage: st } = this, T = st.tweens, D = STORY.dawn, R = STORY.regions.dawn, E = app.engines;
+    dab('dawn');
     const spec = { place: 'dawn_pass', time: 'dawn', weather: 'clear', cast: [{ id: 'elder', role: 'elder', slot: 'center_far', pose: 'stand' }], props: [], choices: [] };
     // 동트는 고개는 겹으로 세지 않는다. 문패에는 겹 번호와 한 줄 없이 지난 만큼의 등불만 켜 둔다
     const walkedN = walkedCount(app.session.history), kept = keepsOf(app.session.history), fresh = app.keepHold, talk = dawnTalk();

@@ -1,6 +1,7 @@
 // 새 겉모습(본보기): 만화풍 음영, 굵은 어두운 테두리, 색 묶음, 먼지와 별 튀는 효과.
 // 「귀엽고 통통한 조선」 — 모양은 둥글고 뭉툭하게, 색은 넓은 면으로, 그늘은 세 단계로 또렷하게.
 import { THREE, glowTex, canvasTex } from './kit.js';
+import { WASH, washMat } from './wash.js';
 
 // ---------- 색 묶음 ----------
 export const INK = 0x3a2a26; // 테두리와 눈·입에 쓰는 따뜻한 먹색
@@ -14,11 +15,11 @@ export const PAL = {
 };
 // 천간 다섯 빛: 진한 원색이 아니라 그 빛이 도는 부드러운 털색. [털, 밝은 데, 짙은 데, 이름]
 export const STEM_COLORS = {
-  blue: { fur: 0x7cc4f6, light: 0xeaf6ff, dark: 0x3f8fd4, name: '푸른', stems: '갑·을' },
+  blue: { fur: 0x86c6ee, light: 0xfff4e2, dark: 0x4a86c0, name: '푸른', stems: '갑·을' },
   red: { fur: 0xffa694, light: 0xfff4e2, dark: 0xe66a5c, name: '붉은', stems: '병·정' },
   yellow: { fur: 0xffd450, light: 0xfff6d4, dark: 0xea962a, name: '누런', stems: '무·기' },
-  white: { fur: 0xfff5e4, light: 0xffffff, dark: 0xb9aba0, name: '하얀', stems: '경·신' },
-  black: { fur: 0x6f7394, light: 0xdcdcea, dark: 0x44486c, name: '검은', stems: '임·계' },
+  white: { fur: 0xffeed2, light: 0xfffaf0, dark: 0xd09a70, name: '하얀', stems: '경·신' },
+  black: { fur: 0x80708a, light: 0xf6e2da, dark: 0x54425e, name: '검은', stems: '임·계' },
 };
 
 // ---------- 만화풍 음영 ----------
@@ -30,7 +31,7 @@ export function toonMat({ lift = .22, side = THREE.FrontSide, transparent = fals
   const k = lift + '|' + side + '|' + opacity; let m = TOON.get(k);
   if (!m) { m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp(), side, transparent, opacity }); m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0;
     // 꼭짓점 색에 비례해 밝혀 준다(재질 하나로 여러 색을 밝힘)
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`); }; m.customProgramCacheKey = () => 'toon' + lift;
+    washMat(m, 'toon' + lift, { lift, kind: transparent && opacity < 1 ? 'cloud' : 'env' }, (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`); });
     TOON.set(k, m); }
   return m;
 }
@@ -40,10 +41,9 @@ const SOFTM = new Map();
 export function softMat({ lift = .2 } = {}) {
   let m = SOFTM.get(lift);
   if (!m) { m = new THREE.MeshLambertMaterial({ vertexColors: true });
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader
+    washMat(m, 'soft' + lift, { lift, kind: 'soft' }, (sh) => { sh.fragmentShader = sh.fragmentShader // 따뜻한 그림에서는 폭신한 털(wash.js), 아래는 그것이 안 될 때의 예전 모습
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`)
-      .replace('#include <opaque_fragment>', `float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);\n outgoingLight += (diffuseColor.rgb * .4 + .6) * rim * .2;\n float hl = pow(max(dot(normal, normalize(vec3(-.4, .72, .56))), 0.0), 20.0);\n outgoingLight += vec3(hl * .15);\n#include <opaque_fragment>`); };
-    m.customProgramCacheKey = () => 'soft' + lift; SOFTM.set(lift, m); }
+      .replace('#include <opaque_fragment>', `float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);\n outgoingLight += (diffuseColor.rgb * .4 + .6) * rim * .2;\n float hl = pow(max(dot(normal, normalize(vec3(-.4, .72, .56))), 0.0), 20.0);\n outgoingLight += vec3(hl * .15);\n#include <opaque_fragment>`); }); SOFTM.set(lift, m); }
   return m;
 }
 const PLUSH = new Map();
@@ -62,13 +62,15 @@ export function plushMat({ lift = .34 } = {}) {
 const LINES = new Map();
 export function lineMat(w = .02, color = INK) {
   const k = w + '|' + color; let m = LINES.get(k);
-  if (!m) { m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, fog: true }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(4)};`); }; m.customProgramCacheKey = () => 'line' + w; LINES.set(k, m); }
+  if (!m) { m = new THREE.MeshBasicMaterial({ color: WASH.on && color === INK ? 0x7a4b36 : color, side: THREE.BackSide, fog: true }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', WASH.on
+      ? `vec3 transformed = position + normalize(normal) * ${(w * .6).toFixed(4)} * ( 0.55 + 0.45 * sin( position.x * 9.0 + position.y * 13.0 + position.z * 7.0 ) );` // 고동색 색연필: 눌린 힘이 고르지 않다
+      : `vec3 transformed = position + normalize(normal) * ${w.toFixed(4)};`); }; m.customProgramCacheKey = () => 'line' + w + (WASH.on ? '|w' : ''); LINES.set(k, m); }
   return m;
 }
 
 // ---------- 덩어리 짓기: 여러 도형을 색과 함께 한 덩어리로 합친다 ----------
 const GEO = new Map(), M4 = new THREE.Matrix4(), N3 = new THREE.Matrix3(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), SC = new THREE.Vector3(), CC = new THREE.Color();
-const geo = (k, make) => { let g = GEO.get(k); if (!g) { g = make(); if (g.index) g = g.toNonIndexed(); GEO.set(k, g); } return g; };
+const geo = (k, make) => { let g = GEO.get(k); if (!g) { g = make(); if (g.index) g = g.toNonIndexed(); g.userData.edge = { x: 'box', y: 'cyl', d: 'disc' }[k[0]] || ''; GEO.set(k, g); } return g; };
 export const G = {
   ball: (d = 14) => geo('b' + d, () => new THREE.SphereGeometry(1, d, Math.max(6, Math.round(d * .7)))),
   half: (d = 14) => geo('h' + d, () => new THREE.SphereGeometry(1, d, Math.max(4, Math.round(d * .4)), 0, Math.PI * 2, 0, Math.PI / 2)),
@@ -83,18 +85,22 @@ export const G = {
   rbox: (w, h, dp, r = .08) => geo(`r${w}|${h}|${dp}|${r}`, () => { const s = new THREE.Shape(), x = w / 2, y = h / 2; r = Math.min(r, x, y); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); const g = new THREE.ExtrudeGeometry(s, { depth: dp, bevelEnabled: false, curveSegments: 4 }); g.translate(0, 0, -dp / 2); return g; }),
 };
 export class Part {
-  constructor() { this.pos = []; this.nor = []; this.col = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.edge = []; } // edge: 모서리까지의 거리(wash.js의 연필 선과 헤진 가장자리가 쓴다)
   // 도형, 색, 자리(x,y,z), 크기(sx,sy,sz), 돌림(rx,ry,rz)
   add(g, color, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
     M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), SC.set(sx, sy, sz)); N3.getNormalMatrix(M4); CC.set(color);
-    const P = g.attributes.position, N = g.attributes.normal;
-    for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).applyMatrix4(M4); this.pos.push(V.x, V.y, V.z); V.fromBufferAttribute(N, i).applyMatrix3(N3).normalize(); this.nor.push(V.x, V.y, V.z); this.col.push(CC.r, CC.g, CC.b); }
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.userData.edge, D = this.edge, ax = Math.abs(sx), ay = Math.abs(sy), az = Math.abs(sz);
+    for (let i = 0; i < P.count; i++) {
+      if (K === 'box') { const a = Math.abs(N.getX(i)) > .5, b = Math.abs(N.getY(i)) > .5, w = a ? az : ax, h = b ? az : ay, u = U.getX(i), v = U.getY(i); D.push(8 - u * w, 8 - (1 - u) * w, 8 - v * h, 8 - (1 - v) * h); }
+      else if (K === 'cyl') { if (Math.abs(N.getY(i)) > .98) D.push(-20, -20, -20, 8 - (P.getX(i) ** 2 + P.getZ(i) ** 2 > .01 ? 0 : 1) * Math.min(ax, az)); else { const v = P.getY(i) + .5; D.push(-20, -20, 8 - v * ay, 8 - (1 - v) * ay); } }
+      else if (K === 'disc' && Math.min(ax, az) > .3) D.push(-20, -20, -20, 100 + (P.getX(i) ** 2 + P.getZ(i) ** 2 > .01 ? 0 : 1)); // 땅의 얼룩: 물감이 마른 자리처럼 가장자리가 헤진다
+      else D.push(-20, -20, -20, -20); V.fromBufferAttribute(P, i).applyMatrix4(M4); this.pos.push(V.x, V.y, V.z); V.fromBufferAttribute(N, i).applyMatrix3(N3).normalize(); this.nor.push(V.x, V.y, V.z); this.col.push(CC.r, CC.g, CC.b); }
     return this;
   }
   // 두 점을 잇는 통통한 막대
   rod(color, ax, ay, az, bx, by, bz, r = .05, d = 8) { const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz), dir = b.clone().sub(a), len = dir.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), e = new THREE.Euler().setFromQuaternion(q), m = a.add(b).multiplyScalar(.5); return this.add(G.cap(.5, 1, d), color, m.x, m.y, m.z, r * 2, (len + r * 2) / 2, r * 2, e.x, e.y, e.z); }
   get tris() { return this.pos.length / 9; }
-  geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return g; }
+  geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); if (WASH.on && this.edge.length / 4 === this.pos.length / 3) g.setAttribute('aEdge', new THREE.Float32BufferAttribute(this.edge, 4)); return g; }
   // line: 테두리 굵기(0이면 없음), plush: 봉제 인형 재질, lineColor: 테두리 색
   mesh({ line = 0, lift = .22, shadow = true, side = THREE.FrontSide, receive = true, plush = false, soft = false, lineColor = INK } = {}) {
     const g = this.geometry(), m = new THREE.Mesh(g, soft ? softMat({ lift }) : plush ? plushMat({ lift }) : toonMat({ lift, side })); m.castShadow = shadow; m.receiveShadow = receive; m.userData.live = true;

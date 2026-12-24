@@ -1,5 +1,6 @@
 // 무대: 그리기, 빛과 하늘, 카메라, 화질 조절, 그리고 장면 조립기(buildScene).
 import { THREE, SKIES, ELEMENT_TINT, makeSky, makeStars, makeRidges, makeMotes, makeFall, makeMist, Tweens, bake, dispose, glow, mat, cyl, at, sc, lerp, clamp, ease, rng, grp } from './kit.js';
+import { WASH, SHADE0, LAMP0, washOff } from './wash.js';
 import { ground, recipeFor, pathStrip } from './places.js';
 import { makeProp } from './props.js';
 import { hero, npc, castOf, sideOf } from './cast.js';
@@ -9,7 +10,7 @@ const SLOT_NDC = {
   landscape: { left_near: [-.4, -.42], center_near: [0, -.36], right_near: [.4, -.42], left_far: [-.3, -.02], center_far: [0, .05], right_far: [.3, -.02], home: [0, -.7] },
 };
 const TIERS = [{ pr: 2, shadow: 2048 }, { pr: 1.5, shadow: 1024 }, { pr: 1.25, shadow: 1024 }, { pr: 1, shadow: 0 }, { pr: .8, shadow: 0 }, { pr: .6, shadow: 0 }];
-const C = (h) => new THREE.Color(h);
+const C = (h) => new THREE.Color(h), LUM = (c) => .2126 * c.r + .7152 * c.g + .0722 * c.b, V2 = new THREE.Vector2();
 
 export function moodFor(time = 'night', weather = 'clear') {
   const b = SKIES[time] || SKIES.night, m = { ...b, sunDir: b.sunDir.slice(), discPos: b.discPos.slice(), ridge: b.ridge.slice(), time, weather };
@@ -24,6 +25,7 @@ export function mixMood(a, b, t) {
   const m = { ...b }; for (const k of ['top', 'mid', 'hor', 'fog', 'sun', 'hemiSky', 'hemiGround', 'disc']) m[k] = C(a[k]).lerp(C(b[k]), t).getHex();
   for (const k of ['fogNear', 'fogFar', 'sunI', 'hemiI', 'discSize', 'stars']) m[k] = lerp(a[k], b[k], t);
   m.sunDir = a.sunDir.map((v, i) => lerp(v, b.sunDir[i], t)); m.discPos = a.discPos.map((v, i) => lerp(v, b.discPos[i], t)); m.ridge = a.ridge.map((c, i) => C(c).lerp(C(b.ridge[i]), t).getHex());
+  m.shade = C(a.shade ?? SHADE0).lerp(C(b.shade ?? SHADE0), t).getHex(); m.light = C(a.light ?? 0xffffff).lerp(C(b.light ?? 0xffffff), t).getHex(); for (const [k, d] of [['layers', 3], ['ridgeH', 1], ['lamp', LAMP0]]) m[k] = lerp(a[k] ?? d, b[k] ?? d, t);
   return m;
 }
 // 해시계를 돌릴 때 하늘이 따라 바뀌도록, 시각에서 하늘을 얻는다.
@@ -42,6 +44,7 @@ export class Stage {
     this.canvas = canvas; this.reduced = reduced;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (WASH.on) r.debug.onShaderError = () => { this.washBad = true; }; // 새 그림의 셰이더가 이 기기에서 안 되면 다음 장부터 예전 모습으로 그린다
     const gl = r.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
     const coarse = matchMedia('(pointer: coarse)').matches;
@@ -54,7 +57,7 @@ export class Stage {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target);
     const sc2 = this.sun.shadow.camera; sc2.left = -11; sc2.right = 11; sc2.top = 11; sc2.bottom = -11; sc2.near = 1; sc2.far = 60; this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .03;
-    this.fill = new THREE.DirectionalLight(0xffe6c8, .6); this.scene.add(this.fill, this.fill.target);
+    this.fill = new THREE.DirectionalLight(0xffe6c8, WASH.on ? .22 : .6); /* 보조 빛이 세면 그늘이 다 걷혀 납작해진다 */ this.scene.add(this.fill, this.fill.target);
     this.world = new THREE.Group(); this.scene.add(this.world);
     this.tweens = new Tweens(); if (reduced) this.tweens.speed = 100;
     this.actors = []; this.tickers = []; this.markers = []; this.lights = [];
@@ -67,15 +70,18 @@ export class Stage {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
   }
+  // 새 셰이더가 실패했을 때 한 번: 재질·하늘·별을 예전 것으로 바꾼다
+  washFail() { this.washBad = false; if (!WASH.on) return; washOff([this.scene]); this.fill.intensity = .6; this.applyMood(this.mood); }
+  washSize() { WASH.u.uPx.value = this.renderer.getPixelRatio(); WASH.u.uVH.value = this.renderer.getDrawingBufferSize(V2).y; }
   get portrait() { return this.w / this.h < .9; }
   applyTier() {
     const q = TIERS[this.tier]; this.renderer.setPixelRatio(q.pr >= 1 ? Math.min(devicePixelRatio || 1, q.pr) : q.pr);
     this.sun.castShadow = q.shadow > 0; if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
-    this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.shadowMap.needsUpdate = true; this.washSize();
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.w = w; this.h = h;
-    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.onResize) this.onResize();
+    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.washSize(); if (this.onResize) this.onResize();
   }
   applyMood(m) {
     this.mood = m; const u = this.sky.userData.u;
@@ -84,8 +90,10 @@ export class Stage {
     const fog = C(m.fog).lerp(this.tint.color, this.tint.amt * .22); this.scene.fog.color.copy(fog); this.scene.fog.near = m.fogNear; this.scene.fog.far = m.fogFar; this.renderer.setClearColor(fog);
     this.sun.color.set(m.sun).lerp(this.tint.color, this.tint.amt * .3); this.sun.intensity = m.sunI; this.sunDir = m.sunDir;
     this.hemi.color.set(m.hemiSky).lerp(this.tint.color, this.tint.amt * .35); this.hemi.groundColor.set(m.hemiGround); this.hemi.intensity = m.hemiI;
-    this.stars.material.opacity = m.stars; this.stars.visible = m.stars > .01;
-    this.ridges.children.forEach((r, i) => r.material.color.set(m.ridge[i]).lerp(this.tint.color, this.tint.amt * .2));
+    const su = this.stars.material.uniforms; if (su && su.uOp) su.uOp.value = m.stars; else this.stars.material.opacity = m.stars; this.stars.visible = m.stars > .01;
+    this.ridges.children.forEach((r, i) => r.material.color.set(m.ridge[i]).lerp(this.tint.color, this.tint.amt * .2)); this.ridges.scale.y = WASH.on ? (m.ridgeH ?? 1) : 1;
+    u.uLayers.value = m.layers ?? 3; u.uSeed.value = m.seed ?? 0; // 하늘에 올린 물감의 겹
+    const W = WASH.u; W.uShade.value.set(m.shade ?? SHADE0); W.uLight.value.set(m.light ?? 0xffffff).lerp(this.tint.color, this.tint.amt * .12); W.uLamp.value = m.lamp ?? LAMP0; W.uKey.value = Math.max(.2, m.sunI * LUM(this.sun.color)); // 그늘 물감, 고장의 빛, 등불의 힘, 해 밝기(그늘을 가르는 기준)
   }
   moodTo(m, dur = 1.6) { const a = this.mood; return this.tweens.run(dur, k => this.applyMood(mixMood(a, m, k))); }
   // 오행에 따라 장면의 빛과 색을 물들인다
@@ -243,7 +251,7 @@ export class Stage {
       m.beam.material.opacity = clamp(.22 + pulse * .12 + m.k * .3); m.beam.position.y = .5 + (still ? 0 : Math.sin(t * 1.4 + m.ph) * .08); m.g.visible = m.k > -.95;
     }
     this.syncCam(t); if (this.onFrame) this.onFrame(dt, t);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
     // 화질 자동 조절: 느리면 한 단계씩 낮춘다
     if (raw > 0 && raw < 500) { this.frames.push(raw); if (this.frames.length >= 60) { const avg = this.frames.reduce((a, b) => a + b, 0) / this.frames.length; this.fps = 1000 / avg; this.frames = []; this.fpsLog = (this.fpsLog || []).concat([Math.round(this.fps * 10) / 10]).slice(-40); if (!this.locked && avg > 34 && this.tier < TIERS.length - 1) { this.tier++; this.applyTier(); this.resize(); } } }
   }

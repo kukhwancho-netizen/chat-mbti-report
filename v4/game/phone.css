@@ -21,8 +21,8 @@ input,select,textarea{font-size:16px}
    너비 560px 이상을 함께 보는 까닭: 세로로 든 휴대폰에서 자판이 올라와 높이가 줄어든 것을 눕힌 것으로 잘못 보지 않으려고 */
 #turn{display:none}
 @media (orientation:landscape) and (max-height:480px) and (min-width:560px) and (pointer:coarse){
-  #turn{position:fixed;inset:0;z-index:95;display:grid;place-items:center;text-align:center;background:linear-gradient(#ffdfa8,#f7b98a);color:var(--ck);font-family:var(--round);padding:12px calc(24px + var(--sr)) 12px calc(24px + var(--sl))}
-  #turn i{display:block;width:40px;height:66px;margin:0 auto 14px;border:4px solid var(--ck);border-radius:10px;background:var(--cp);box-shadow:0 4px 0 var(--ck)}
+  #turn{position:fixed;inset:0;z-index:95;display:grid;place-items:center;text-align:center;background:#fff3dc;color:var(--ck);font-family:var(--round);padding:12px calc(24px + var(--sr)) 12px calc(24px + var(--sl))}
+  #turn i{display:block;width:40px;height:66px;margin:0 auto 14px;border:3px solid var(--pen);border-radius:12px;background:var(--cp)}
   #turn .t1{margin:0 0 8px;font-size:24px;line-height:1.3}
   #turn .t2{margin:0;font:600 15px/1.55 var(--gothic);max-width:420px;word-break:keep-all}
 }
@@ -37,7 +37,7 @@ input,select,textarea{font-size:16px}
 body.nogl .stage2{display:none}
 
 /* 짧게 알리는 말(주소를 복사했을 때 등) */
-.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 92px);transform:translate(-50%,12px);max-width:min(88vw,420px);background:rgba(28,22,20,.94);color:#fff6e2;font:600 15px/1.5 var(--sans);padding:12px 18px;border-radius:14px;z-index:90;opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-align:center;word-break:keep-all;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 92px);transform:translate(-50%,12px);max-width:min(88vw,420px);background:#6b4233;color:#fffaf0;font:600 15px/1.5 var(--sans);padding:12px 18px;border-radius:14px;z-index:90;opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-align:center;word-break:keep-all;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* 그림 저장: 화면에 띄운 그림은 길게 눌러 저장할 수 있어야 한다 */

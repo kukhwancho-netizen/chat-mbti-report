@@ -501,3 +501,61 @@ button.keep-note{cursor:pointer}button.keep-note:active{transform:translateY(2px
 /* 결과 머리의 한 줄 */
 .res .kept{margin:10px 0 16px;font:600 15px/1.6 var(--gothic);color:var(--ink2);word-break:keep-all}
 @media (max-width:340px){.title-card p.ln{margin:20px 16px 0;font-size:15px}.keep-note b{font-size:14.5px}.kt,.kr .kp{width:24px;height:24px}.kr-v{gap:3px}}
+
+/* ── 따뜻한 수채와 색연필. 여기부터가 지금의 겉모습이다 ──
+   글 판과 단추는 도톰한 크림 종이에 고동색 색연필 테(--frame, paper.js가 그린다)를 두르고, 귀퉁이에만 고장의 물감(--tint, tints.js의 ui)이 옅게 번진다. 글 뒤는 비운다.
+   크기와 자리는 앞의 규칙 그대로다: 테 두께만큼의 칸(border-width)은 두고 색만 비워 그림 테를 얹는다. */
+:root{--ck:#4a3028;--cp:#fffaf0;--cr:#b94c38;--cb:#56709c;--cy:#ffdc8e;--cg:#46795a;--pen:#9a6a50;--night:#fff1da;--tint:255,190,96;--seal:#ad4636;--ink:#3d2a22;--ink2:#6a5145;--ink3:#80675a;
+  --soft:0 2px 5px rgba(134,78,52,.16),0 7px 18px rgba(134,78,52,.13);--dab:radial-gradient(90px 60px at 0 0,rgba(var(--tint),.36),rgba(var(--tint),0) 100%),radial-gradient(80px 46px at 100% 100%,rgba(255,170,130,.24),rgba(255,170,130,0) 100%)}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.tgt:focus-visible{outline-color:#b5652f}
+#grain{opacity:1;mix-blend-mode:normal;background:var(--edge,none) 50% 50%/100% 100% no-repeat}
+#fade{background:var(--grain,none),radial-gradient(90% 46% at 12% 0,rgba(255,196,120,.42),rgba(255,196,120,0) 72%),radial-gradient(90% 50% at 96% 100%,rgba(246,160,140,.34),rgba(246,160,140,0) 72%),#fff5e2}#fade::after{background:var(--seal)}
+.title-card{color:var(--ck)}.title-card h2{letter-spacing:.06em;text-indent:.06em;font:400 34px/1.3 var(--round)}.title-card p{opacity:1;color:var(--ink2)}.title-card p.ln{opacity:1;color:var(--ck);font-weight:700}
+.title-card i.rule{background:rgba(154,106,80,.55)}.title-card small{color:#94502c;font:400 16px/1 var(--round);letter-spacing:.12em;text-indent:.12em}
+.title-card .lamps i{border-color:#b98a6a}.title-card .lamps i.on,.lamps i.on{background:#ffc552;border-color:#a86a2c;box-shadow:0 0 0 3px rgba(255,197,82,.34)}.lamps i{border-color:var(--pen)}
+#loading{background:radial-gradient(90% 46% at 14% 0,rgba(255,206,130,.6),rgba(255,206,130,0) 70%),radial-gradient(80% 40% at 98% 14%,rgba(246,160,150,.4),rgba(246,160,150,0) 70%),radial-gradient(100% 44% at 50% 104%,rgba(170,204,150,.45),rgba(170,204,150,0) 72%),#fff5e2;color:var(--ck)}
+.ld-bar{background:rgba(154,106,80,.22)}.ld-bar i{background:#d9793f}.ld-sub,.ld-step,.ld-slow{opacity:1}
+/* 종이쪽 */
+.cap p,.where,.ib,.hud .dots.num,.bubble,.tgt .hint,.chip,.chip.ghost,.recall .rq,.slip,.keep-note,.sheet,.letter{background-color:var(--scrap,#fffaf0);border-color:var(--pen);box-shadow:var(--soft)}
+.cap p,.bubble,.recall .rq,.keep-note,.letter{background-image:var(--dab)}
+.cap p{border-radius:22px 19px 23px 18px}.cap p.coach{background:#fff0c8;box-shadow:var(--soft)}.cap .more{background:var(--ck)}
+.ib{border-radius:22px}.where{border-radius:16px}.hud .dots.num{border-radius:16px}.tgt .hint{border-radius:15px;opacity:1}.bubble{border-radius:22px 24px 20px 23px}.recall .rq{border-radius:22px 19px 23px 20px}.keep-note{border-radius:20px}
+.bubble .who{background:var(--cr);border-color:transparent;border-radius:14px;box-shadow:none}
+.slip{border:2.5px solid var(--pen);padding:10.5px 15.5px;border-radius:19px 16px 20px 17px}
+.go{background:var(--cr);border-color:#8f3a2a;box-shadow:var(--soft);background-image:linear-gradient(rgba(255,214,170,.12),rgba(255,214,170,0) 60%)}.go:active{transform:translateY(2px);box-shadow:0 1px 3px rgba(134,78,52,.2)}
+.chip[aria-pressed=false]{background-color:#fffaf0;border-color:var(--pen);box-shadow:var(--soft)}.chip[aria-pressed=true]{background-color:var(--cy);border-color:#a86a2c;box-shadow:var(--soft)}
+.keep-note:active{box-shadow:0 1px 3px rgba(134,78,52,.2)!important}
+.kp{border-color:var(--pen);background:radial-gradient(circle at 34% 28%,#fffaf0 20%,#ffe9c2)}
+.bar,.pick{background:none}
+.bar .readout{color:var(--ck);text-shadow:none;background:rgba(255,250,240,.94);border-radius:16px;padding:8px 16px;min-height:0}.bar .readout:empty{display:none}.bar .readout small{opacity:1;color:var(--ink2)}
+.tag{background:#fffaf0;color:var(--ck);border-color:var(--pen)}.tag b{color:#94502c}.tag[aria-current=true]{border-color:#a86a2c;background:var(--cy)}
+.stone-b span{background:#fffaf0;color:var(--ck);box-shadow:var(--soft)}.stone-b[aria-pressed=true] span{background:var(--cy)}
+.age-box{background:rgba(255,250,240,.95);border-radius:20px;padding:12px 16px 6px;color:var(--ck);box-sizing:border-box}.age-box output{text-shadow:none}
+.age-box input[type=range]::-webkit-slider-runnable-track{background:#c99c7c}.age-box input[type=range]::-moz-range-track{background:#c99c7c}.age-box input[type=range]::-webkit-slider-thumb{background:var(--cr);box-shadow:0 1px 5px rgba(134,78,52,.4)}.age-box input[type=range]::-moz-range-thumb{background:var(--cr)}
+.pk-note,.pk-l{color:var(--ck);text-shadow:none;background:rgba(255,250,240,.94);border-radius:12px;padding:5px 12px}
+.sw{border-color:#fffaf0;box-shadow:0 0 0 2px var(--pen),var(--soft)}.sw.on{box-shadow:0 0 0 2px var(--pen),var(--soft)}.sw.on::after{border-color:#d9793f}.sw span{color:var(--ck);text-shadow:none;background:rgba(255,250,240,.94);border-radius:8px;padding:1px 6px}
+.flat-art{color:var(--ck)}.sheet-bg{background:rgba(108,66,52,.42)}.sheet{border-radius:26px 24px 0 0}
+.cinecut{background:#fff5e2}.cinecut.dive{background:radial-gradient(circle at 50% 46%,#fffaf0 0,#ffeccb 55%,#f8d2b4 100%)}
+/* 카드와 엽서 */
+.cards,.postcard{background:radial-gradient(90% 300px at 6% 0,rgba(255,200,110,.62),rgba(255,200,110,0) 72%),radial-gradient(90% 340px at 100% 100%,rgba(244,150,130,.46),rgba(244,150,130,0) 72%),radial-gradient(80% 280px at 90% 4%,rgba(180,204,150,.44),rgba(180,204,150,0) 72%),#fff3dc}
+.pcard{border-color:var(--pen);border-radius:28px 25px 29px 24px;box-shadow:0 3px 8px rgba(134,78,52,.16),0 16px 34px rgba(134,78,52,.18);background:radial-gradient(180px 130px at 0 0,rgba(255,206,120,.42),rgba(255,206,120,0) 100%),radial-gradient(170px 120px at 100% 100%,rgba(244,160,140,.26),rgba(244,160,140,0) 100%),#fffaf0}
+.pcard .nm{color:var(--ck);-webkit-text-stroke:0;background:linear-gradient(transparent 60%,rgba(255,205,100,.72) 62%,rgba(255,196,110,.62) 90%,transparent 93%) 0 0/100% 1.3em}
+.pcard .ribbon{border-color:transparent;border-radius:14px 16px 13px 15px}.pcard .tier{border-color:var(--pen);border-width:1.5px}
+.pcard .note,.pcard details{border-color:#d3ab90;border-width:1.5px;background:#fffdf7}.pcard .note{border-radius:14px}.pcard .fr+.fr{border-top:2px dashed #d3ab90}.pcard details details{border-width:1.5px}
+.cd-n{background:#fffaf0;color:var(--ck);border:1.5px solid var(--pen)}
+.cbtn,.jar,.pk-b,.kind,.pk-in input{border-color:var(--pen);box-shadow:var(--soft)}
+.cbtn{border-color:#8f3a2a;text-shadow:none;border-radius:22px 20px 23px 19px}.cbtn.b2{border-color:var(--pen)}.cbtn.green{border-color:#2f5a40}.cbtn.sm{box-shadow:var(--soft);border-radius:18px}
+.cbtn:active,.cbtn.sm:active,.jar:active{transform:translateY(2px);box-shadow:0 1px 3px rgba(134,78,52,.2)}.jar span,.pk-b.on em{color:#7c3a22}
+.pk-b.on,.kind.on{box-shadow:0 0 0 3px rgba(255,190,90,.6),var(--soft)}
+.cbtn:focus-visible,.jar:focus-visible,.pcard summary:focus-visible,.pk-b:focus-visible,.kind:focus-visible,.sw:focus-visible,.pk-in input:focus{outline-color:#b5652f}
+.paw{border-color:var(--pen);border-width:2px}
+.pc-ltrs b,.pc-cells i{border-color:var(--pen)}.pc-ltrs b{border-width:2px}.pc-cells i{border-width:1.5px}.pc-cells i.on{background:#c0633f;border-color:#8f3a2a}.pc-from,.pc-foot{opacity:1}
+/* 자세한 풀이: 종이결은 이 한 겹뿐. 카드 안은 민무늬 */
+.res{--paper:#fff8ea;--paper2:#fdedd2;--paper3:#f7dfbe;--line:#e6cba8;background:var(--grain,none),radial-gradient(95% 260px at 10% -20px,rgba(255,200,110,.6),rgba(255,200,110,0) 72%),radial-gradient(80% 220px at 96% 0,rgba(244,160,140,.42),rgba(244,160,140,0) 72%),#fff8ea}
+.res .card,.res .sc{border:2.5px solid var(--pen);border-radius:19px 17px 20px 18px;box-shadow:0 2px 8px rgba(134,78,52,.1);background-color:#fffcf5}.tabs{background:#fff3dc}
+.res .pg.hero h1{background:linear-gradient(90deg,rgba(255,200,96,0),rgba(255,200,96,.62) 8%,rgba(255,170,120,.5) 70%,rgba(255,170,120,0)) 0 100%/86% 12px no-repeat}
+.ltr,.pil,.tri div{background:#fffcf5}.btn{background:#6b4233;color:#fffaf0;border-radius:18px}.btn.sub{background:transparent;color:var(--ck);border-color:var(--pen)}.seg button[aria-pressed=true]{background:#6b4233}
+/* 색연필 테: 그림이 준비된 뒤에만 덧입힌다. 모서리 크기(--fr)는 요소의 둥근 정도에 맞춘다 */
+.paper .cap p,.paper .where,.paper .ib,.paper .hud .dots.num,.paper .bubble,.paper .tgt .hint,.paper .chip,.paper .recall .rq,.paper .slip,.paper .keep-note,.paper .go,.paper .pcard,.paper .cbtn,.paper .jar,.paper .pk-b,.paper .kind,.paper .res .card:not(.empty),.paper .res .sc{border-image:var(--frame) 60/var(--fr,20px)/1px stretch}
+.paper .where,.paper .hud .dots.num,.paper .tgt .hint{--fr:14px}.paper .ib,.paper .go,.paper .chip{--fr:22px}.paper .pcard{--fr:28px}.paper .cbtn.sm,.paper .kind,.paper .slip{--fr:17px}.paper .bubble,.paper .cap p{--fr:21px}.paper .cap p.coach{--fr:16px}.paper .res .card,.paper .res .sc{--fr:17px}
+@media (forced-colors:active){.paper *{border-image:none!important}}
