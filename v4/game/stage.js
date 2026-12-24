@@ -194,7 +194,7 @@ export class Stage {
     }
     this.objs = objs;
     // 나그네(등에 보따리), 가진 물건, 함께 온 이
-    const pl = hero({ age }); /* 주인공은 cast.js의 hero() 하나로 짓는다 */ const home = playerAt || S.home; pl.root.position.set(home.x, 0, home.z); pl.root.rotation.y = Math.PI; this.addActor(pl); this.player = pl; pl.items = [];
+    const pl = hero({ age }); /* 주인공은 cast.js의 hero() 하나로 짓는다 */ const home = playerAt || S.home; pl.root.position.set(home.x, 0, home.z); pl.root.rotation.y = PEN.on ? (home.x > .2 ? -.5 : .5) : Math.PI; /* 펜 선 그림에서는 이쪽으로 비스듬히 앉아 기다린다 */ this.addActor(pl); this.player = pl; pl.items = [];
     this.dressPlayer(st.items);
     this.companions = [];
     (st.companions || []).forEach((cmp, i) => { const role = typeof cmp === 'string' ? cmp : (cmp.role || 'friend'); const a = npc(role, {}); a.root.position.set(home.x + sideOf(home.x, i), 0, home.z + .5 + i * .3); a.root.rotation.y = Math.PI; this.addActor(a); this.companions.push(a); });

@@ -44,17 +44,18 @@ export async function playMeet(J, m, { hero, npc, makeDoor, forestThing }) {
   if (o.by) { const a = npc(o.by, { pose: 'sit' }); a.root.position.set(x + f * (o.by === 'child' ? .5 : .62), 0, z0 - .32); if (o.by !== 'child') a.root.scale.multiplyScalar(1.15); st.addActor(a); a.face(-f * .3, z0 + 3); a.lookAt(new THREE.Vector3(x, .5, z0)); }
   if (kind === 'hollow') kid.root.position.set(x + f * .12, 0, z0 - .85); else kid.root.position.set(f * .66, 0, z0 - 1.5); kid.setAct('hide'); kid.face(-f * .3, z0 + 3); // 처음에는 뒤쪽에 웅크리고 있다
   pl.root.position.set(-f * .8, 0, z0 + 2.6); st.companions.forEach((c, i) => { c.root.position.set(-f * (1.0 + i * .55), 0, z0 - .9 - i * .4); c.face(x, z0); });
-  const eye = { pos: new THREE.Vector3(0, 1.45, z0 + (P0 ? 5.5 : 6.2)), look: new THREE.Vector3(0, P0 ? .98 : .8, z0 - .6), fov: P0 ? 50 : 34 }; if (PEN.on) { eye.look.set(0, 2.15, z0 - .6); eye.pos.set(0, 3.9, z0 + (P0 ? 10 : 11)); Object.assign(eye, tele(eye, 2)); } st.setCam({ ...eye, pos: eye.pos.clone().add(new THREE.Vector3(0, .5, 1.1)) }); st.baseRig = eye;
+  const eye = { pos: new THREE.Vector3(0, 1.45, z0 + (P0 ? 5.5 : 6.2)), look: new THREE.Vector3(0, P0 ? .98 : .8, z0 - .6), fov: P0 ? 50 : 34 }; if (PEN.on) { eye.fov = P0 ? 40 : 30; eye.look.set(0, P0 ? 1.8 : 1.7, z0 - .6); eye.pos.set(0, 3.5, z0 + (P0 ? 10 : 11)); Object.assign(eye, tele(eye, 2)); } st.setCam({ ...eye, pos: eye.pos.clone().add(new THREE.Vector3(0, .5, 1.1)) }); st.baseRig = eye;
   // 넘기기: 머리 줄의 「건너뛰기」나 두 번 빠르게 누르기. 한 번 누르면 다음 줄로 간다
   let leave; const gone = new Promise((r) => { leave = () => r('skip'); }); let last = 0; const twice = (e) => { if (e.target && e.target.closest && e.target.closest('.hud,.sheet,.sheet-bg')) return; const n = performance.now(); if (n - last < 380) leave(); last = n; }; addEventListener('pointerdown', twice);
   ui.setHud(app.hudItems({ skip: leave })); app.mark && app.mark('meet:' + m.key); app.meet = { key: m.key, beat: 0 };
+  const toKid = () => { if (PEN.on) { pl.face(0, z0 + 2.0); pl.lookAt(kid.root.position.clone().add(new THREE.Vector3(0, .5, 1.3))); } else { pl.face(x, z0 + .8); pl.lookAt(kid.root.position.clone().setY(.5)); } }; // 펜 선 그림에서는 둘 다 이쪽으로 비스듬히 앉아 얼굴이 보인다
   const beat = async (fn) => { const r = await Promise.race([Promise.resolve(fn()), gone]); if (r === 'skip') return true; app.meet.beat++; return false; };
   try {
-    ui.fade(false); st.camTo(eye, st.reduced ? 0 : 1.4, ease.io); pl.walkTo(-f * .72, z0 + .15, { speed: 1.7 }).then(() => { pl.face(x, z0 + .8); pl.lookAt(kid.root.position.clone().setY(.5)); });
+    ui.fade(false); st.camTo(eye, st.reduced ? 0 : 1.4, ease.io); pl.walkTo(-f * .72, z0 + .15, { speed: 1.7 }).then(() => { toKid(); });
     if (await beat(() => ui.captionWait(MEET.open, 2200))) return 'skip';
     // 찾았다: 폴짝 나와 제자리로 온다. 어느 답이든 똑같이 반긴다
     kid.setAct(null); kid.hop(1); kid.feel('smile', 2.2); app.audio.chime(5);
-    if (await beat(async () => { const told = ui.captionWait(`${MEET.found} ${m.line}`, 1900); await kid.walkTo(kx, kz, { speed: 1.7 }); if (up) await T.run(.25, (t) => { kid.root.position.y = lerp(0, up, ease.out(t)) + Math.sin(t * Math.PI) * .15; }); if (up) kid.root.position.y = up; kid.face(-f * .55, z0 + 1.3); kid.lookAt(pl.root.position.clone().setY(.9)); kid.setAct(act); if (o.hop) hops(kid, st); pl.feel('smile', 2.2); pl.face(x, z0 + .8); pl.lookAt(kid.root.position.clone().setY(.5)); await told; })) return 'skip';
+    if (await beat(async () => { const told = ui.captionWait(`${MEET.found} ${m.line}`, 1900); await kid.walkTo(kx, kz, { speed: 1.7 }); if (up) await T.run(.25, (t) => { kid.root.position.y = lerp(0, up, ease.out(t)) + Math.sin(t * Math.PI) * .15; }); if (up) kid.root.position.y = up; if (PEN.on) { kid.face(kx - f * .7, z0 + 2.2); kid.lookAt(pl.root.position.clone().add(new THREE.Vector3(0, .7, 1.2))); } else { kid.face(-f * .55, z0 + 1.3); kid.lookAt(pl.root.position.clone().setY(.9)); } kid.setAct(act); if (o.hop) hops(kid, st); pl.feel('smile', 2.2); toKid(); await told; })) return 'skip';
     ui.caption(''); kid.wave = 1; setTimeout(() => { kid.wave = 0; }, 1300);
     if (await beat(() => ui.say(m.say, { who: MEET.who, actor: kid }))) return 'skip';
     ui.hush(); kid.hop(.8); pl.hop(.6); await ui.sleep(ui.fast ? 0 : 350); return 'ok';

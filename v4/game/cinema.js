@@ -6,6 +6,7 @@ import { Part, G } from './look.js';
 import { makeProp } from './props.js';
 import { hero, npc } from './cast.js';
 import { castOf } from './cinema-story.js';
+import { bendY } from './pen.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
 export const REGION_PLACE = { market: 'market', bridge: 'bridge', inn: 'inn', stairs: 'stone_stairs', ferry: 'ferry', flood: 'flood_village', starpass: 'star_pass' };
@@ -80,6 +81,8 @@ class Cine {
   // 눈에서 상대의 머리까지 사이에 주인공이 끼어 있나
   hides(rig, who, by) { const st = this.st; who.root.updateMatrixWorld(true); const hp = who.head.getWorldPosition(V(0, 0, 0)), dir = hp.clone().sub(rig.pos), len = dir.length(); st.ray.camera = st.camera; st.ray.set(rig.pos, dir.normalize()); st.ray.far = len - .25; st.ray.near = .05; const hit = st.ray.intersectObject(by.root, true).some(h => h.object.visible && !h.object.isSprite); st.ray.far = Infinity; st.ray.near = 0; return hit; }
   set(rig) { const st = this.st; st.cam.sway = 0; st.setCam(rig); st.baseRig = { pos: rig.pos.clone(), look: rig.look.clone(), fov: rig.fov }; st.camera.setViewOffset(st.w, st.h, rig.off[0], rig.off[1], st.w, st.h); st.camera.updateProjectionMatrix(); st.camera.updateMatrixWorld(true); }
+  // 땅이 둥글게 휘어 가운데서 먼 것은 그만큼 내려가 보인다. 가려짐은 휘지 않은 자리에서 재고, 눈은 마지막에 담은 것만큼 내린다(눈앞의 땅보다는 위에)
+  settle(rig, subj) { const dy = bendY(subj.x, subj.z), g = bendY(rig.pos.x, rig.pos.z); if (!dy) { this.set(rig); return; } this.set({ ...rig, pos: rig.pos.clone().setY(Math.max(rig.pos.y + dy, g + Math.min(rig.pos.y, .45))), look: rig.look.clone().setY(rig.look.y + dy) }); }
   end() { const st = this.st; this.dead = true; this.last = null; if (this.veil) { this.veil.remove(); this.veil = null; } st.camera.clearViewOffset(); st.camera.updateProjectionMatrix(); st.cam.sway = 1; }
   // 시험용 손잡이: 남는 자리에 격자로 눈길을 쏘아 주인공·상대·물건이 먼저 닿는 몫을 세고, 그 자리의 빛깔이 한 가지로 막혔는지 본다
   measure(F) { const st = this.st, objs = st.world.children.filter(o => o.visible && !o.isSprite && !o.isLight && !o.isPoints), mine = (o) => { for (; o; o = o.parent) if (this.skip.has(o)) return true; return false; }; let n = 0, hit = 0; st.ray.camera = st.camera;
@@ -130,7 +133,8 @@ export class QuickCine extends Cine {
       if (sh.of === 'duo') subj = V((at.x + mp.x) / 2, head.y * .8, (at.z + mp.z) / 2);
       const rig = this.aim(subj, sh.size * k, sh, F, sign); return { name, sign, rig, subj, head, mp, tp, yaw }; };
     for (const name of cut.shots) { for (const sign of [cut.sign, -cut.sign]) { const c = place(name, sign); if (this.blocked(c.rig, c.subj, this.skip) || (name !== 'duo' && name !== 'thing' && this.blocked(c.rig, c.head, this.skip))) continue; if (mate) { mate.root.position.copy(c.mp); if (this.hides(c.rig, mate, pl)) continue; } this.set(c.rig); if (this.loom()) continue; done = { ...c, clear: true }; break; } if (done) break; }
-    if (!done) { done = { ...place('top', 1), clear: false }; this.set(done.rig); }
+    if (!done) { done = { ...place('top', 1), clear: false }; }
+    this.settle(done.rig, done.subj);
     // 몸짓과 표정
     const { name, rig, subj, yaw, mp, tp } = done;
     if (name === 'side') pl.tread = 1; else if (name === 'thing') { pl.setAct('peek'); pl.lookAt(tp.clone().setY(.4)); } else if (name === 'shoulder') { pl.setAct(cut.act === 'wait' ? null : cut.act === 'talk' ? null : cut.act); pl.lookAt(rig.pos.clone().lerp(mp || tp || rig.pos, .55)); } else { pl.setAct(cut.act); pl.lookAt(mate && !cut.far && name === 'duo' ? rig.pos.clone().lerp(mp.clone().setY(rig.pos.y), .35) : rig.pos); }
@@ -203,7 +207,7 @@ export class MemoryCine extends Cine {
     if (!clear) { rig = this.aim(subj, sh.size * (sh.of === 'head' ? k : 1), sh, F, -cut.sign, .25); clear = !this.blocked(rig, sh.of === 'head' ? head : subj, this.skip); }
     if (!clear) { const s2 = MEMO_SHOTS[3]; rig = this.aim(V(OFF.x, .8, OFF.z - .3), s2.size, s2, F, 1, .25); clear = !this.blocked(rig, head, this.skip); }
     m.fogNear = rig.d + 2.5; m.fogFar = rig.d + 13; st.applyMood(m); /* 무대는 또렷하게, 그 너머는 안개로 지운다 */
-    if (sh.of === 'head') kid.lookAt(rig.pos); this.set(rig); kid.update(0, st.t, st.reduced);
+    if (sh.of === 'head') kid.lookAt(rig.pos); this.settle(rig, subj); kid.update(0, st.t, st.reduced);
     this.last = [item, box, wkey]; this.actor = kid; this.on = true; this.cur = s; this.prev = { key: cut.key, shot: cut.shot }; this.note(item, { ...cut, shot: 'memo' + cut.shot }, rig, F, sh.of === 'head' ? head : subj, clear); this.uncover();
   }
   // 우물가로 돌아온다(돌을 놓는 물음과 끝날 때)

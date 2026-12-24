@@ -4,6 +4,7 @@
 import { THREE, clamp, lerp } from './kit.js';
 import { washCalm } from './wash.js';
 import { PEN, PEN_BODY } from './pen.js';
+import { QUOK, U, LEG, HEAD_AT, SPREAD, legOf, armOf, torsoOf, headOf, bandOf, faceOf, setFace, inked } from './animals-pen.js';
 import { Part, G, INK, PAL, STEM_COLORS } from './look.js';
 
 // 둥근 덩어리의 겉에 납작한 무늬를 붙인다. R은 덩어리의 반지름 셋, d는 가운데에서 본 방향, w·l은 무늬의 너비와 길이, roll은 겉에서 돌린 각도
@@ -163,30 +164,34 @@ export const BABY_DEFAULT = 2;
 const GAITS = { walk: { roll: .13, b: .075, rate: 1 }, trot: { roll: .06, b: .1, rate: 1.1 }, hop: { roll: .03, b: .2, rate: 1 }, prowl: { roll: .1, b: .06, rate: .95 }, slither: { roll: .03, b: 0, rate: 1 },
   waddle: { roll: .27, b: .05, rate: 1.1 }, scurry: { roll: .07, b: .04, rate: 1.7 }, plod: { roll: .16, b: .05, rate: .8 }, bounce: { roll: .05, b: .14, rate: 1.15 } };
 export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
-  const sp = typeof kind === 'object' ? kind : (SPECIES[kind] || SPECIES.rabbit), C = typeof color === 'string' ? (STEM_COLORS[color] || STEM_COLORS.white) : color, B = PEN.on ? (typeof kind === 'object' && kind.skin ? { ...PEN_BODY, head: .84, bodyH: 1.42, bodyW: .92 } : PEN_BODY) : BABY[opt.baby ?? BABY_DEFAULT];
+  const sp = typeof kind === 'object' ? kind : (SPECIES[kind] || SPECIES.rabbit), Q = PEN.on && typeof kind === 'string' && QUOK[kind] || null /* 펜 선 그림의 새 몸 */, C0 = typeof color === 'string' ? (STEM_COLORS[color] || STEM_COLORS.white) : color, C = Q ? Q.color(C0, color) : C0, B = PEN.on ? (typeof kind === 'object' && kind.skin ? { ...PEN_BODY, head: .84, bodyH: 1.42, bodyW: .92 } : PEN_BODY) : BABY[opt.baby ?? BABY_DEFAULT];
   if (typeof kind === 'object') kind = sp.id;
   const child = opt.age != null && opt.age <= 12, old = !!opt.old || (opt.age != null && opt.age > 62);
   const st = { ...(OUTFIT[opt.outfit] || OUTFIT.hero), kind, color, ageBand: child ? 'child' : old ? 'old' : 'adult', gait: child ? 1.4 : 1.15, ...(opt.style || {}) }; if (old && !sp.skin) st.old = true;
   const S = opt.scale || (child ? .82 : 1), LW = opt.line ?? .007, skin = PEN.on ? 0xf6e0c8 : st.old ? SKIN_OLD : SKIN;
   const fur = sp.skin ? st.body : C.fur, foot = sp.skin ? (PEN.on ? st.body : 0x9a6a48) : sp.hoof ? C.dark : (typeof sp.foot === 'number' ? sp.foot : C.light), paw = sp.skin ? skin : sp.hoof ? C.dark : (typeof sp.paw === 'number' ? sp.paw : C.fur), scarf = st.scarf !== undefined ? st.scarf : (sp.skin ? null : sp.scarf);
   const LC = new THREE.Color(sp.skin ? 0x8a6a58 : C.dark).multiplyScalar(.82).getHex(), mixc = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t).getHex();
-  const V2 = true, FACE2 = !sp.skin && !PEN.on, SH = sp.shape || {}, EX = SH.leg || 0, mk = (p, lift = .3) => p.mesh({ line: sp.skin && !PEN.on ? LW : 0, lift: V2 ? .2 : lift, plush: !V2, soft: V2, lineColor: LC });
+  const V2 = true, FACE2 = !sp.skin && !PEN.on, SH = sp.shape || {}, EX = SH.leg || 0, mk = (p, lift = .3) => (Q ? inked : (_, m) => m)(p, p.mesh({ line: sp.skin && !PEN.on ? LW : 0, lift: V2 ? .2 : lift, plush: !V2, soft: V2, lineColor: LC }));
   const root = new THREE.Group(); root.userData.person = true; root.userData.hero = kind;
   const body = new THREE.Group(); root.add(body); body.scale.setScalar(S);
-  const HS = B.head * (child ? 1.05 : 1), R = sp.r, HIP = .1 + .17 * B.limb + (sp.shape && sp.shape.leg || 0), BH = B.bodyH * (sp.coil ? 1.5 : 1) * ((sp.shape && sp.shape.h) || 1), HEAD_Y = .45 * BH - .12 + R[1] * HS * .93, hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
+  const HS = (Q ? 1 : B.head) * (child ? 1.05 : 1), R = sp.r, HIP = Q ? (Q.coil ? 0 : LEG) : .1 + .17 * B.limb + (sp.shape && sp.shape.leg || 0), BH = B.bodyH * (sp.coil ? 1.5 : 1) * ((sp.shape && sp.shape.h) || 1), HEAD_Y = Q ? (Q.coil ? Q.headAt : HEAD_AT * (child ? 1.02 : 1)) : .45 * BH - .12 + R[1] * HS * .93, hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
   // 다리: 콩알만 한 발. 뱀은 다리 대신 또아리.
   const legs = [];
   for (const sx of [-1, 1]) { const thigh = new THREE.Group(); thigh.position.set(sx * .13, .02, 0); const shin = new THREE.Group(); thigh.add(shin);
-    if (!sp.coil) { const k = .55 + B.limb * .45, fp = new Part(); if (sp.foot instanceof Function) sp.foot(fp, C, k, EX); else fp.add(G.ball(10), foot, 0, -.215 * B.limb - .02, .04, .11 * k, .075 * k, .14 * k); thigh.add(mk(fp)); }
+    if (Q) { thigh.position.set(...SPREAD.stand.map((v, i) => v * U * (i ? 1 : sx))); if (!Q.coil) thigh.add(mk(legOf(C, sx))); }
+    else if (!sp.coil) { const k = .55 + B.limb * .45, fp = new Part(); if (sp.foot instanceof Function) sp.foot(fp, C, k, EX); else fp.add(G.ball(10), foot, 0, -.215 * B.limb - .02, .04, .11 * k, .075 * k, .14 * k); thigh.add(mk(fp)); }
     hips.add(thigh); legs.push({ thigh, shin }); }
   let tail = null;
-  if (sp.coil) { tail = new THREE.Group(); const p = new Part(), cy = -HIP + .105; // 낮은 똬리 한 겹과 또렷한 꼬리 끝
+  if (Q && Q.coil) { tail = new THREE.Group(); const p = new Part(); Q.base(p, C); tail.add(mk(p)); hips.add(tail); }
+  else if (sp.coil) { tail = new THREE.Group(); const p = new Part(), cy = -HIP + .105; // 낮은 똬리 한 겹과 또렷한 꼬리 끝
     p.add(new THREE.TorusGeometry(1, .36, 8, 20).toNonIndexed(), C.fur, 0, cy, 0, .3, .3, .29, Math.PI / 2);
     p.rod(C.fur, .22, cy - .02, .22, .43, cy - .03, .17, .06, 8).rod(C.fur, .43, cy - .03, .17, .53, cy + .1, .14, .045, 8).add(G.ball(12), 0xff9fb0, .545, cy + .18, .14, .055, .075, .055); for (const [x, z] of [[-.26, .16], [.0, -.3], [-.26, -.16]]) p.add(G.ball(10), C.dark, x, cy + .1, z, .06, .014, .06);
     tail.add(mk(p)); hips.add(tail); }
   // 몸통: 아래가 퍼진 물방울. 밝은 배.
-  const spine = new THREE.Group(); hips.add(spine); const chest = new THREE.Group(); spine.add(chest);
-  const tp = new Part(), prof = [[.0001, -.08], [.11, -.078], [.2, -.06], [.262, -.015], [.292, .06], [.295, .14], [.275, .22], [.235, .3], [.18, .37], [.1, .43], [.0001, .45]], bw = (sp.coil ? .62 : 1) * B.bodyW * (SH.w || 1), bh = BH;
+  const spine = new THREE.Group(); hips.add(spine); if (Q && Q.coil) spine.position.y = Q.neckAt; const chest = new THREE.Group(); spine.add(chest);
+  const tp = Q ? (Q.coil ? new Part() : torsoOf(Q, C)) : new Part(), prof = [[.0001, -.08], [.11, -.078], [.2, -.06], [.262, -.015], [.292, .06], [.295, .14], [.275, .22], [.235, .3], [.18, .37], [.1, .43], [.0001, .45]], bw = (sp.coil ? .62 : 1) * B.bodyW * (SH.w || 1), bh = BH;
+  if (Q) { if (Q.coil) Q.neck(tp, C); else if (Q.band && (typeof color === 'string' || st.scarf)) chest.add(mk(bandOf(typeof color === 'string' ? C0.fur : st.scarf))); }
+  else {
   if (sp.coil) { const cv = new THREE.CatmullRomCurve3([[0, -.16, 0], [.09, -.04, .02], [.12, .1, .02], [0, .22, 0], [-.09, .33, 0], [-.03, .45, 0], [0, .52, 0]].map(q => new THREE.Vector3(...q))); // 굵은 몸이 한 줄로 이어져 S자로 선다
     tp.add(new THREE.TubeGeometry(cv, 22, .16, 12).toNonIndexed(), fur, 0, 0, 0).add(new THREE.TubeGeometry(cv, 22, .125, 10).toNonIndexed(), C.light, 0, 0, .05);
     for (const [x, y] of [[.12, .06], [-.08, .31]]) tp.add(G.ball(12), C.dark, x, y, -.145, .07, .06, .02); }
@@ -198,23 +203,26 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   if (st.apron != null) tp.add(G.ball(14), st.apron, 0, .09 * bh, .15 * bw, .2 * bw, .2 * bh, .135).add(G.torus(.12, 16), st.apron, 0, .02, 0, .285 * bw, .26 * bw, .3, Math.PI / 2).add(G.rbox(.12, .08, .03, .03), st.apronTrim ?? 0xf08a7a, 0, .1 * bh, .29 * bw); // 앞치마와 작은 주머니
   const ny = HEAD_Y - R[1] * HS * .8, sc = PEN.on ? null : scarf ?? (sp.skin ? st.trim : null); // 머리와 몸이 만나는 자리에 목도리(사람은 옷깃)
   if (sc != null) { const rr = .2 + (.45 * bh - ny) * .28; tp.add(G.torus(.2, 18), sc, 0, ny, .0, rr * bw, rr * .92 * bw, .2, Math.PI / 2); if (scarf != null) tp.rod(sc, .12, ny - .01, rr * .9 * bw, .17, ny - .15, rr * 1.02 * bw, .045).add(G.ball(8), sc, .11, ny, rr * .92 * bw, .058); }
+  }
   chest.add(mk(tp));
   let bundle = null; // 작은 배낭. 길에서는 보이지 않고, 할아버지가 싸 주는 장면에서만 showPack()으로 보인다
-  if (st.pack && !sp.coil) { bundle = new THREE.Group(); bundle.position.set(0, .16 * bh, -.27 * bw); bundle.scale.setScalar(.75 + B.limb * .25); bundle.visible = !!opt.pack; bundle.add(mk(new Part().add(G.rbox(.3, .28, .16, .1), 0xd49a55, 0, -.02, 0).add(G.rbox(.3, .14, .18, .07), 0xb7773f, 0, .06, 0).add(G.ball(8), PAL.yellow, 0, .0, -.095, .03))); chest.add(bundle); }
+  if (st.pack && !sp.coil) { bundle = new THREE.Group(); bundle.position.set(0, Q ? 22 * U : .16 * bh, Q ? -27 * U : -.27 * bw); bundle.scale.setScalar(Q ? 1 : .75 + B.limb * .25); bundle.visible = !!opt.pack; bundle.add(mk(new Part().add(G.rbox(.3, .28, .16, .1), 0xd49a55, 0, -.02, 0).add(G.rbox(.3, .14, .18, .07), 0xb7773f, 0, .06, 0).add(G.ball(8), PAL.yellow, 0, .0, -.095, .03))); chest.add(bundle); }
   // 팔: 콩알만 하다
   const arms = [];
-  for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .255 * bw, .25 * bh, .03); sh.scale.setScalar(.45 + B.limb * .55); const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.2;
-    if (!sp.coil) { const ap = new Part(); if (sp.paw instanceof Function) sp.paw(ap, C, EX); else ap.add(G.cap(.5, 1, 10), fur, 0, -.085, 0, .16, .09, .16).add(G.ball(10), paw, 0, -.18, 0, .082, .062, .082); sh.add(mk(ap)); } sh.add(el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
+  for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * .255 * bw, .25 * bh, .03); sh.scale.setScalar(.45 + B.limb * .55); if (Q) { sh.position.set(sx * 19.5 * U, 33 * U, 11 * U); sh.scale.setScalar(1); if (Q.coil) sh.position.set(sx * .1, .2, .05); } const el = new THREE.Group(), hand = new THREE.Group(); hand.position.y = -.2;
+    if (Q) { if (!Q.coil) sh.add(mk(armOf(C, sx))); }
+    else if (!sp.coil) { const ap = new Part(); if (sp.paw instanceof Function) sp.paw(ap, C, EX); else ap.add(G.cap(.5, 1, 10), fur, 0, -.085, 0, .16, .09, .16).add(G.ball(10), paw, 0, -.18, 0, .082, .062, .082); sh.add(mk(ap)); } sh.add(el); el.add(hand); chest.add(sh); sh.rotation.z = sx * .28; arms.push({ sh, el, hand, sx }); }
   // 머리: 몸보다 크다. 이마가 넓고, 눈은 얼굴 아래쪽에 크고 반짝이게. 볼은 부드럽게 번진다.
   const head = new THREE.Group(); head.position.y = HEAD_Y; spine.add(head); head.scale.setScalar(HS);
-  const hp = new Part(); sp.head(hp, C, st, B); const ey = { ...sp.eye }, es0 = (ey.s || .9) * B.eyeS; ey.y += B.eyeDy; ey.x *= B.eyeX; if (FACE2) { ey.y -= .014; ey.x *= 1.06; } // 눈을 조금 낮고 넓게: 아기 얼굴
+  let hp = new Part(); if (Q) { if (Q.coil) Q.head(hp, C); else hp = headOf(Q, C); } else sp.head(hp, C, st, B); const ey = { ...sp.eye }, es0 = (ey.s || .9) * B.eyeS; ey.y += B.eyeDy; ey.x *= B.eyeX; if (FACE2) { ey.y -= .014; ey.x *= 1.06; } // 눈을 조금 낮고 넓게: 아기 얼굴
   const onHead = (x, y) => R[2] * Math.sqrt(Math.max(.05, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2)); ey.z = onHead(ey.x, ey.y) - .004 + (sp.faceZ || 0);
   { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by) + (sp.faceZ || 0), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; if (FACE2) for (const sx of [-1, 1]) { patch(hp, mixc(base, 0xff8f84, .40), R, [sx * (bx + .03), by - .016, bz], .086, .066, 0, [0, 0, (sp.faceZ || 0) - .006], .007, 14); patch(hp, mixc(base, 0xff857c, .58), R, [sx * (bx + .026), by - .016, bz], .056, .042, 0, [0, 0, (sp.faceZ || 0) - .001], .008, 12); } // 볼의 홍조: 넓고 옅은 것 위에 작고 진한 것
     else if (!PEN.on) for (const sx of [-1, 1]) hp.add(G.ball(8), mixc(base, PINK, .45), sx * bx, by, bz - .012, .082, .058, .016, 0, sx * ry).add(G.ball(8), mixc(base, PINK, .85), sx * bx, by, bz - .008, .052, .034, .016, 0, sx * ry); }
   head.add(mk(hp, sp.skin ? .36 : .3));
   const face = new THREE.Group(); head.add(face);
-  let eyeM, eyes, mouth = null, tongue = null, v2f = null;
-  if (FACE2) {
+  let eyeM, eyes, mouth = null, tongue = null, v2f = null, qf = null;
+  if (Q) { qf = faceOf(Q, C, mk, st.old); face.add(qf); eyeM = qf.eyes; eyes = [eyeM]; }
+  else if (FACE2) {
     // 평소에는 까만 눈동자가 눈을 거의 채우고 흰자는 얇게 비친다. 놀랄 때만 흰자가 드러난다. 눈꺼풀·눈썹·반달 눈·벌어지는 입
     const ery = Math.atan2(ey.x / R[0] ** 2, ey.z / R[2] ** 2), erx = -Math.atan2(ey.y / R[1] ** 2, ey.z / R[2] ** 2) * .8, ew = .062 * es0, eh = .075 * es0, eyeG = new THREE.Group(); eyeG.position.y = ey.y; face.add(eyeG);
     const wp = new Part(), lp = new Part(), ap = new Part(), bp = new Part(), xp = new Part(), pups = [], wets = [], BR = mix(C.dark, INK, .45);
@@ -238,13 +246,17 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   if (sp.coil) { tongue = new Part().rod(0xf08a7a, 0, 0, 0, 0, -.01, .05, .011, 6).rod(0xf08a7a, 0, -.01, .05, .02, -.012, .075, .008, 6).rod(0xf08a7a, 0, -.01, .05, -.02, -.012, .075, .008, 6).mesh({ lift: .4, shadow: false }); tongue.position.set(0, sp.mouth.y, sp.mouth.z - .005); tongue.scale.setScalar(.001); face.add(tongue); }
   }
   const ears = [];
-  if (sp.ear) for (const sx of [-1, 1]) { const e = new THREE.Group(), [x, y, z, rz] = sp.earAt; e.position.set(sx * x, y, z); e.rotation.z = -sx * rz; const p = new Part(); sp.ear(p, C); e.add(mk(p)); e.userData.rz = -sx * rz; head.add(e); ears.push(e); }
-  if (sp.tail) { tail = new THREE.Group(); tail.position.y = (bh - 1) * .02; const p = new Part(); sp.tail(p, C); tail.add(mk(p)); hips.add(tail); }
-  if (old && !sp.skin) head.add(mk(new Part().add(G.ball(10), 0xffffff, 0, -.2, .2, .1, .12, .06))); // 늙으면 흰 턱수염
+  if (Q) { if (Q.ear) for (const sx of [-1, 1]) { const e = new THREE.Group(), p = new Part(); e.position.set(sx * Q.earAt[0] * U, Q.earAt[1] * U, Q.earAt[2] * U); Q.ear(p, C, sx); e.add(mk(p)); e.userData.rz = 0; head.add(e); ears.push(e); } }
+  else if (sp.ear) for (const sx of [-1, 1]) { const e = new THREE.Group(), [x, y, z, rz] = sp.earAt; e.position.set(sx * x, y, z); e.rotation.z = -sx * rz; const p = new Part(); sp.ear(p, C); e.add(mk(p)); e.userData.rz = -sx * rz; head.add(e); ears.push(e); }
+  let treat = null; if (Q && Q.rest) { const p = new Part(); Q.rest(p, C); treat = mk(p); treat.position.set(0, 21.5 * U, 28 * U); treat.rotation.x = -.12; chest.add(treat); } // 쉴 때 안고 있는 것
+  if (Q) { if (Q.tail) { tail = new THREE.Group(); const p = new Part(); Q.tail(p, C); tail.add(mk(p)); hips.add(tail); } }
+  else if (sp.tail) { tail = new THREE.Group(); tail.position.y = (bh - 1) * .02; const p = new Part(); sp.tail(p, C); tail.add(mk(p)); hips.add(tail); }
+  if (old && Q) { if (!Q.coil) head.add(mk(new Part().add(G.ball(10), 0xffffff, 0, -27 * U, 21 * U, 8 * U, 9 * U, 5 * U))); }
+  else if (old && !sp.skin) head.add(mk(new Part().add(G.ball(10), 0xffffff, 0, -.2, .2, .1, .12, .06))); // 늙으면 흰 턱수염
 
   const P = { root, body, hips, spine, chest, head, face, legs, arms, eyes, ears, tail, brows: [], beard: null, skirt: null, bundle, mouth, role: opt.role || 'player', style: st, kind, color, hero: true,
     pose: 'stand', phase: Math.random() * 6, blinkAt: 1 + Math.random() * 3, talk: 0, talking: false, look: null, lookY: 0, lookX: 0, walkAmt: 0, goal: null, speed: 1.25, breath: 1.9,
-    sadK: 0, habit: 0, idleT: 3 + Math.random() * 4, yawn: 0, flick: 0, glance: null, glanceT: 4 + Math.random() * 3, held: null, gesture: 0, wave: 0, bow: 0, crouch: 0, reach: 0, strike: 0, tie: 0, offer: 0, nodT: 0, mood: 'calm', moodK: 0, hopT: 0, act: null, items: [], dashing: 0, fours: 0, foursK: 0, tread: 0, wob: 0, gait: sp.gait || 'walk' };
+    sadK: 0, habit: 0, idleT: 3 + Math.random() * 4, yawn: 0, flick: 0, glance: null, glanceT: 4 + Math.random() * 3, held: null, gesture: 0, wave: 0, bow: 0, crouch: 0, reach: 0, strike: 0, tie: 0, offer: 0, nodT: 0, mood: 'calm', moodK: 0, hopT: 0, act: null, items: [], dashing: 0, fours: 0, foursK: 0, tread: 0, wob: 0, sitK: 1, gait: sp.gait || 'walk' };
   const GT = GAITS[P.gait] || GAITS.walk;
   P.showPack = (on = true) => { if (bundle) bundle.visible = !!on; return P; };
   P.setPose = (pose) => { P.pose = pose; return P; };
@@ -273,22 +285,24 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
     P.walkAmt = lerp(P.walkAmt, moving ? 1 : march ? Math.min(1, march) : 0, Math.min(1, dt * 9));
     if (moving) P.phase += dt * Math.min(P.speed, 3) * 6.2 * st.gait * GT.rate * (1 + G4 * .5); else if (march) P.phase += dt * 8 * march;
     const w = P.walkAmt, sw = Math.sin(P.phase), br = Math.sin(t * P.breath + P.phase * .01), sit = P.pose === 'sit' || P.pose === 'sleep' || A.sit;
+    if (Q && !Q.coil) { const up = moving || march || G4 > .3 || P.dashing || P.pose === 'work' || (P.act && !A.sit); P.sitK = lerp(P.sitK, up ? 0 : 1, dt > 0 && !still ? Math.min(1, dt * 9) : 1); } const K = P.sitK; // 멈추면 앉아서 앞발을 모으고, 걸을 때 일어선다
     const crouch = Math.max(P.crouch, A.crouch || 0), bow = Math.max(P.bow, A.bow || 0);
     // 통통 튀는 걸음과 눌림·늘어남
     P.hopT = Math.max(0, P.hopT - dt * 2.4); if (A.hop && P.hopT < .15) P.hopT = .55 * A.hop;
     const hop = Math.abs(Math.sin(P.hopT * Math.PI * 2)) * P.hopT * .2 * amp, hopG = gait === 'hop' && !sp.coil, bound = Math.max(0, Math.sin(P.phase)) ** .8;
     const step = (G4 > .5 ? bound * .16 : hopG ? Math.abs(Math.sin(P.phase * .5)) ** .7 * .2 : Math.abs(Math.sin(P.phase)) * GT.b) * w * amp;
-    hips.position.y = (sit ? HIP * .5 : HIP - crouch * .1) + step + hop;
+    hips.position.y = (Q ? HIP * (1 - K) * (1 - crouch * .5) : sit ? HIP * .5 : HIP - crouch * .1) + step + hop;
     const land = (G4 > .5 || hopG ? .13 : gait === 'slither' ? 0 : .05) * w * amp, sq = (hop + step * (G4 > .5 || hopG ? .9 : .5)) * 1.1 - land + br * .012 * amp, shrink = A.shrink || 1; body.scale.set(S * (1 - sq * .5) * shrink, S * (1 + sq) * shrink * (1 - crouch * .12), S * (1 - sq * .5) * shrink);
     const lean = (st.old || old ? .1 : .02) + bow * .5 + crouch * .35 + P.strike * .12 + P.tie * .25 + (A.lean || 0) + (P.pose === 'sleep' ? .4 : 0);
     const F4 = sp.coil ? .55 : .72; // 네 발로 달릴 때 몸을 앞으로 눕히는 만큼
     spine.rotation.x = lean + w * .08 + G4 * (F4 + Math.sin(P.phase) * .14 * w) + (gait === 'prowl' ? .1 * w : 0); spine.rotation.z = sw * (gait === 'slither' ? 0 : .07) * w * (1 - G4 * .6) + Math.sin(t * 9) * .04 * P.strike * amp + Math.sin(t * 2) * (A.sway || 0) * amp + Math.sin(t * 15) * P.wob * P.wob * .16 * amp; spine.rotation.y = gait === 'prowl' ? -sw * .14 * w * (1 - G4) : 0;
     hips.rotation.y = sw * (gait === 'prowl' ? .24 : .1) * w * (1 - G4); body.rotation.z = Math.cos(P.phase) * GT.roll * w * amp * (1 - G4); body.position.x = gait === 'slither' ? Math.sin(P.phase * .5) * .13 * w * amp : 0; if (tail && sp.coil) tail.position.x = -Math.sin(P.phase * .5 - .9) * .1 * w * amp;
-    legs.forEach((l, i) => { const s = G4 > .5 ? Math.sin(P.phase + 2.2) * 1.3 : hopG ? Math.sin(P.phase * .5) ** 2 * 1.2 - .3 : (i ? -sw : sw) * (gait === 'trot' ? 1.25 : 1); l.thigh.rotation.x = sit ? -1.45 : -s * .75 * w - crouch * .5 + G4 * .25; l.thigh.rotation.z = sit ? (i ? .25 : -.25) : 0; });
+    legs.forEach((l, i) => { const s = G4 > .5 ? Math.sin(P.phase + 2.2) * 1.3 : hopG ? Math.sin(P.phase * .5) ** 2 * 1.2 - .3 : (i ? -sw : sw) * (gait === 'trot' ? 1.25 : 1); l.thigh.rotation.x = sit ? -1.45 : -s * .75 * w - crouch * .5 + G4 * .25; l.thigh.rotation.z = sit ? (i ? .25 : -.25) : 0;
+      if (Q) { l.thigh.rotation.x = -s * .75 * w * (1 - K); l.thigh.rotation.z = 0; for (const [ax, n] of [['x', 0], ['y', 1], ['z', 2]]) l.thigh.position[ax] = lerp(SPREAD.stand[n], SPREAD.sit[n], K) * U * (n ? 1 : i ? 1 : -1); } });
     arms.forEach((a, i) => {
       const s = i ? sw : -sw; let rx = -s * .8 * w, rz = a.sx * .28; if (hopG && G4 < .5) rx = -.55 * w;
       if (G4 > .02) { rx = lerp(rx, -F4 - .15 + Math.sin(P.phase + i * .35) * .95 * w, G4); rz = lerp(rz, a.sx * .1, G4); }
-      if (sit) { rx = -.5; rz = a.sx * .2; }
+      if (Q) { rx = lerp(rx, -.95, K); rz = lerp(rz, -a.sx * .58, K); } else if (sit) { rx = -.5; rz = a.sx * .2; }
       if (P.pose === 'work') { rx = -1.0 + Math.sin(t * 3.2 + i * 3.14) * .3 * amp; }
       const pre = i ? A.R : A.L; if (pre) { rx = pre[0]; rz = a.sx * pre[1]; }
       if (i === 1 && (P.pose === 'wave' || P.wave > 0)) { const k = P.pose === 'wave' ? 1 : P.wave; rx = lerp(rx, -2.7, k); rz = lerp(rz, .3 + Math.sin(t * 8) * .35 * amp, k); }
@@ -304,11 +318,11 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
     let ty = A.yaw || 0, tx = (P.pose === 'sleep' ? .45 : 0) + (A.pitch || 0);
     if (P.look) { tmp.copy(P.look); head.parent.worldToLocal(tmp); ty = clamp(Math.atan2(tmp.x, tmp.z), -1.0, 1.0); tx += clamp(-Math.atan2(tmp.y - .7, Math.hypot(tmp.x, tmp.z)), -.4, .4); }
     else if (!still && !moving && !P.act) { const q = Math.sin(t * .5 + P.phase); ty = Math.sign(q) * Math.min(1, Math.abs(q) * 2.2) * .42;
-      if (P.glance) { P.glanceT -= dt; if (P.glanceT < 1.6) { tmp.copy(P.glance); head.parent.worldToLocal(tmp); ty = clamp(Math.atan2(tmp.x, tmp.z), -1.45, 1.45); tx -= .12; } if (P.glanceT < 0) P.glanceT = 4 + Math.random() * 4; } }
+      if (P.glance) { P.glanceT -= dt; if (P.glanceT < 1.6) { tmp.copy(P.glance); head.parent.worldToLocal(tmp); ty = clamp(Math.atan2(tmp.x, tmp.z), Q ? -.8 : -1.45, Q ? .8 : 1.45); tx -= .12; } if (P.glanceT < 0) P.glanceT = 4 + Math.random() * 4; } }
     P.talk = lerp(P.talk, (P.talking || A.say) ? 1 : 0, Math.min(1, dt * 6));
     if (P.nodT > 0) { P.nodT -= dt; tx += Math.max(0, Math.sin(P.nodT / .45 * Math.PI * 2)) * .25 * amp; }
     P.lookY = lerp(P.lookY, ty, Math.min(1, dt * 5)); P.lookX = lerp(P.lookX, tx, Math.min(1, dt * 7));
-    head.rotation.set(P.lookX - lean * .6 - G4 * (F4 - .05) + (gait === 'trot' ? Math.sin(P.phase * 2) * .07 * w * (1 - G4) : 0), P.lookY, (A.tilt || 0) + Math.sin(t * .9 + P.phase) * .04 * amp + sw * .05 * w); head.position.y = HEAD_Y + br * .006 * amp - P.sadK * .02;
+    head.rotation.set(P.lookX - lean * .6 - G4 * (F4 - .05) + (gait === 'trot' ? Math.sin(P.phase * 2) * .07 * w * (1 - G4) : 0), P.lookY, (A.tilt || 0) + (Q ? Q.tilt * (1 - Math.min(1, Math.abs(P.lookY))) : 0) + Math.sin(t * .9 + P.phase) * .04 * amp + sw * .05 * w); head.position.y = HEAD_Y + br * .006 * amp - P.sadK * .02;
     // 귀와 꼬리는 한 박자 늦게 흔들린다
     if (!still && !moving) { P.idleT -= dt; if (P.idleT < 0) { P.idleT = 5 + Math.random() * 5; const hb = sp.habit || 'flick'; if (hb === 'yawn') P.yawn = 1.5; else if (hb === 'nose') P.habit = .9; else P.flick = .5; } }
     P.yawn = Math.max(0, P.yawn - dt); P.flick = Math.max(0, P.flick - dt); const fl = Math.sin(P.flick * 50) * (P.flick > 0 ? .3 : 0) * amp, yw = Math.sin(Math.min(1, P.yawn / 1.5) * Math.PI) * (P.yawn > 0 ? 1 : 0);
@@ -321,10 +335,13 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
     if (P.mood !== P._mood0) { if (P.mood !== 'calm') P.hopT = 1; P._mood0 = P.mood; }
     const smile = (P.mood === 'smile' || A.mood) ? 1 : 0, wow = P.mood === 'surprise' ? 1 : 0; P.sadK = lerp(P.sadK, P.mood === 'sad' ? 1 : 0, Math.min(1, dt * 6)); P.moodK = lerp(P.moodK, smile - wow, Math.min(1, dt * 7));
     const mk2 = P.moodK, jaw = (Math.sin(t * 10) * .5 + .5) * P.talk * amp;
-    if (v2f) { const open = clamp(jaw * .9 + Math.max(0, mk2) * .8 + Math.max(0, -mk2) * 1.0 + yw * 1.1, 0, 1.3); v2f.mo.visible = open > .14; mouth.visible = !v2f.mo.visible; v2f.mo.scale.set(1 + Math.max(0, mk2) * .55 - Math.max(0, -mk2) * .4, Math.max(.2, open), 1); mouth.scale.set(1 + Math.max(0, mk2) * .4, 1 - 1.9 * P.sadK, 1); }
+    if (treat) treat.visible = K > .7 && !P.held && !P.act && P.pose !== 'sleep' && P.pose !== 'wave' && !(P.wave > 0 || P.gesture > .05 || P.reach > 0 || P.strike > 0 || P.tie > 0 || P.offer > 0) && !(bundle && bundle.visible);
+    if (qf) { /* 아래에서 */ }
+    else if (v2f) { const open = clamp(jaw * .9 + Math.max(0, mk2) * .8 + Math.max(0, -mk2) * 1.0 + yw * 1.1, 0, 1.3); v2f.mo.visible = open > .14; mouth.visible = !v2f.mo.visible; v2f.mo.scale.set(1 + Math.max(0, mk2) * .55 - Math.max(0, -mk2) * .4, Math.max(.2, open), 1); mouth.scale.set(1 + Math.max(0, mk2) * .4, 1 - 1.9 * P.sadK, 1); }
     else if (mouth) mouth.scale.set(1 + Math.max(0, mk2) * .5 - Math.max(0, -mk2) * .4, (1 + jaw * 1.8 + Math.max(0, mk2) * .5 + Math.max(0, -mk2) * 1.4 + yw * 2.6) * (1 - 1.8 * P.sadK), 1);
     P.blinkAt -= dt; let es = 1 + Math.max(0, -mk2) * .25; if (P.pose === 'sleep' || A.sleepy) es = .16; else if (P.blinkAt < .12) es = .1; else if (yw > .3) es = .15; else if (P.sadK > .5) es = .6; else if (mk2 > .5) es = .72; if (P.blinkAt < 0) P.blinkAt = 2 + Math.random() * 3;
-    if (v2f) { const happy = mk2 > .55 && P.pose !== 'sleep' && !A.sleepy, wow2 = Math.max(0, -mk2), shut = es < .3, line = happy || shut, sad = P.sadK, cover = line ? 0 : sad * .2, ps = 1 - wow2 * .34 + sad * .04;
+    if (qf) setFace(qf, { happy: mk2 > .55 && P.pose !== 'sleep' && !A.sleepy, shut: es < .3, sad: P.sadK, wow: Math.max(0, -mk2), open: clamp(jaw + Math.max(0, -mk2) + yw, 0, 1.2) });
+    else if (v2f) { const happy = mk2 > .55 && P.pose !== 'sleep' && !A.sleepy, wow2 = Math.max(0, -mk2), shut = es < .3, line = happy || shut, sad = P.sadK, cover = line ? 0 : sad * .2, ps = 1 - wow2 * .34 + sad * .04;
       v2f.arcs.visible = line; v2f.arcs.scale.y = happy ? 1 : -.55; v2f.whites.visible = !line; for (const pm of v2f.pups) { pm.visible = !line; pm.scale.set(ps, ps, 1); } for (const wm of v2f.wets) wm.visible = !line && sad > .35;
       v2f.lid.visible = cover > .02; v2f.lid.position.y = v2f.eh * (1.08 - cover); v2f.brow.visible = sad > .25 && !happy; v2f.eyeG.scale.set(1, 1 + wow2 * .2, 1); }
     else eyeM.scale.y = lerp(eyeM.scale.y, es, Math.min(1, dt * 30));

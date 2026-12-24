@@ -9,8 +9,8 @@ export const DRAW_BASE = DRAWS.find((d) => d.base).id;
 export const PEN = { on: true, draw: DRAW_BASE };
 export const PAPER = 0xfdf9ee, LAMP = 0xf3c455;
 const BEND = PEN.on ? .0125 : 0; // 땅이 둥글게 휜 정도
-export const bendY = (x, z) => -BEND * (x * x + z * z);
-if (BEND) THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `vec4 penW = modelMatrix * mvPosition; penW.y -= ${BEND.toFixed(4)} * dot( penW.xz, penW.xz ); mvPosition = viewMatrix * penW;`);
+export const bendY = (x, z) => { if (z > 28) z -= 46; return -BEND * (x * x + z * z); }; // 회상 무대는 멀리(z 46) 따로 서 있으므로 거기서는 그 자리가 가운데다
+if (BEND) THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `vec4 penW = modelMatrix * mvPosition; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, modelMatrix[3].z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); mvPosition = viewMatrix * penW;`);
 
 // ---------- 고른 그림 ----------
 const hear = new Set();
