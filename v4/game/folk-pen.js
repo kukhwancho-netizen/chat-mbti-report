@@ -4,7 +4,7 @@ import { G, INK, Part } from './look.js';
 import { QUOK, U, BODY, FACE, surface, ball, decal, oval, stroke, limb, fine, both, muzzle } from './animals-pen.js';
 import { behind, slab, fluff, wire, bands, mix, disc, nostrils, HOOF } from './zodiac-pen.js';
 
-const BASE = { own: true, dim: true, lite: 24, eyeR: [2.9, 3.3], color: (C) => C };
+const BASE = { own: true, dim: true, lite: 22, rows: 15, eyeR: [2.9, 3.3], color: (C) => C };
 const EAR = surface([[0, -4], [6.6, 0], [7.6, 8], [4, 17], [0, 21]], .5, 9);
 const RING = [[[6, 6, -17], [27, 3.5, -26], [43, 9, -22], [50, 23, -17], [48, 37, -15]], [6, 9, 10.4, 10, 7]];
 /** 이미 놓은 덩어리의 뒤쪽을 다른 색으로 */
@@ -26,8 +26,8 @@ export const FOLK = {
     ear(p, C, k) { p.add(EAR.geo(12), C.fur, 0, 0, 0, 1, 1, EAR.deep); wire(p, INK, [[-1.6, 17, 0], [-2.6, 25, 0]], .5); wire(p, INK, [[1, 18, 0], [1.6, 26, 0]], .5); }, earAt: [19, 22, 0], earRz: .28,
     tail(p, C) { limb(p, C.fur, [[6, 7, -18], [26, 6, -29], [43, 20, -29], [47, 42, -25], [38, 58, -24], [27, 52, -23]], [6, 11, 14, 14.6, 11, 5], { flat: .7, n: 16, d: 10 }); wire(p, INK, [[33, 14, -18], [42, 28, -18], [42, 43, -15]], .4); } },
   // 솜씨꾼 고슴도치: 얼굴만 내놓은 가시 옷
-  hedgehog: { ...BASE, size: .76, tilt: .05, eyeY: -7, face(p, C) { backside(p, C.dark, 4); fluff(p, C.dark, [0, 3.4, -6.4], [35.6, 27, 28], 52, 9, { d: 30, spike: true }); decal(p, FACE, C.light, oval(0, -17, 14, 9), .003, 3); },
-    ear(p, C, k) { disc(p, C, k, 7, 7, 4.4, C.light, 3.6, 3.6); }, earAt: [27, 14, 9], body(p, C) { backside(p, C.dark, 3); fluff(p, C.dark, [0, 23, -6.4], [30, 23, 23.6], 40, 7, { d: 26, spike: true }); } },
+  hedgehog: { ...BASE, size: .76, tilt: .05, eyeY: -7, face(p, C) { backside(p, C.dark, 4); fluff(p, C.dark, [0, 3.4, -6.4], [35.6, 27, 28], 52, 9, { d: 24, spike: true }); decal(p, FACE, C.light, oval(0, -17, 14, 9), .003, 3); },
+    ear(p, C, k) { disc(p, C, k, 7, 7, 4.4, C.light, 3.6, 3.6); }, earAt: [27, 14, 9], body(p, C) { backside(p, C.dark, 3); fluff(p, C.dark, [0, 23, -6.4], [30, 23, 23.6], 40, 7, { d: 20, spike: true }); } },
   // 길손 사슴: 짧은 가지뿔, 잎 같은 귀, 등의 흰 점
   deer: { ...BASE, size: .82, tilt: -.06, hoof: true, eyeY: -4.6, face(p, C) { both((k) => { limb(p, C.dark, [[k * 9, 22, -2], [k * 11.5, 34, -3], [k * 18, 44, -3]], [3, 2.6, 1.6], { n: 8, d: 7 }); limb(p, C.dark, [[k * 11, 31, -3], [k * 6.6, 37, -2], [k * 5.6, 43, -2]], [2.4, 2.2, 1.4], { n: 6, d: 7 }); }); muzzle(p, C.light, -17, 15, 10); both((k) => { for (const [x, y] of [[7, 13], [14, 9.6]]) decal(p, FACE, C.light, oval(k * x, y, 1.7, 1.5, 0, 8), .004, 1); }); },
     ear(p, C, k) { p.add(G.ball(14), C.fur, k * 11 * U, 3 * U, 0, 13 * U, 6.6 * U, 4.4 * U, 0, 0, k * .34); decal(p, { z: (x, y) => 4.6 * U * Math.sqrt(Math.max(.01, 1 - ((x / U - k * 11) / 13) ** 2 - ((y / U - 3) / 9) ** 2)) }, C.light, oval(k * 11.4, 3, 7.4, 2.9, k * .34, 14), .004, 2); }, earAt: [25, 11, 0],

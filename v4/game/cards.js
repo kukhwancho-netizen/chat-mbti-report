@@ -34,7 +34,7 @@ function facesFor(app, cards) {
  */
 export function faceFor(animal) {
   if (!ZODIAC.includes(animal)) return null;
-  return paint({}, [{ key: 'note', make: () => makeHero(animal, 'white', { style: { pack: false } }) }]).note || null;
+  return paint({}, [{ key: 'note', make: () => makeHero(animal, 'natural', { style: { pack: false } }) }]).note || null;
 }
 function paint(store, need) {
   const cv = document.createElement('canvas'); cv.width = 360; cv.height = 300; let r;
