@@ -103,7 +103,7 @@ export const KEEP_NAMES = Object.freeze({
   inn_umbrella: { from: '우산 하나에서', names: {
     give: ['우산을 건네던 밤의 그림자', '우산을 건'],
     compare: ['누가 더 멀리 가는지 견주던 밤의 그림자', '누가 더 멀리 가는지 견주'],
-    wait: ['지붕 끝에 서서 기다리던 밤의 그림자', '지붕 끝에 서서', '기다'] } },
+    wait: ['지붕 밑에 서서 기다리던 밤의 그림자', '지붕 밑에 서서', '기다'] } },
 
   // ── 자라는 산 · 풀씨 한 알
   stairs_cairn: { from: '쌓다 만 돌탑에서', names: {

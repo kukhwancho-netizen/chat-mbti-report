@@ -370,16 +370,16 @@ const sixText = six.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes 
 const sixLabels = six.flatMap((s) => s.choices.map((c) => [`${s.id}/${c.id} 답`, c.label]));
 const room = flat(ROOM, 'ROOM');
 // 재는 글의 지문: 답 글과, 자리 이름표·때 말·결과 한 줄. 2026-12-25에 장소·물건·배역 이름만 새 세계의 것으로 바꾸고 새로 떴다(점수·깃발의 지문 ALL_POINTS는 옛 값 그대로다)
-const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '18683ae6ad9a40a6', stairs: '72fc8c82733a0ffe', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
-const SIX_NAMES = { bridge: '8a50a822399518a2', inn: '629a3e94d65f3ee7', stairs: 'e8c2d2798f0e7708', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
+const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '3a78938f4f409cb9', stairs: '72fc8c82733a0ffe', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
+const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'e5376825f9af07d7', stairs: 'e8c2d2798f0e7708', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
 
 test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔 글 그대로이고, 새 세계의 이름으로 부른다', () => {
   for (const id of WORLDS) { const list = six.filter((s) => s.region === id);
     assert.equal(sha(list.map((s) => s.choices.map((c) => [c.id, c.label]))), SIX_LABELS[id], `${id}: 답 글이 바뀌었다`);
     assert.equal(sha(list.map((s) => s.choices.map((c) => [c.id, c.hint, c.moment, WEIGHTS[s.id][c.id].read]))), SIX_NAMES[id], `${id}: 이름표·때 말·결과 한 줄이 바뀌었다`); }
-  // 물건 이름이 바뀐 답 여덟: 하는 일과 가르는 낱말은 그대로다
+  // 물건 이름이 바뀐 답 아홉: 하는 일과 가르는 낱말은 그대로다
   for (const [scene, id, re] of [['bridge_step', 'cross', /단단한지 발로 눌러 보며 건넌다$/], ['bridge_dare', 'own', /^손만 흔들어 주고 .*혼자 건넌다$/], ['bridge_fog', 'slow', /^확인한 .*만 디디며 천천히 나아간다$/], ['inn_call', 'lie', /^손만 흔들어 주고 .*조금 더 눕는다$/],
-    ['inn_umbrella', 'wait', /끝에 서서 말없이 비가 가늘어지기를 기다린다$/], ['ferry_empty', 'hours', /돌아오는 때를 알아보고 맞춰 준비한다$/], ['ferry_letter', 'entrust', /어떻게 하면 좋을지 물어 맡긴다$/], ['flood_loads', 'order', /높이를 재고 먼저 옮길 순서를 정한다$/], ['flood_lamps', 'count', /^표지를 짚어 가며 .*단단한 데를 찾는다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
+    ['inn_umbrella', 'wait', /에 서서 말없이 비가 가늘어지기를 기다린다$/], ['ferry_empty', 'hours', /돌아오는 때를 알아보고 맞춰 준비한다$/], ['ferry_letter', 'entrust', /어떻게 하면 좋을지 물어 맡긴다$/], ['flood_loads', 'order', /높이를 재고 먼저 옮길 순서를 정한다$/], ['flood_lamps', 'count', /^표지를 짚어 가며 .*단단한 데를 찾는다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
   // 때 말이 세계를 부를 때는 새 이름으로 부른다
   const says = Object.fromEntries(WORLDS.map((id) => [id, six.filter((s) => s.region === id).flatMap((s) => s.choices.map((c) => c.moment)).join(' ')]));
   for (const [id, w] of Object.entries({ bridge: '아직 없는 다리', inn: '속 보이는 달', stairs: '자라는 산', ferry: '되묻는 강', flood: '서로 붙든 마을', starpass: '별이 돋는 들판' })) assert.ok(says[id].includes(w), id);

@@ -311,7 +311,7 @@ const RAW = [
     cast: [who('guest', 'traveler', 'right_near', 'sit'), who('host', 'merchant', 'center_far', 'stand')],
     props: [thing('purse', 'bag', 'left_near')],
     caption: '처음 일해서 돈을 번 날이다. 옆 손님이 주머니를 뒤지고 또 뒤진다. 밥값이 모자란 눈치다.',
-    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '처음 일해서 돈을 번 날이다. 어릴 적 목말을 태워 준 열매지기가 주머니를 뒤지고 또 뒤진다.', cast: [{ id: 'guest', role: 'merchant' }] }],
+    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '처음 일해서 돈을 번 날이다. 옆에서 목말을 태워 준 열매지기가 주머니를 뒤진다. 밥값이 모자란 눈치다.', cast: [{ id: 'guest', role: 'merchant' }] }],
     choices: [
       act('terms', 'approach', 'cast:host', '달집 주인', '얼마가 모자란지 헤아려 갚을 방법을 내놓는다', '속 보이는 달에서 모자란 밥값을 갚을 방법을 내놓았을', '설거지 한 판으로 정리됐다. 셈만 해 주려 했는데 나도 그릇을 닦고 있다.', { flags: ['settled_bill'] }),
       act('sit', 'approach', 'cast:guest', '손님', '손님의 굳은 얼굴을 보고 옆에 가 앉는다', '속 보이는 달에서 얼굴이 굳은 손님 옆에 앉았을', '“저도 지난번에 그랬어요.” 거짓말이었는데 손님이 웃었다. 차가 한 잔 더 왔다.', { flags: ['sat_guest'] }),
@@ -334,7 +334,7 @@ const RAW = [
     id: 'inn_farewell', region: 'inn', part: 'b', story: 2, time: 'night', weather: 'clear',
     cast: [who('dear', 'friend', 'left_far', 'wave')],
     props: [thing('gift', 'food', 'left_near'), thing('note', 'letter', 'right_near')],
-    caption: '좋아하던 이와 다른 문으로 나가는 밤이다. 할 말은 많은데 둘 다 날씨 이야기만 한다.',
+    caption: '좋아하던 이와 헤어지는 밤이다. 나가는 문이 서로 다르다. 할 말은 많은데 둘 다 날씨 이야기만 한다.',
     choices: [
       act('long', 'approach', 'cast:dear', '그이', '떠날 시간을 넘기며 길게 인사를 나눈다', '좋아하던 이와 헤어지며 길게 인사를 나눴을', '“이제 진짜 갈게.” 그러고도 한참 서 있었다. 찻물이 다 식었다.', { flags: ['parted_dear', 'long_bye'] }),
       act('short', 'give', 'prop:gift', '작은 꾸러미', '작은 꾸러미를 건네고 짧게 마음을 전한다', '좋아하던 이와 헤어지며 짧게 마음을 전했을', '“고마웠어.” 연습한 말은 길었는데 나온 말은 그것뿐이었다.', { flags: ['parted_dear', 'short_bye'] }),
@@ -363,7 +363,7 @@ const RAW = [
     choices: [
       act('give', 'give', 'prop:umbrella', '우산', '젖은 어깨를 보고 우산을 건넨다', '비 오는 지붕 밑에서 우산을 건넸을', '“저는 가까워요” 하고 건넸다. 하나도 안 가깝다.', { flags: ['gave_umbrella'] }),
       act('compare', 'approach', 'cast:stranger', '옆 손님', '누가 더 멀리 가는지 견주어 쓸 쪽을 정한다', '비 오는 지붕 밑에서 갈 길을 견주어 보았을', '더 먼 쪽이 우산을 들었다. 공평해서 둘 다 할 말이 없다.', { flags: ['gave_umbrella'] }),
-      act('wait', 'wait', 'self:right_near', '지붕 끝', '지붕 끝에 서서 말없이 비가 가늘어지기를 기다린다', '비 오는 지붕 끝에서 말없이 비를 보고 있었을', '말없이 비만 봤다. 어색할 줄 알았는데 비가 가늘어지니 아쉽다.', { item: 'umbrella', weather: 'cloudy', flags: ['waited_rain'] }),
+      act('wait', 'wait', 'self:right_near', '지붕 밑', '지붕 밑에 서서 말없이 비가 가늘어지기를 기다린다', '비 오는 지붕 밑에서 말없이 비를 보고 있었을', '말없이 비만 봤다. 어색할 줄 알았는데 비가 가늘어지니 아쉽다.', { item: 'umbrella', weather: 'cloudy', flags: ['waited_rain'] }),
     ],
   },
 
@@ -371,11 +371,11 @@ const RAW = [
   {
     id: 'stairs_pace', region: 'stairs', part: 'a', story: 1, time: 'night', weather: 'clear',
     cast: [], props: [thing('seat', 'bench', 'left_near'), thing('sign', 'signpost', 'right_near')],
-    caption: '거북이 산을 지고 걷는다. 오르는 사이에 산이 한 칸씩 자란다. 거북은 모르는 눈치다.',
+    caption: '거북이 산을 지고 걷는다. 오르는 사이에 산이 자라 계단이 한 칸씩 늘어난다. 거북은 모르는 눈치다.',
     echoes: [{ when: { companions: ['dog'] }, caption: '거북이 산을 지고 걷는다. 오르는 사이에 산도 자란다. 다리에서 만난 강아지는 저만치 위다.' }],
     choices: [
       act('steady', 'walk', 'path:center_far', '산 계단', '한 칸씩 같은 걸음으로 오른다', '자라는 산을 같은 걸음으로 올랐을', '“한 칸만 더.” 이 말로 여기까지 왔다. 거북도 내 박자로 걷는다.', { flags: ['steady_climb'] }),
-      act('rest', 'wait', 'prop:seat', '쉼터', '숨이 편해질 때까지 쉬었다가 오른다', '자라는 산 쉼터에서 숨을 고르고 올랐을', '쉬었는데 올라와 있다. 거북이 걷고 있었다. 이런 일자리가 있으면 좋겠다.', { flags: ['rested_climb'] }),
+      act('rest', 'wait', 'prop:seat', '쉼터', '숨이 편해질 때까지 쉬었다가 오른다', '자라는 산 쉼터에서 숨을 고르고 올랐을', '쉬었는데 올라와 있다. 앉은 자리가 그새 자랐다. 이런 일자리가 있으면 좋겠다.', { flags: ['rested_climb'] }),
       act('count', 'approach', 'prop:sign', '계단 표지', '남은 계단을 헤아려 쉴 곳을 미리 정한다', '자라는 산에서 쉴 곳을 미리 정했을', '백 칸마다 쉴 자리를 찍어 두었다. 아흔 칸부터 앉을 데를 보고 있다.', { flags: ['planned_climb'] }),
     ],
   },
@@ -458,7 +458,7 @@ const RAW = [
     choices: [
       act('row', 'pick', 'prop:boat', '빈 배', '물살과 배를 살펴보고 직접 노를 잡는다', '되묻는 강에서 배를 살피고 직접 노를 잡았을', '제자리에서 두 바퀴 돌았다. 그다음부터는 원래 할 줄 알던 것처럼 저었다.', { flags: ['rowed_self'] }),
       act('hours', 'approach', 'prop:sign', '강지기 쪽지', '강지기가 돌아오는 때를 알아보고 맞춰 준비한다', '되묻는 강에서 강지기가 돌아올 때를 알아보았을', '“별이 세 번 지면 옵니다.” 채비를 다 해 놓고 앉아서 별만 셌다.', { flags: ['waited_boatman'] }),
-      act('drift', 'wait', 'prop:seat', '강가 자리', '건널 때를 정하지 않고 물소리를 듣는다', '되묻는 강가에서 때를 정하지 않고 물소리를 들었을', '안 정하고 있었더니 배가 먼저 왔다. 이렇게도 되는구나.', { flags: ['boat_came'] }),
+      act('drift', 'wait', 'prop:seat', '강가 자리', '건널 때를 정하지 않고 물소리를 듣는다', '되묻는 강가에서 때를 정하지 않고 물소리를 들었을', '안 정하고 있었더니 배가 먼저 움직였다. 이렇게도 되는구나.', { flags: ['boat_came'] }),
     ],
   },
   {
@@ -488,7 +488,7 @@ const RAW = [
     cast: [who('rider', 'traveler', 'left_far', 'sit')],
     props: [thing('map', 'map', 'right_near'), thing('faces', 'letter', 'center_near', 'glowing')],
     caption: '물길이 둘로 갈려 하늘로 올라간다. 끝마다 불빛이 하나씩이다. 배를 댈 쪽을 고른다.',
-    echoes: [{ when: { companions: ['traveler'] }, caption: '물길이 둘로 갈렸다. 끝마다 불빛이 하나씩이다. 달에서부터 함께 온 길동무가 내 얼굴만 본다.' }],
+    echoes: [{ when: { companions: ['traveler'] }, caption: '물길이 둘로 갈려 끝마다 불빛이 하나씩이다. 배를 댈 쪽을 고른다. 달에서부터 함께 온 길동무도 앞을 본다.' }],
     choices: [
       act('own', 'pick', 'prop:map', '빈 지도', '무엇을 가장 앞에 둘지 기준부터 적는다', '되묻는 강에서 뱃길을 정할 기준부터 적었을', '세 줄을 적고 두 줄을 지웠다. 지운 줄도 생각나지만 남은 줄로 간다.', { flags: ['own_rule'] }),
       act('hear', 'approach', 'cast:rider', '길동무', '함께 탄 이의 생각을 듣고 나서 정한다', '되묻는 강에서 함께 탄 이의 생각을 듣고 뱃길을 정했을', '내가 못 본 여울을 짚어 준다. 말해 놓고 저쪽이 더 긴장한다.', { flags: ['heard_rider'] }),
@@ -512,7 +512,7 @@ const RAW = [
     cast: [who('boatman', 'boatman', 'right_far', 'wave')],
     props: [thing('staff', 'staff', 'right_near'), thing('boat', 'boat', 'left_far')],
     caption: '돌아온 강지기가 오늘은 건너지 말란다. 별의 물살이 빠르다. 그런데 나는 오늘 가고 싶다.',
-    echoes: [{ when: { flags: ['jumped_gap'] }, caption: '강지기가 오늘은 건너지 말란다. 열몇 살에 뛰어넘던 그 빈틈보다 훨씬 넓은 물이다.' }],
+    echoes: [{ when: { flags: ['jumped_gap'] }, caption: '강지기가 오늘은 건너지 말란다. 열몇 살에 뛰어넘던 그 빈틈보다 넓고 물살도 빠르다. 나는 오늘 가고 싶다.' }],
     choices: [
       act('measure', 'pick', 'prop:staff', '삿대', '삿대를 꽂아 물살을 재고 까닭이 맞는지 따진다', '되묻는 강에서 물살을 재어 까닭을 따졌을', '재 보니 가운데만 빠르다. 옆으로 돌면 된다. 강지기가 헛기침을 한다.', { flags: ['measured_flow'] }),
       act('heed', 'approach', 'cast:boatman', '강지기', '걱정하는 마음을 고맙게 받고 말을 따른다', '되묻는 강에서 강지기의 걱정을 받아 말을 따랐을', '걱정해 주니 고집이 안 부려진다. 강지기가 불을 나눠 주고 다음에 태워 준단다.', { flags: ['heeded'] }),
@@ -523,7 +523,7 @@ const RAW = [
     id: 'ferry_mirror', region: 'ferry', part: 'b', time: 'night', weather: 'clear',
     cast: [who('rider', 'friend', 'right_far', 'sit')],
     props: [thing('water', 'mirror', 'left_far', 'glowing'), thing('plank', 'boat', 'right_near')],
-    caption: '강물에 다른 길을 고른 내가 비친다. 저쪽도 나를 보고 “어?” 한다.',
+    caption: '강물에 다른 길을 고른 내가 비친다. 저쪽도 “어?” 하더니 내가 아는 노래를 흥얼거린다.',
     echoes: [{ when: { flags: ['future_voice'] }, caption: '강물에 다른 길을 고른 내가 비친다. 열몇 살에 안개 너머에서 들은 그 목소리로 노래한다.' }],
     choices: [
       act('ask', 'approach', 'prop:water', '물속의 나', '그 길에서는 무엇이 있었을지 이야기를 그려 본다', '되묻는 강에서 다른 길을 고른 나를 그려 보았을', '저쪽 나도 같은 노래를 안다. 둘 다 2절은 모른다.', { flags: ['met_other_self'] }),
