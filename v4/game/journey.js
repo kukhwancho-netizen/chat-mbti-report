@@ -266,7 +266,7 @@ export class Journey {
     const follow = (x, z) => st.companions.forEach((c, i) => c.walkTo(x + sideOf(x, i), z + 1.1 + i * .3, { speed: 1.4 }));
     const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
     // 그 순간 가까이 들어갔다가 나오는 카메라
-    const pull = PEN.on ? clamp(.46 / Math.tan(R0.fov * Math.PI / 360), 1, 2.6) : 1; /* 펜 선 그림은 멀리서 당겨 보므로(tele) 가까이 갈 때도 그만큼 물러선다. 그러지 않으면 뒤통수만 보인다. 옆으로도 더 비켜서 앞의 물건이 함께 보인다 */
+    const pull = PEN.on ? clamp((st.portrait ? .72 : .5) / Math.tan(R0.fov * Math.PI / 360), 1, 4.4) : 1; /* 펜 선 그림은 멀리서 당겨 보므로(tele) 가까이 갈 때도 그만큼 물러선다. 그러지 않으면 뒤통수만 보인다. 옆으로도 더 비켜서 앞의 물건이 함께 보인다 */
     const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar((pl.root.position.x > 0 ? -sd : sd) * pull * (PEN.on ? 1.9 : 1)); const fy = Math.max(.55, focus.y); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d * pull)).add(side).setY(fy + (Math.max(1.05, h * Sc + .55) - fy) * pull), look: focus.clone().setY(fy), fov: R0.fov * .86 }, 1.2, ease.io); };
     const away = () => st.camTo({ pos: R0.pos.clone().lerp(V(pl.root.position.x * .6, R0.pos.y * .7, pl.root.position.z + 5.2), .5), look: R0.look.clone().lerp(pl.root.position.clone().setY(.9), .7), fov: R0.fov }, 1.4, ease.io);
     const spark = async (at2, col = 0xfff0cc, size = 1.6) => { const g = glow(col, size, 0); g.position.copy(at2); st.world.add(g); await T.run(.8, k => { g.material.opacity = Math.sin(k * Math.PI) * .75; g.scale.setScalar(size * (.6 + k * .7)); }); st.world.remove(g); };
