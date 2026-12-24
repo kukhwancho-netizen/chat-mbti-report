@@ -61,7 +61,8 @@ const slow = setTimeout(() => { const p = document.createElement('p'); p.classNa
 const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).catch(() => {}); } catch (_) { return Promise.resolve(); } }; // 글꼴을 못 받아도 멈추지 않는다(기기 글꼴로 보인다)
 // 옛 파일과 새 파일이 섞여 열리지 않을 때 스스로 푸는 일(renew.js). 못 받아도 게임은 열린다.
 // hold(): 새 판으로 바꾸고 새로 불러오는 중인가(그러면 시작하지 않는다). fail(): 열지 못했을 때 한 번 새로 불러와 볼 수 있는가. 받은 엽서를 보고 있으면 덮을 때까지 새로 불러오지 않는다(gate)
-const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nosw') === '1', say: (t) => { counting = false; step.textContent = t; }, gate: () => notes.gate() })).catch(() => ({ hold: () => Promise.resolve(false), fail: () => Promise.resolve(false) }));
+const ctl0 = (() => { try { return navigator.serviceWorker.controller; } catch (_) { return null; } })(); // 이 창을 처음 맡고 있던 서비스 워커(renew.js를 받는 사이에 바뀌었는지 견주어 본다)
+const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nosw') === '1', was: ctl0, say: (t) => { counting = false; step.textContent = t; }, gate: () => notes.gate() })).catch(() => ({ hold: () => Promise.resolve(false), fail: () => Promise.resolve(false) }));
 (async () => {
   try {
     set(8, '글씨를 꺼내는 중');

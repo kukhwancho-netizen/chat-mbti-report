@@ -6,6 +6,7 @@
 //
 // 되풀이하지 않는 까닭(기기에도 주소에도 적어 두지 않는다):
 // - 새로 불러오는 때는 「이 창을 맡은 서비스 워커가 바뀐 때」와 「옛 세대에서 갈아탄다는 인사를 받은 때」다. 그 일은 판마다 한 번만 일어난다.
+//   (본체를 시작한 뒤에는 그런 일이 있어도 새로 불러오지 않는다: 걷던 길이 사라지지 않게)
 // - 그런 일이 없는데 열지 못했으면, 이번에 열린 것이 「새로 불러온 것」이 아닐 때만(브라우저가 알려 주는 값이다) 게임 파일을 서버에 하나씩 다시 물어
 //   브라우저에 남은 옛것을 새것으로 바꾼 뒤 한 번 새로 불러온다(그냥 새로 불러오기만 하면 브라우저가 속 파일은 옛것을 그대로 쓰는 일이 있다).
 //   새로 불러온 뒤에도 안 열리면 알림을 남기고 멈춘다. 서비스 워커를 못 쓰는 창(앱 안 브라우저 등)도 이 길로 풀린다.
@@ -26,16 +27,18 @@ const WAIT = 25000; // 새 서비스 워커가 파일을 다 받아 자리를 �
 /**
  * framed: 다른 문서에 끼워진 창인가. nosw: 주소에 nosw=1을 붙여 서비스 워커를 끈 창인가. 둘 다 서비스 워커를 쓰지 않는다.
  * say(글): 기다리는 화면의 한 줄을 바꾼다. gate(): 받은 엽서를 덮을 때까지 기다리는 약속(엽서가 없으면 곧바로 풀린다).
+ * was: boot.js가 맨 처음 본, 이 창을 맡은 서비스 워커(없었으면 null). 이 파일을 받는 사이에 바뀐 것을 놓치지 않으려고 받는다.
  * → { hold(): Promise<boolean>(본체를 시작하기 직전에 부른다. 새 판으로 바꾸고 새로 불러오는 중이면 true: 시작하지 않는다),
  *     fail(): Promise<boolean>(열지 못했을 때 부른다. 새로 불러오면 true, 더 할 수 있는 것이 없으면 false) }
  */
-export function guard({ framed = false, nosw = false, say = () => {}, gate = () => Promise.resolve() } = {}) {
+export function guard({ framed = false, nosw = false, say = () => {}, gate = () => Promise.resolve(), was = null } = {}) {
   let SW = null; try { SW = !framed && !nosw && navigator.serviceWorker ? navigator.serviceWorker : null; } catch (_) { SW = null; }
   // changed: 이 창을 맡은 서비스 워커가 바뀌었다. moved: 옛 세대에서 갈아탄다는 인사를 받았다(이 창이 받은 파일에 옛것이 섞였을 수 있다)
   let failed = false, going = false, changed = false, moved = false, tell = null; const turned = new Promise((r) => { tell = r; });
   const go = () => { if (!going) { going = true; Promise.resolve().then(gate).catch(() => {}).then(() => location.reload()); } return true; };
   const turn = (hello) => { changed = true; if (hello) moved = true; tell(); if (failed) go(); };
   // 새 서비스 워커가 자리를 잡을 때까지 기다린다 → 잡았는가. 깔다가 그만두었거나 너무 오래 걸리면 기다리지 않는다
+  const coming = (reg) => !!reg && !!(reg.installing || reg.waiting || (reg.active && reg.active.state === 'activating')); // 새 서비스 워커가 오는 중인가(받는 중·기다리는 중·자리 잡는 중)
   const taken = (reg) => new Promise((res) => {
     if (changed) return res(true); const t = setTimeout(() => res(false), WAIT); turned.then(() => { clearTimeout(t); res(true); });
     const w = reg && (reg.installing || reg.waiting); if (w) w.addEventListener('statechange', () => { if (w.state === 'redundant') { clearTimeout(t); res(changed); } });
@@ -45,6 +48,8 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
     SW.addEventListener('message', (e) => { if (e.data && e.data.hello && e.ports && e.ports[0]) { e.ports[0].postMessage({ here: 1 }); turn(true); } });
     SW.addEventListener('controllerchange', () => turn(false));
     try { SW.startMessages(); } catch (_) { /* 옛 브라우저 */ }
+    // 이 파일을 받는 사이에 맡은 서비스 워커가 이미 바뀌었다(그 알림과 인사는 놓쳤다): 그때까지 받은 파일에 옛것이 섞였을 수 있으니 갈아탄 것으로 본다
+    try { if (was && SW.controller !== was) turn(true); } catch (_) { /* 알 수 없으면 그대로 간다 */ }
   }
   // 이 창을 맡은 서비스 워커에게 세대를 묻는다. 지금 세대는 fresh를 함께 답하고, 옛 세대는 목록만 답한다. 답이 없으면 모르는 것으로 두고 그대로 간다
   const ask = (ctl) => new Promise((res) => { const h = (e) => { if (e.data && e.data.files) { SW.removeEventListener('message', h); res(e.data); } }; SW.addEventListener('message', h); try { ctl.postMessage('files'); } catch (_) { res(null); } setTimeout(() => res(null), 2000); });
@@ -54,7 +59,7 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
     if (!got || got.fresh) return false;
     say('새 판으로 바꾸는 중');
     const reg = await SW.register('sw.js'); await reg.update().catch(() => {}); if (changed) return go();
-    if (!reg.installing && !reg.waiting) return false; // 서버에 새 서비스 워커가 아직 없다: 그대로 가고, 열지 못하면 fail()이 파일을 다시 물어 맞춘다
+    if (!coming(reg)) return false; // 서버에 새 서비스 워커가 아직 없다: 그대로 가고, 열지 못하면 fail()이 파일을 다시 물어 맞춘다
     return (await taken(reg)) ? go() : false;
   })().catch(() => false);
   const hold = async () => (await old) || going || (moved ? go() : false);
@@ -64,7 +69,7 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
     if (SW) {
       try {
         const reg = await SW.register('sw.js'); await reg.update().catch(() => {}); if (changed) return go();
-        if (reg.installing || reg.waiting) { say('새 판을 다시 받는 중'); if (await taken(reg)) return go(); } // 새 서비스 워커가 오는 중이다: 자리를 잡으면 새로 불러온다
+        if (coming(reg)) { say('새 판을 다시 받는 중'); if (await taken(reg)) return go(); } // 새 서비스 워커가 오는 중이다: 자리를 잡으면 새로 불러온다
       } catch (_) { /* 인터넷이 끊겼거나 서비스 워커를 막아 둔 창 */ }
     }
     if (NAV !== 'reload' && navigator.onLine !== false) { // 바뀐 것이 없는데 열지 못했다: 한 번만 파일을 다시 물어 맞추고 새로 불러온다
