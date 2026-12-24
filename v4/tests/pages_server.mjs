@@ -1,5 +1,6 @@
 // 시험용 서버(127.0.0.1에서만 연다): 올렸을 때와 비슷하게 보낸다.
 // - 글 파일(html·js·css·json·svg)은 gzip으로 눌러 보낸다. 10분 동안 다시 묻지 않게 한다(cache-control: max-age=600). ETag가 같으면 304.
+// - --maxage -1 이면 cache-control 없이 last-modified만 보낸다(nginx·python http.server의 기본값과 같다). 브라우저가 「고친 지 오래된 파일일수록 오래 다시 묻지 않는」 어림셈을 써서, 파일마다 다시 묻는 때가 달라진다.
 // - --cert/--key를 주면 HTTP/2(TLS)로, 없으면 HTTP/1.1로 연다.
 // - --rtt(ms)와 --kbps를 주면 느린 통신을 흉내 낸다: 요청마다 rtt만큼 늦게 답하고, 모든 응답이 kbps를 나눠 쓴다(화면과 서비스 워커가 함께 쓴다).
 // - /__log 는 받은 요청 목록(JSON), /__reset 은 목록 비우기. 시험이 끝나면 프로세스를 끈다.
@@ -31,7 +32,7 @@ function handle(req, res) {
     let st = fs.existsSync(file) ? fs.statSync(file) : null;
     if (st && st.isDirectory()) { if (!rel.endsWith('/')) { log.push({ path: rel, status: 301 }); res.writeHead(301, { location: rel + '/' + url.search }); return res.end(); } file = path.join(file, 'index.html'); st = fs.existsSync(file) ? fs.statSync(file) : null; }
     if (!st) { log.push({ path: rel, status: 404 }); res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
-    const ext = path.extname(file).slice(1).toLowerCase(), etag = `"${st.size}-${Math.round(st.mtimeMs)}"`, head = { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': `max-age=${MAXAGE}`, etag, vary: 'Accept-Encoding' };
+    const ext = path.extname(file).slice(1).toLowerCase(), etag = `"${st.size}-${Math.round(st.mtimeMs)}"`, head = { 'content-type': TYPES[ext] || 'application/octet-stream', ...(MAXAGE < 0 ? { 'last-modified': new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString() } : { 'cache-control': `max-age=${MAXAGE}` }), etag, vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === etag) { log.push({ path: rel, status: 304, bytes: 0 }); res.writeHead(304, head); return res.end(); }
     let body = fs.readFileSync(file);
     if (TEXT.test(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { const k = file + etag; if (!zipped.has(k)) zipped.set(k, zlib.gzipSync(body, { level: 6 })); body = zipped.get(k); head['content-encoding'] = 'gzip'; }

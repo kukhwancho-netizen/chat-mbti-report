@@ -89,7 +89,8 @@ test('시험용 주소 값은 이 기기에서 띄운 주소(127.0.0.1, localhos
 test('화면 코드가 읽는 주소 값은 적어 둔 목록이 전부이고, 문을 지난 뒤에만 읽는다', () => {
   const keysIn = (src) => [...src.matchAll(/\b(?:q|query)\.get\('([^']+)'\)/g)].map((m) => m[1]);
   // boot.js는 문을 지나기 전의 주소를 읽으므로 어디서나 읽는 값만 읽어야 한다
-  assert.deepEqual([...new Set(keysIn(read('../game/boot.js')))], ['nogl']);
+  assert.deepEqual([...new Set(keysIn(read('../game/boot.js')))].sort(), ['nogl', 'nosw']); // nosw: 서비스 워커를 끈 창에서는 섞인 파일을 풀 때도 서비스 워커를 깔지 않는다(renew.js)
+  for (const k of keysIn(read('../game/boot.js'))) assert.ok(OPEN_KEYS.includes(k), `boot.js가 어디서나 읽는 값이 아닌 것을 읽는다: ${k}`);
   const main = read('../game/main.js'), gate = main.indexOf('query = gateQuery(query, location.hostname)');
   assert.ok(gate > 0 && gate < main.indexOf("query.get('"), 'main.js가 문을 지나기 전에 주소 값을 읽는다');
   const used = new Set(['main.js', 'intake.js', 'flat.js', 'journey.js', 'cards.js', 'result.js', 'trail.js', 'round.js', 'stage.js', 'ui.js', 'share.js', 'phone.js', 'cast.js'].flatMap((f) => keysIn(read(`../game/${f}`))));
