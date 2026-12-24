@@ -1,13 +1,13 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>장면 미리보기(개발용)</title>
-<style>@font-face{font-family:"Nanum Myeongjo Sub";src:url(../assets/fonts/NanumMyeongjo-Bold.sub.woff2) format("woff2");font-weight:700}@font-face{font-family:"Hanja Serif";src:url(../assets/fonts/NotoSerifKR-Bold.hanja.woff2) format("woff2");font-weight:700}html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
+<style>@font-face{font-family:"Bottari Serif";src:url(../assets/fonts/BottariSerif-Bold.woff2) format("woff2");font-weight:700}@font-face{font-family:"Hanja Serif";src:url(../assets/fonts/NotoSerifKR-Bold.hanja.woff2) format("woff2");font-weight:700}html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
 <canvas id="c"></canvas>
 <script type="module">
 // 개발용: ?place=market&time=night&weather=clear&age=7&rig=journey 로 장면 조립기를 따로 본다.
 import { Stage } from './stage.js';
 import { makePerson } from './people.js';
 const q = new URLSearchParams(location.search);
-await document.fonts.load('700 40px "Hanja Serif"', '甲'); await document.fonts.load('700 40px "Nanum Myeongjo Sub"', '가');
+await document.fonts.load('700 40px "Hanja Serif"', '甲'); await document.fonts.load('700 40px "Bottari Serif"', '가');
 const st = new Stage(document.getElementById('c'), { lockQuality: q.get('q') || 'high' });
 const place = q.get('place') || 'yard';
 const spec = { place, time: q.get('time') || 'night', weather: q.get('weather') || 'clear',

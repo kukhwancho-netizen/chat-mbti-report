@@ -1,8 +1,8 @@
-@font-face{font-family:"Nanum Myeongjo Sub";src:url(../assets/fonts/NanumMyeongjo-Regular.sub.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Nanum Myeongjo Sub";src:url(../assets/fonts/NanumMyeongjo-Bold.sub.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Bottari Serif";src:url(../assets/fonts/BottariSerif-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Bottari Serif";src:url(../assets/fonts/BottariSerif-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Hanja Serif";src:url(../assets/fonts/NotoSerifKR-Bold.hanja.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+4E00-9FFF}
 :root{--paper:#f5efe3;--paper2:#ece4d4;--paper3:#e2d8c4;--ink:#221d18;--ink2:#5e564c;--ink3:#8c8376;--line:#d8cdb9;--seal:#b5493a;--indigo:#27364f;--night:#141b30;
-  --serif:"Hanja Serif","Nanum Myeongjo Sub","Nanum Myeongjo","AppleMyungjo",serif;--sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  --serif:"Hanja Serif","Bottari Serif","Nanum Myeongjo","AppleMyungjo",serif;--sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font-family:var(--sans);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -591,3 +591,20 @@ body.rm .draw-ask{transition:none}
 @media (max-width:340px){.tgt.road{width:84px;margin-left:-42px}.tgt.road .hint{font-size:14.5px;padding:9px}.tgt.road .hint em{font-size:11px}.pk-row{gap:6px}.pick .cbtn{font-size:15.5px;padding-left:9px;padding-right:9px}.pick .cbtn.sm{font-size:13.5px;padding-left:7px;padding-right:7px}}
 /* 폭 320px 휴대폰: 여덟 자짜리 세계 이름(「아직 없는 다리」「서로 붙든 마을」)이 오른쪽 등불 점과 겹치지 않게 머리 줄만 조금 좁힌다 */
 @media (max-width:359px){.hud{gap:5px}.hud .where{font-size:13.5px;padding:8px 9px 7px}}
+
+/* 권리 줄과 「만든 것들」: 작고 조용하게. 이름이 비어 있으면 줄은 없고 단추만 남는다 */
+.own{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;font:500 12px/1.5 var(--gothic);color:#6b574c;letter-spacing:.01em}
+.own-b{font:inherit;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;margin:-12px 0;padding:0 8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.own-b:focus-visible{outline:2px solid currentColor;outline-offset:-8px}
+.own.foot{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 9px);z-index:16;pointer-events:none;transition:opacity .3s ease,visibility .3s}
+.own.foot>*{pointer-events:auto}.own.foot .own-c,.own.foot .own-b{color:#4a3a32;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 6px #fffdf6,0 0 9px #fffdf6}
+#ui>.bar:not([hidden])~.own.foot{opacity:0;visibility:hidden}
+#ui.has-own>.cap{padding-bottom:calc(var(--sb) + 44px)}#ui.has-own>.draw-ask{padding-bottom:calc(var(--sb) + 42px)}
+.res .own{max-width:560px;margin:-22px auto 0;padding:0 24px 34px}.pcard .own{margin-top:14px}
+.pc-foot .own-c{white-space:nowrap;opacity:.8;margin-left:4px}
+.ld-own{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 16px);margin:0;text-align:center;font-size:11.5px;letter-spacing:.02em;opacity:.72}.ld-own:empty{display:none}
+.sheet.credits h4{font:700 14.5px/1.4 var(--gothic);margin:20px 0 6px;letter-spacing:.01em}.sheet.credits .d+.d{margin-top:8px}
+.cr-own{margin:6px 0 2px}.cr-own p:first-child{margin:0 0 4px;font:500 15px/1.5 var(--gothic)}.cr-own b{font-weight:700;margin-right:4px}
+.cr-list{list-style:none;margin:0 0 12px;padding:0}.cr-list li{display:grid;gap:1px;padding:9px 0;border-top:1px solid var(--line);font:500 14px/1.55 var(--gothic);word-break:keep-all}.cr-list li:first-child{border-top:0}
+.cr-list b{font-weight:700}.cr-list small{font-size:12.5px;opacity:.8}.cr-list summary{font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none;min-height:36px;display:flex;align-items:center}.cr-list summary::-webkit-details-marker{display:none}
+.cr-list iframe{display:block;width:100%;height:38vh;border:1px solid var(--line);border-radius:8px;background:#fff}.cr-list em{display:block;font-style:normal;font-size:11.5px;opacity:.7;margin:3px 0 4px;word-break:break-all}

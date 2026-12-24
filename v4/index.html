@@ -30,14 +30,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/share/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="찾아가는 여행">
-<link rel="preload" href="assets/fonts/NanumMyeongjo-Bold.sub.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/BottariSerif-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="game/app.css">
 <link rel="stylesheet" href="game/phone.css">
 <!-- boot.js가 글머리에서 부르는 작은 파일(주소의 # 뒤를 지우는 함수). 함께 받아 두어 boot.js가 한 번 더 기다리지 않게 한다 -->
 <link rel="modulepreload" href="game/hash.js">
 <!-- preload:start 고치지 말고 node v4/tests/sw_stamp.mjs --write 로 찍는다 -->
 <link rel="modulepreload" href="vendor/three-0.170.0.module.min.js">
-<meta name="preload-main" content="game/main.js game/ui.js game/audio.js game/engines.js game/story.js game/labels.js game/save.js game/cast.js game/result.js game/cards.js game/trail.js game/phone.js game/pen.js game/draw.js game/round.js game/pulse.js game/paper.js engine/saju.js engine/persona.js engine/scenes.js engine/fusion.js engine/persona-details.js engine/persona-cards.js game/animals.js game/look.js game/people.js game/kit.js game/wash.js game/props.js game/share.js game/keeps.js game/card-front.js game/keeps-art.js engine/saju-calendar.js engine/saju-chart.js engine/saju-reading.js engine/saju-bundle.js engine/saju-details.js engine/saju-life.js engine/scenes-recall.js engine/persona-grains.js engine/scenes-quick.js engine/quick-text.js engine/persona-grains-text.js engine/persona-facets.js engine/persona-detail-text.js engine/persona-cards-text.js engine/persona-cards-witness.js game/animals-pen.js game/zodiac-pen.js game/folk-pen.js game/props-bright.js engine/persona-cards-note.js game/keeps-text.js engine/data/solar-terms.js engine/data/lunar-years.js engine/data/saju-text.js engine/data/saju-detail-text.js engine/data/saju-weave-text.js engine/saju-weave.js engine/data/saju-days.js">
+<meta name="preload-main" content="game/main.js game/ui.js game/audio.js game/engines.js game/story.js game/labels.js game/save.js game/cast.js game/result.js game/cards.js game/trail.js game/phone.js game/pen.js game/draw.js game/round.js game/pulse.js game/credits.js game/paper.js engine/saju.js engine/persona.js engine/scenes.js engine/fusion.js engine/persona-details.js engine/persona-cards.js game/animals.js game/look.js game/people.js game/kit.js game/wash.js game/props.js game/share.js game/owner.js game/keeps.js game/card-front.js game/keeps-art.js engine/saju-calendar.js engine/saju-chart.js engine/saju-reading.js engine/saju-bundle.js engine/saju-details.js engine/saju-life.js engine/scenes-recall.js engine/persona-grains.js engine/scenes-quick.js engine/quick-text.js engine/persona-grains-text.js engine/persona-facets.js engine/persona-detail-text.js engine/persona-cards-text.js engine/persona-cards-witness.js game/animals-pen.js game/zodiac-pen.js game/folk-pen.js game/props-bright.js engine/persona-cards-note.js game/keeps-text.js engine/data/solar-terms.js engine/data/lunar-years.js engine/data/saju-text.js engine/data/saju-detail-text.js engine/data/saju-weave-text.js engine/saju-weave.js engine/data/saju-days.js">
 <meta name="preload-3d" content="game/stage.js game/intake.js game/journey.js game/places.js game/tints.js game/layers.js game/places-room.js game/room.js game/meet.js game/door.js game/worlds.js game/cinema.js game/places-bright.js game/places-late.js game/places-forest.js game/places-pen.js game/props-starpass.js game/props-stairs.js game/meet-text.js game/meet-forest.js game/meet-bridge.js game/meet-inn.js game/meet-stairs.js game/meet-ferry.js game/meet-flood.js game/meet-starpass.js game/props-forest.js game/places-bridge.js game/props-bridge.js game/places-inn.js game/props-inn.js game/places-stairs.js game/places-ferry.js game/props-ferry.js game/places-flood.js game/props-flood.js game/places-starpass.js game/cinema-story.js">
 <!-- preload:end -->
 </head>
@@ -54,6 +54,7 @@
     <div class="ld-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ld-fill"></i></div>
     <p class="ld-step" id="ld-step">길을 펴는 중</p>
   </div>
+  <p class="ld-own" id="ld-own"></p>
 </div>
 <div id="turn" role="status"><div><i aria-hidden="true"></i><p class="t1">세로로 돌려 주세요</p><p class="t2">이 이야기는 세로 화면에 맞춰 만들었습니다. 돌려도 하던 데서 이어집니다.</p></div></div>
 <div id="live" class="sr" aria-live="polite"></div>

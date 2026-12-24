@@ -14,7 +14,7 @@ import { CARRY, GAIT } from '../engine/fusion.js';
 // 빛무리의 그림판만 흉내 낸다(그리는 것은 재지 않는다)
 const pen = new Proxy({}, { get: (t, k) => t[k] ?? (() => pen), set: (t, k, v) => ((t[k] = v), true) });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => pen }) };
-const text = (h) => h.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
+const text = (h) => h.replace(/ ?<br>/g, ' ').replace(/<[^>]+>/g, '');
 const half = (h, c) => [...h.matchAll(new RegExp(`<span class="${c}">([^<]*)</span>`, 'g'))].map((m) => m[1]).join(' ');
 const tris = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh) n += Math.floor(Math.min(o.geometry.attributes.position.count, o.geometry.drawRange.count) / 3); }); return n; };
 

@@ -46,6 +46,8 @@ addEventListener('hashchange', () => deliver(take()));
 const pre = (name) => { for (const f of ((document.querySelector(`meta[name=${name}]`) || {}).content || '').split(' ').filter(Boolean)) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f; document.head.append(l); } };
 pre('preload-main');
 const fill = document.getElementById('ld-fill'), step = document.getElementById('ld-step'), bar = fill.parentElement;
+// 기다리는 화면 아래의 권리 줄: 이름이 비어 있으면 아무것도 적지 않는다. 못 받아도 멈추지 않는다
+import('./owner.js').then((m) => { const el = document.getElementById('ld-own'); if (el) el.textContent = m.ownerLine(); }).catch(() => {});
 let shown = 0;
 const set = (p, t) => { shown = Math.max(shown, p); fill.style.width = shown + '%'; bar.setAttribute('aria-valuenow', String(Math.round(shown))); if (t) step.textContent = t; };
 // 물음표 뒤의 값. 엽서를 연 창에서는 주소창에서 뗀 것과 같게 nogl·rm·nosw만 읽는다(주소를 못 지운 창에서도 같다)
@@ -57,6 +59,10 @@ const seen = (n) => { if (!counting) return; got += n; const k = Math.min(1, got
 try { new PerformanceObserver((l) => seen(l.getEntries().length)).observe({ type: 'resource', buffered: true }); } catch (_) { /* 셀 수 없는 브라우저에서는 단계마다 민다 */ }
 const slow = setTimeout(() => { const p = document.createElement('p'); p.className = 'ld-slow'; p.textContent = '통신이 느리면 조금 더 걸립니다. 그대로 두면 열립니다.'; step.after(p); }, 7000);
 const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).catch(() => {}); } catch (_) { return Promise.resolve(); } }; // 글꼴을 못 받아도 멈추지 않는다(기기 글꼴로 보인다)
+// 옛 파일과 새 파일이 섞여 열리지 않을 때 스스로 푸는 일(renew.js). 못 받아도 게임은 열린다.
+// hold(): 새 판으로 바꾸고 새로 불러오는 중인가(그러면 시작하지 않는다). fail(): 열지 못했을 때 한 번 새로 불러와 볼 수 있는가. 받은 엽서를 보고 있으면 덮을 때까지 새로 불러오지 않는다(gate)
+const ctl0 = (() => { try { return navigator.serviceWorker.controller; } catch (_) { return null; } })(); // 이 창을 처음 맡고 있던 서비스 워커(renew.js를 받는 사이에 바뀌었는지 견주어 본다)
+const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nosw') === '1', was: ctl0, say: (t) => { counting = false; step.textContent = t; }, gate: () => notes.gate() })).catch(() => ({ hold: () => Promise.resolve(false), fail: () => Promise.resolve(false) }));
 (async () => {
   try {
     set(8, '글씨를 꺼내는 중');
@@ -67,8 +73,9 @@ const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).
     else pre('preload-3d');
     need = document.querySelectorAll('link[rel=modulepreload]').length + 4;
     // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 굵은 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
-    const fonts = Promise.race([Promise.all([face('700 20px "Nanum Myeongjo Sub"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
+    const fonts = Promise.race([Promise.all([face('700 20px "Bottari Serif"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
     const [m] = await Promise.all([import('./main.js'), gl ? import('../vendor/three-0.170.0.module.min.js') : null, fonts]);
+    if (await (await mend).hold()) return; /* 새 판으로 바꾸고 새로 불러오는 중이다: 옛 파일과 섞인 채로 시작하지 않는다 */
     counting = false; set(86, '등불을 켜는 중');
     face('400 18px "Look Round"'); // 말풍선과 단추의 둥근 글꼴: 기다리지 않고 받기만 시작한다(오기 전에는 기기 글꼴로 보인다)
     await m.start({ gl, query: q, progress: set, notes });
@@ -76,9 +83,10 @@ const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).
     if (window.__app && window.__app.mark) window.__app.mark('loaded');
     document.getElementById('loading').classList.add('out');
     setTimeout(() => document.getElementById('loading').remove(), 900);
-    setTimeout(() => face('400 20px "Nanum Myeongjo Sub"'), 1500); // 우물과 풀이에서 쓰는 가는 글꼴은 첫 화면이 뜬 뒤에 받는다
+    setTimeout(() => face('400 20px "Bottari Serif"'), 1500); // 우물과 풀이에서 쓰는 가는 글꼴은 첫 화면이 뜬 뒤에 받는다
   } catch (e) {
     clearTimeout(slow); counting = false;
+    if (await (await mend).fail()) return; /* 옛 파일과 새 파일이 섞였을 수 있다: 사람이 손대지 않아도 한 번만 새로 불러온다(renew.js) */
     step.textContent = '문제가 생겨 열지 못했습니다. 새로 고쳐 주세요.';
     window.__bootError = String(e && e.stack || e);
   }

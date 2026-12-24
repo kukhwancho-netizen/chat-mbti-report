@@ -27,6 +27,7 @@ export async function runFlat(app) {
   const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
   await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
   if (!resumed) { await ui.say(STORY.dream[0], { who: '꿈' }); ui.hush(); await askDraw(app); await ui.say(STORY.dream[1], { who: '꿈' }); await ui.say(STORY.introFor((app.plan || []).length)); }
+  if (app.firstDone) app.firstDone(); /* 첫 화면 아래의 작은 글(권리 줄)은 첫 물음부터 걷는다 */
   // 태어난 때: 칸에 적는다
   for (;;) {
     const ok = resumed ? true : await ui.sheet((sh, close) => {

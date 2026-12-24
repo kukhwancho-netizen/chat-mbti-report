@@ -227,7 +227,7 @@ export class Intake {
       await ui.sleep(ui.fast ? 0 : 900); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
       await ui.say(STORY.introFor((app.plan || []).length), { actor: e });
     } else { st.setCam(st.rig('yard')); await ui.fade(false); }
-    e.lookAt(st.camera.position);
+    e.lookAt(st.camera.position); if (app.firstDone) app.firstDone(); /* 첫 화면 아래의 작은 글(권리 줄)은 첫 물음부터 걷는다 */
     let step = this.done.date ? 'confirm' : 'date';
     for (;;) {
       const r = await this.step(step);
