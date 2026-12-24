@@ -123,8 +123,7 @@ export const SPECIES = {
       p.add(G.half(20), hc, 0, .03, -.02, .315, .3, .31, -.32);
       if (st.hair === 'daenggi') p.rod(hc, 0, -.05, -.27, 0, -.42, -.33, .055).add(G.rbox(.1, .16, .03, .03), PAL.red, 0, -.5, -.34, 1, 1, 1, .15);
       else if (!st.hat) p.add(G.ball(10), hc, 0, .31, -.02, .075, .09, .075);
-      if (st.beard) p.add(G.ball(12), 0xffffff, 0, -.23, .2, .13, .16, .08, .15).add(G.ball(8), 0xffffff, -.1, -.13, .25, .075, .04, .035, 0, 0, .4).add(G.ball(8), 0xffffff, .1, -.13, .25, .075, .04, .035, 0, 0, -.4);
-      if (st.beard && PEN.on) p.add(G.ball(12), 0xffffff, 0, -.42, .2, .13, .3, .07, -.12); // 가슴까지 내려온 수염
+      if (st.beard && !PEN.on) p.add(G.ball(12), 0xffffff, 0, -.23, .2, .13, .16, .08, .15).add(G.ball(8), 0xffffff, -.1, -.13, .25, .075, .04, .035, 0, 0, .4).add(G.ball(8), 0xffffff, .1, -.13, .25, .075, .04, .035, 0, 0, -.4);
       if (st.hat === 'gat' && PEN.on) p.add(G.cyl(1, 1, 22), 0xffffff, 0, .2, -.01, .46, .022, .46).add(G.cyl(.86, 1, 14), 0xffffff, 0, .34, -.02, .2, .26, .2); // 챙 넓은 갓. 흰 종이에 선으로만
       else if (st.hat === 'gat') p.add(G.cyl(1, 1, 20), 0x4a4450, 0, .27, -.02, .3, .018, .3).add(G.cyl(.85, 1, 14), 0x4a4450, 0, .35, -.02, .15, .16, .15); // 작은 갓
       if (st.hat === 'straw') p.add(G.cyl(1, 1.04, 22), PAL.straw, 0, .25, 0, .4, .03, .4).add(G.half(14), PAL.strawL, 0, .26, 0, .2, .17, .2).add(G.cyl(1, 1, 16), 0xf08a7a, 0, .275, 0, .205, .035, .205); // 밀짚모자
@@ -168,10 +167,10 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   if (typeof kind === 'object') kind = sp.id;
   const child = opt.age != null && opt.age <= 12, old = !!opt.old || (opt.age != null && opt.age > 62);
   const st = { ...(OUTFIT[opt.outfit] || OUTFIT.hero), kind, color, ageBand: child ? 'child' : old ? 'old' : 'adult', gait: child ? 1.4 : 1.15, ...(opt.style || {}) }; if (old && !sp.skin) st.old = true;
-  const S = opt.scale || (child ? .82 : 1), LW = opt.line ?? .007, skin = PEN.on ? 0xf6e0c8 : st.old ? SKIN_OLD : SKIN;
+  const S = (opt.scale || (child ? .82 : 1)) * (Q ? Q.size || .8 : PEN.on && !sp.skin ? .82 : 1), LW = opt.line ?? .007, skin = PEN.on ? 0xf6e0c8 : st.old ? SKIN_OLD : SKIN;
   const fur = sp.skin ? st.body : C.fur, foot = sp.skin ? (PEN.on ? st.body : 0x9a6a48) : sp.hoof ? C.dark : (typeof sp.foot === 'number' ? sp.foot : C.light), paw = sp.skin ? skin : sp.hoof ? C.dark : (typeof sp.paw === 'number' ? sp.paw : C.fur), scarf = st.scarf !== undefined ? st.scarf : (sp.skin ? null : sp.scarf);
   const LC = new THREE.Color(sp.skin ? 0x8a6a58 : C.dark).multiplyScalar(.82).getHex(), mixc = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t).getHex();
-  const V2 = true, FACE2 = !sp.skin && !PEN.on, SH = sp.shape || {}, EX = SH.leg || 0, mk = (p, lift = .3) => (Q ? inked : (_, m) => m)(p, p.mesh({ line: sp.skin && !PEN.on ? LW : 0, lift: V2 ? .2 : lift, plush: !V2, soft: V2, lineColor: LC }));
+  const V2 = true, FACE2 = !sp.skin && !PEN.on, SH = sp.shape || {}, EX = SH.leg || 0, mk = (p, lift = .3) => (Q || (PEN.on && sp.skin) ? inked : (_, m) => m)(p, p.mesh({ line: sp.skin && !PEN.on ? LW : 0, lift: V2 ? .2 : lift, plush: !V2, soft: V2, lineColor: LC }));
   const root = new THREE.Group(); root.userData.person = true; root.userData.hero = kind;
   const body = new THREE.Group(); root.add(body); body.scale.setScalar(S);
   const HS = (Q ? 1 : B.head) * (child ? 1.05 : 1), R = sp.r, HIP = Q ? (Q.coil ? 0 : LEG) : .1 + .17 * B.limb + (sp.shape && sp.shape.leg || 0), BH = B.bodyH * (sp.coil ? 1.5 : 1) * ((sp.shape && sp.shape.h) || 1), HEAD_Y = Q ? (Q.coil ? Q.headAt : HEAD_AT * (child ? 1.02 : 1)) : .45 * BH - .12 + R[1] * HS * .93, hips = new THREE.Group(); hips.position.y = HIP; body.add(hips);
@@ -219,6 +218,7 @@ export function makeHero(kind = 'rabbit', color = 'white', opt = {}) {
   { const bx = ey.x + .1, by = ey.y - .075, bz = onHead(bx, by) + (sp.faceZ || 0), ry = Math.atan2(bx / R[0] ** 2, bz / R[2] ** 2), base = sp.skin ? skin : C.fur; if (FACE2) for (const sx of [-1, 1]) { patch(hp, mixc(base, 0xff8f84, .40), R, [sx * (bx + .03), by - .016, bz], .086, .066, 0, [0, 0, (sp.faceZ || 0) - .006], .007, 14); patch(hp, mixc(base, 0xff857c, .58), R, [sx * (bx + .026), by - .016, bz], .056, .042, 0, [0, 0, (sp.faceZ || 0) - .001], .008, 12); } // 볼의 홍조: 넓고 옅은 것 위에 작고 진한 것
     else if (!PEN.on) for (const sx of [-1, 1]) hp.add(G.ball(8), mixc(base, PINK, .45), sx * bx, by, bz - .012, .082, .058, .016, 0, sx * ry).add(G.ball(8), mixc(base, PINK, .85), sx * bx, by, bz - .008, .052, .034, .016, 0, sx * ry); }
   head.add(mk(hp, sp.skin ? .36 : .3));
+  if (PEN.on && sp.skin && st.beard) { const b = new Part().add(new THREE.LatheGeometry([[0, -.62], [.05, -.52], [.12, -.3], [.165, -.1], [.15, .02], [.08, .07], [0, .08]].map(([x, y]) => new THREE.Vector2(Math.max(x, .0001), y)), 14).toNonIndexed(), 0xffffff, 0, -.16, .2, 1, 1, .62, -.1).add(G.ball(8), 0xc58a78, 0, -.05, .315, .036, .042, .03); b.hull = b.pos.length / 3; for (const [x, y0, y1] of [[-.055, -.3, -.5], [0, -.34, -.62], [.055, -.28, -.48]]) b.rod(INK, x, y0, .335, x * .5, y1, .315, .0045, 3); head.add(mk(b, .36)); } // 가슴까지 내려온 뾰족한 수염과 붉은 코
   const face = new THREE.Group(); head.add(face);
   let eyeM, eyes, mouth = null, tongue = null, v2f = null, qf = null;
   if (Q) { qf = faceOf(Q, C, mk, st.old); face.add(qf); eyeM = qf.eyes; eyes = [eyeM]; }

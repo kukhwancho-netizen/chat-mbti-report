@@ -16,7 +16,7 @@ const GR = 0x86ad5e, SAND = 0xeed29a, WOOD = 0xc9a47c, LEG = 0xf4dfba;
 function land(c, { seed = 3, z = -1, tufts = 12, keep = 1.6, wide = 7, dome = 0 } = {}) {
   const p = new Part(), g = new Part(), r = rng(seed); if (dome) p.add(new THREE.SphereGeometry(16, 56, 22, 0, 6.2832, 0, .95).toNonIndexed(), SAND, 0, dome - 16, 0); else for (let i = 1; i < 14; i++) p.add(new THREE.RingGeometry(i * 4 - 4, i * 4, 44, 1).rotateX(-Math.PI / 2).toNonIndexed(), SAND, 0, 0, 0); // 땅이 둥글게 휘도록 잘게 나눈다
   const Y = (x, zz) => (dome ? dome - 16 + Math.sqrt(256 - x * x - zz * zz) : 0); put(c, p.mesh({ shadow: false, lift: .2 }));
-  for (let i = 0; i < tufts; i++) { const x = (r() - .5) * wide * 2, zz = z + 4 - r() * 13; if (Math.abs(x) < keep) continue; for (let k = 0; k < 5; k++) { const a = (k - 2) * .34, h = .15 + r() * .1; thread(g, [[x + (k - 2) * .02, Y(x, zz), zz], [x + Math.sin(a) * h, Y(x, zz) + Math.cos(a) * h, zz]], .010); } } // 펜으로 짧게 그은 풀
+  for (let i = 0; i < tufts; i++) { const x = (r() - .5) * wide * 2, zz = z + 4 - r() * 13; if (Math.abs(x) < keep) continue; for (let k = 0; k < 5; k++) { const a = (k - 2) * .34, h = .15 + r() * .1; thread(g, [[x + (k - 2) * .02, Y(x, zz), zz], [x + Math.sin(a) * h, Y(x, zz) + Math.cos(a) * h, zz]], .0065); } } // 펜으로 짧게 그은 풀
   put(c, g.mesh(two)); }
 const hills = (c, z, list) => { const p = new Part(); for (const [x, w, h] of list) p.add(G.half(26), PAPER, x, -1.5, z, w, h, w * .5); put(c, p.mesh({ shadow: false, lift: .3 })); };
 
@@ -31,7 +31,7 @@ export function doorPen(c) {
 const SIDE = { market_lost: -1, market_errands: -1, market_coin: -1, market_price: -1 };
 export function forestPen(c) {
   const { S } = c, id = (c.spec && c.spec.id) || '', f = SIDE[id] || 1, r = rng(5 + id.length * 3), zb = S.center_far.z, meet = id === 'meet';
-  c.hooks.mood = { ...tintOf('market'), discSize: 0 }; c.hooks.prop = (p) => forestProp(id, p); if (!meet) { c.hooks.eye = { make: (B, st) => { const look = new THREE.Vector3(0, st.portrait ? 3.7 : 2.9, -2.5); return tele({ look, pos: new THREE.Vector3(0, look.y + 2.5, B.pos.z + (st.portrait ? 6.6 : 5.4)), fov: B.fov }, 2.2); } }; c.hooks.enter = new THREE.Vector3(f * .8, -.9, -1.6); }
+  c.hooks.mood = { ...tintOf('market'), discSize: 0 }; if (!meet) c.hooks.heroK = 1.4; /* 숲에서는 멀리서 보므로 얼굴이 보일 만큼 */ c.hooks.prop = (p) => forestProp(id, p); if (!meet) { c.hooks.eye = { make: (B, st) => { const look = new THREE.Vector3(0, st.portrait ? 3.7 : 2.9, -2.5); return tele({ look, pos: new THREE.Vector3(0, look.y + 2.5, B.pos.z + (st.portrait ? 6.6 : 5.4)), fov: B.fov }, 2.2); } }; c.hooks.enter = new THREE.Vector3(f * .8, -.9, -1.6); }
   land(c, { seed: 4 + id.length, z: zb + 5, tufts: 13 });
   const p = new Part(), g = new Part(), q = new Part(), far = new Part(), C = [[0xb8553c, PAPER, LEG, PAPER, INK], [0xd0a055, PAPER, LEG, PAPER, INK], [0xd0a055, PAPER, LEG, PAPER, INK]];
   // 큰 버섯 하나가 한쪽에서 화면 밖까지 솟고, 저쪽에 하나, 멀리 하나
@@ -44,7 +44,7 @@ export function forestPen(c) {
   for (const [x, y, rad, v] of [[-4.5, 6.4, .42, 2.2], [-2.5, 7.0, .3, 1.75], [-1.0, 5.9, .46, 2.5], [.45, 7.2, .26, .95]]) { fruit(p, q, f * x, y, zb - 3, rad, { gap: (r() - .5) * .7, vine: v, col: WOOD, cup: GR }); if (rad > .4) { const s = softGlow(0xffc766, rad * 6, .55); s.position.set(f * x, y, zb - 2.8); s.userData.noBlock = true; c.live(s); } }
   for (let i = 0; i < 5; i++) p.add(G.ball(8), GR, -f * (6.6 - i * 1.35), 8.9 + (i % 2) * .35, zb - 3, .34, .06, .15, 0, r() * 3, (r() - .5) * 1.2);
   acorn(p, f * 3.3, .3, zb + 2.4, .95, { rz: f * 1.35, ry: .4 });
-  c.live(p.mesh({ lift: .21 })); put(c, g.mesh(two)); put(c, lit(q)); put(c, far.mesh({ shadow: false, lift: .3 })); hills(c, zb - 32, [[-f * 16, 22, 5], [f * 20, 18, 7]]);
+  c.live(p.mesh({ lift: .21 })); c.live(g.mesh(two)) /* 큰 풀잎과 버섯은 눈을 가린다: 컷이 비켜 가게 표시하지 않는다 */; put(c, lit(q)); put(c, far.mesh({ shadow: false, lift: .3 })); hills(c, zb - 32, [[-f * 16, 22, 5], [f * 20, 18, 7]]);
 }
 
 export function campPen(c) {

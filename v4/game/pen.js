@@ -12,6 +12,9 @@ const BEND = PEN.on ? .0125 : 0; // 땅이 둥글게 휜 정도
 export const bendY = (x, z) => { if (z > 28) z -= 46; return -BEND * (x * x + z * z); }; // 회상 무대는 멀리(z 46) 따로 서 있으므로 거기서는 그 자리가 가운데다
 if (BEND) THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `vec4 penW = modelMatrix * mvPosition; vec2 penQ = vec2( penW.x, penW.z - 46.0 * step( 28.0, modelMatrix[3].z + 0.001 ) ); penW.y -= ${BEND.toFixed(4)} * dot( penQ, penQ ); mvPosition = viewMatrix * penW;`);
 
+// 화면 밖이라 그리지 않아도 되는지 가르는 셈도 휜 자리로 한다(그러지 않으면 먼 자리의 머리가 통째로 빠진다). 그림자 쪽 셈은 휘지 않은 자리라 둘 중 하나만 들어와도 그린다
+if (BEND) { const F = THREE.Frustum.prototype, was = F.intersectsSphere; F.intersectsSphere = function (s) { if (was.call(this, s)) return true; const y = s.center.y; s.center.y += bendY(s.center.x, s.center.z); const r = was.call(this, s); s.center.y = y; return r; }; }
+
 // ---------- 고른 그림 ----------
 const hear = new Set();
 const mark = () => { try { const c = document.documentElement.classList; c.toggle('pen', PEN.on); for (const d of DRAWS) c.toggle('ink-' + d.id, PEN.on && d.id === PEN.draw); } catch (_) { /* 창이 없는 시험 */ } };
@@ -124,7 +127,7 @@ const FRAG = `uniform sampler2D tC; uniform sampler2D tD; uniform sampler2D tN; 
 		vec4 n1 = texture2D( tN, q * 0.0021 + uBeat * vec2( 0.37, 0.19 ) ), n2 = texture2D( tN, q * 0.0083 + 0.31 + uBeat * 0.23 ), n3 = texture2D( tN, q * 0.0047 + 0.77 );
 		vec2 w = ( ( n1.rb - 0.5 ) * 3.2 + ( n2.br - 0.5 ) * 1.5 ) * uPr / uRes;
 		// 물감은 선과 조금 어긋난다: 밖으로 번지고, 덜 찬 데가 남는다
-		vec2 m = ( ( n3.rb - 0.5 ) * 9.0 + ( n2.rb - 0.5 ) * 3.0 + vec2( 1.6, -1.2 ) ) * uPr / uRes * ( 1.0 - 0.55 * uCut );
+		vec2 m = ( ( n3.rb - 0.5 ) * 5.0 + ( n2.rb - 0.5 ) * 2.4 + vec2( 0.8, -0.6 ) ) * uPr / uRes * ( 1.0 - 0.55 * uCut );
 		vec4 c0 = texture2D( tC, vUv + m ), cc = texture2D( tC, vUv ); float skyHere = 1.0 - step( 0.008, iz( vUv + m ) ) * step( 0.008, iz( vUv ) );
 		vec4 c4 = mix( c0, cc, mix( 0.10, uCut > 0.5 ? 0.10 : 1.0, skyHere * step( iz( vUv + m ), 0.008 ) * step( iz( vUv ), 0.008 ) ) ); c4 = mix( c4, cc, 1.0 - smoothstep( 0.045, 0.12, dot( c0.rgb / max( c0.a, 0.02 ), vec3( 0.2126, 0.7152, 0.0722 ) ) ) ) ; vec3 c = c4.rgb;  // 짙은 점은 두 번 찍히지 않게, 하늘(별·달)은 어긋나지 않게 그대로
 		float press = n2.a * 0.7 + n3.a * 0.5;                        // 눌린 힘

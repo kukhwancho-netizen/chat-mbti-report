@@ -48,7 +48,7 @@ const NOSE = [[-4.6, -9], [0, -8.2], [4.6, -9], [4.2, -11], [1.2, -14], [0, -14.
 
 const GOLD = { fur: 0xe9bc74, light: 0xffffff, dark: 0xb9803e };
 // ---------- 동물마다 다른 것 ----------
-// color: 털빛, face: 머리에 붙는 무늬, ear·tail: 덩어리, rest: 쉴 때 배에 안고 있는 것, tilt: 갸웃한 만큼, tongue: 웃을 때 내민 혀
+// color: 털빛, face: 머리에 붙는 무늬, ear·tail: 덩어리, rest: 쉴 때 배에 안고 있는 것, tilt: 갸웃한 만큼, size: 다른 고장에서 물건을 가리지 않는 크기(귀가 길면 조금 작게), tongue: 웃을 때 내민 혀
 export const QUOK = {
   // 개는 골든리트리버. 털은 늘 황금빛이고, 태어난 해의 빛깔은 목에 두른 천에만 쓴다
   dog: { tilt: .1, tongue: true, band: true, color: () => GOLD,
@@ -56,14 +56,14 @@ export const QUOK = {
     ear(p, C, k) { p.add(G.ball(16), C.dark, k * 9.5 * U, -15 * U, 1 * U, 9 * U, 19.5 * U, 9.5 * U, 0, 0, k * .5); }, earAt: [25, 19.5, 5], // 눈높이에서 접혀 짧게 늘어진 귀
     body(p) { for (const [x, y] of [[-7, 13], [7, 13], [0, 9]]) stroke(p, BODY, [[x - 2.8, y + 1.5], [x, y - 1.2], [x + 2.8, y + 1.5]], .7, .016); },
     tail(p, C) { limb(p, C.fur, [[2, 7, -19], [22, 4, -27], [40, 8, -24], [48, 22, -19], [46, 38, -16], [40, 48, -14]], [6, 9, 12, 13, 12, 8], { flat: .8 }); } },
-  rabbit: { tilt: .08, color: (C) => C,
+  rabbit: { size: .76, tilt: .08, color: (C) => C,
     face(p, C) { muzzle(p, C.light); tuft(p); },
     ear(p, C, k) { if (k < 0) { p.add(G.ball(16), C.fur, -1 * U, 26 * U, 0, 11 * U, 29.5 * U, 6.5 * U, 0, 0, .06); const S = { z: (x, y) => 6.5 * U * Math.sqrt(Math.max(.002, 1 - ((x + U) / (11 * U)) ** 2 - ((y - 26 * U) / (29.5 * U)) ** 2)) }; decal(p, S, 0xdba893, oval(-.6, 23, 5.6, 18, .06), .005); }
       else limb(p, C.fur, [[-1, -3], [2, 14], [8, 29], [18, 35], [27, 28], [30, 15]], [8.5, 9.5, 10, 9.5, 9, 7.5], { flat: .6, n: 18 }); }, earAt: [14.5, 21, 0], // 하나는 서고 하나는 접혔다
     tail(p) { p.add(G.ball(12), 0xffffff, 26 * U, 12 * U, -18 * U, 9 * U); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; p.add(G.ball(8), 0xffffff, (26 + Math.cos(a) * 7) * U, (12 + Math.sin(a) * 7) * U, -18 * U, 4.6 * U); } }, // 솜뭉치 꼬리
     rest(p) { p.add(new THREE.LatheGeometry([[0, -13], [2.4, -9], [5.6, 0], [6.6, 6], [5, 10], [0, 11]].map((a) => new THREE.Vector2(a[0] * U + .0001, a[1] * U)), 12).toNonIndexed(), 0xd9863f); fine(p); for (const [x, y] of [[-6, 19], [0, 21], [6, 18]]) p.rod(0x7f9a5a, 0, 10 * U, 0, x * U, y * U, 0, .012, 5); for (const [x, y] of [[-3, 3], [2, -2]]) p.rod(INK, (x - 1.8) * U, y * U, 6 * U, (x + 1.8) * U, (y - .4) * U, 6 * U, .004, 3); } }, // 당근
   // 뱀: 두 겹 똬리 위에 곧게 선 목과 둥근 머리
-  snake: { coil: true, tilt: .03, color: (C, name) => name === 'blue' ? { fur: 0xa3bd84, light: 0xfff4e2, dark: 0x6d8a55 } : C, // 「푸른」 뱀은 풀빛
+  snake: { size: .92, coil: true, tilt: .03, color: (C, name) => name === 'blue' ? { fur: 0xa3bd84, light: 0xfff4e2, dark: 0x6d8a55 } : C, // 「푸른」 뱀은 풀빛
     neckAt: .27, headAt: .54,
     base(p, C) { const T = (R, r, y, sy) => p.add(new THREE.TorusGeometry(R, r, 10, 28).toNonIndexed(), C.fur, 0, y, 0, 1, 1, sy, Math.PI / 2); T(.255, .125, .118, .94); p.add(G.disc(18), C.fur, 0, .2, 0, .25, 1, .25); T(.155, .108, .305, .9); p.add(G.disc(16), C.fur, 0, .38, 0, .15, 1, .15);
       fine(p); const ring = (R, r, y, a) => p.add(G.torus(.13, 10), INK, Math.sin(a) * (R + r + .003), y, Math.cos(a) * (R + r + .003), .023, .027, .02, 0, a); for (let i = 0; i < 11; i++) ring(.255, .125, .118, (i - 1.5) * .571); for (let i = 0; i < 6; i++) ring(.155, .108, .305, (i - .5) * 1.047); // 동그란 무늬
@@ -82,7 +82,7 @@ export function inked(p, mesh) {
 export function faceOf(q, C, mk, old) {
   const g = new THREE.Group(), add = (f) => { const p = new Part(); f(p); const m = p.mesh({ lift: .5, shadow: false, receive: false }); g.add(m); return m; };
   if (q.coil) { const S = ball(q.R[0] / U, q.R[1] / U, q.R[2] / U), X = 9.8, Y = 1.5; g.eyes = add((p) => both((k) => decal(p, S, INK, oval(k * X, Y, 1.75, 2, 0, 12), .005, 2))); g.arcs = add((p) => both((k) => stroke(p, S, [[k * X - 2.6, Y - .8], [k * X, Y + 1.3], [k * X + 2.6, Y - .8]], .9)));
-    add((p) => both((k) => decal(p, S, INK, oval(k * 1.5, -3.4, .6, .7, 0, 8), .005, 1))); g.smile = add((p) => stroke(p, S, [[-4.4, -6.2], [-1.6, -7.4], [1.6, -7.4], [4.4, -6.2]], .8, .009, 12)); g.open = add((p) => decal(p, S, 0x9a4a40, oval(0, -7.6, 2.4, 1.9, 0, 12), .006, 2)); if (old) add((p) => both((k) => decal(p, S, 0xffffff, oval(k * X, 6.4, 4, 1.2, -k * .2), .008))); return g; }
+    add((p) => both((k) => decal(p, S, INK, oval(k * 1.5, -3.4, .6, .7, 0, 8), .005, 1))); g.smile = add((p) => stroke(p, S, [[-4.4, -6.2], [-1.6, -7.4], [1.6, -7.4], [4.4, -6.2]], .8, .009, 12)); g.sad = add((p) => stroke(p, S, [[-3.4, -7.8], [0, -6.4], [3.4, -7.8]], .8)); g.open = add((p) => decal(p, S, 0x9a4a40, oval(0, -7.6, 2.4, 1.9, 0, 12), .006, 2)); if (old) add((p) => both((k) => decal(p, S, 0xffffff, oval(k * X, 6.4, 4, 1.2, -k * .2), .008))); return g; }
   const X = q.eyeX || 17.5, Y = q.eyeY || -5.5; // 넓고 낮은 자리의 까만 눈, 흰 점 하나
   g.eyes = add((p) => both((k) => { decal(p, FACE, INK, oval(k * X, Y, 3.3, 3.7, 0, 18), .006, 2); decal(p, FACE, 0xffffff, oval(k * X + 1.1, Y + 1.4, 1.15, 1.25, 0, 10), .011, 1); })); g.arcs = add((p) => both((k) => stroke(p, FACE, [[k * X - 4, Y - 1.4], [k * X, Y + 1.9], [k * X + 4, Y - 1.4]], 1.2)));
   add((p) => { decal(p, FACE, INK, NOSE, .007, 2); stroke(p, FACE, [[0, -14.6], [0, -17]], .55); });
