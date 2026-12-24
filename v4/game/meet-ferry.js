@@ -4,12 +4,12 @@ const NEAR = { dx: .3, dz: .52 };
 const module = {
   self: { age: 46, size: 1, calm: true }, where: '강', doorAt: [-.72, .02, -2.9],
   sets: {
-    'ferry_empty:row': ['tinyboat', .52, 'wait', NEAR], 'ferry_empty:hours': ['threestars', .82, 'wait', NEAR], 'ferry_empty:drift': ['ripple', .8, 'wait', { ...NEAR, pose: 'sit' }],
-    'ferry_oars:lead': ['shortoar', 1, 'wait', { dx: -.42, dz: .22 }], 'ferry_oars:follow': ['ripple', .95, 'wait', { ...NEAR, pose: 'sit' }], 'ferry_oars:bow': ['lantern', 1.1, 'wait', NEAR],
-    'ferry_knot:undo': ['loose', .72, 'make', NEAR], 'ferry_knot:guide': ['book', .85, 'peek', NEAR], 'ferry_knot:star': ['starboat', .66, 'wait', NEAR],
+    'ferry_empty:row': ['tinyboat', .58, 'wait', NEAR], 'ferry_empty:hours': ['threestars', .82, 'wait', NEAR], 'ferry_empty:drift': ['ripple', .8, 'wait', { ...NEAR, pose: 'sit' }],
+    'ferry_oars:lead': ['shortoar', .85, 'wait', { dx: .46, dz: .34 }], 'ferry_oars:follow': ['ripple', .95, 'wait', { ...NEAR, pose: 'sit' }], 'ferry_oars:bow': ['lantern', 1.1, 'wait', NEAR],
+    'ferry_knot:undo': ['loose', .72, 'make', NEAR], 'ferry_knot:guide': ['book', .85, 'peek', NEAR], 'ferry_knot:star': ['starboat', .56, 'wait', NEAR],
     'ferry_lights:own': ['lines', .85, 'peek', NEAR], 'ferry_lights:hear': ['shell', 1.1, 'listen', NEAR], 'ferry_lights:faces': ['bubbles', 1.1, 'wait', { dx: -.42, dz: -.55 }],
     'ferry_letter:decode': ['four', .82, 'wait', NEAR], 'ferry_letter:continue': ['ink', .72, 'make', { dx: .32, dz: .52 }], 'ferry_letter:entrust': ['wave', .72, 'wait', { dx: .3, dz: .55 }],
-    'ferry_warning:measure': ['shortpole', 1, 'wait', { dx: -.42, dz: .2 }], 'ferry_warning:heed': ['embers', .85, 'make', NEAR], 'ferry_warning:go': ['starcap', 1, 'laugh', { dx: 0, dz: 0 }],
+    'ferry_warning:measure': ['shortpole', .9, 'wait', { dx: .36, dz: .3 }], 'ferry_warning:heed': ['embers', .85, 'make', NEAR], 'ferry_warning:go': ['starcap', 1, 'laugh', { dx: 0, dz: 0 }],
     'ferry_mirror:ask': ['notes', 1, 'wait', { dx: -.4, dz: .1 }], 'ferry_mirror:mend': ['nail', .8, 'make', NEAR], 'ferry_mirror:others': ['ripple', .9, 'laugh', NEAR],
   },
   build: ({ st, m, kid, f, z0, add, thing }) => {

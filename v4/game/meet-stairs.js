@@ -6,11 +6,11 @@ export default {
   self: { age: 34, size: 1.06, pose: 'sleep', calm: true }, where: '계단참', doorAt: [-.62, .02, -2.7],
   sets: {
     'stairs_pace:steady': ['steps', .8, null, { dx: .5, dz: .62 }], 'stairs_pace:rest': ['warm', .9, null, { dx: .5, dz: .5 }], 'stairs_pace:count': ['tallystone', .95, null, { dx: .52, dz: .5 }],
-    'stairs_load:sort': ['tags', 1, null, { dx: .52, dz: .42 }], 'stairs_load:match': ['mat', 1.05, null, { dx: .5, dz: .5 }], 'stairs_load:ahead': ['lamp', 1.15, null, { dx: -.62, dz: .52 }],
+    'stairs_load:sort': ['tags', 1, null, { dx: .52, dz: .42 }], 'stairs_load:match': ['mat', 1.05, null, { dx: .5, dz: .5 }], 'stairs_load:ahead': ['lamp', .95, null, { dx: .56, dz: .5 }],
     'stairs_side:stay': ['steps', .8, null, { dx: .5, dz: .62 }], 'stairs_side:cloud': ['puffs', 1.05, null, { dx: .34, dz: .5 }], 'stairs_side:picture': ['glasssmall', .34, null, { dx: .5, dz: .5 }],
-    'stairs_cairn:stack': ['row1', 1, null, { dx: .42, dz: .52 }], 'stairs_cairn:gather': ['row', 1, null, { dx: .42, dz: .62 }], 'stairs_cairn:flower': ['flowertop', .8, null, { dx: -.5, dz: .14 }],
+    'stairs_cairn:stack': ['row1', 1, null, { dx: .42, dz: .52 }], 'stairs_cairn:gather': ['row', 1, null, { dx: .42, dz: .62 }], 'stairs_cairn:flower': ['flowertop', .82, null, { dx: -.3, dz: .16 }],
     'stairs_lamps:all': ['broom1', 1, null, { dx: .46, dz: .42 }], 'stairs_lamps:share': ['broom2', 1, null, { dx: .42, dz: .44 }], 'stairs_lamps:mark': ['ring', 1.1, null, { dx: .46, dz: .66 }],
-    'stairs_house:enter': ['rice', 1.15, null, { dx: .5, dz: .56 }], 'stairs_house:climb': ['smallhouse', .92, null, { dx: .62, dz: -1.0 }], 'stairs_house:note': ['tangerine', 1.15, null, { dx: -.56, dz: .62 }],
+    'stairs_house:enter': ['rice', 1.15, null, { dx: .5, dz: .56 }], 'stairs_house:climb': ['smallhouse', .92, null, { dx: .62, dz: -1.0 }], 'stairs_house:note': ['tangerine', 1.5, null, { dx: .5, dz: .62 }],
     'stairs_loom:finish': ['cloth', .95, null, { dx: .5, dz: .5 }], 'stairs_loom:anew': ['ball', 1.05, null, { dx: .5, dz: .5 }], 'stairs_loom:hand': ['shuttle', 1.1, null, { dx: .48, dz: .58 }],
   },
   build: ({ st, m, kid, f, x, z0 }) => {

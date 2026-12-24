@@ -65,7 +65,7 @@ const P = {
   // 고치던 내 배: 널 하나를 덧대고 못을 박는 중이다
   mend: () => { const p = new Part(); hull(p, 1.7, { h: .46 }); p.add(G.rbox(.52, .2, .04, .01), STRAW, -.12, .3, .44, 1, 1, 1, .12, 0, -.12); for (const [x, y] of [[-.32, .33], [.06, .29]]) p.add(G.ball(6), INK, x, y, .475, .022); p.rod(WL, .3, .03, .74, .72, .03, .62, .028, 6).add(G.rbox(.12, .12, .26, .02), 0x7d8790, .3, .07, .74, 1, 1, 1, 0, .3, 0); for (const x of [-.5, .5]) p.add(G.rbox(.14, .16, .6, .03), WD, x, .06, 0); return grp(mk(p, both)); },
   // ---------- 만남에서 ----------
-  tinyboat: () => { const p = new Part(); hull(p, .82, { h: .24 }); const s = grp(mk(p, both)), g = grp(s); g.userData.tick = (t) => { s.rotation.y = t * .9; s.position.y = Math.sin(t * 1.6) * .015; }; return g; },
+  tinyboat: () => { const p = new Part(); hull(p, .82, { h: .24, curl: 0 }); const s = grp(mk(p, both)), g = grp(s); g.userData.tick = (t) => { s.rotation.y = t * .9; s.position.y = Math.sin(t * 1.6) * .015; }; return g; },
   threestars: () => { const q = new Part(); star(q, -.24, .12, 0, .1, .2); star(q, .02, .14, .04, .12); star(q, .3, .11, 0, .09, .5); return grp(lit(q)); },
   seatlog: () => { const g = P.log(), o = new THREE.Group(); g.scale.setScalar(.5); o.add(g); return o; },
   shortoar: () => { const p = new Part(); oar(p, -.3, .86, 0, .22, .02, .08, 1.0); return grp(mk(p)); },
@@ -75,7 +75,7 @@ const P = {
   lantern: () => { const p = new Part(), q = new Part(); lampOn(p, q, 0, .26, 0, 1.15); p.add(G.torus(.1, 12), WD, 0, .6, 0, .06); const g = grp(mk(p), lit(q)); glow(g, 0, .26, .05, 1.5, .95); return g; },
   loose: () => { const p = new Part(); cord(p, arc(26, (u) => [(u - .5) * .74, .05 + Math.sin(u * 9) * .02 + (u > .8 ? (u - .8) * 1.6 : 0), Math.sin(u * 13) * .13]), .034, ROPE, 2); return grp(mk(p)); },
   book: () => { const p = new Part(); openBook(p, .26, .27, BRICK, .7); for (const s of [-1, 1]) thread(p, arc(12, (u) => { const a = u * 7; return [s * .135 + Math.cos(a) * .06, .31 - Math.sin(a) * .055, .02 + Math.sin(a) * .07]; }), .007); return grp(mk(p)); },
-  starboat: () => { const p = new Part(), q = new Part(); hull(p, .82, { h: .24 }); p.rod(WL, -.02, .16, 0, -.02, .5, 0, .016, 5); star(q, -.02, .62, 0, .17, .1); const s = grp(mk(p, both), lit(q)); glow(s, 0, .6, .05, .9, .8); return s; },
+  starboat: () => { const p = new Part(), q = new Part(); hull(p, .82, { h: .24, curl: 0 }); p.rod(WL, -.02, .16, 0, -.02, .5, 0, .016, 5); star(q, -.02, .62, 0, .17, .1); const s = grp(mk(p, both), lit(q)); glow(s, 0, .6, .05, .9, .8); return s; },
   lines: () => { const p = new Part(); const a = scroll(p, .2, .62, .42, .8); for (const [k, e] of [[-1, 0], [1, .1]]) thread(p, [a(0, .7), a(.04, .2), a(k * .25, -.2), a(k * (.5 + e), -.7)], .012, k > 0 ? BRICK : BLUE); return grp(mk(p)); },
   shell: () => { const p = new Part(); p.add(G.half(14), 0xeadcb6, 0, .02, 0, .2, .17, .15, .25); for (let i = -2; i <= 2; i++) thread(p, [[0, .03, .15], [i * .05, .13, .12], [i * .075, .03 + .13 * Math.cos(i * .3), .02]], .006); return grp(mk(p)); },
   bubbles: () => { const g = new THREE.Group(); [[-.26, .3, .13, 0xe6c886, 1], [.04, .56, .15, PAPER, 2], [.28, .26, .11, 0xd0a055, 0]].forEach(([x, y, s, col, e], i) => { const p = new Part(); face(p, 0, 0, 0, s, col, e); thread(p, arc(18, (u) => [Math.cos(u * 6.283) * s * 1.5, Math.sin(u * 6.283) * s * 1.5 + s * .12, s * .3]), .006, 0x6f9ab0); const m = mk(p); m.position.set(x, y, 0); m.userData.tick = (t) => { m.position.y = y + Math.sin(t + i * 2) * .03; }; g.add(m); }); return g; },
