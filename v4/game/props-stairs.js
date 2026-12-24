@@ -1,9 +1,101 @@
-// 넷째 세계 「자라는 산」의 소품. 이 파일만 고치면 된다(부르는 표는 worlds.js). 표에 없는 것은 원래 소품이 나온다. places-stairs.js의 stage가 있어야 쓰인다.
-/** 모습 이름 → 하나 짓는 함수. 만남(meet-stairs.js)의 sets와 hide도 이 이름으로 부른다 */
-export const PROPS = {};
-/** 장면 id → { 소품 id: 모습 이름 또는 [모습 이름, 크기] }. 장면이 여기 있으면 적지 않은 소품은 원래 모습 그대로다 */
-export const BY_ID = {};
+// 넷째 세계 「자라는 산」의 소품. 놓이는 자리·kind·userData 약속(light·body·tick)은 숲과 같고 겉모습만 이 산의 것이다. 부르는 표는 worlds.js.
+// 등짐은 해마다 불어나 탑이 되었고, 집에는 발이 달렸고, 돌탑의 위쪽 돌은 아직 떠 있다.
+import { THREE } from './kit.js';
+import { Part, G, toonMat, INK } from './look.js';
+import { softGlow, softSteam } from './props-bright.js';
+import { PAPER } from './pen.js';
+import { thread } from './places-forest.js'; // 부를 때만 쓴다
+
+const W = 0xc9a47c, WD = 0xa9764c, BRICK = 0xb8553c, OCHRE = 0xd0a055, GREEN = 0x86ad5e, BLUE = 0x8fb3c4, STRAW = 0xe6c886, STONE = 0xe4dccb, STONE_D = 0xd0bd94, LIGHT = 0xffd070;
+const grp = (...os) => { const g = new THREE.Group(); for (const o of os) g.add(o); return g; };
+const mk = (p, o = {}) => p.mesh({ lift: .22, shadow: false, ...o });
+const lit = (p) => { const m = p.mesh({ shadow: false, lift: .95 }); m.material = toonMat({ lift: .95 }); return m; };
+const both = { side: THREE.DoubleSide };
+const glow = (g, x, y, z, s, k = .8) => { const o = softGlow(0xffc766, s, k); o.position.set(x, y, z); g.add(o); return g; };
+const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+const LEAFC = [OCHRE, BRICK, 0xdca860];
+// 엮은 바구니: 몸과 테, 눈금 몇 줄
+const basket = (p, s = 1, x = 0, z = 0) => { p.add(G.lathe([[.0001, 0], [.2, 0], [.27, .1], [.3, .24], [.27, .24], [.24, .1], [.0001, .05]], 16), STRAW, x, 0, z, s, s, s).add(G.torus(.09, 18), W, x, .24 * s, z, .29 * s, .29 * s, .29 * s, Math.PI / 2); for (let i = 0; i < 7; i++) { const a = .3 + i * .42; thread(p, [[x + Math.cos(a) * .21 * s, .02, z + Math.sin(a) * .21 * s], [x + Math.cos(a) * .292 * s, .2 * s, z + Math.sin(a) * .292 * s]], .005); } return p; };
+const broom = (p, x, z, lean = 0, s = 1) => { const at = (u) => [x + Math.sin(lean) * u * s, Math.cos(lean) * u * s, z - u * .12 * s]; p.rod(W, ...at(.3), ...at(1.5), .022 * s, 6); for (let i = -3; i <= 3; i++) p.rod(i % 2 ? OCHRE : STRAW, ...at(.44), x + i * .05 * s, .01, z + (i % 2) * .04, .022 * s, 4); p.add(G.torus(.3, 10), BRICK, ...at(.42), .06 * s, .06 * s, .06 * s, Math.PI / 2, 0, -lean); return p; };
+const flower = (p, x, z, h, s, col, y = 0, lean = 0) => { p.rod(GREEN, x, y, z, x + lean, y + h, z, .012, 4).add(G.ball(6), GREEN, x + .07, y + h * .4, z, .08, .02, .04, 0, 0, .5); for (let i = 0; i < 5; i++) { const a = i * 1.257 + .3; p.add(G.ball(8), col, x + lean + Math.cos(a) * s * .62, y + h + Math.sin(a) * s * .62, z, s * .42, s * .42, s * .16); } p.add(G.ball(7), LIGHT, x + lean, y + h, z + s * .1, s * .32, s * .32, s * .2); return p; };
+const bundle = (p, x, y, z, s, col, tie = INK) => { p.add(G.lathe([[.0001, 0], [.3, .02], [.44, .16], [.46, .34], [.36, .54], [.14, .64], [.1, .7], [.2, .82], [.0001, .8]], 18), col, x, y, z, s, s, s * .9); thread(p, arc(12, (u) => [x + Math.cos(u * 6.283) * .125 * s, y + .68 * s, z + Math.sin(u * 6.283) * .115 * s]), .013 * s, tie); return p; };
+const book = (p, x, y, z, w, c, ry = 0) => p.add(G.rbox(w, .13, w * .7, .03), c, x, y, z, 1, 1, 1, 0, ry, 0).add(G.box(), PAPER, x + Math.cos(ry) * .015, y, z + .012, w * .96, .085, w * .69, 0, ry, 0);
+const stone = (p, x, y, z, s, c = STONE, k = .56, rz = 0) => p.add(G.ball(14), c, x, y, z, s, s * k, s * .8, 0, rz * 3, rz);
+
+const P = {
+  // 쉼터: 그늘 천을 친 긴 의자(윗면 .38)
+  shelter: () => { const p = new Part().add(G.rbox(1.3, .09, .46, .04), W, 0, .34, 0); for (const s of [-1, 1]) p.rod(WD, s * .5, 0, .14, s * .5, .32, .14, .035, 6).rod(WD, s * .5, 0, -.14, s * .5, .32, -.14, .035, 6).rod(W, s * .74, 0, -.32, s * .7, 1.75, -.34, .03, 6); for (let i = 0; i < 6; i++) p.add(G.rbox(.28, .035, 1.02, .01), i % 2 ? PAPER : BRICK, -.68 + i * .272, 1.74 + Math.sin(i / 5 * Math.PI) * .06, 0, 1, 1, 1, .22).add(G.disc(8), i % 2 ? PAPER : BRICK, -.68 + i * .272, 1.61, .5, .136, 1, .1, Math.PI / 2); return grp(mk(p, both)); },
+  // 계단 표지: 오른 칸을 다섯씩 묶어 새긴 널
+  tally: () => { const p = new Part().rod(WD, 0, 0, 0, .04, 1.75, 0, .05, 7).add(G.rbox(.98, .56, .07, .05), W, .02, 1.36, .05, 1, 1, 1, 0, 0, .05); for (const [x, y] of [[-.32, 1.44], [.06, 1.46], [-.3, 1.22]]) { for (let i = 0; i < 4; i++) thread(p, [[x + i * .07, y - .08, .1], [x + i * .07 + .01, y + .08, .1]], .009); if (y > 1.3) thread(p, [[x - .04, y - .05, .105], [x + .25, y + .06, .105]], .009); } thread(p, [[.2, 1.17, .1], [.36, 1.3, .1], [.5, 1.3, .1]], .012); thread(p, [[.4, 1.38, .1], [.5, 1.3, .1], [.41, 1.22, .1]], .012); stone(p, -.16, .08, .1, .2); stone(p, .17, .06, .12, .15, STONE_D); return grp(mk(p)); },
+  // 해마다 불어난 등짐: 자루 위에 상자, 이불, 책, 냄비, 또 자루. 크게(2.6배) 놓인다
+  load: () => { const p = new Part(); bundle(p, 0, 0, 0, 1.12, OCHRE); p.add(G.rbox(.86, .34, .58, .05), W, .02, .92, 0, 1, 1, 1, 0, .1, -.04).add(G.rbox(.12, .36, .6, .02), WD, .02, .92, 0, 1, 1, 1, 0, .1, -.04); p.add(G.cyl(1, 1, 16), BLUE, -.03, 1.24, 0, .17, .92, .17, 0, .1, Math.PI / 2 + .05); for (const s of [-1, 1]) thread(p, arc(10, (u) => [-.03 + s * .44, 1.24 + Math.cos(u * 6.283) * .1, Math.sin(u * 6.283) * .1]), .009); 
+    book(p, .05, 1.48, 0, .62, BRICK, .2); book(p, 0, 1.61, 0, .54, GREEN, -.15); book(p, .04, 1.74, 0, .5, OCHRE, .3); bundle(p, -.03, 1.79, 0, .72, BRICK); p.add(G.lathe([[.0001, 0], [.14, 0], [.2, .07], [.2, .2], [.18, .2], [.0001, .05]], 14), STONE_D, .06, 2.32, 0, 1, 1, 1, 0, 0, .1).add(G.half(12), WD, .05, 2.52, 0, .19, .07, .19, 0, 0, .1).add(G.ball(6), WD, .04, 2.6, 0, .03);
+    p.rod(WD, .5, .5, .1, .62, 2.15, .02, .022, 6); p.add(G.cone(10), GREEN, .64, 1.86, .02, .09, .8, .09, Math.PI, 0, -.07); // 접은 우산
+    for (const x of [-.2, .22]) thread(p, [[x * 1.6, .12, .46], [x * 1.9, .5, .47], [x, .78, .32], [x, 1.08, .34], [x * .9, 1.42, .24], [x * .7, 1.8, .24]], .011); const g = grp(mk(p)); g.userData.tick = (t) => { g.children[0].rotation.z = -.03 + Math.sin(t * .9) * .012; }; return g; },
+  // 위쪽 등불: 굽은 막대 끝의 유리등
+  hook: () => { const p = new Part(), q = new Part(); let a = null; for (const b of [[0, 0], [.02, 1.6], [.06, 2.6], [.2, 3.0], [.46, 3.12], [.66, 2.95]]) { if (a) p.rod(WD, a[0], a[1], 0, b[0], b[1], 0, .045, 7); a = b; } thread(p, [[.66, 2.95, 0], [.66, 2.72, 0]], .012); p.add(G.half(12), BRICK, .66, 2.58, 0, .19, .14, .19).add(G.cyl(1, 1, 12), BRICK, .66, 2.13, 0, .15, .05, .15); for (const s of [-1, 1]) thread(p, [[.66 + s * .15, 2.58, 0], [.66 + s * .13, 2.14, 0]], .011); q.add(G.ball(12), LIGHT, .66, 2.35, 0, .14, .2, .14); stone(p, -.08, .07, .08, .2); const g = grp(mk(p), lit(q)); glow(g, .66, 2.35, 0, 2.4, 1); g.userData.light = [.6, 2.3, .4, 0xffd08a, 5]; return g; },
+  // 비친 구름: 구름 한가운데가 맑아서 두 길이 비친다. 떠서 천천히 돈다(앞뒤가 같다)
+  glass: () => { const p = new Part(), y = .78; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, s = .25 + (i % 3) * .04; p.add(G.ball(12), PAPER, Math.cos(a) * .66, y + Math.sin(a) * .5, 0, s, s, .22); } p.add(G.cyl(1, 1, 26), BLUE, 0, y, 0, .6, .05, .46, Math.PI / 2);
+    for (const z of [-.045, .045]) { for (let i = 0; i < 5; i++) p.add(G.box(), STRAW, .1 + i * .08, y - .27 + i * .1, z, .1, .035, .03).add(G.half(8), PAPER, -.12 - i * .075, y - .26 + i * .12, z, .085, .07, .03); p.add(G.ball(8), LIGHT, .4, y + .26, z, .05, .05, .02).add(G.ball(8), LIGHT, -.38, y + .3, z, .05, .05, .02); } return grp(mk(p)); },
+  // 돌탑의 위쪽: 아직 자리를 못 잡아 떠 있는 돌들. 틈에 온기가 남아 있다
+  cairn: () => { const p = new Part(); for (const [x, y, s, c, k, r] of [[.06, 1.42, 1.02, STONE_D, .34, .05], [-.12, 1.98, .84, STONE, .4, -.07], [.1, 2.5, .66, STRAW, .42, .1], [-.02, 2.98, .52, STONE, .44, -.06], [.12, 3.5, .36, STONE_D, .55, .16], [-.06, 4.06, .22, STONE, .7, -.2]]) stone(p, x, y, 0, s, c, k, r); const g = grp(mk(p)); glow(g, 0, 1.7, .1, 2.2, .5); glow(g, 0, 3.25, .1, 1.4, .5); return g; },
+  // 쓸 만한 돌이 담긴 바구니
+  stones: () => { const p = new Part(); basket(p, 1.35); for (const [x, y, z, s, c] of [[-.16, .36, .06, .19, STONE], [.17, .37, .02, .17, STONE_D], [0, .4, -.14, .18, STONE], [.02, .52, .04, .16, STRAW]]) stone(p, x, y, z, s, c, .8); stone(p, .56, .09, .2, .16, STONE_D, .7); stone(p, .8, .06, .05, .11, STONE, .7); return grp(mk(p, both)); },
+  wild: () => { const p = new Part(); flower(p, -.16, .02, .5, .13, PAPER, 0, -.06); flower(p, .06, 0, .72, .15, BRICK, 0, .03); flower(p, .25, .06, .42, .12, OCHRE, 0, .06); for (const [x, a] of [[-.3, -.3], [.38, .35], [.12, .15]]) p.add(G.cone(5), GREEN, x, .14, .08, .035, .3, .02, 0, 0, -a); return grp(mk(p)); },
+  // 잎이 수북한 바구니와 비
+  leaves: () => { const p = new Part(); basket(p, 1.5); p.add(G.half(14), OCHRE, 0, .34, 0, .4, .2, .38); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .1 + (i % 4) * .085; p.add(G.ball(7), LEAFC[i % 3], Math.cos(a) * r, .54 - r * .5 + (i % 2) * .03, Math.sin(a) * r, .13, .035, .09, .3, a, .3); } broom(p, .56, -.08, -.28, 1.15); return grp(mk(p, both)); },
+  // 계단참의 돌 의자와, 여기까지라고 그려 둔 동그라미
+  landing: () => { const p = new Part().add(G.rbox(1.25, .14, .52, .07), STONE_D, 0, .31, 0); stone(p, -.42, .13, 0, .22, STONE, .75); stone(p, .42, .13, 0, .22, STONE, .75); thread(p, arc(20, (u) => [.02 + Math.cos(u * 6.4) * .5, .012, .85 + Math.sin(u * 6.4) * .24]), .016, BRICK); return grp(mk(p)); },
+  // 걸어온 우리 집: 짧은 다리에 신을 신었고 창마다 저녁 불이 켜졌다
+  house: () => { const g = new THREE.Group(), p = new Part(), q = new Part(), y0 = .55; p.add(G.rbox(2.3, 1.9, 1.7, .1), PAPER, 0, y0 + .95, 0).add(G.rbox(2.36, .3, 1.76, .06), STRAW, 0, y0 + .15, 0);
+    const roof = new THREE.BufferGeometry().setFromPoints([[-1, 0, 1], [1, 0, 1], [0, 1, 1], [1, 0, -1], [-1, 0, -1], [0, 1, -1], [-1, 0, -1], [-1, 0, 1], [0, 1, 1], [-1, 0, -1], [0, 1, 1], [0, 1, -1], [1, 0, 1], [1, 0, -1], [0, 1, -1], [1, 0, 1], [0, 1, -1], [0, 1, 1]].map((a) => new THREE.Vector3(...a))); roof.computeVertexNormals(); p.add(roof, BRICK, 0, y0 + 1.86, 0, 1.52, 1.35, 1.1); for (let r = 0; r < 4; r++) { const w = 1.45 * (1 - (r + .4) / 4.6), y = y0 + 1.9 + r * .28; thread(p, arc(6, (u) => [-w + u * 2 * w, y + (Math.round(u * 6) % 2 ? .05 : 0), 1.12]), .012); }
+    p.add(G.rbox(.34, .9, .34, .04), STRAW, .72, y0 + 2.75, -.1).add(G.rbox(.44, .12, .44, .03), WD, .72, y0 + 3.2, -.1); // 굴뚝
+    const door = new THREE.Shape(); door.moveTo(-.34, 0); door.lineTo(.34, 0); door.lineTo(.34, .72); door.absarc(0, .72, .34, 0, Math.PI, false); door.lineTo(-.34, 0); const dg = new THREE.ExtrudeGeometry(door, { depth: .06, bevelEnabled: false, curveSegments: 10 }), dn = dg.index ? dg.toNonIndexed() : dg; p.add(dn, WD, -.42, y0 + .02, .83, 1.16, 1.1, 1); q.add(dn, LIGHT, -.42, y0 + .02, .86); p.add(G.rbox(.3, .98, .05, .03), W, -.86, y0 + .5, 1.02, 1, 1, 1, 0, .9, 0); // 조금 열린 문
+    const win = (x, y, w, h) => { p.add(G.rbox(w + .12, h + .12, .06, .04), W, x, y, .85); q.add(G.rbox(w, h, .05, .02), LIGHT, x, y, .88); p.rod(W, x, y - h / 2, .92, x, y + h / 2, .92, .018, 4).rod(W, x - w / 2, y, .92, x + w / 2, y, .92, .018, 4); }; win(.56, y0 + 1.12, .56, .6); p.add(G.cyl(1, 1, 16), W, 0, y0 + 2.34, 1.1, .27, .07, .27, Math.PI / 2); q.add(G.cyl(1, 1, 16), LIGHT, 0, y0 + 2.34, 1.13, .2, .07, .2, Math.PI / 2);
+    g.add(mk(p, both), lit(q)); for (const s of [-1, 1]) { const l = new Part().rod(W, s * .62, .12, .2, s * .62, y0 + .1, .2, .13, 9).add(G.ball(12), WD, s * .62, .1, .36, .27, .17, .36), m = mk(l); m.userData.tick = (t) => { const k = Math.max(0, Math.sin(t * 1.1 + (s > 0 ? 0 : Math.PI)) - .75) * 4; m.position.y = k * .07; m.rotation.x = -k * .05; }; g.add(m); } // 발을 가끔 구른다
+    const s1 = softSteam(y0 + 3.6, .9); s1.position.x = .72; const s2 = softSteam(y0 + 3.9, .7); s2.position.x = .8; g.add(s1, s2); glow(g, -.42, y0 + .7, 1.2, 2.6, .6); g.userData.light = [-.3, 1.4, 1.9, 0xffcf86, 5]; g.userData.tick = (t) => { g.children[0].rotation.z = g.children[1].rotation.z = Math.sin(t * 1.1) * .008; }; return g; },
+  // 옆으로 내민 창: 창틀에 쪽지가 끼워져 있다
+  sill: () => { const p = new Part(), q = new Part(); p.add(G.rbox(1.16, 1.2, .5, .06), PAPER, 0, 1.18, -.2).add(G.rbox(1.34, .13, .8, .05), BRICK, 0, 1.84, -.12, 1, 1, 1, .2).add(G.rbox(.92, .84, .06, .04), W, 0, 1.22, .06); q.add(G.rbox(.78, .7, .05, .03), LIGHT, 0, 1.22, .09); p.rod(W, 0, .88, .13, 0, 1.56, .13, .02, 4).add(G.rbox(1.12, .08, .34, .03), W, 0, .76, .2); for (const s of [-1, 1]) p.rod(WD, s * .42, .74, .22, s * .4, .1, -.1, .045, 6).add(G.ball(9), WD, s * .4, .08, -.02, .14, .09, .19); // 쪽지와 귤
+    p.add(G.box(), PAPER, .24, .93, .27, .34, .26, .02, -.2, 0, -.14); for (const y of [.98, .92, .87]) thread(p, [[.14, y, .285], [.34, y - .02, .285]], .007); p.add(G.ball(10), 0xe89a3c, -.28, .88, .24, .1, .09, .1).add(G.ball(6), GREEN, -.25, .97, .24, .05, .015, .03); return grp(mk(p, both), lit(q)); },
+  // 베틀: 굵은 나무 틀, 날실, 짜던 천
+  loom: () => { const p = new Part(); for (const s of [-1, 1]) p.rod(WD, s * .85, 0, .1, s * .78, 2.3, -.16, .07, 8).rod(WD, s * .85, .0, -.6, s * .8, 1.1, -.2, .055, 7).add(G.ball(9), WD, s * .78, 2.36, -.16, .11); p.rod(W, -.9, 2.16, -.14, .9, 2.16, -.14, .075, 8).rod(W, -.92, .55, .06, .92, .55, .06, .085, 8); const C = [BRICK, PAPER, OCHRE, PAPER, BLUE, PAPER, BRICK]; C.forEach((c, i) => p.add(G.rbox(1.42, .125, .05, .01), c, 0, .68 + i * .12, .03 - i * .012)); for (let i = 0; i < 13; i++) thread(p, [[-.66 + i * .11, 1.46, -.05], [-.64 + i * .107, 2.1, -.13]], .006); p.rod(W, -.74, 1.62, -.02, .74, 1.62, -.02, .03, 6).add(G.ball(9), BRICK, .46, 1.5, .07, .19, .05, .06); return grp(mk(p)); },
+  // 빛나는 새 실
+  yarn: () => { const p = new Part(), q = new Part(); basket(p, 1.35); p.add(G.ball(12), BRICK, -.17, .37, .08, .17).add(G.ball(12), BLUE, .16, .36, -.1, .16); q.add(G.ball(14), LIGHT, .08, .46, .1, .2); for (const [x, y, z, r] of [[.08, .46, .1, .203], [-.17, .37, .08, .173]]) for (const k of [-.45, 0, .45]) thread(p, arc(9, (u) => { const a = u * 3.3 - .1; return [x + Math.cos(a) * r * Math.cos(k), y + Math.sin(k) * r + Math.sin(a) * r * .25, z + Math.sin(a) * r * Math.cos(k)]; }), .007); thread(p, [[.2, .3, .3], [.42, .08, .42], [.62, .02, .3], [.86, .02, .46]], .013, 0xd9a040); const g = grp(mk(p, both), lit(q)); glow(g, .08, .5, .15, 1.7, .9); return g; },
+  // ---------- 만남에서 ----------
+  steps: () => { const p = new Part(); for (let i = 0; i < 3; i++) { p.add(G.box(), i % 2 ? STONE : STRAW, .16 * i - .1, .06 + i * .06, -.02 * i, .72 - i * .2, .12 + i * .12, .42); thread(p, [[-.46 + i * .26, .125 + i * .12, .215 - i * .02], [.26 + i * .05, .125 + i * .12, .215 - i * .02]], .006); } return grp(mk(p)); },
+  tags: () => { const p = new Part(); for (const [x, s, c] of [[-.2, .42, OCHRE], [.18, .36, BLUE]]) { bundle(p, x, 0, 0, s, c); p.add(G.box(), PAPER, x + .1, s * .5, s * .44, .16, .1, .012, 0, 0, -.2); thread(p, [[x + .05, s * .5 + .01, s * .44 + .01], [x + .15, s * .5 - .02, s * .44 + .01]], .005); } return grp(mk(p)); },
+  mat: () => { const p = new Part(); for (let i = 0; i < 6; i++) p.add(G.box(), i % 2 ? PAPER : OCHRE, -.42 + i * .168, .02, 0, .168, .04, .5); p.add(G.ball(12), BLUE, .34, .1, -.05, .17, .09, .2); return grp(mk(p)); },
+  lamp: () => { const p = new Part().add(G.cyl(1, 1.1, 12), WD, 0, .04, 0, .15, .07, .15).add(G.half(12), BRICK, 0, .4, 0, .16, .11, .16).add(G.torus(.12, 12), WD, 0, .56, 0, .06), q = new Part().add(G.ball(12), LIGHT, 0, .24, 0, .125, .17, .125); for (const s of [-1, 1]) thread(p, [[s * .13, .07, 0], [s * .14, .4, 0]], .009); const g = grp(mk(p), lit(q)); glow(g, 0, .26, .05, 1.7, .95); return g; },
+  puffs: () => { const p = new Part(); for (const [x, z, s] of [[-.28, 0, .22], [0, .08, .27], [.28, 0, .21], [.1, -.14, .24], [-.14, -.12, .22]]) p.add(G.half(12), PAPER, x, 0, z, s, s * .9, s * .8); return grp(mk(p)); },
+  warm: () => { const p = new Part(); stone(p, 0, .13, 0, .22, STONE_D, .62); const g = grp(mk(p)); glow(g, 0, .16, .1, .9, .55); return g; },
+  row: () => { const p = new Part(); [.07, .1, .13, .165, .2].forEach((s, i) => stone(p, -.42 + i * .19 + i * i * .012, s * .7, 0, s, i % 2 ? STONE : STONE_D, .75)); return grp(mk(p)); },
+  broom1: () => { const p = new Part(); broom(p, 0, 0, .5, .72); for (let i = 0; i < 4; i++) p.add(G.ball(6), LEAFC[i % 3], -.3 + i * .17, .02, .16 + (i % 2) * .08, .08, .02, .055, 0, i, 0); return grp(mk(p)); },
+  broom2: () => { const p = new Part(); broom(p, -.12, 0, .62, .66); broom(p, .16, .1, -.62, .66); return grp(mk(p)); },
+  ring: () => { const p = new Part(); thread(p, arc(18, (u) => [Math.cos(u * 6.5) * .34, .016, Math.sin(u * 6.5) * .2]), .014, BRICK); p.add(G.ball(7), OCHRE, .05, .03, 0, .1, .025, .07, 0, .5, 0); return grp(mk(p)); },
+  rice: () => { const p = new Part().add(G.lathe([[.0001, 0], [.09, .01], [.17, .08], [.19, .16], [.165, .15], [.0001, .1]], 16), BLUE).add(G.half(14), PAPER, 0, .14, 0, .165, .13, .165).rod(WD, .1, .03, .24, .38, .06, .1, .014, 5); const g = grp(mk(p, both)); g.add(softSteam(.3, .5)); return g; },
+  smallhouse: () => { const h = P.house(), g = new THREE.Group(); h.scale.setScalar(.21); g.add(h); return g; },
+  tangerine: () => { const p = new Part().add(G.ball(14), 0xe89a3c, 0, .12, 0, .15, .13, .15).add(G.ball(7), GREEN, .05, .255, 0, .07, .018, .04, 0, 0, .3).add(G.box(), PAPER, -.26, .02, .06, .24, .02, .17, 0, .3, 0); thread(p, [[-.33, .034, .05], [-.2, .034, .08]], .005); return grp(mk(p)); },
+  tallystone: () => { const p = new Part(); p.add(G.rbox(.52, .34, .14, .06), STONE_D, 0, .17, 0, 1, 1, 1, -.25, 0, .05); for (let i = 0; i < 5; i++) thread(p, i < 4 ? [[-.16 + i * .07, .1, .1], [-.155 + i * .07, .25, .062]] : [[-.2, .13, .1], [.09, .22, .075]], .008); thread(p, [[.15, .1, .1], [.155, .25, .062]], .008); return grp(mk(p)); },
+  row1: () => { const p = new Part(); stone(p, .02, .1, .1, .14, STRAW, .75); stone(p, -.34, .05, 0, .2, STONE_D, .4); stone(p, -.33, .16, 0, .15, STONE, .42); return grp(mk(p)); },
+  glasssmall: () => P.glass(),
+  flowertop: () => { const p = new Part(); flower(p, 0, 0, .22, .13, PAPER, .93, .05); flower(p, .1, .04, .14, .1, OCHRE, .93, .1); return grp(mk(p)); },
+  cloth: () => { const p = new Part(); [BRICK, PAPER, OCHRE, PAPER, BLUE].forEach((c, i) => p.add(G.rbox(.66, .05, .4, .02), c, 0, .03 + i * .05, 0)); for (let i = 0; i < 9; i++) thread(p, [[-.3 + i * .075, .24, .2], [-.31 + i * .077, .13, .235]], .005); return grp(mk(p)); },
+  ball: () => { const p = new Part(), q = new Part().add(G.ball(14), LIGHT, 0, .17, 0, .17); for (const k of [-.5, 0, .5]) thread(p, arc(9, (u) => { const a = u * 3.3 - .1; return [Math.cos(a) * .173 * Math.cos(k), .17 + Math.sin(k) * .173 + Math.sin(a) * .04, Math.sin(a) * .173 * Math.cos(k)]; }), .006); thread(p, [[.12, .05, .1], [.3, .015, .14], [.46, .015, .02]], .01, 0xd9a040); const g = grp(mk(p), lit(q)); glow(g, 0, .18, .05, 1.1, .8); return g; },
+  shuttle: () => { const p = new Part().add(G.ball(14), W, 0, .07, 0, .3, .07, .09, 0, .3, 0).add(G.cyl(1, 1, 10), BRICK, 0, .12, 0, .045, .22, .045, 0, .3, Math.PI / 2); thread(p, [[-.1, .13, .06], [-.3, .02, .16], [-.5, .015, .08]], .007, BRICK); return grp(mk(p)); },
+};
+/** 만남: 베고 자는 등짐 */
+export const rest = () => { const p = new Part(); bundle(p, 0, 0, 0, 1.12, OCHRE); p.add(G.cyl(1, 1, 14), BLUE, 0, .84, -.06, .13, .74, .13, 0, .1, Math.PI / 2); for (const x of [-.2, .2]) thread(p, [[x * 1.5, .06, .42], [x * 1.9, .34, .46], [x, .66, .22], [x, .9, .1]], .011); return grp(mk(p)); };
+/** 만남: 덮어 준 겉옷. f 쪽이 머리 쪽이다 */
+export const coat = (f) => { const p = new Part(), R = (a) => 1 + Math.sin(a * 5) * .05 + Math.sin(a * 9 + 1) * .03, at = (a, k) => { const r = Math.sin(k) * R(a), y = Math.cos(k); return [f * -.1 + Math.cos(a) * r * .56, y * .4 + (1 - y) * .01, .06 + Math.sin(a) * r * .5]; }, g = [], N = 26, M = 7; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, k0 = j / M * 1.571, k1 = (j + 1) / M * 1.571, A = at(a0, k0), B = at(a0, k1), C = at(a1, k1), D = at(a1, k0); g.push(...A, ...C, ...B, ...A, ...D, ...C); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g, 3)); geo.computeVertexNormals(); p.add(geo, BRICK, 0, 0, 0); thread(p, arc(40, (u) => { const q = at(u * 6.2832, 1.4); return [q[0] * 1.015, q[1] + .01, q[2] * 1.015]; }), .009, PAPER); for (const u of [.5, .9, 1.3]) p.add(G.ball(7), LIGHT, ...at(1.75, u).map((v, i) => v + (i === 2 ? .015 : 0)), .03); thread(p, arc(8, (u) => at(1.95, .25 + u * 1.2).map((v, i) => v + (i === 2 ? .008 : 0))), .007); return grp(mk(p, both)); };
+/** 모습 이름 → 하나 짓는 함수. 만남(meet-stairs.js)의 sets도 이 이름으로 부른다 */
+export const PROPS = P;
+/** 장면 id → { 소품 id: 모습 이름 또는 [모습 이름, 크기] } */
+export const BY_ID = {
+  stairs_pace: { seat: 'shelter', sign: 'tally' }, stairs_load: { load: 'load', lamp: 'hook' }, stairs_side: { cloud: ['glass', 1.25] }, stairs_cairn: { cairn: 'cairn', stones: 'stones', flower: ['wild', 1.25] },
+  stairs_lamps: { leaves: 'leaves', seat: 'landing' }, stairs_house: { door: ['house', 1.35], sill: ['sill', 1.2] }, stairs_loom: { loom: ['loom', 1.25], threads: 'yarn' },
+};
 /** 소품 kind → 모습 이름. BY_ID에 없는 장면(짧은 물음)에서만 쓴다 */
-export const BY_KIND = {};
-/** 이 세계로 들어오는 문의 색과 무늬(door.js의 DOORS 한 벌에서 바꿀 값만). 앞 세계의 만남 뒤에 서 있다. null이면 door.js의 것 */
-export const DOOR = null;
+export const BY_KIND = { bench: 'landing', signpost: 'tally', stone_pile: 'stones', basket: 'leaves', loom: 'loom', flower: 'wild', gate: 'house' };
+/** 이 세계로 들어오는 문: 계단 무늬를 새긴 풀빛 문 */
+export const DOOR = { wood: GREEN, dark: 0x6b8a4c, frame: OCHRE, knob: 0xf2c25a, light: 0xffcf7a, plate: 0xfff3d8, ink: 0x5a4a36, mark: 'step', tint: BRICK };
