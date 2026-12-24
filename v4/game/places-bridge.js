@@ -25,7 +25,7 @@ export function sheet(p, x0, x1, z, f, depth, cols, { n = 56, bow = 0 } = {}) {
 }
 // 뭉게뭉게한 안개 한 겹: 크고 작은 봉우리가 이어진 윗선
 const puffs = (y, amp, seed, w = 2.1) => { const r = rng(seed), P = []; for (let x = -27; x < 27;) { const s = w * (.55 + r() * .9); P.push([x + s / 2, s * .62, amp * (.35 + r() * .8)]); x += s * .86; } return (x) => { let m = 0; for (const [c, s, h] of P) { const d = (x - c) / s; if (Math.abs(d) < 1) m = Math.max(m, h * Math.sqrt(1 - d * d)); } return y + m; }; };
-function mist(c, z, y, amp, seed, { col = VIO, depth = 3.6, w = 2.1, wide = 12, n = 90, curl = 5, drift = .25 } = {}) {
+function mist(c, z, y, amp, seed, { col = VIO, depth = 3.6, w = 2.1, wide = 12, n = 90, curl = 5, drift = .25 } = {}) { if (wide === 12) { wide = 17; n = 120; }
   if (c.wide) { n = Math.round(n * 1.9); wide = 25; } // 가로 화면에서는 끝이 보이지 않게 넓힌다
   const f = puffs(y, amp, seed, w), p = new Part(), r = rng(seed + 9); sheet(p, -wide, wide, z, f, depth, [[0, col], [.16, col], [.62, PAPER], [1, PAPER]], { n });
   for (let i = 0; i < curl; i++) { const x = (r() - .5) * Math.min(wide * 1.6, 11), s = .22 + r() * .3, y0 = f(x) - .35 - r() * .5, d = r() < .5 ? -1 : 1, pts = []; for (let k = 0; k <= 9; k++) { const a = .3 + k * .52, q = s * (1 - k * .085); const X = x + d * Math.cos(a) * q; pts.push([X, y0 + Math.sin(a) * q * .7 + lift(X, z), z + .03]); } thread(p, pts, .012 + Math.max(0, -z) * .0007, 0x6a6078); }
@@ -213,7 +213,7 @@ export function well(c) { c.hooks.mood = tintOf('bridge'); const p = new Part(),
   for (let i = 0; i < 3; i++) q.add(G.box(), GLOW, -2.0 - i * .85, -.05, z + 3.2 + i * .5, .72, .09, .5, 0, .5, 0).add(G.box(), SIDE, -2.0 - i * .85, -.12, z + 3.2 + i * .5, .7, .08, .48, 0, .5, 0); for (const [x, zz, k] of [[2.9, .4, 0], [3.4, 1.7, .3], [-3.1, -1.6, .2]]) ghost(w, x, z + zz, 1.0, .5, k);
   c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, lit(q)); put(c, w.mesh(two)); mistPass([[z - 5.5, -.6, 1.0, 21, { col: VIO_L }], [z - 3.4, -1.4, .8, 23, { col: VIO }], [z + 4.4, -1.5, .6, 26, { col: VIO_L, curl: 3 }]])(c); }
 /** 쉬는 자리: 다리 어귀의 넓은 바위. 지나온 난간이 뒤로 이어진다 */
-export function rest(c, z) { c.hooks.mood = { ...tintOf('yard'), top: 0x432c66, mid: 0x7a689c }; const p = new Part(), w = new Part(); rock(p, 0, z + .6, 4.6, { seed: 1, y: -.02, dz: .8, cracks: 7 });
+export function rest(c, z) { c.hooks.mood = { ...tintOf('yard'), top: 0x4e306c, mid: 0x7a689c }; const p = new Part(), w = new Part(); rock(p, 0, z + .6, 4.6, { seed: 1, y: -.02, dz: .8, cracks: 7 });
   const P = (s) => [[2.7 + s * .8, z - 1.6, 1.5], [3.2 + s * .75, z - 6, 1.6], [2.9 + s * .7, z - 11, 1.7]].map(([x, zz, h]) => post(p, x, zz, h, { lean: s * .06, r: .1 })); rail(w, P(-1), { sag: .3, loops: 4, down: .5 }); rail(w, P(1), { sag: .3, loops: 4, down: .5 });
   along([[2.7, z - 2.2], [3.2, z - 6], [2.9, z - 11]], .82).forEach(([x, zz, ry], i) => board(p, x, zz, 1.3, .56, -ry, { seed: i + 2, tilt: Math.sin(i * 3) * .03 })); p.add(G.ball(12), STONE_D, -2.5, .12, z - .2, .42, .27, .34).add(G.ball(10), STONE, -3.0, .07, z + .2, .24, .15, .2);
   c.live(p.mesh({ lift: .24, side: THREE.DoubleSide })); put(c, w.mesh(two)); mistPass([[z - 15, .6, 1.4, 41, { col: VIO_L }], [z - 8.5, -.9, 1.0, 43, { col: VIO }], [z + 4.6, -2.2, .7, 46, { col: VIO_L, curl: 3 }]])(c); }
