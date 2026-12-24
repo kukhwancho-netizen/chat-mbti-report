@@ -1022,10 +1022,10 @@ def t_bundle(br, tmp, shots, out):
         notok = [x for x in log if x['status'] not in (200, 304)]; assert not notok, f'200이 아닌 응답: {notok[:5]}'
         assert not bad_status, bad_status[:5]
         r.checks(privacy=True); rep['scenes'] = len(r.scenes)
-        # 인터넷을 끊고 다시 열어도 첫 화면이 뜬다(기기에 갖춘 파일만으로)
-        n0 = len(server_log(base)); r.ctx.set_offline(True); r.errors.clear(); pg.reload(); pg.wait_for_selector('#loading', state='detached', timeout=30000)
-        G.wait_js(pg, "!!window.__app && !!document.querySelector('.cap.on, .draw-ask.on')", 25); rep['offline_reopen'] = {'first': True, 'requests': len(server_log(base)) - n0, 'errors': r.errors[:3]}
-        assert not r.errors and rep['offline_reopen']['requests'] == 0, rep['offline_reopen']; r.shot('bundle_offline'); r.ctx.set_offline(False)
+        # 서버를 끄고 다시 열어도 첫 화면이 뜬다(기기에 갖춘 파일만으로). 창의 인터넷만 끊으면 서비스 워커의 요청은 그대로 나가므로, 서버를 아예 끈다
+        stop(proc); r.ctx.set_offline(True); r.errors.clear(); pg.reload(); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        G.wait_js(pg, "!!window.__app && !!document.querySelector('.cap.on, .draw-ask.on')", 25); time.sleep(.8); rep['offline_reopen'] = {'first': True, 'errors': r.errors[:3]}
+        assert not r.errors, rep['offline_reopen']; r.shot('bundle_offline'); r.ctx.set_offline(False)
         r.close(); r.ctx.close()
     finally:
         stop(proc)
