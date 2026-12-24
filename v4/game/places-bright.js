@@ -4,8 +4,9 @@
 import { THREE, rng, canvasTex, glowTex } from './kit.js';
 import { WASH, dabify, washFlat } from './wash.js';
 import { tintOf } from './tints.js';
-import { doorNight, forest } from './places-forest.js';
-import { doorPen, forestPen, campPen } from './places-pen.js';
+import { doorNight } from './places-forest.js';
+import { doorPen, campPen } from './places-pen.js';
+import { worldStages } from './worlds.js';
 import { PEN } from './pen.js';
 import { Part, G, toonMat } from './look.js';
 import { setPropAccent, hangingLamp } from './props-bright.js';
@@ -423,6 +424,6 @@ function starPass(c) {
   c.light(0, 2.2, N.z - 1, 0xfff0e0, 3, 10);
 }
 
-export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, market: PEN.on ? forestPen : forest, well, dawn_pass: dawnPass, campfire: PEN.on ? campPen : campfire, flood_village: floodVillage, star_pass: starPass };
+export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well, dawn_pass: dawnPass, campfire: PEN.on ? campPen : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
 
 

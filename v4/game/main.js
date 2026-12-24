@@ -66,7 +66,7 @@ function autoplay(app, upto) { // 예시 답으로 여정을 미리 채운다
 async function loop3d(app) {
   const at = app.query.get('at'), hook = isLocalHost(location.hostname) && globalThis.__bottariTest && globalThis.__bottariTest.resume; /* 시험 손잡이도 이 기기에서 띄운 주소에서만 */
   for (;;) {
-    app.session = null; app.saju = null; app.look = setLook(null); app.name = ''; app.persona = null; app.fusion = null; app.reading = null; app.compare = null; app.memories = null; app.forecast = null; app.bundle = null; app.changed = null; app.cardsSeen = false; app.moreOpt = null; app.walking = false; app.keepHold = null; app.ui.clear(); app.ui.fast = false;
+    app.session = null; app.met = null; app.saju = null; app.look = setLook(null); app.name = ''; app.persona = null; app.fusion = null; app.reading = null; app.compare = null; app.memories = null; app.forecast = null; app.bundle = null; app.changed = null; app.cardsSeen = false; app.moreOpt = null; app.walking = false; app.keepHold = null; app.ui.clear(); app.ui.fast = false;
     // 회차와 카드 소금: 여정마다 한 번, 태어난 때를 묻기 전에 뽑는다(창의 메모리에만). 시험 길은 회차 0(옛 식). 「더 묻기」「나머지 이어 걷기」는 같은 여정이라 다시 뽑지 않는다
     Object.assign(app, drawRound(app.query, { testRoad: !app.restarted && !!(at || hook) })); app.seed = app.round ? roadSeed(app.round) : 1;
     let journey = new app.Journey(app), out = 'done';

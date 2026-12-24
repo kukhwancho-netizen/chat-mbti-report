@@ -15,7 +15,7 @@ import { side } from './round.js';
 import { meetNow, playMeet } from './meet.js';
 import { makeDoor } from './door.js';
 import { PEN, tele } from './pen.js';
-import { forestThing } from './props-forest.js';
+import { thingOf, doorLook } from './worlds.js';
 import { $, esc } from './ui.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
 
@@ -38,10 +38,10 @@ export class Journey {
   where(region, name, on = null) { const n = on == null ? layerOf(region, this.road()) : on; return n ? { where: name, lamps: lamps(n), lampsLabel: lampsLabel(n, on == null) } : { where: name }; }
   road() { return this.app.plan || this.app.engines.plan || null; }
   async run() {
-    const { app, ui, P } = this; let lastRegion = null, doneRegion = null;
+    const { app, ui, P } = this; let lastRegion = null, doneRegion = null; if (!this.again) app.met = this.met; /* 이번 판에서 만난 나들(끝 장면이 selvesOf로 읽는다). 창의 메모리에만 있다 */
     if (!app.session) app.session = P.createSession({ seed: app.seed, plan: app.plan || app.engines.plan || STORY.plan, untilAge: app.untilAge });
     for (;;) {
-      const scene = P.nextScene(app.session); if (!scene) { if (doneRegion) { await ui.fade(true); ui.clear(); await this.meet(doneRegion); } break; } // 숲이 마지막 고장인 짧은 길에서도 떠나기 전에 만난다
+      const scene = P.nextScene(app.session); if (!scene) { if (doneRegion) { await ui.fade(true); ui.clear(); await this.meet(doneRegion); } break; } // 마지막 고장에서도 떠나기 전에 만난다
       const R = STORY.regions[scene.region] || { name: scene.region || '길', stage: '', age: 25 };
       await ui.fade(true); ui.clear();
       // 고장을 마칠 때마다 쉬어 간다(더 걷기와 되돌리기 뒤에는 쉬지 않는다)
@@ -58,8 +58,8 @@ export class Journey {
     return 'done';
   }
 
-  /** 숲을 떠나기 전 어린 나와의 만남(meet.js). 만날 차례가 아니면 아무것도 하지 않는다. 점수와 기록에는 닿지 않는다 */
-  async meet(region) { const { app, ui } = this, m = meetNow(region, app.session.history, app.round, { again: this.again, met: this.met }); if (!m) return; this.met.add(m.key); dab(region); await playMeet(this, m, { hero, npc, makeDoor, forestThing }); await ui.fade(true); ui.clear(); }
+  /** 세계를 떠나기 전 그 나이의 나와의 만남(meet.js). 만날 차례가 아니면 아무것도 하지 않는다. 점수와 기록에는 닿지 않는다 */
+  async meet(region) { const { app, ui } = this, m = meetNow(region, app.session.history, app.round, { again: this.again, met: this.met }); if (!m) return; this.met.add(m.key); dab(region); await playMeet(this, m, { hero, npc, makeDoor, thingOf, doorLook }); await ui.fade(true); ui.clear(); }
 
   // ---------- 고장 사이 쉬어 가기 ----------
   // 모닥불 곁에서 쉰다. 지나온 고장만큼 하늘의 별자리에 불이 켜지고, 걷는 사이 걷는 이가 자란다(나중엔 등이 굽는다).
@@ -185,7 +185,8 @@ export class Journey {
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
     if (hooks.eye) { const B = st.baseRig, E = hooks.eye; st.setCam(E.make ? E.make(B, st) : { pos: B.pos.clone().add(E.pos), look: B.look.clone().add(E.look), fov: B.fov }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov }; } // 숲은 장면마다 보는 눈이 조금씩 다르다
-    if (scene.place === 'bridge') for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
+    if (hooks.dress) hooks.dress({ J: this, scene, b, st }); /* 세계가 스스로 더 입힐 것 */
+    if (scene.place === 'bridge' && !hooks.world) for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
       const black = new THREE.MeshBasicMaterial({ color: WASH.on ? 0x8a5c70 : 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);

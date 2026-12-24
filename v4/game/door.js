@@ -1,7 +1,7 @@
 // 문 하나. 둥근 나무 방문 꼴이고 색과 무늬만 바꿔 여덟 번 쓴다(문 앞의 밤, 일곱 세계 사이, 마지막 문).
 // 벽도 담도 없이 문만 서 있다. 문틈으로 빛이 새고, 이름판에는 이름이 반만 적혀 있다(글자가 아니라 읽히지 않는 붓자국이라 누구의 이름도 아니다).
 //   makeDoor({ look: 'first' })              표에 있는 한 벌
-//   makeDoor({ look: { wood, … } })          새 한 벌
+//   makeDoor({ look: { wood, … } })          새 한 벌(mark에는 MARKS의 이름이나 같은 꼴의 함수를 넣는다)
 //   door.userData.open(0~1)                  문짝을 안으로 연다(빛이 함께 넓어진다)
 import { THREE } from './kit.js';
 import { Part, G, toonMat, INK } from './look.js';
@@ -30,7 +30,7 @@ export function makeDoor({ look = 'first', named = 'half' } = {}) {
   const n = 12, rr = R + .085; let px = -rr, py = 0;
   for (const [x, y] of [[-rr, y0], ...Array.from({ length: n }, (_, i) => { const a = Math.PI - (i + 1) / n * Math.PI; return [Math.cos(a) * rr, y0 + Math.sin(a) * rr]; }), [rr, 0]]) { body.rod(L.frame, px, py, 0, x, y, 0, .078, 8); px = x; py = y; }
   for (const s of [-1, 1]) body.add(G.ball(9), L.frame, s * rr, .06, 0, .13, .1, .13);
-  for (const a of [.55, 1.05, 2.09, 2.59]) (MARKS[L.mark] || MARKS.leaf)(body, L.tint, Math.cos(a) * rr, y0 + Math.sin(a) * rr, a - Math.PI / 2);
+  for (const a of [.55, 1.05, 2.09, 2.59]) (typeof L.mark === 'function' ? L.mark : MARKS[L.mark] || MARKS.leaf)(body, L.tint, Math.cos(a) * rr, y0 + Math.sin(a) * rr, a - Math.PI / 2);
   // 문지방: 닳아서 둥근 돌 하나
   body.add(G.ball(12), 0xd8c8b4, 0, -.02, .16, .82, .1, .36).add(G.ball(8), 0xc4b09c, .56, 0, .34, .2, .09, .15).add(G.ball(8), 0xe6d8c4, -.6, 0, .3, .17, .08, .13);
   const frame = body.mesh({ lift: .24 }); frame.userData.noBlock = true; g.add(frame);

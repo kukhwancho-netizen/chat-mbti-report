@@ -20,6 +20,8 @@ const clothMesh = () => { const p = new Part().add(G.rbox(.74, .74, .012, .05), 
 const hemMesh = () => { const p = new Part(), k = .345; for (const [a, b, c, d] of [[-k, -k, k, -k], [k, -k, k, k], [k, k, -k, k], [-k, k, -k, -k]]) p.rod(HEM, a, .012, b, c, .012, d, .011, 5); return p.mesh({ shadow: false, lift: .24 }); };
 const bundleMesh = () => { const g = new THREE.Group(), p = new Part().add(G.ball(18), CLOTH, 0, 0, 0, .22, .17, .19); for (const s of [-1, 1]) p.add(G.ball(9), CLOTH, s * .09, .2, 0, .085, .045, .04, 0, 0, s * .55).add(G.ball(7), HEM, s * .155, .235, 0, .025, .03, .03); p.add(G.ball(9), KNOT, 0, .165, .01, .05); for (const [x, y, z] of [[-.1, .04, .165], [.09, -.02, .172], [0, -.09, .16], [.16, .07, .11], [-.17, -.05, .1]]) p.add(G.ball(7), HEM, x, y, z, .022, .022, .012); g.add(p.mesh({ lift: .24 })); return g; };
 // 첫 장면의 밤빛(tints.js의 yard). 시각을 물을 때와 글자를 띄울 때만 하늘이 바뀌고, 끝나면 이 빛으로 돌아온다
+// 하늘 빛은 꾸밈이다. 바꾸다 실패해도 답하는 단계는 그대로 이어진다
+const calmly = (f) => { try { const r = f(); if (r && r.catch) r.catch(() => {}); } catch (e) { console.warn('하늘 빛을 바꾸지 못함', e); } };
 const NIGHT = () => ({ ...moodFor('day'), ...tintOf('yard') });
 
 const LABEL_PX = 31; // 지도 이름: 휴대폰에서 11px 넘게 보이는 크기
@@ -179,7 +181,7 @@ export class Intake {
     if (moved) { this.app.audio.tick(); this.onChange && this.onChange(); }
     this.drawScroll();
   }
-  dialTo(p) { const a = this.answers; let ang = Math.atan2(p.x, -p.z); if (ang < 0) ang += Math.PI * 2; let mins = Math.round(ang / (Math.PI * 2) * 1440 / 10) * 10 + 720; mins %= 1440; const h = Math.floor(mins / 60), mi = mins % 60; if (h !== a.hour || mi !== a.minute) { if (h !== a.hour) this.app.audio.tick(); a.hour = h; a.minute = mi; this.setDial(); this.stage.applyMood(moodAtHour(h + mi / 60)); this.onChange && this.onChange(); } }
+  dialTo(p) { const a = this.answers; let ang = Math.atan2(p.x, -p.z); if (ang < 0) ang += Math.PI * 2; let mins = Math.round(ang / (Math.PI * 2) * 1440 / 10) * 10 + 720; mins %= 1440; const h = Math.floor(mins / 60), mi = mins % 60; if (h !== a.hour || mi !== a.minute) { if (h !== a.hour) this.app.audio.tick(); a.hour = h; a.minute = mi; this.setDial(); calmly(() => this.stage.applyMood(moodAtHour(h + mi / 60))); this.onChange && this.onChange(); } }
   mapTo(p) { const o = this.objs.map, lon = LON0 + (p.x / o.w + .5) * (LON1 - LON0), lat = LAT1 - (.5 - p.y / o.h) * (LAT1 - LAT0); this.answers.place = this.placeFrom(lon, lat); this.drawMap(); this.app.audio.tick(); this.onChange && this.onChange(); }
   tick(dt) {
     const o = this.objs.scroll; if (!o || this.active !== 'scroll' || this.drag) return;
@@ -227,7 +229,7 @@ export class Intake {
   step(name) {
     return new Promise(async (resolve) => {
       const { ui, stage: st, answers: a, elder: e } = this; let settled = false;
-      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; if (name === 'time') st.moodTo(NIGHT(), .8); resolve(v); };
+      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; if (name === 'time') calmly(() => st.moodTo(NIGHT(), .8)); resolve(v); };
       this._resolve = fin;
       const quick = { kind: 'ghost', text: '숫자로 넣기', label: '숫자 자판으로 넣기', on: async () => { await this.keypad(name); render(); } };
       let refs = {};
@@ -251,7 +253,7 @@ export class Intake {
       this.onChange = render;
       st.camTo(st.rig(name === 'confirm' || name === 'gender' ? 'yard' : 'yardAsk'), .7);
       await this.show({ date: 'scroll', time: 'dial', place: 'map' }[name] || null);
-      if (name === 'time' && !a.timeUnknown) st.moodTo(moodAtHour(a.hour + a.minute / 60), .8);
+      if (name === 'time' && !a.timeUnknown) calmly(() => st.moodTo(moodAtHour(a.hour + a.minute / 60), .8));
       e.gesture = name === 'gender' ? 1 : 0;
       render(); ui.say(this.errorLine || STORY.ask[name], { hold: true, actor: e }); this.errorLine = null;
     }).then(async (v) => { this.elder.gesture = 0; if (v === 'compute') return this.compute(); return v; });
@@ -274,7 +276,7 @@ export class Intake {
       if (q('[data-x=unknown]')) q('[data-x=unknown]').onclick = () => { a.timeUnknown = true; this.setDial(); close(true); };
       const ok = () => {
         if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; const lo = cal === 'solar' ? 1950 : 1949; if (!(y >= lo && y <= YEAR_MAX)) { err.textContent = `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요.`; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
-        if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); this.stage.applyMood(moodAtHour(h2 + mi / 60)); }
+        if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); calmly(() => this.stage.applyMood(moodAtHour(h2 + mi / 60))); }
         if (name === 'abroad') { const c = ABROAD.find(x => x[0] === q('#kp-a').value); a.place = c ? { name: c[0], lon: c[1], lat: null, tz: c[2], abroad: true } : { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true }; this.placeTouched = true; this.drawMap(); }
         if (name === 'place') { const c = CITIES.find(x => x[0] === q('#kp-p').value); a.place = c ? { name: c[0], lon: c[1], lat: c[2] } : null; this.placeTouched = true; this.drawMap(); }
         close(true);
@@ -399,7 +401,7 @@ export class Intake {
     ui.setHud(app.hudItems({ skip: () => { ui.fast = true; T.speed = 100; T.flush(); if (ui._advance) ui._advance(); } }));
     ui.hush(); e.lookAt(new THREE.Vector3(0, 1.0, 1.6));
     const dm = (r.dayMaster && r.dayMaster.element) || 'earth';
-    st.camTo(st.rig('pack'), 1.4); st.moodTo(mixMood(NIGHT(), moodFor('night'), .45), 1.6); await st.tintTo(dm, .55, 1.4);
+    st.camTo(st.rig('pack'), 1.4); calmly(() => st.moodTo(mixMood(NIGHT(), moodFor('night'), .45), 1.6)); await st.tintTo(dm, .55, 1.4);
     // 등불 여덟(시각 모름이면 여섯, 빈 자리 둘)
     const bundle = app.bundle, keys = ['year', 'month', 'day', 'hour'], P = st.portrait, sx = P ? .2 : .25, lamps = [];
     const group = new THREE.Group(); st.world.add(group);
@@ -449,7 +451,7 @@ export class Intake {
     // 떠나기 전에 고칠 수 있다
     const choice = await new Promise(res => { const rf = ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], { readout: '' }); if (rf.readout) { rf.readout.classList.add('leave'); rf.readout.textContent = STORY.leave; } });
     ui.setBar(null);
-    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); st.moodTo(NIGHT(), .8); const r2 = await this.reedit(); return r2; }
+    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); calmly(() => st.moodTo(NIGHT(), .8)); const r2 = await this.reedit(); return r2; }
     await this.pickAnimal(); await this.pickName();
     if (!app.planFixed) await this.pickRoad();
     const cam = st.camera.position.clone();

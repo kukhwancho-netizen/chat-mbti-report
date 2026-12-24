@@ -21,6 +21,7 @@ function land(c, { seed = 3, z = -1, tufts = 12, keep = 1.6, wide = 7, dome = 0 
 const hills = (c, z, list) => { const p = new Part(); for (const [x, w, h] of list) p.add(G.half(26), PAPER, x, -1.5, z, w, h, w * .5); put(c, p.mesh({ shadow: false, lift: .3 })); };
 
 const LX = -1.42, LZ = -.35; // 등불 자리
+export { lit, put, two, land, hills }; // 세계마다의 무대(places-<세계>.js)가 함께 쓴다
 export function doorPen(c) {
   c.hooks.mood = tintOf('yard'); land(c, { seed: 8, dome: .36, keep: 1.7, tufts: 11, wide: 5, z: 1 });
   const door = makeDoor({ look: 'first' }); door.position.set(.62, .24, -1.7); c.live(door); c.hooks.door = door; c.light(.5, .7, -.7, 0xffc470, 3.2, 2.2);

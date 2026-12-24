@@ -103,7 +103,7 @@ export class Stage {
     u.uLayers.value = m.layers ?? 3; u.uSeed.value = m.seed ?? 0; // 하늘에 올린 물감의 겹
     const W = WASH.u; W.uShade.value.set(m.shade ?? SHADE0); W.uLight.value.set(m.light ?? 0xffffff).lerp(this.tint.color, this.tint.amt * .12); W.uLamp.value = m.lamp ?? LAMP0; W.uKey.value = Math.max(.2, m.sunI * LUM(this.sun.color)); // 그늘 물감, 고장의 빛, 등불의 힘, 해 밝기(그늘을 가르는 기준)
   }
-  moodTo(m, dur = 1.6) { const a = this.mood; return this.tweens.run(dur, k => this.applyMood(mixMood(a, m, k))); }
+  moodTo(m, dur = 1.6) { const a = this.mood; let bad = false; return this.tweens.run(dur, k => { if (bad) return; try { this.applyMood(mixMood(a, m, k)); } catch (e) { bad = true; console.warn('하늘 빛을 바꾸지 못함', e); } }); } // 하늘을 못 바꿔도 때는 끝까지 흐른다
   // 오행에 따라 장면의 빛과 색을 물들인다
   tintTo(element, amt = .5, dur = 1.4) { const c0 = this.tint.color.clone(), a0 = this.tint.amt, c1 = element ? C(ELEMENT_TINT[element] || 0xffffff) : c0; return this.tweens.run(dur, k => { this.tint.color.copy(c0).lerp(c1, k); this.tint.amt = lerp(a0, element ? amt : 0, k); this.applyMood(this.mood); }); }
 
@@ -205,7 +205,7 @@ export class Stage {
       if (tg.type === 'cast' && objs['cast:' + tg.id]) { actor = objs['cast:' + tg.id]; pos = actor.root.position.clone(); }
       else if (tg.type === 'prop' && objs['prop:' + tg.id]) { obj = objs['prop:' + tg.id]; pos = obj.position.clone(); }
       else if (tg.type === 'self') pos = new THREE.Vector3(home.x + (this.portrait ? 1.05 : 1.5), 0, home.z - .35); // 나그네에게 가려지지 않게 곁에 둔다
-      else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
+      else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !hooks.noPath && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
       pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor && hooks.prop ? new THREE.Box3().setFromObject(actor.root).max.y + .12 : actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
     }
     this.targets = targets;

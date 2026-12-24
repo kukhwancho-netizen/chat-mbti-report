@@ -674,6 +674,35 @@ def main():
                 r.checks(); r.close(); r.ctx.close()
             if want('desktop'):
                 r = Run(br, base, 'desktop', (1440, 900), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.checks(privacy=True); out['desktop'] = {'scenes': r.scenes}; r.close(); r.ctx.close()
+            LN = "import('./game/meet-text.js').then(t => import('./engine/scenes.js').then(e => { for (const s of e.SCENES) if (s.kind === 'choice' && !t.MEET_LINES[s.id]) t.MEET_LINES[s.id] = Object.fromEntries(s.choices.map(c => [c.id, ['여기 앉아 있다.', '왔구나.']])); }))"
+            if a.only == 'worlds':  # 세계의 짜임: 하늘 빛을 못 바꿔도 답하는 단계가 이어지고, 만남이 세계마다 서고 건너뛰기·되돌리기·글자 화면에서 숲과 같이 돈다(글이 없는 세계에는 임시 글을 넣는다)
+                rep = out['worlds'] = {}
+                r = Run(br, base, 'worlds', (390, 844), 'q=high&nosw=1&plan=first', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+                r.until(lambda p: '이날이에요' in p['go']); pg.evaluate("(() => { const s = __app.stage, f = s.mixFail = { n: 0 }; s.moodTo = () => { f.n++; throw new Error('시험: 하늘이 안 바뀐다'); }; })()")
+                r.click_text('이날이에요'); r.until(lambda p: '이때요' in p['go'], timeout=20, advance=False); time.sleep(.5); r.click_text('이때요'); r.until(lambda p: '여자' in p['chips'], timeout=20, advance=False); r.click_text('여자', '.bar .chip'); r.until(lambda p: any('여기요' in g or '모르는 대로' in g for g in p['go']), timeout=20, advance=False)
+                rep['mood_fail'] = pg.evaluate("__app.stage.mixFail.n"); assert rep['mood_fail'] >= 2, '하늘 빛 실패를 만들지 못했다'; r.ctx.close()
+                r = Run(br, base, 'worlds', (390, 844), 'q=high&nosw=1&rm=1&at=sweep&round=0', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate("__app.sweepList(60)"); pg.evaluate(LN)
+                GO = "async ([r, skip]) => { const S = (await import('./engine/scenes.js')).SCENES.filter(s => s.region === r && s.kind === 'choice'), A = __app; if (A._sw) A._sw.remove(); A.ui.clear(); const J = A._mj = new A.Journey(A); A.session = { ...A.session, history: S.map(s => ({ sceneId: s.id, choiceId: s.choices[0].id })) }; A.meet = null; A._md = 0; J.meet(r).then(() => { A._md = 1; }); }"
+                for w in ('market', 'bridge', 'inn', 'stairs', 'ferry', 'flood', 'starpass'):
+                    pg.evaluate(GO, [w, 0]); pg.wait_for_function("__app.meet && __app.stage.actors.length > 1", timeout=8000); beats = set(); t0 = time.time()
+                    while time.time() - t0 < 20 and not pg.evaluate("__app._md"):
+                        b1 = pg.evaluate("__app.meet.beat")
+                        if b1 not in beats: beats.add(b1); time.sleep(.7); r.shot(f'meet_{w}') if b1 == 2 else None; pg.mouse.click(195, 380)
+                        time.sleep(.1)
+                    assert pg.evaluate("__app._md") and 2 in beats, f'{w}: 만남이 끝까지 가지 않았다 {beats}'
+                    again = pg.evaluate("async (w) => { const n = __app.meet; await __app._mj.meet(w); return __app.meet === n; }", w); assert again, f'{w}: 같은 만남이 또 나왔다'
+                    pg.evaluate(GO, [w, 1]); pg.wait_for_selector('.hud button[aria-label="이 대목 건너뛰기"]', timeout=8000); time.sleep(.3); pg.locator('.hud button[aria-label="이 대목 건너뛰기"]').click(); pg.wait_for_function("__app._md === 1", timeout=4000); rep[w] = sorted(beats)
+                r.checks(); r.close(); r.ctx.close(); print(json.dumps(rep, ensure_ascii=False))
+            if a.only == 'worldsroad':  # 맛보기 길을 글자 화면과 3D로 끝까지: 만난 나들이 걸은 세계의 수만큼 메모리에 있고 기기에는 없다
+                rep = out['worldsroad'] = {}
+                for q in ('nogl=1&rm=1', 'rm=1&at=journey'):
+                    flat = 'nogl' in q; r = Run(br, base, 'worlds', (390, 844), q + '&q=high&nosw=1&plan=first', None); pg = r.pg
+                    pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate(LN)
+                    if flat: time.sleep(1); r.intake_flat()
+                    r.journey(flat=flat, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'
+                    sv = rep['flat' if flat else '3d'] = pg.evaluate("import('./game/meet.js').then(m => m.selvesOf(__app.session.history, __app.round, __app.met).map(x => [x.region, x.age]))"); assert [x[0] for x in sv] == ['market', 'bridge', 'inn'], sv
+                    assert not any(pg.evaluate(STORES).values()); r.close(); r.ctx.close()
+                print(json.dumps(rep, ensure_ascii=False))
             if a.only == 'flatlong':  # 글자 화면으로 지름길 끝까지: 첫 결과에 13세 이후 기억 대조가 들어 있다
                 r = Run(br, base, 'flatlong', (390, 844), 'nogl=1&rm=1&nosw=1&plan=short', None); r.intake(flat=True); r.journey(flat=True); time.sleep(.9); r.result_seen()
                 fc = out['flatlong'] = r.pg.evaluate("({ to: __app.compare.asked && __app.compare.asked.to, asked: Math.max(12, ...__app.memories.map(m => m.ageTo || 0)), after12: __app.compare.items.filter(i => i.ageFrom > 12).length, later: __app.compare.later.length, age: __app.untilAge })"); print(json.dumps(fc)); assert fc['to'] == fc['asked'] and fc['to'] > 12 and fc['after12'] > 0, fc

@@ -1,0 +1,5 @@
+// 넷째 세계 「자라는 산」에서 만나는 나: 등짐을 베고 깜빡 잠든 일하는 나. 그림 차림만 적는다. 글은 meet-text.js, 하는 일은 meet.js에 있다(칸의 뜻도 meet.js 머리에).
+export default {
+  self: { age: 34, size: 1, pose: 'sleep', calm: true },
+  sets: {}, // '장면 id:답 id': [소품 이름 또는 null, 크기, 몸짓 또는 null, { 더 할 것 }]
+};
