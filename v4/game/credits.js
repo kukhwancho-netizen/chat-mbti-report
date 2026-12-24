@@ -4,23 +4,23 @@ import { esc } from './ui.js';
 import { STORY } from './story.js';
 import { ownerLine } from './owner.js';
 
-export const CREDITS = {
+export const CREDITS = Object.freeze({
   title: '만든 것들', open: '만든 것들', close: '닫기',
   rights: '모든 권리 보유. 이 게임의 글과 그림, 장면, 코드는 허락 없이 옮기거나 고쳐 쓸 수 없습니다.',
   borrowed: '빌려 쓴 것',
   // [이름, 무엇에 썼나, 라이선스와 저작권 줄, 라이선스 글 파일]
-  items: [
+  items: Object.freeze([
     ['three.js 0.170.0', '화면의 3D 그림을 그리는 데 썼습니다.', 'MIT 라이선스 · © 2010-2024 three.js authors', 'vendor/three-LICENSE.txt'],
     ['명조 글꼴', '나눔명조에서 화면에 쓰는 글자만 남기고, 이름을 바꿔 실었습니다.', 'SIL Open Font License 1.1 · © 2010 NHN Corporation', 'assets/fonts/OFL-NanumMyeongjo.txt'],
     ['한자 글꼴', 'Noto Serif KR에서 여덟 글자에 쓰는 한자 쉰 자만 남겨 실었습니다.', 'SIL Open Font License 1.1 · © 2014-2021 Adobe', 'assets/fonts/OFL-NotoSerifKR.txt'],
     ['둥근 글꼴', '주아(Jua)에서 화면에 쓰는 글자만 남겨 실었습니다.', 'SIL Open Font License 1.1 · © 2018 The Jua Project Authors', 'assets/fonts/OFL-Jua.txt'],
-  ],
+  ]),
   made: '그 밖의 그림과 인물, 물건, 소리는 모두 이 게임에서 직접 그리고 만든 것입니다.',
   know: '알아 두기',
   fun: '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.',
   keep: '입력한 것은 기기 밖으로 나가지 않습니다. 태어난 때와 고른 길은 이 창 안에서만 쓰이고, 창을 닫으면 사라집니다. 밖으로 나가는 것은 내가 직접 보내는 결과 그림과 엽서뿐입니다.',
   license: '라이선스 글 보기', where: (f) => `게임과 함께 올린 글 파일: ${f}`,
-};
+});
 
 /** 권리 줄과 「만든 것들」 단추의 글(HTML). 이름이 비어 있으면 단추만 나온다. 넣은 뒤 wireOwn으로 단추를 잇는다. */
 export function ownHtml(cls = '') {
@@ -35,11 +35,14 @@ export function wireOwn(root, app) {
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
   }
 }
-/** 첫 화면 아래에 놓는 작은 글. 돌려주는 off()를 부르면 걷어 낸다(첫 물음이 시작될 때). */
+/**
+ * 첫 화면 아래에 놓는 작은 글. 돌려주는 off()를 부르면 걷어 낸다(첫 물음이 시작될 때).
+ * 놓여 있는 동안 화면 뿌리에 has-own 표시를 달아, 아래에 붙는 자막과 「어떤 그림으로 볼까」 종이가 이 글의 자리만큼 올라서게 한다(app.css).
+ */
 export function ownFoot(app) {
-  const box = document.createElement('div'); box.innerHTML = ownHtml('foot'); const el = box.firstChild;
-  app.ui.root.append(el); wireOwn(el, app);
-  return () => el.remove();
+  const box = document.createElement('div'); box.innerHTML = ownHtml('foot'); const el = box.firstChild, root = app.ui.root;
+  root.append(el); root.classList.add('has-own'); wireOwn(el, app);
+  return () => { el.remove(); root.classList.remove('has-own'); };
 }
 
 /** 「만든 것들」 종이를 연다. 닫으면 보던 자리 그대로다(3D 장면은 열려 있는 동안 멈춘다). */

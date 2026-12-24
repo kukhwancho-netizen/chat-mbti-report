@@ -895,6 +895,34 @@ CORNER = """async (kind) => { const cv = kind === 'share' ? (await import('./gam
   return { w: W, h: H, corner: s, url: cv.toDataURL('image/png') }; }"""
 
 
+# 첫 화면 아래의 작은 글이 보이는가, 화면 안에 있는가, 누를 수 있는가(그 자리를 다른 것이 덮지 않았는가), 주어진 것들과 겹치지 않는가
+FOOT = """(sels) => { const e = document.querySelector('.own.foot'); if (!e) return null; const r = e.getBoundingClientRect(), b = e.querySelector('.own-b'), q = b.getBoundingClientRect(), c = e.querySelector('.own-c'), cs = getComputedStyle(e);
+  const line = (c || b).getBoundingClientRect(), box = { left: Math.min(line.left, q.left), right: Math.max(line.right, q.right), top: r.top, bottom: r.bottom }, top = document.elementFromPoint(q.left + q.width / 2, r.top + r.height / 2), over = [];
+  for (const sel of sels) for (const x of document.querySelectorAll(sel)) { const k = x.getBoundingClientRect(); if (k.width && k.height && !(box.right <= k.left || box.left >= k.right || box.bottom <= k.top || box.top >= k.bottom)) over.push(sel); }
+  return { shown: cs.visibility === 'visible' && +cs.opacity > .95 && r.height > 0, bottom: Math.round(innerHeight - r.bottom), font: parseFloat(cs.fontSize), tapH: Math.round(q.height), inside: box.left >= 0 && box.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, hit: top === b || (!!top && b.contains(top)), over, button: b.textContent.trim(), owner: c ? c.textContent.trim() : '' }; }"""
+
+
+def first_foot(pg, shot=None):
+    """첫 화면(문과 자막) → 「어떤 그림으로 볼까」에서 아래의 작은 글을 재고, 거기서 「만든 것들」을 열었다 닫는다 → { cap, draw, text(종이의 글), back(닫은 뒤 제자리인가) }"""
+    G.wait_js(pg, "!!document.querySelector('.own.foot') && !!document.querySelector('.cap.on .more')", 25); time.sleep(.5)
+    cap = pg.evaluate(FOOT, ['.cap.on p', '.cap.on .more', '.hud button'])
+    if shot: shot('first_caption')
+    G.wait_js(pg, "!!document.querySelector('.draw-ask.on [data-a=draw-go]')", 25); time.sleep(.7)
+    draw = pg.evaluate(FOOT, ['.draw-ask .go', '.draw-ask .draw-b', '.draw-ask h2', '.hud button'])
+    if shot: shot('first_draw')
+    for name, f in (('자막', cap), ('그림 고르기', draw)): assert f and f['shown'] and f['inside'] and f['hit'] and not f['over'] and f['button'] == '만든 것들' and f['tapH'] >= 44 and f['font'] <= 13 and 0 <= f['bottom'] <= 24, f'첫 화면({name}) 아래의 작은 글: {f}'
+    before = pg.evaluate("({ draw: !!document.querySelector('.draw-ask.on'), picked: (document.querySelector('.draw-ask [aria-checked=true]') || {}).dataset && document.querySelector('.draw-ask [aria-checked=true]').dataset.draw })")
+    pg.locator('.own.foot .own-b').click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); time.sleep(.5); text = pg.inner_text('.sheet.credits')
+    if shot: shot('credits')
+    return {'cap': cap, 'draw': draw, 'text': text, 'before': before}
+
+
+def close_credits(pg, before=None):
+    pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); time.sleep(.4)
+    if before is not None:
+        after = pg.evaluate("({ draw: !!document.querySelector('.draw-ask.on'), picked: (document.querySelector('.draw-ask [aria-checked=true]') || {}).dataset && document.querySelector('.draw-ask [aria-checked=true]').dataset.draw })"); assert after == before and after['draw'], f'「만든 것들」을 닫았는데 보던 자리가 아니다: {before} → {after}'
+
+
 def t_own(br, base, shots, out):
     """권리 표시: 이름이 비어 있으면 어디에도 찍히지 않고, 이름을 적으면 첫 화면 아래·결과 화면 아래·저장 그림의 구석·「만든 것들」에 찍힌다.
     이름은 game/owner.js 한 곳에서 읽으므로, 그 파일만 시험용으로 바꿔 건넨다."""
@@ -908,15 +936,10 @@ def t_own(br, base, shots, out):
         body = put(OWN_NAME if with_name else '')[0]; ctx.route('**/game/owner.js', lambda route: route.fulfill(status=200, content_type='text/javascript; charset=utf-8', body=body))  # 저장소에 이름이 적힌 뒤에도 두 쪽을 모두 본다
         r = G.Run(br, base, 'own_' + tag, (390, 844), 'q=high&nosw=1&rm=1', shots, offline_ctx=ctx); pg = r.pg
         pg.add_init_script("window.__ldOwn = ''; new MutationObserver(() => { const e = document.getElementById('ld-own'); if (e && e.textContent) window.__ldOwn = e.textContent; }).observe(document, { childList: true, subtree: true, characterData: true });")
-        pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.own.foot') && !!document.querySelector('.bubble.on')", 20); time.sleep(1.2)
-        one['loading'] = pg.evaluate('window.__ldOwn'); a = one['first'] = pg.evaluate(OWN_AT); r.shot('first')
-        box = one['foot_box'] = pg.evaluate("(() => { const e = document.querySelector('.own.foot'), r = e.getBoundingClientRect(), b = e.querySelector('.own-b').getBoundingClientRect(), bub = document.querySelector('.bubble.on'), q = bub ? bub.getBoundingClientRect() : null; return { bottom: Math.round(innerHeight - r.bottom), h: Math.round(r.height), font: parseFloat(getComputedStyle(e).fontSize), tapH: Math.round(b.height), tapW: Math.round(b.width), overBubble: !!q && !(r.bottom <= q.top || r.top >= q.bottom), inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()")
-        assert a['footBtn'] == ['만든 것들'] and box['inside'] and not box['overBubble'] and box['tapH'] >= 44 and box['font'] <= 13, (a, box)
-        pg.locator('.own.foot .own-b').click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); time.sleep(.5); text = one['credits'] = pg.inner_text('.sheet.credits'); r.shot('credits')
+        pg.goto(r.url); wait_ready(pg); f = first_foot(pg, r.shot); one['loading'] = pg.evaluate('window.__ldOwn'); one['foot_caption'] = f['cap']; one['foot_draw'] = f['draw']; text = f['text']; a = {'foot': [x['owner'] for x in (f['cap'], f['draw'])]}
         for must in ['three.js', 'MIT 라이선스', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
         if shots: pg.evaluate("document.querySelector('.sheet.credits').scrollTop = 99999"); time.sleep(.3); r.shot('credits_end')
-        pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000)
-        # 멈춤 창에서도 한 번에 간다
+        close_credits(pg, f['before'])
         r.close()
         r = G.Run(br, base, 'own_' + tag, (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.n = 10; r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); to_share_card(pg); time.sleep(.5)
         b = one['card'] = pg.evaluate(OWN_AT); r.shot('share_card')
@@ -927,14 +950,14 @@ def t_own(br, base, shots, out):
         pg.evaluate("(() => { const e = document.querySelector('.res.on'); const sc = [...e.querySelectorAll('*')].find((x) => x.scrollHeight > x.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(x).overflowY)) || e; sc.scrollTop = sc.scrollHeight; })()"); time.sleep(.5)
         c = one['result'] = pg.evaluate(OWN_AT); r.shot('result_end')
         if with_name:
-            assert one['loading'] == line and a['foot'] == [line] and b['card'] == [line] and c['res'] == [line], (one['loading'], a, b, c)
+            assert one['loading'] == line and a['foot'] == [line, line] and b['card'] == [line] and c['res'] == [line], (one['loading'], a, b, c)
             assert '모든 권리 보유' in text and '허락 없이 옮기거나 고쳐 쓸 수 없습니다' in text and line in text, text[:200]
         else:
-            assert one['loading'] == '' and not a['foot'] and not b['card'] and not c['res'], (one['loading'], a, b, c)
+            assert one['loading'] == '' and a['foot'] == ['', ''] and not b['card'] and not c['res'], (one['loading'], a, b, c)
             assert '모든 권리 보유' not in text and OWN_NAME not in text
         assert b['cardBtn'] == ['만든 것들'] and c['resBtn'] == ['만든 것들'], (b, c)
         pg.locator('.res.on .own-b').last.click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); assert pg.evaluate("!!document.querySelector('.res.on')"), '「만든 것들」을 닫았는데 결과 화면이 아니다'
-        quiet_errors(r); r.checks(); one.pop('credits'); r.close(); ctx.close()
+        quiet_errors(r); r.checks(); r.close(); ctx.close()
     run('empty', False); run('named', True)
     # 저장 그림: 이름이 있을 때만 구석에 글이 생긴다(나머지 그림은 같다)
     for kind in ('share', 'card'): assert rep['empty']['pic_' + kind]['corner'] != rep['named']['pic_' + kind]['corner'], f'{kind}: 이름을 적어도 저장 그림의 구석이 그대로다'
@@ -953,21 +976,16 @@ def t_bundle(br, tmp, shots, out):
     try:
         home = base + pre; r = G.Run(br, home, 'bundle', (390, 844), 'q=high&rm=1&plan=first', shots); pg = r.pg
         bad_status = []; pg.on('response', lambda rs: bad_status.append((rs.status, rs.url)) if rs.status >= 400 else None)
-        pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); G.wait_js(pg, "!!document.querySelector('.own.foot') && !!document.querySelector('.bubble.on')", 20); time.sleep(1.2)
+        pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
         # 첫 화면: 주소와 검색 표시는 묶음을 뽑을 때 찍은 그대로이고, 아래의 작은 글에서 「만든 것들」로 한 번에 간다
         head = rep['head'] = pg.evaluate("({ canonical: document.querySelector('link[rel=canonical]').href, og: document.querySelector('meta[property=\"og:image\"]').content, robots: (document.querySelector('meta[name=robots]') || {}).content || '', title: document.title })")
         assert head['canonical'] == meta and head['og'].startswith(meta) and 'noindex' in head['robots'], head
-        foot = rep['foot'] = pg.evaluate("(() => { const e = document.querySelector('.own.foot'); if (!e) return null; const r = e.getBoundingClientRect(), b = e.querySelector('.own-b'), c = e.querySelector('.own-c'); return { shown: getComputedStyle(e).display !== 'none' && r.height > 0, bottom: Math.round(innerHeight - r.bottom), button: b ? b.textContent.trim() : null, owner: c ? c.textContent.trim() : '' }; })()")
-        assert foot and foot['shown'] and foot['button'] == '만든 것들' and 0 <= foot['bottom'] < 80, f'첫 화면 아래의 작은 글: {foot}'
-        assert foot['owner'] == '', f'이름이 비어 있는데 권리 줄이 찍혔다: {foot}'
-        before = pg.evaluate("({ bubble: (document.querySelector('.bubble .tx') || {}).textContent || '', paused: __app.stage.paused })"); r.shot('bundle_first')
-        pg.locator('.own.foot .own-b').click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); time.sleep(.5); text = pg.inner_text('.sheet.credits')
+        f = first_foot(pg, r.shot); rep['foot'] = f['draw']; text = f['text']; assert f['cap']['owner'] == '' and f['draw']['owner'] == '', f'이름이 비어 있는데 권리 줄이 찍혔다: {f}'
         for must in ['만든 것들', 'three.js', 'MIT', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
         assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2010 NHN Corporation', '').replace('© 2014-2021 Adobe', '').replace('© 2018 The Jua Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
         pg.locator('.sheet.credits details summary').first.click(); G.wait_js(pg, "(() => { const f = document.querySelector('.sheet.credits details[open] iframe'); try { return !!f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.includes('Permission is hereby granted'); } catch (_) { return false; } })()", 15)
         rep['license_frame'] = pg.evaluate("document.querySelector('.sheet.credits details[open] iframe').contentWindow.location.href"); assert rep['license_frame'] == home + 'vendor/three-LICENSE.txt', rep['license_frame']
-        r.shot('bundle_credits'); pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); time.sleep(.4)
-        after = pg.evaluate("({ bubble: (document.querySelector('.bubble .tx') || {}).textContent || '', paused: __app.stage.paused })"); rep['back_in_place'] = after == before; assert after == before, (before, after)
+        r.shot('bundle_license'); close_credits(pg, f['before']); rep['back_in_place'] = True
         # 처음부터 결과까지
         r.intake(load=False); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
         r.journey(limit=300, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'; r.result_seen(); time.sleep(.6)

@@ -60,8 +60,8 @@ try { new PerformanceObserver((l) => seen(l.getEntries().length)).observe({ type
 const slow = setTimeout(() => { const p = document.createElement('p'); p.className = 'ld-slow'; p.textContent = '통신이 느리면 조금 더 걸립니다. 그대로 두면 열립니다.'; step.after(p); }, 7000);
 const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).catch(() => {}); } catch (_) { return Promise.resolve(); } }; // 글꼴을 못 받아도 멈추지 않는다(기기 글꼴로 보인다)
 // 옛 파일과 새 파일이 섞여 열리지 않을 때 스스로 푸는 일(renew.js). 못 받아도 게임은 열린다.
-// old: 이 창을 옛 세대의 서비스 워커가 맡고 있어 새 판으로 바꾸고 새로 불러오는 중인가. fail(): 열지 못했을 때 한 번 새로 불러와 볼 수 있는가(그러면 true)
-const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nosw') === '1', say: (t) => { counting = false; step.textContent = t; } })).catch(() => ({ old: Promise.resolve(false), fail: () => Promise.resolve(false) }));
+// hold(): 새 판으로 바꾸고 새로 불러오는 중인가(그러면 시작하지 않는다). fail(): 열지 못했을 때 한 번 새로 불러와 볼 수 있는가. 받은 엽서를 보고 있으면 덮을 때까지 새로 불러오지 않는다(gate)
+const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nosw') === '1', say: (t) => { counting = false; step.textContent = t; }, gate: () => notes.gate() })).catch(() => ({ hold: () => Promise.resolve(false), fail: () => Promise.resolve(false) }));
 (async () => {
   try {
     set(8, '글씨를 꺼내는 중');
@@ -74,7 +74,7 @@ const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nos
     // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 굵은 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
     const fonts = Promise.race([Promise.all([face('700 20px "Bottari Serif"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
     const [m] = await Promise.all([import('./main.js'), gl ? import('../vendor/three-0.170.0.module.min.js') : null, fonts]);
-    if (await (await mend).old) return; /* 새 판으로 바꾸고 새로 불러오는 중이다: 옛 파일과 섞인 채로 시작하지 않는다 */
+    if (await (await mend).hold()) return; /* 새 판으로 바꾸고 새로 불러오는 중이다: 옛 파일과 섞인 채로 시작하지 않는다 */
     counting = false; set(86, '등불을 켜는 중');
     face('400 18px "Look Round"'); // 말풍선과 단추의 둥근 글꼴: 기다리지 않고 받기만 시작한다(오기 전에는 기기 글꼴로 보인다)
     await m.start({ gl, query: q, progress: set, notes });

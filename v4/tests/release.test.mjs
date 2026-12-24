@@ -113,3 +113,18 @@ test('권리 줄의 이름은 owner.js 한 곳에서만 읽는다', () => {
   for (const f of readdirSync(join(V4, 'game')).filter((x) => /\.(js|css|html)$/.test(x) && x !== 'owner.js')) assert.ok(!/©|Copyright\s+(?:\(c\)\s*)?20\d\d/i.test(readFileSync(join(V4, 'game', f), 'utf8').replace(/© 20\d\d(?:-20\d\d)? (?:NHN Corporation|Adobe|The Jua Project Authors|three\.js authors)/g, '')), `${f}: 권리 줄을 따로 적어 두었다`);
   assert.ok(!/©/.test(readFileSync(join(V4, 'index.html'), 'utf8')), 'index.html에 권리 줄을 박아 두지 않는다(owner.js에서 읽어 찍는다)');
 });
+
+test('「만든 것들」이 펼쳐 보이는 글은 게임과 함께 실은 라이선스 글 파일뿐이다', () => {
+  const src = readFileSync(join(V4, 'game/credits.js'), 'utf8'), sw = readFileSync(join(V4, 'sw.js'), 'utf8');
+  const files = [...src.matchAll(/'((?:vendor|assets)\/[^']+)'\],?$/gm)].map((m) => m[1]);
+  assert.deepEqual(files, ['vendor/three-LICENSE.txt', 'assets/fonts/OFL-NanumMyeongjo.txt', 'assets/fonts/OFL-NotoSerifKR.txt', 'assets/fonts/OFL-Jua.txt']);
+  for (const f of files) { assert.match(f, /^(vendor|assets\/fonts)\/[A-Za-z0-9.-]+\.txt$/); assert.ok(existsSync(join(V4, f)) && sw.includes(`'${f}'`), `${f}: 파일이 없거나 서비스 워커 목록에 없다`); }
+  // 끼워 넣는 창의 주소를 정하는 곳은 한 줄이고, 그 값은 위 목록에서 온 data-file뿐이다. 바깥 주소나 주소에서 온 글자가 들어갈 길이 없다
+  assert.equal(src.match(/setAttribute\('src'/g).length, 1); assert.ok(src.includes("f.setAttribute('src', d.dataset.file)") && src.includes('data-file="${esc(file)}"'));
+  assert.ok(!/\.src\s*=|srcdoc|location|https?:\/\/|fetch\(/.test(src.replace(/^\s*\/\/.*$/gm, '')), 'credits.js: 다른 주소를 부르거나 창의 주소를 건드린다');
+  // 화면에 넣는 글(innerHTML)은 두 곳이고, 글 틀에 끼우는 값은 모두 esc()를 거친다
+  assert.equal(src.match(/\.innerHTML\s*=/g).length, 2); for (const m of src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) assert.ok(/^\s*(esc\(|line \? `|cls \? |C\.items\.map\(|f$)/.test(m[1]), /* f: where()가 짓는 글의 파일 이름. 화면에 넣을 때 esc(C.where(file))로 감싼다 */ `credits.js: esc를 거치지 않고 끼우는 값: ${m[1].slice(0, 50)}`);
+  assert.match(src, /export const CREDITS = Object\.freeze\(\{/); assert.match(src, /items: Object\.freeze\(\[/);
+  // 서비스 워커는 끼워진 창에 첫 화면을 대신 주지 않는다(인터넷이 끊겨 글 파일을 못 받아도 그 안에서 게임이 열리지 않는다)
+  assert.match(sw, /req\.mode === 'navigate' && req\.destination !== 'iframe'/);
+});
