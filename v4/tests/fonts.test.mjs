@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fontNames, reservedNames, NAME_IDS } from './font_names.mjs';
+import { fontNames, reservedNames, NAME_IDS, openWoff2 } from './font_names.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = join(root, 'assets/fonts');
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
@@ -55,4 +55,11 @@ test('옛 글꼴 파일 이름과 옛 화면 이름을 부르는 곳이 남지 �
   const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
   const left = ['index.html', 'look.html', 'sw.js', ...walk('game'), ...walk('engine')].filter((f) => /\.(js|css|html)$/.test(f)).filter((f) => /Nanum Myeongjo Sub|NanumMyeongjo-(Regular|Bold)\.sub/.test(readFileSync(join(root, f), 'utf8')));
   assert.deepEqual(left, []);
+});
+
+test('woff2 파일은 브라우저가 풀 수 있는 꼴이다: 머리말의 길이가 실제 길이와 같고 4의 배수다', () => {
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.woff2'))) {
+    const b = readFileSync(join(dir, f)); assert.equal(b.readUInt32BE(8), b.length, `${f}: 머리말에 적힌 길이가 실제와 다르다`); assert.equal(b.length % 4, 0, `${f}: 길이가 4의 배수가 아니다(브라우저가 글꼴을 버린다)`);
+    const o = openWoff2(b); assert.ok(o.tables.some((t) => t.tag === 'glyf' || t.tag === 'CFF ') && o.tables.some((t) => t.tag === 'cmap'), `${f}: 글자 표가 없다`);
+  }
 });

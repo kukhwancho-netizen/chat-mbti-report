@@ -34,6 +34,7 @@ export function openWoff2(buf) {
   const tail = at + head.totalCompressedSize;
   if (head.metaOffset || head.privOffset) throw new Error('메타·사적 자료가 붙은 파일은 다루지 않는다');
   if (pad4(tail) < buf.length && buf.length - tail > 3) throw new Error('끝에 모르는 자료가 있다');
+  if (buf.length !== head.length || buf.length !== pad4(tail)) throw new Error(`파일 길이가 맞지 않다(머리말 ${head.length}, 실제 ${buf.length}, 자료 끝 ${tail}): 브라우저가 풀지 못한다`);
   return { head, tables, data };
 }
 
@@ -80,10 +81,11 @@ export function rebuild({ head, tables, data }, newName) {
     return Buffer.concat(parts);
   }));
   const packed = zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_MODE]: zlib.constants.BROTLI_MODE_FONT, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length } });
-  const h = Buffer.alloc(48), total = 48 + dir.length + packed.length;
+  // 파일 길이는 4의 배수로 맞춘다(끝에 0을 채운다). 맞추지 않으면 브라우저가 글꼴을 풀지 못하고 버린다
+  const h = Buffer.alloc(48), raw = 48 + dir.length + packed.length, total = pad4(raw), fill = Buffer.alloc(total - raw);
   h.writeUInt32BE(0x774f4632, 0); h.writeUInt32BE(head.flavor, 4); h.writeUInt32BE(total, 8); h.writeUInt16BE(head.numTables, 12); h.writeUInt16BE(0, 14);
   h.writeUInt32BE(head.totalSfntSize - pad4(t.origLength) + pad4(newName.length), 16); h.writeUInt32BE(packed.length, 20); h.writeUInt16BE(head.major, 24); h.writeUInt16BE(head.minor, 26);
-  return Buffer.concat([h, dir, packed]);
+  return Buffer.concat([h, dir, packed, fill]);
 }
 
 /** 글꼴 이름을 적는 칸. 이 칸에 예약된 이름이 들면 안 된다. 0(저작권)·7(상표)·13·14(라이선스)는 알림 글이라 원본 이름이 나올 수 있다. */
