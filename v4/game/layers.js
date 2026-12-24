@@ -1,5 +1,5 @@
 // 겹의 표시: 겹 번호, 등불 점, 어느 글을 쓸지 고르는 순수한 셈. 화면도 저장소도 주소도 건드리지 않는다.
-// 고장 하나가 한 겹이다(첫째 겹 장터 ~ 일곱째 겹 별 뜨는 고개). 쉬는 자리와 동트는 고개는 세지 않는다. 겹은 위아래가 아니라 안쪽이다.
+// 고장 하나가 한 겹이다(첫째 문 나보다 큰 숲 ~ 일곱째 겹 별 뜨는 고개). 쉬는 자리와 동트는 고개는 세지 않는다. 겹은 위아래가 아니라 안쪽이다.
 // 짧은 길(맛보기, 멈춘 깊은 길)도 지난 고장의 차례로 센다. 등불 점은 늘 일곱이고 지난 만큼 켜진다.
 // 화면(journey.js, flat.js)은 겹과 넘어감의 글(story.js의 NEXT)을 바로 읽지 않고 이 파일을 거친다.
 import { REGIONS, SCENE_BY_ID } from '../engine/scenes.js';
@@ -34,7 +34,7 @@ export function doorplate(region, { plan = null, scene = null, history = null, w
   if (!n) return { layer: '', on: Math.max(0, Math.min(LAMPS, walked == null ? roadOf(plan).length : walked | 0)), line: '' };
   return { layer: NAMES[n - 1] || '', on: n, line: [NEXT.enter[region] || '', cousin(region, scene, history) ? NEXT.innCousin : ''].filter(Boolean).join(' ') };
 }
-// 「곰의 사촌」: 장터에서 상인을 만났고, 주막의 첫 장면이 셈을 치르는 자리(inn_bill)이며, 거기 주인이 상인 차림으로 서 있을 때만 낸다.
+// 「곰의 사촌」: 숲에서 열매지기 곰(merchant)을 만났고, 주막의 첫 장면이 셈을 치르는 자리(inn_bill)이며, 거기 주인이 상인 차림으로 서 있을 때만 낸다.
 const merchants = (cast) => list(cast).filter((c) => c && c.role === 'merchant');
 function cousin(region, scene, history) {
   if (region !== 'inn' || !scene || scene.id !== 'inn_bill') return false;

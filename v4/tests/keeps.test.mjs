@@ -85,7 +85,7 @@ test('금지 낱말과 평하는 말, 더 좋고 덜 좋음을 가르는 말이 
   none(/등급|희귀|레어|전설|도감|수집|컬렉션|보상|획득|해금|달성|개 가운데|중에 \d|\d+\s*\/\s*\d+|새로 얻|귀한|드문|특별|최고|으뜸|더 좋은|덜 좋은|값진|보물/, '등급이나 우열, 모으기로 읽히는 말');
   // 이름과 쪽지 앞머리에는 뒷일이나 됨됨이를 평하는 말이 없다(한 일만 적는다)
   for (const t of WORDS) assert.ok(!/혼나|칭찬|꾸중|잘한|잘못|착한|착하|나쁜|못된|용감|씩씩|비겁|겁쟁이|멋진|훌륭|못난|똑똑|어리석|현명|바보|성공|실패|옳|틀린|다행|아쉽|안타깝|덕분|탓/.test(t), `평하는 말: ${t}`);
-  // 별과 그림자, 밤은 정해 둔 자리에만: 별난(장터 좌판), 그림자와 밤은 주막 것의 꼬리에만 한 번
+  // 별과 그림자, 밤은 정해 둔 자리에만: 별난(숲의 옆 나무), 그림자와 밤은 주막 것의 꼬리에만 한 번
   for (const [id, row] of Object.entries(KEEP_NAMES)) { const inn = SCENE_BY_ID[id].region === 'inn';
     assert.ok(!/별(?!난)|그림자|밤/.test(row.from), `${id}: ${row.from}`);
     for (const [name] of Object.values(row.names)) { assert.ok(!/별(?!난)/.test(name), name); assert.equal((name.match(/밤/g) || []).length, inn ? 1 : 0, name); assert.equal((name.match(/그림자/g) || []).length, inn ? 1 : 0, name); } }
@@ -183,23 +183,23 @@ test('네 가지 더 걷기(우물 하나 더, 짧은 물음 더, 나머지 이�
 
 // ───────── 겹 ─────────
 test('겹: 고장 하나가 한 겹이고 동트는 고개는 세지 않는다. 짧은 길도 지난 고장의 차례로 센다', () => {
-  assert.equal(LAMPS, 7); assert.deepEqual(IDS.map((id) => layerOf(id)), [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(IDS.map((id) => layerName(id)), ['첫째 겹', '둘째 겹', '셋째 겹', '넷째 겹', '다섯째 겹', '여섯째 겹', '일곱째 겹']);
+  assert.equal(LAMPS, 7); assert.deepEqual(IDS.map((id) => layerOf(id)), [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(IDS.map((id) => layerName(id)), ['첫째 문', '둘째 겹', '셋째 겹', '넷째 겹', '다섯째 겹', '여섯째 겹', '일곱째 겹']);
   for (const plan of Object.values(PLANS)) plan.forEach((p, i) => { assert.equal(layerOf(p.region, plan), i + 1); assert.equal(layerName(p.region, plan), Object.values(NEXT.layer)[i]); });
   assert.equal(layerOf('dawn'), 0); assert.equal(layerName('dawn'), ''); assert.equal(layerOf('stairs', PLANS.first), 0); assert.equal(layerOf(undefined), 0);
   assert.deepEqual(lamps(3), [true, true, true, false, false, false, false]); assert.deepEqual(lamps(0).filter(Boolean), []); assert.equal(lamps(99).filter(Boolean).length, 7); assert.equal(lamps(-2).length, 7);
-  assert.equal(lampsLabel(2), '일곱 겹 가운데 둘째 겹'); assert.equal(lampsLabel(3, false), '등불 일곱 가운데 3개가 켜져 있다'); assert.equal(lampsLabel(0), '등불 일곱 가운데 0개가 켜져 있다');
+  assert.equal(lampsLabel(2), '일곱 겹 가운데 둘째 겹'); assert.equal(lampsLabel(1), '일곱 문 가운데 첫째 문'); assert.equal(lampsLabel(3, false), '등불 일곱 가운데 3개가 켜져 있다'); assert.equal(lampsLabel(0), '등불 일곱 가운데 0개가 켜져 있다');
   assert.equal(walkedCount([]), 0); assert.equal(walkedCount(walk(PLANS.first, 0, HABITS[0]).history), 3); assert.equal(walkedCount([{ sceneId: 'market_recall', itemId: 'q' }]), 0);
 });
 
 test('문패: 작은 글(겹), 켜진 등불 수, 들어설 때의 한 줄. 동트는 고개에는 겹 번호와 한 줄이 없다', () => {
   for (const [i, id] of IDS.entries()) assert.deepEqual(doorplate(id), { layer: NEXT.layer[id], on: i + 1, line: NEXT.enter[id] });
   assert.deepEqual(doorplate('dawn', { walked: 3 }), { layer: '', on: 3, line: '' }); assert.deepEqual(doorplate('dawn'), { layer: '', on: 7, line: '' }); assert.deepEqual(doorplate('dawn', { plan: PLANS.first }), { layer: '', on: 3, line: '' });
-  // 머무는 시간은 글 길이에 맞춘다: 바탕 1.7초 + 한 줄만큼(고장마다 0.5~0.9초), 많아야 3.2초
-  assert.equal(plateHold(''), 1700); for (const id of IDS) { const ms = plateHold(doorplate(id).line); assert.ok(ms >= 2200 && ms <= 2600, `${id}: ${ms}`); } assert.equal(plateHold('가'.repeat(200)), 3200);
-  // 곰의 사촌: 장터에서 상인을 만났고 주막의 첫 장면이 셈을 치르는 자리일 때만
+  // 머무는 시간은 글 길이에 맞춘다: 바탕 1.7초 + 한 줄만큼(고장마다 0.5~1.1초), 많아야 3.2초
+  assert.equal(plateHold(''), 1700); for (const id of IDS) { const ms = plateHold(doorplate(id).line); assert.ok(ms >= 2200 && ms <= 2800, `${id}: ${ms}`); } assert.equal(plateHold('가'.repeat(200)), 3200);
+  // 곰의 사촌: 숲에서 열매지기 곰을 만났고 주막의 첫 장면이 셈을 치르는 자리일 때만
   const bill = SCENE_BY_ID.inn_bill, met = [{ sceneId: 'market_errands', choiceId: 'order' }], alone = [{ sceneId: 'market_coin', choiceId: 'moon' }];
   assert.equal(doorplate('inn', { scene: bill, history: met }).line, `${NEXT.enter.inn} ${NEXT.innCousin}`);
-  assert.equal(doorplate('inn', { scene: bill, history: alone }).line, NEXT.enter.inn, '장터에서 상인을 못 만났다');
+  assert.equal(doorplate('inn', { scene: bill, history: alone }).line, NEXT.enter.inn, '숲에서 열매지기 곰을 못 만났다');
   assert.equal(doorplate('inn', { scene: SCENE_BY_ID.inn_book, history: met }).line, NEXT.enter.inn, '셈을 치르는 자리가 아니다');
   assert.equal(doorplate('inn', { scene: bill, history: [...met, { sceneId: 'inn_silent', choiceId: 'talk' }] }).line, NEXT.enter.inn, '주막의 첫 장면이 아니다');
   assert.equal(doorplate('inn', { scene: { ...bill, cast: bill.cast.map((c) => (c.id === 'host' ? { ...c, role: 'traveler' } : c)) }, history: met }).line, NEXT.enter.inn, '주인이 상인 차림이 아니다');

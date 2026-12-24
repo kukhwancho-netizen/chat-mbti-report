@@ -56,7 +56,7 @@ export const TRAITS = Object.freeze({
 // 고장 순서와 이름, 겹쳐 놓은 일생의 시기. 화면에 보이는 이름은 여기서만 고친다(game/story.js의 regions도 이 표에서 꺼내 쓴다).
 // 결과에 붙는 때 말(각 선택의 moment: 「거북 계단에서 …」「물 든 마을에서 …」)은 따로 적혀 있으니 이름을 바꾸면 그쪽도 함께 본다.
 export const REGIONS = Object.freeze([
-  { id: 'market', title: '불 켜진 장터', place: 'market', trait: 'newness', stage: 'childhood', stageTitle: '어린 날', ages: [3, 12] },
+  { id: 'market', title: '나보다 큰 숲', place: 'market', trait: 'newness', stage: 'childhood', stageTitle: '어린 날', ages: [3, 12] },
   { id: 'bridge', title: '안개 낀 다리', place: 'bridge', trait: 'risk', stage: 'youth', stageTitle: '열몇 살', ages: [13, 19] },
   { id: 'inn', title: '그림자 주막', place: 'inn', trait: 'warmth', stage: 'twenties', stageTitle: '스무 살 무렵', ages: [20, 29] },
   { id: 'stairs', title: '거북 계단', place: 'stone_stairs', trait: 'endure', stage: 'thirties', stageTitle: '일하는 날들', ages: [30, 44] },
@@ -123,49 +123,49 @@ function build(raw) {
    echoes: 앞 시기의 선택이 돌아오는 자막·사람·날씨. 먼저 맞는 하나만 쓴다.
    fixedWeather: 자막이 날씨를 말하므로 앞 선택의 날씨로 덮지 않는다. */
 const RAW = [
-  // ───────── 1. 불 켜진 장터 · 어린 날 : 새로움
+  // ───────── 1. 나보다 큰 숲 · 어린 날 : 새로움
   {
     id: 'market_tent', region: 'market', part: 'a', story: 1, time: 'dusk', weather: 'clear',
     cast: [who('cook', 'merchant', 'right_far', 'wave', 'giant')],
     props: [thing('tent', 'gate', 'left_far', 'giant'), thing('soup', 'pot', 'right_near', 'giant'), thing('seat', 'bench', 'center_near')],
-    caption: '나보다 큰 솥에서 국밥이 끓는다. 옆 천막에는 「소리 팝니다」라고 적혀 있다. 마침 내 배에서도 소리가 난다.',
+    caption: '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆 나무는 속이 비었고 안에서 소리가 익는단다.',
     choices: [
-      act('tent', 'walk', 'prop:tent', '소리 천막', '소리를 판다는 천막에 들어가 본다', '어린 날 장터에서 소리 파는 천막에 들어갔을', '병마다 소리가 하나씩 들었다. 빈 병에는 「아직 안 난 소리」라고 적혀 있다. 흔들어 봤는데 정말 안 났다.', { flags: ['saw_tent'] }),
-      act('soup', 'approach', 'prop:soup', '국밥집', '늘 가던 국밥집에서 옆 손님과 한 상에 앉는다', '어린 날 장터에서 국밥집 한 상에 끼어 앉았을', '아는 맛이다. 옆 손님이 저절로 생기는 다리 이야기를 해 준다. 국은 식었다.', { flags: ['heard_bridge'] }),
-      act('watch', 'wait', 'prop:seat', '빈 의자', '의자에 올라앉아 장터 돌아가는 모양을 본다', '어린 날 장터 의자에 앉아 오가는 이들을 바라보았을', '구경만 했는데 해가 다 졌다. 하나도 안 샀는데 제일 잘 논 기분이다.', { flags: ['watched_market'] }),
+      act('tent', 'walk', 'prop:tent', '소리 나무', '소리가 익는다는 나무 속에 들어가 본다', '어린 날 숲에서 소리가 익는 나무 속에 들어갔을', '가지마다 소리 열매가 달렸다. 덜 익은 것을 귀에 대 보니 아직 조용하다.', { flags: ['saw_tent'] }),
+      act('soup', 'approach', 'prop:soup', '수프 솥', '늘 먹던 수프 솥에서 옆 손님과 나란히 앉는다', '어린 날 숲에서 수프 솥 앞에 끼어 앉았을', '아는 맛이다. 옆 손님이 디디면 생기는 다리 이야기를 해 준다. 수프는 식었다.', { flags: ['heard_bridge'] }),
+      act('watch', 'wait', 'prop:seat', '빈 버섯', '버섯에 올라앉아 숲이 돌아가는 모양을 본다', '어린 날 숲 버섯에 앉아 오가는 이들을 바라보았을', '구경만 했는데 해가 다 졌다. 버섯에 내가 앉은 자국이 동그랗게 남았다.', { flags: ['watched_market'] }),
     ],
   },
   {
     id: 'market_lost', region: 'market', part: 'a', time: 'dusk', weather: 'clear',
     cast: [who('seller', 'merchant', 'center_far', 'stand', 'giant')],
     props: [thing('smell', 'pot', 'left_near', 'giant'), thing('alley', 'lantern', 'right_far', 'floating')],
-    caption: '같이 온 어른을 놓쳤다. 사방이 모르는 다리다. 아직은 안 울었다.',
+    caption: '같이 온 어른을 놓쳤다. 사방이 나무만 한 풀이다. 아직은 안 울었다.',
     choices: [
-      act('back', 'walk', 'prop:smell', '아는 냄새', '아까 지나온 국밥 냄새를 되짚어 간다', '어린 날 장터에서 아는 냄새를 되짚어 갔을', '냄새 끝에 아는 신발이 있다. 안기자마자 울었다. 여태 참은 거다.', { flags: ['found_by_smell'] }),
-      act('alley', 'walk', 'prop:alley', '뜬 등불', '떠다니는 등불을 따라 모르는 골목으로 가 본다', '어린 날 장터에서 떠다니는 등불을 따라갔을', '골목 끝에서 누가 내 이름을 부른다. 돌아보니 이번에는 등불이 나를 따라온다.', { item: 'lantern', flags: ['floating_lamp'] }),
-      act('ask', 'approach', 'cast:seller', '큰 상인', '가까운 어른의 소매를 잡고 말한다', '어린 날 장터에서 모르는 어른의 소매를 잡았을', '곰 상인이 나를 어깨에 태운다. 다 보인다. 조금 늦게 찾으러 와도 되겠다.', { flags: ['on_shoulders'] }),
+      act('back', 'walk', 'prop:smell', '아는 냄새', '아까 지나온 수프 냄새를 되짚어 간다', '어린 날 숲에서 아는 냄새를 되짚어 갔을', '냄새 끝에 아는 신발이 있다. 안기자마자 울었다. 여태 참은 거다.', { flags: ['found_by_smell'] }),
+      act('alley', 'walk', 'prop:alley', '뜬 등불', '떠다니는 등불을 따라 모르는 샛길로 가 본다', '어린 날 숲에서 떠다니는 등불을 따라갔을', '샛길 끝에서 누가 내 이름을 부른다. 돌아보니 이번에는 등불이 나를 따라온다.', { item: 'lantern', flags: ['floating_lamp'] }),
+      act('ask', 'approach', 'cast:seller', '큰 열매지기', '가까운 어른의 소매를 잡고 말한다', '어린 날 숲에서 모르는 어른의 소매를 잡았을', '열매지기 곰이 나를 어깨에 태운다. 다 보인다. 조금 늦게 찾으러 와도 되겠다.', { flags: ['on_shoulders'] }),
     ],
   },
   {
     id: 'market_drum', region: 'market', part: 'a', time: 'dusk', weather: 'clear',
     cast: [who('player', 'musician', 'right_far', 'sit')],
     props: [thing('drum', 'drum', 'right_near', 'giant'), thing('seat', 'bench', 'left_far'), thing('dish', 'basket', 'left_near')],
-    caption: '“북 칠 이 없나요?” 너구리 악사가 처음 듣는 가락을 켜며 묻는다. 북은 나만 하다.',
+    caption: '너구리 악사가 처음 듣는 가락을 켠다. 옆에는 나만 한 열매 북이 비어 있다.',
     choices: [
-      act('play', 'pick', 'prop:drum', '빈 북', '북 앞에 서서 처음 듣는 가락에 맞춰 친다', '어린 날 장터에서 키만 한 북을 쳐 보았을', '틀렸는데 크게 쳤더니 다들 원래 그런 줄 안다. 악사만 알고 웃는다.', { flags: ['met_musician', 'played_drum'] }),
-      act('listen', 'approach', 'prop:seat', '뒷자리', '뒷자리에 앉아 곡이 끝날 때까지 듣는다', '어린 날 장터 뒷자리에서 곡을 끝까지 들었을', '끝까지 들은 손님이 나뿐이다. 악사가 나한테만 고개를 끄덕인다.', { flags: ['met_musician', 'heard_song'] }),
-      act('request', 'give', 'prop:dish', '엽전 바구니', '엽전을 놓고 자장가로 듣던 노래를 청한다', '어린 날 장터에서 잘 아는 자장가를 청했을', '아는 노래다! 신나게 따라 부르다가 2절에서 조용해졌다.', { flags: ['met_musician', 'old_song'] }),
+      act('play', 'pick', 'prop:drum', '열매 북', '열매 북 앞에 서서 처음 듣는 가락에 맞춰 친다', '어린 날 숲에서 키만 한 열매 북을 쳐 보았을', '틀렸는데 크게 쳤더니 다들 원래 그런 줄 안다. 악사만 알고 웃는다.', { flags: ['met_musician', 'played_drum'] }),
+      act('listen', 'approach', 'prop:seat', '뒷자리', '뒷자리에 앉아 곡이 끝날 때까지 듣는다', '어린 날 숲 뒷자리에서 곡을 끝까지 들었을', '끝까지 들은 손님이 나뿐이다. 악사가 나한테만 고개를 끄덕인다.', { flags: ['met_musician', 'heard_song'] }),
+      act('request', 'give', 'prop:dish', '도토리 바구니', '도토리를 놓고 자장가로 듣던 노래를 청한다', '어린 날 숲에서 잘 아는 자장가를 청했을', '아는 노래다! 신나게 따라 부르다가 2절에서 조용해졌다.', { flags: ['met_musician', 'old_song'] }),
     ],
   },
   {
     id: 'market_errands', region: 'market', part: 'a', time: 'dusk', weather: 'cloudy',
     cast: [who('seller', 'merchant', 'right_near', 'wave')],
     props: [thing('list', 'letter', 'left_near'), thing('alley', 'food', 'right_far', 'giant')],
-    caption: '첫 심부름이다. 살 것은 셋. 골목에서는 처음 맡는 단내가 나고 곰 상인은 손짓한다.',
+    caption: '첫 심부름이다. 찾을 것은 셋. 샛길에서 처음 맡는 단내가 나고 열매지기 곰은 손짓한다.',
     choices: [
-      act('order', 'pick', 'prop:list', '심부름 쪽지', '쪽지를 펴고 아는 가게부터 차례로 들른다', '첫 심부름에서 쪽지에 적힌 순서대로 들렀을', '셋 다 샀다. 가게 이름마다 줄을 그었다. 쪽지는 접어서 도로 넣었다.', { flags: ['list_done'] }),
-      act('smell', 'walk', 'prop:alley', '골목 단내', '심부름은 잠시 두고 단내 나는 골목으로 들어간다', '첫 심부름에서 단내를 따라 골목으로 들어갔을', '떡이 내 머리만 하다. 다 먹고 나니 심부름이 생각났다. 하나가 뭐였더라.', { item: 'food', flags: ['followed_smell'] }),
-      act('ask', 'approach', 'cast:seller', '부르는 상인', '손짓하는 상인에게 무엇부터 사면 좋을지 묻는다', '첫 심부름에서 무엇부터 살지 상인에게 물었을', '곰 상인이 순서를 적어 준다. 덤으로 밧줄도 한 타래 얹어 준다.', { item: 'rope', flags: ['asked_seller'] }),
+      act('order', 'pick', 'prop:list', '심부름 쪽지', '쪽지를 펴고 아는 나무부터 차례로 들른다', '첫 심부름에서 쪽지에 적힌 순서대로 들렀을', '셋 다 찾았다. 나무 이름마다 줄을 그었다. 쪽지는 접어서 도로 넣었다.', { flags: ['list_done'] }),
+      act('smell', 'walk', 'prop:alley', '샛길 단내', '심부름은 잠시 두고 단내 나는 샛길로 들어간다', '첫 심부름에서 단내를 따라 샛길로 들어갔을', '꿀떡이 내 머리만 하다. 다 먹고 나니 심부름이 생각났다. 하나가 뭐였더라.', { item: 'food', flags: ['followed_smell'] }),
+      act('ask', 'approach', 'cast:seller', '부르는 열매지기', '손짓하는 열매지기에게 무엇부터 찾을지 묻는다', '첫 심부름에서 무엇부터 찾을지 열매지기에게 물었을', '열매지기 곰이 순서를 적어 준다. 덤으로 밧줄도 한 타래 얹어 준다.', { item: 'rope', flags: ['asked_seller'] }),
     ],
   },
   {
@@ -173,43 +173,43 @@ const RAW = [
     cast: [who('seller', 'merchant', 'right_far', 'sit')],
     props: [thing('odd', 'box', 'center_near', 'glowing'), thing('picture', 'letter', 'left_near')],
     caption: '작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.',
-    echoes: [{ when: { flags: ['saw_tent'] }, caption: '천막에서 본 병처럼 작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.' }],
+    echoes: [{ when: { flags: ['saw_tent'] }, caption: '나무 속에서 본 열매처럼 작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.' }],
     choices: [
-      act('handle', 'pick', 'prop:odd', '빗소리 상자', '상자를 들고 이음새와 무게를 직접 살핀다', '어린 날 장터에서 빗소리 나는 상자를 손으로 살펴보았을', '안 열린다. 돌려 봐도 안 열린다. 상인이 때가 되면 열린다며 그냥 가져가란다.', { item: 'box', flags: ['rain_box'] }),
-      act('hear', 'approach', 'cast:seller', '상인', '상인에게 쓰임을 듣고 나서 살펴본다', '어린 날 장터에서 상자의 쓰임을 먼저 들었을', '비가 안 올 때 여는 상자란다. 듣고 나니 홈이 보인다. 아까는 왜 안 보였지.', { flags: ['heard_box'] }),
-      act('guess', 'approach', 'prop:picture', '그림', '그림만 보고 어디에 쓸지 떠올려 본다', '어린 날 장터에서 그림만 보고 쓰임을 떠올렸을', '“구름 재우는 상자네!” 틀렸는데 상인이 받아 적는다. 그 이름이 더 낫단다.', { flags: ['named_box'] }),
+      act('handle', 'pick', 'prop:odd', '빗소리 상자', '상자를 들고 이음새와 무게를 직접 살핀다', '어린 날 숲에서 빗소리 나는 상자를 손으로 살펴보았을', '안 열린다. 돌려 봐도 안 열린다. 열매지기가 때가 되면 열린다며 그냥 가져가란다.', { item: 'box', flags: ['rain_box'] }),
+      act('hear', 'approach', 'cast:seller', '열매지기', '열매지기에게 쓰임을 듣고 나서 살펴본다', '어린 날 숲에서 상자의 쓰임을 먼저 들었을', '비가 안 올 때 여는 상자란다. 듣고 나니 홈이 보인다. 아까는 왜 안 보였지.', { flags: ['heard_box'] }),
+      act('guess', 'approach', 'prop:picture', '그림', '그림만 보고 어디에 쓸지 떠올려 본다', '어린 날 숲에서 그림만 보고 쓰임을 떠올렸을', '“구름 재우는 상자네!” 틀렸는데 열매지기가 받아 적는다. 그 이름이 더 낫단다.', { flags: ['named_box'] }),
     ],
   },
   {
     id: 'market_coin', region: 'market', part: 'b', time: 'dusk', weather: 'clear',
     cast: [], props: [thing('moon', 'food', 'left_near', 'glowing'), thing('taffy', 'basket', 'right_far'), thing('purse', 'bag', 'right_near')],
-    caption: '엽전이 딱 하나다. 달빛 사탕은 처음 보고, 엿은 맛있는 걸 안다. 엽전이 둘이면 좋았을걸.',
+    caption: '도토리가 딱 하나다. 달빛 사탕은 처음 보고, 꿀사탕은 맛있는 걸 안다.',
     choices: [
-      act('moon', 'pick', 'prop:moon', '달빛 사탕', '맛을 모르는 달빛 사탕을 산다', '어린 날 엽전 하나로 달빛 사탕을 샀을', '혀끝이 환해졌다. 맛있느냐고 물으면 대답을 못 하겠다. 맛없다는 뜻은 아니다.', { flags: ['moon_candy'] }),
-      act('taffy', 'pick', 'prop:taffy', '아는 엿', '맛있는 줄 아는 엿을 산다', '어린 날 엽전 하나로 늘 먹던 엿을 샀을', '역시 이 맛이다. 이에 붙어서 집에 갈 때까지 말을 못 했다.', { flags: ['old_taffy'] }),
-      act('save', 'wait', 'prop:purse', '주머니', '오늘은 넣어 두고 무엇에 쓸지 정해 둔다', '어린 날 엽전을 쓰지 않고 넣어 두었을', '쓸 날을 정하고 주머니에 넣었다. 엽전 든 자리만 동그랗게 도드라졌다.', { flags: ['saved_coin'] }),
+      act('moon', 'pick', 'prop:moon', '달빛 사탕', '맛을 모르는 달빛 사탕을 산다', '어린 날 도토리 하나로 달빛 사탕을 샀을', '혀끝이 환해졌다. 맛있느냐고 물으면 대답을 못 하겠다. 맛없다는 뜻은 아니다.', { flags: ['moon_candy'] }),
+      act('taffy', 'pick', 'prop:taffy', '아는 꿀사탕', '맛있는 줄 아는 꿀사탕을 산다', '어린 날 도토리 하나로 늘 먹던 꿀사탕을 샀을', '역시 이 맛이다. 이에 붙어서 집에 갈 때까지 말을 못 했다.', { flags: ['old_taffy'] }),
+      act('save', 'wait', 'prop:purse', '주머니', '오늘은 넣어 두고 무엇에 쓸지 정해 둔다', '어린 날 도토리를 쓰지 않고 넣어 두었을', '쓸 날을 정하고 주머니에 넣었다. 도토리 든 자리만 동그랗게 도드라졌다.', { flags: ['saved_coin'] }),
     ],
   },
   {
     id: 'market_broken', region: 'market', part: 'b', time: 'dusk', weather: 'clear',
     cast: [who('kid', 'child', 'right_near', 'stand'), who('owner', 'merchant', 'center_far', 'stand', 'giant')],
     props: [thing('jar', 'pot', 'left_near', 'glowing')],
-    caption: '옆집 아이가 소리 단지를 깼다. “누가 그랬니?” 주인이 묻는데, 아이는 떨고 깨진 틈에서는 소리가 샌다.',
+    caption: '옆집 아이가 소리 열매를 떨어뜨려 깼다. 열매지기가 묻는데, 아이는 떨고 틈에서는 소리가 샌다.',
     choices: [
-      act('tell', 'approach', 'cast:owner', '단지 주인', '본 대로 말하고 어떻게 갚을지 묻는다', '어린 날 깨진 단지 앞에서 본 대로 말했을', '마당을 쓸면 된단다. 아이랑 둘이 쓸었더니 마당이 금방 훤해졌다.', { flags: ['kid_met', 'told_truth'] }),
-      act('hand', 'approach', 'cast:kid', '옆집 아이', '떨고 있는 아이의 손부터 잡는다', '어린 날 단지를 깬 아이의 손부터 잡았을', '손이 얼음장이다. 같이 고개를 숙였다. 잡은 손이 조금씩 녹았다.', { flags: ['kid_met', 'held_hand'] }),
-      act('sound', 'approach', 'prop:jar', '새는 소리', '깨진 틈에서 새어 나오는 처음 듣는 소리를 따라간다', '어린 날 깨진 단지에서 나온 소리를 따라갔을', '파도 소리였다. 혼내던 어른도 혼나던 아이도 한참 같이 들었다.', { flags: ['kid_met', 'heard_sea'] }),
+      act('tell', 'approach', 'cast:owner', '열매지기', '본 대로 말하고 어떻게 갚을지 묻는다', '어린 날 깨진 열매 앞에서 본 대로 말했을', '나무 밑을 쓸면 된단다. 아이랑 둘이 쓸었더니 금방 훤해졌다.', { flags: ['kid_met', 'told_truth'] }),
+      act('hand', 'approach', 'cast:kid', '옆집 아이', '떨고 있는 아이의 손부터 잡는다', '어린 날 열매를 깬 아이의 손부터 잡았을', '손이 얼음장이다. 같이 고개를 숙였다. 잡은 손이 조금씩 녹았다.', { flags: ['kid_met', 'held_hand'] }),
+      act('sound', 'approach', 'prop:jar', '새는 소리', '깨진 틈에서 새어 나오는 처음 듣는 소리를 따라간다', '어린 날 깨진 열매에서 나온 소리를 따라갔을', '파도 소리였다. 혼내던 어른도 혼나던 아이도 한참 같이 들었다.', { flags: ['kid_met', 'heard_sea'] }),
     ],
   },
   {
     id: 'market_price', region: 'market', part: 'b', time: 'dusk', weather: 'clear',
     cast: [who('seller', 'merchant', 'left_far', 'stand', 'giant')],
     props: [thing('sweet', 'lantern', 'right_near', 'glowing'), thing('stall', 'table', 'right_far')],
-    caption: '밤톨만 한 등불을 판다. 앞 아이한테 부른 값이랑 내 값이 다르다.',
+    caption: '밤톨만 한 등불을 나눠 판다. 앞 아이한테 부른 값이랑 내 값이 다르다.',
     choices: [
-      act('fair', 'pick', 'prop:sweet', '작은 등불', '등불을 들고 앞 아이와 같은 값을 청한다', '어린 날 장터에서 앞 아이와 같은 값을 청했을', '“앞 친구랑 같은 값이요.” 목소리가 떨렸다. 상인이 등불을 내 쪽으로 밀어 준다.', { item: 'lantern', flags: ['fair_price'] }),
-      act('reason', 'approach', 'cast:seller', '큰 상인', '지쳐 보이는 상인에게 오늘 하루가 힘들었는지 묻는다', '어린 날 장터에서 지친 상인의 하루를 먼저 물었을', '아침에 등불을 다 깼단다. 이야기가 끝날 즈음 상인 얼굴이 조금 펴졌다.', { flags: ['heard_seller'] }),
-      act('other', 'leave', 'prop:stall', '옆 좌판', '값은 접어 두고 옆 좌판의 별난 것을 보러 간다', '어린 날 장터에서 흥정을 접고 별난 것을 보러 갔을', '저 혼자 움직이는 등이 있다. 졸졸 따라다니다 값은 까맣게 잊었다.', { flags: ['fish_lamp'] }),
+      act('fair', 'pick', 'prop:sweet', '작은 등불', '등불을 들고 앞 아이와 같은 값을 청한다', '어린 날 숲에서 앞 아이와 같은 값을 청했을', '“앞 친구랑 같은 값이요.” 목소리가 떨렸다. 열매지기가 등불을 내 쪽으로 밀어 준다.', { item: 'lantern', flags: ['fair_price'] }),
+      act('reason', 'approach', 'cast:seller', '큰 열매지기', '지쳐 보이는 열매지기에게 오늘 하루가 힘들었는지 묻는다', '어린 날 숲에서 지친 열매지기의 하루를 먼저 물었을', '아침에 등불을 다 깼단다. 이야기가 끝날 즈음 열매지기 얼굴이 조금 펴졌다.', { flags: ['heard_seller'] }),
+      act('other', 'leave', 'prop:stall', '옆 나무', '값은 접어 두고 옆 나무의 별난 것을 보러 간다', '어린 날 숲에서 흥정을 접고 별난 것을 보러 갔을', '저 혼자 움직이는 등이 있다. 졸졸 따라다니다 값은 까맣게 잊었다.', { flags: ['fish_lamp'] }),
     ],
   },
 
@@ -218,7 +218,7 @@ const RAW = [
     id: 'bridge_step', region: 'bridge', part: 'a', story: 1, time: 'night', weather: 'mist', fixedWeather: true,
     cast: [], props: [thing('sign', 'signpost', 'left_near'), thing('bell', 'bell', 'right_near')],
     caption: '디뎌야 그때 널이 생기는 다리다. 순서가 반대인 것 같은데 물어볼 데가 없다.',
-    echoes: [{ when: { flags: ['heard_bridge'] }, caption: '국밥집에서 들은 그 다리다. 디뎌야 그때 널이 생긴다. 순서가 반대인 것 같다.' }],
+    echoes: [{ when: { flags: ['heard_bridge'] }, caption: '숲에서 들은 그 다리다. 디뎌야 그때 널이 생긴다. 순서가 반대인 것 같다.' }],
     choices: [
       act('cross', 'walk', 'path:center_far', '생기는 널', '널이 단단한지 발로 눌러 보며 건넌다', '안개 다리에서 새로 생긴 널을 눌러 보며 건넜을', '눌러 보고 딛고, 눌러 보고 딛고. 열두 번째가 삐걱했다. 나만 들었기를.', { flags: ['crossed_mist'] }),
       act('around', 'approach', 'prop:sign', '돌아가는 길', '이정표에서 돌아가는 길을 먼저 확인한다', '안개 다리 앞에서 돌아가는 길부터 확인했을', '멀지만 얕은 여울이 있다. 안 쓰더라도 알고 있으니 다리가 덜 떨린다.', { flags: ['knew_detour'] }),
@@ -230,7 +230,7 @@ const RAW = [
     cast: [who('peer', 'friend', 'left_far', 'wave')],
     props: [thing('rope', 'rope', 'left_near'), thing('stones', 'stone_pile', 'right_near')],
     caption: '또래들이 건너편에서 “빨리 와!” 한다. 가운데 널이 하나 없는데 쟤들은 어떻게 갔지?',
-    echoes: [{ when: { flags: ['kid_met'] }, caption: '단지를 깼던 옆집 아이가 훌쩍 자라 “빨리 와!” 한다. 가운데 널이 하나 없다.' }],
+    echoes: [{ when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 훌쩍 자라 “빨리 와!” 한다. 가운데 널이 하나 없다.' }],
     choices: [
       act('jump', 'walk', 'path:center_far', '빈틈', '부르는 쪽으로 빈틈을 그대로 건너뛴다', '열몇 살, 빈틈을 그대로 건너뛰었을', '뛰고 나서 무서웠다. 다들 환호하길래 안 무서웠던 척했다.', { flags: ['jumped_gap'] }),
       act('tie', 'pick', 'prop:rope', '밧줄', '밧줄로 난간을 묶어 두고 건넌다', '열몇 살, 건너기 전에 밧줄부터 묶었을', '“언제 와?”를 네 번 들었다. 다 묶고 나니 다들 내 줄을 잡고 건넌다.', { item: 'rope', flags: ['tied_bridge'] }),
@@ -311,7 +311,7 @@ const RAW = [
     cast: [who('guest', 'traveler', 'right_near', 'sit'), who('host', 'merchant', 'center_far', 'stand')],
     props: [thing('purse', 'bag', 'left_near')],
     caption: '첫 품삯을 받은 밤이다. 옆 손님이 주머니를 뒤지고 또 뒤진다. 밥값이 모자란 눈치다.',
-    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '첫 품삯을 받은 밤이다. 어릴 적 목말을 태워 준 상인이 주머니를 뒤지고 또 뒤진다.', cast: [{ id: 'guest', role: 'merchant' }] }],
+    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '첫 품삯을 받은 밤이다. 어릴 적 목말을 태워 준 열매지기가 주머니를 뒤지고 또 뒤진다.', cast: [{ id: 'guest', role: 'merchant' }] }],
     choices: [
       act('terms', 'approach', 'cast:host', '주막 주인', '얼마가 모자란지 헤아려 갚을 방법을 내놓는다', '그림자 주막에서 모자란 밥값을 갚을 방법을 내놓았을', '설거지 한 판으로 정리됐다. 셈만 해 주려 했는데 나도 그릇을 닦고 있다.', { flags: ['settled_bill'] }),
       act('sit', 'approach', 'cast:guest', '손님', '손님의 굳은 얼굴을 보고 옆에 가 앉는다', '그림자 주막에서 얼굴이 굳은 손님 옆에 앉았을', '“저도 지난번에 그랬어요.” 거짓말이었는데 손님이 웃었다. 국이 하나 더 왔다.', { flags: ['sat_guest'] }),
@@ -587,7 +587,7 @@ const RAW = [
     id: 'flood_chest', region: 'flood', part: 'b', time: 'night', weather: 'clear',
     cast: [], props: [thing('chest', 'box', 'center_near', 'floating'), thing('bell', 'bell', 'right_far'), thing('roof', 'table', 'left_near')],
     caption: '임자 모를 상자가 떠내려왔다. 안에서 누가 부른 옛 노래가 나온다. 음이 조금 틀렸다.',
-    echoes: [{ when: { flags: ['old_song'] }, caption: '임자 모를 상자가 떠내려왔다. 어린 날 장터에서 청했던 그 자장가가 새어 나온다.' }],
+    echoes: [{ when: { flags: ['old_song'] }, caption: '임자 모를 상자가 떠내려왔다. 어린 날 숲에서 청했던 그 자장가가 새어 나온다.' }],
     choices: [
       act('search', 'pick', 'prop:chest', '떠온 상자', '상자를 살펴 임자를 알 단서를 직접 찾는다', '물 든 마을에서 떠온 상자의 단서를 찾았을', '뚜껑 안쪽에 이름이 있다. 세 집 건너 산다. 온 동네를 돌 뻔했다.', { flags: ['found_owner'] }),
       act('spread', 'pick', 'prop:bell', '마을 종', '종을 울려 집집이 말을 전하게 한다', '물 든 마을에서 상자 이야기를 집집이 전하게 했을', '지붕에서 지붕으로 말이 간다. 새벽 전에 임자가 왔다. 신발은 한 짝뿐이다.', { flags: ['spread_word'] }),
@@ -599,7 +599,7 @@ const RAW = [
     cast: [who('player', 'musician', 'left_far', 'sit')],
     props: [thing('drum', 'drum', 'left_near', 'floating'), thing('flute', 'flute', 'right_near')],
     caption: '밤새 일하고 지붕에 모였다. 늙은 악사 곁에 북과 피리가 비었다. 다들 신발만 본다.',
-    echoes: [{ when: { flags: ['met_musician'] }, caption: '어린 날 장터의 악사가 늙어서 지붕에 앉아 있다. 나를 보더니 북과 피리를 가리킨다.' }],
+    echoes: [{ when: { flags: ['met_musician'] }, caption: '어린 날 숲의 악사가 늙어서 지붕에 앉아 있다. 나를 보더니 북과 피리를 가리킨다.' }],
     choices: [
       act('drum', 'pick', 'prop:drum', '북', '앞에 나가 북으로 판을 연다', '물 든 마을 지붕 위에서 북으로 판을 열었을', '첫 박에 물결이 일었다. 지붕이 다 흔들린다. 조금 살살 칠 걸 그랬다.', { flags: ['opened_song'] }),
       act('flute', 'pick', 'prop:flute', '피리', '뒤에 앉아 피리로 한 가락을 보탠다', '물 든 마을 지붕 뒤에서 피리 한 가락을 보탰을', '“누가 불었지?” 다들 두리번거린다. 나도 같이 두리번거렸다.', { item: 'flute', flags: ['added_melody'] }),
@@ -687,7 +687,7 @@ const RAW = [
     props: [thing('stick', 'staff', 'right_near'), thing('sky', 'lantern', 'left_far', 'floating')],
     caption: '나란히 앉은 이가 묻는다. “그때 그 일, 내가 잘못한 걸까?”',
     echoes: [
-      { when: { flags: ['kid_met'] }, caption: '소리 단지를 깼던 옆집 아이가 백발로 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
+      { when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 백발로 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
       { when: { flags: ['parted_dear'] }, caption: '스무 살 무렵 헤어진 이가 백발로 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
     ],
     choices: [
@@ -765,7 +765,7 @@ export const WEIGHTS = {
   },
   market_price: {
     fair: w({ TF: 0.9 }, { steer: 0.3 }, '누구에게나 같은 기준을 꺼냈습니다'),
-    reason: w({ TF: -0.8 }, { warmth: 0.6 }, '값보다 상인의 하루를 물었습니다'),
+    reason: w({ TF: -0.8 }, { warmth: 0.6 }, '값보다 열매지기의 하루를 물었습니다'),
     other: w({ JP: -0.6 }, { newness: 0.7 }, '결론을 내기보다 다른 것을 보러 갔습니다'),
   },
 

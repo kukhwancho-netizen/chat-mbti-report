@@ -910,20 +910,20 @@ def main():
                 # ① 390px: 맛보기 길을 첫 문패부터 결과와 지난 여정까지
                 ctx = phone_ctx(br, (390, 844)); ctx.add_init_script(SEEN); r = Run(br, base, 'keeps', (390, 844), 'q=high&nosw=1&rm=1&plan=first&at=journey', a.shots, offline_ctx=ctx); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
                 pg.wait_for_selector('.title-card.on', timeout=40000); time.sleep(.5); pl = rep['plate'] = pg.evaluate(PLATE)
-                assert pl == {'layer': '첫째 겹', 'lamps': 7, 'on': 1, 'name': '불 켜진 장터', 'line': '불빛이 먼저 보인다. 뭐든 나보다 크다.'}, pl
+                assert pl == {'layer': '첫째 문', 'lamps': 7, 'on': 1, 'name': '나보다 큰 숲', 'line': '풀이 나무만 하다. 내가 작아진 건지 풀이 큰 건지는 모르겠다.'}, pl
                 laid(pg, (390, 844), ['.title-card small', '.title-card .lamps', '.title-card h2', '.title-card p']); bad = pg.evaluate(VISIBLE, ['.title-card small', '.title-card h2', '.title-card .ln']); assert not bad, bad; r.shot('plate')
                 assert pg.evaluate("!!document.querySelector('.title-card.on')"), '문패가 글을 읽기 전에 걷혔다(움직임을 줄인 화면에서도 머물러야 한다)'
                 t0 = time.time(); pg.mouse.click(195, 420); wait_js(pg, "!document.querySelector('.title-card.on')", 3); rep['plate_tap_s'] = round(time.time() - t0, 2); assert rep['plate_tap_s'] < .8, f"문패를 눌러도 넘어가지 않는다: {rep['plate_tap_s']}초"
                 r.until(lambda p: p['tgt'] > 0 and not p['fade'], timeout=60); time.sleep(.6)
                 assert pg.evaluate("__app.keepHold") == 'market', '걷는 고장의 것을 미리 보이지 않게 잡아 두지 않았다'
-                hud = pg.evaluate("({ n: document.querySelectorAll('.hud .lamps i').length, on: document.querySelectorAll('.hud .lamps i.on').length, label: document.querySelector('.hud .lamps').getAttribute('aria-label') })"); assert hud == {'n': 7, 'on': 1, 'label': '일곱 겹 가운데 첫째 겹'}, hud
+                hud = pg.evaluate("({ n: document.querySelectorAll('.hud .lamps i').length, on: document.querySelectorAll('.hud .lamps i.on').length, label: document.querySelector('.hud .lamps').getAttribute('aria-label') })"); assert hud == {'n': 7, 'on': 1, 'label': '일곱 문 가운데 첫째 문'}, hud
                 laid(pg, (390, 844), ['.hud .ib', '.hud .where', '.hud .lamps', '.hud .dots', '.cap p'], free=[('.hud .where', '.hud .lamps')]); r.shot('hud')
                 assert r.journey(stop_at_rest=1, limit=120, quick=True) == 'rest', '첫 쉬는 자리에 닿지 못했다'; r.mute = False; time.sleep(.5)
                 keeps = pg.evaluate(KEEPS); assert [k['region'] for k in keeps] == ['market'] and keeps[0]['name'], keeps
                 NOTE = "(() => { const n = document.querySelector('.bar .keep-note'); return n ? { tag: n.tagName, small: n.querySelector('small').textContent, name: n.querySelector('b').textContent, icon: n.querySelectorAll('.kp svg').length, label: n.getAttribute('aria-label') } : null; })()"
                 note = rep['note'] = pg.evaluate(NOTE); assert note and note['tag'] == 'BUTTON' and note['small'] == keeps[0]['from'] + ' · 소리 한 병' and note['name'] == keeps[0]['name'] and note['icon'] == 1, note
                 bx = laid(pg, (390, 844), ['.bar .keep-note', '.bar .go', '.bar .chip', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); assert bx['.bar .keep-note'][0][3] <= bx['.bar .go'][0][1], '쪽지가 단추 위에 있지 않다'
-                seen = pg.evaluate('__seen'); assert '등 뒤에서 장터 소리가 한 겹 멀어진다. 모닥불 위 하늘에 별 하나가 켜질까 말까 한다.' in seen['caps'], seen['caps']; assert '보따리 겉주머니에 뭐가 들어 있다. 작은 병이다.' in seen['caps'], seen['caps']
+                seen = pg.evaluate('__seen'); assert '등 뒤에서 숲이 조금 작아졌다. 아니면 내가 컸다. 모닥불 위 하늘에 별 하나가 켜질까 말까 한다.' in seen['caps'], seen['caps']; assert '보따리 겉주머니에 뭐가 들어 있다. 작은 병이다.' in seen['caps'], seen['caps']
                 assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 1 and pg.evaluate("__app.keepHold") is None; r.must_see(['.bar .keep-note small', '.bar .keep-note b']); r.shot('rest')
                 ROWS = "(() => { const s = document.querySelector('.sheet.on'), k = s.querySelector('.kr'); return { rows: s.querySelectorAll('.kr-row').length, labels: [...s.querySelectorAll('.kr-k')].map(e => e.textContent), kt: s.querySelectorAll('.kt').length, kp: s.querySelectorAll('.kr-v .kp').length, names: [...s.querySelectorAll('.kr-n li')].map(e => e.textContent), first: !!(k.compareDocumentPosition(s.querySelector('.tr, p.d + p.d') || s.querySelector('.acts')) & 4), wide: s.scrollWidth <= s.clientWidth + 1 }; })()"
                 pg.locator('.bar .keep-note').click(); pg.wait_for_selector('.sheet.on'); time.sleep(.5); tr = rep['trail'] = pg.evaluate(ROWS)
@@ -939,7 +939,7 @@ def main():
                 assert nc == {'rows': 2, 'labels': ['올 때부터 들고 있던 것', '길에서 생긴 것'], 'kt': 8, 'kp': ['market', 'bridge', 'inn'], 'fresh': ['inn'], 'above': True, 'names': 0}, nc
                 laid(pg, (390, 844), ['.name-card .kr', '.name-card h2', '.bar .go', '.hud .ib', '.hud .where', '.hud .lamps'], free=[('.hud .where', '.hud .lamps')]); r.must_see(['.name-card h2', '.name-card .kr-k']); r.shot('dawn')
                 seen = rep['seen'] = pg.evaluate('__seen'); assert any('그 물건들, 어디에 쓰는지 알아냈니?' in t for t in seen['says']), seen['says']; assert '아직 모른다. 대신 주머니가 불룩하다.' in seen['caps'], seen['caps']
-                heads = [t.split(' | ')[0] for t in seen['plates']]; assert heads == ['첫째 겹', '둘째 겹', '셋째 겹', '동트는 고개'], seen['plates']; assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 3
+                heads = [t.split(' | ')[0] for t in seen['plates']]; assert heads == ['첫째 문', '둘째 겹', '셋째 겹', '동트는 고개'], seen['plates']; assert pg.evaluate("document.querySelectorAll('.hud .lamps i.on').length") == 3
                 r.click_text('이야기 펼쳐 보기'); r.until(lambda p: p['res'], timeout=40, advance=False); r.result_seen()
                 kept = rep['result_head'] = pg.evaluate("[...document.querySelectorAll('.res.on [data-note=kept]')].map(e => e.textContent)"); assert kept == ['궁금해서 나섰다가 셋을 주워 왔습니다.'], kept; r.must_see(['.res.on [data-note=kept]']); r.shot('result')
                 assert pg.evaluate("document.querySelectorAll('.cards [data-note=kept], .pcard [data-keep], .pcard .kp').length") == 0, '결과 카드에 길에서 생긴 것이 실렸다'
