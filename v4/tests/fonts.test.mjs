@@ -1,5 +1,5 @@
 // 글꼴 파일이 라이선스(SIL OFL 1.1)의 「예약된 글꼴 이름」을 쓰지 않는지, 라이선스 글이 그대로인지, ASSETS.md의 해시가 실제 파일과 맞는지 본다.
-// 실행: node --test v4/tests/fonts.test.mjs      한눈에 보기: node v4/tests/font_names.mjs --check
+// 실행: node --test v4/tests/fonts.test.mjs      이름 표 보기: node v4/tests/font_names.mjs <파일.woff2>
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';

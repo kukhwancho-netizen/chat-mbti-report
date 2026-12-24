@@ -3,7 +3,7 @@
 // 하는 일: 이름 표의 「글꼴 이름」 칸(1·2·3·4·6, 있으면 16·17·18·21·22)만 새 이름으로 바꾸고, 원본의 저작권 줄(0)과 라이선스 안내(13·14)를 적는다.
 //          글자 모양·치수 등 다른 표는 한 바이트도 바꾸지 않는다(다시 풀어 견준 뒤에만 적는다).
 // 쓰는 법: node v4/tests/font_names.mjs <파일.woff2>            (이름 표를 보여 준다)
-//          node v4/tests/font_names.mjs --check                  (assets/fonts의 글꼴에 예약된 이름이 남았는지 본다)
+//          (예약된 이름이 남았는지는 node --test v4/tests/fonts.test.mjs 가 본다)
 //          node v4/tests/font_names.mjs <파일.woff2> --out <새 파일> --family "새 이름" --style Regular|Bold --copyright "…"
 import { readFileSync, writeFileSync } from 'node:fs';
 import zlib from 'node:zlib';
@@ -110,10 +110,7 @@ export function reservedNames(licenseText) {
 
 if (process.argv[1] && process.argv[1].endsWith('font_names.mjs')) {
   const arg = (k) => { const i = process.argv.indexOf('--' + k); if (i < 0) return null; const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) throw new Error(`--${k} 뒤에 값이 없다`); return v; };
-  if (process.argv.includes('--check')) {
-    const { checkFonts } = await import('./fonts.test.mjs').catch(() => ({})); if (!checkFonts) { console.error('fonts.test.mjs가 없다'); process.exit(1); }
-    const bad = checkFonts(); console.log(bad.length ? bad.join('\n') : '예약된 글꼴 이름이 남은 곳 없음'); process.exit(bad.length ? 1 : 0);
-  }
+  if (!process.argv[2] || process.argv[2].startsWith('--')) { console.error('쓰는 법: node v4/tests/font_names.mjs <파일.woff2> [--out <새 파일> --family "새 이름" --style Regular|Bold]'); process.exit(2); }
   const file = process.argv[2], f = openWoff2(readFileSync(file)), nt = f.tables.find((x) => x.tag === 'name'), names = readNames(f.data.subarray(nt.offset, nt.offset + nt.length));
   if (!arg('out')) {
     console.log(file, `표 ${f.tables.length}개:`, f.tables.map((x) => x.tag.trim()).join(' '));
