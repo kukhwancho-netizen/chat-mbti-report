@@ -20,12 +20,14 @@ const AGE_KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '�
 const ageText = (n) => (AGE_KO[n] ? `${AGE_KO[n]} 살 무렵` : `${n}살 무렵`);
 
 const TGT = 64, TGT_GAP = 10; // 누르는 자리의 크기와 서로 사이의 가장 좁은 틈(px). 시험은 44px 이상, 8px 이상으로 잰다
+/** 글 판 귀퉁이에 번지는 물감을 그 자리의 색으로(표에 없으면 그대로) */
+const dab = (name) => { const t = TINTS[name]; if (t) document.documentElement.style.setProperty('--tint', t.ui); };
 export class Journey {
   constructor(app) { this.app = app; this.stage = app.stage; this.ui = app.ui; this.P = app.engines.persona; this.firstChoice = true; this.plated = new Set(); this.again = false; /* again: 결과를 본 뒤의 더 걷기 바퀴(main.js가 켠다) */ }
 
   hud(scene, R, { onUndo, dots = true } = {}) {
     const { app, ui } = this, s = app.session.state || {}, canUndo = ((app.session.history || []).length) > 0 || !!onUndo;
-    const tn = TINTS[scene.region]; if (tn) document.documentElement.style.setProperty('--tint', tn.ui); // 글 판 귀퉁이에 고장의 물감이 번진다
+    dab(scene.region);
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', this.where(scene.region, R.name), 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
   // 머리 줄의 고장 이름과 그 아래 등불 점 일곱. 고장에서는 그 겹까지, 쉬는 자리와 동트는 고개에서는 지난 만큼(on) 켜진다
@@ -59,6 +61,7 @@ export class Journey {
   async rest(prevId, nextId) {
     const { app, ui, stage: st } = this, T = st.tweens, RS = STORY.rest, ids = (app.plan || app.engines.plan || []).map(p => p.region), again = !!this.again;
     const A = STORY.regions[prevId] || { name: '', age: 25 }, B = STORY.regions[nextId] || { name: '', stage: '', age: A.age }, done = Math.max(1, ids.indexOf(prevId) + 1), total = Math.max(ids.length, done);
+    dab('camp');
     const b = st.buildScene({ place: 'campfire', time: 'night', weather: 'clear', cast: [], props: [], choices: [] }, { ...app.session.state, weather: 'clear', time: 'night' }, { age: A.age, seed: app.seed + 31 });
     const S = b.S, fz = S.center_near.z - .6, pl = st.player, P0 = st.portrait;
     st.companions.forEach((c, i) => { c.root.position.set(1.5 + i * .7, 0, fz + .5 + i * .3); c.face(0, fz); if (c.setPose) c.setPose('sit'); });
@@ -417,6 +420,7 @@ export class Journey {
   // ---------- 끝: 동트는 고개 ----------
   async dawn() {
     const { app, ui, stage: st } = this, T = st.tweens, D = STORY.dawn, R = STORY.regions.dawn, E = app.engines;
+    dab('dawn');
     const spec = { place: 'dawn_pass', time: 'dawn', weather: 'clear', cast: [{ id: 'elder', role: 'elder', slot: 'center_far', pose: 'stand' }], props: [], choices: [] };
     // 동트는 고개는 겹으로 세지 않는다. 문패에는 겹 번호와 한 줄 없이 지난 만큼의 등불만 켜 둔다
     const walkedN = walkedCount(app.session.history), kept = keepsOf(app.session.history), fresh = app.keepHold, talk = dawnTalk();
