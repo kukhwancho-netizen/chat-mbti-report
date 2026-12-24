@@ -111,8 +111,14 @@ test('회차·길 씨앗·소금을 기기나 주소에 쓰는 길이 없다', (
   // 주소를 고쳐 쓰는 곳은 boot.js의 한 줄뿐이다: 받은 엽서의 # 뒤를 읽기 전에 주소창에서 뗀다(값을 쓰는 것이 아니라 떼는 것이고, hash.js의 cleanHref가 돌려준 주소만 넣는다)
   const ERASE = "history.replaceState(history.state, '', cleanHref(location.href, { strip: noteLike(tail) }))";
   assert.equal(read('../game/boot.js').split(ERASE).length - 1, 1, 'boot.js의 주소 지우기 한 줄이 달라졌다');
+  const RENEW_GETS = ["fetch('sw.js', { cache: 'no-cache' })", "fetch(f, { cache: 'no-cache' })"];
   for (const f of readdirSync(new URL('../game/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
-    const src = f === 'boot.js' ? read(`../game/${f}`).replace(ERASE, '') : read(`../game/${f}`);
+    let src = f === 'boot.js' ? read(`../game/${f}`).replace(ERASE, '') : read(`../game/${f}`);
+    if (f === 'renew.js') { // 옛 파일과 새 파일이 섞였을 때 게임 파일을 서버에 다시 묻는 두 줄만 둔다: 정해진 파일을 받아 오기만 하고, 보내는 것(꼬리표·몸통·머리말)이 없다
+      for (const line of RENEW_GETS) { assert.equal(src.split(line).length - 1, 1, `renew.js: 파일을 다시 묻는 줄이 달라졌다: ${line}`); src = src.replace(line, ''); }
+      assert.ok(src.includes("matchAll(/'([^'?#:]+)'/g)") && src.includes("filter((f) => !f.startsWith('/') && !f.includes('..'))"), 'renew.js: 다시 묻는 파일 이름에 꼬리표(?·#)나 다른 곳의 주소가 들어갈 수 있게 됐다');
+      assert.ok(!/method|body|headers|credentials|location\.(search|hash|href)|__app|answers|encodeURI|URLSearchParams|new URL|new Request|query/.test(src.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'renew.js: 받아 오는 것 말고 다른 것을 한다');
+    }
     assert.ok(!/\.setItem\(|document\.cookie\s*=|indexedDB\.|pushState|replaceState|sendBeacon|XMLHttpRequest|WebSocket|\bfetch\(|BroadcastChannel|window\.name\s*=/.test(src), `${f}: 기기나 밖으로 쓰는 길이 생겼다`);
     for (const m of src.matchAll(/location\.(replace|assign)\(([^;]*);/g)) assert.match(m[2], /^location\.pathname \+ \(app\.query\.get\('nosw'\) \? '\?nosw=1' : ''\)\)$/, `${f}: 주소를 바꾸는 곳은 「처음으로」 하나뿐이고 nosw만 남긴다`);
     assert.ok(!/location\.(href|hash|search)\s*=[^=]/.test(src), `${f}: 주소에 쓴다`);

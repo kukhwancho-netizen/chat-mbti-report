@@ -6,9 +6,19 @@
 //
 // 되풀이하지 않는 까닭(기기에도 주소에도 적어 두지 않는다):
 // - 새로 불러오는 때는 「이 창을 맡은 서비스 워커가 바뀐 때」뿐이다. 그 일은 판마다 한 번만 일어난다. 새로 불러온 뒤에도 안 열리면 바뀔 것이 없으므로 알림을 남기고 멈춘다.
-// - 서비스 워커를 못 쓰는 창에서는 이번에 열린 것이 「새로 불러온 것」이 아닐 때만 한 번 새로 불러온다(브라우저가 알려 주는 값이다).
-// 이 파일은 서버로 무엇도 보내지 않고, 화면의 값·주소·엽서를 읽지 않는다.
+// - 서비스 워커를 못 쓰는 창(앱 안 브라우저 등)에서는 이번에 열린 것이 「새로 불러온 것」이 아닐 때만, 게임 파일을 서버에 하나씩 다시 물어 브라우저에 남은 옛것을 새것으로 바꾼 뒤 한 번 새로 불러온다
+//   (새로 불러왔는지는 브라우저가 알려 주는 값이다. 그냥 새로 불러오기만 하면 브라우저가 속 파일은 옛것을 그대로 쓰는 일이 있다).
+// 이 파일은 서버로 무엇도 보내지 않는다(아래 fresh()의 두 줄은 게임 파일을 받아 오기만 한다: 보내는 글·꼬리표·몸통이 없다). 화면의 값·주소·엽서를 읽지 않는다.
 const NAV = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (_) { return 'reload'; } })();
+const CAP = 30000;  // 파일을 다시 묻는 데 쓰는 시간의 한도
+/** 게임 파일을 모두 서버에 다시 묻는다(바뀌지 않은 것은 서버가 「그대로」라고만 답한다). 목록은 sw.js에 적힌 것을 읽는다. → 다 물었는가 */
+async function fresh() {
+  const res = await fetch('sw.js', { cache: 'no-cache' }); if (!res.ok) return false;
+  const m = (await res.text()).match(/const FILES = \[([\s\S]*?)\];/); if (!m) return false;
+  const list = [...m[1].matchAll(/'([^'?#:]+)'/g)].map((x) => x[1]).filter((f) => !f.startsWith('/') && !f.includes('..'));
+  await Promise.race([Promise.all(list.map((f) => fetch(f, { cache: 'no-cache' }).then((r) => r.arrayBuffer()).catch(() => null))), new Promise((r) => setTimeout(r, CAP))]);
+  return true;
+}
 const WAIT = 25000; // 새 서비스 워커가 파일을 다 받아 자리를 잡을 때까지 기다리는 시간. 넘으면 기다리지 않고 그대로 간다
 
 /**
@@ -38,7 +48,11 @@ export function guard({ framed = false, nosw = false, say = () => {} } = {}) {
   })().catch(() => false);
   async function fail() {
     if (await old || going) return true;
-    if (!SW) { if (NAV !== 'reload' && navigator.onLine !== false) return go(); return false; }
+    if (!SW) { // 서비스 워커가 없는 창: 한 번만 파일을 다시 물어 맞추고 새로 불러온다
+      if (NAV === 'reload' || navigator.onLine === false) return false;
+      say('새 판을 다시 받는 중'); try { if (!(await fresh())) return false; } catch (_) { return false; }
+      return go();
+    }
     if (changed) return go(); // 여는 사이에 서비스 워커가 바뀌었다: 그 바람에 섞였을 수 있다
     try {
       const reg = await SW.register('sw.js'); await reg.update().catch(() => {});

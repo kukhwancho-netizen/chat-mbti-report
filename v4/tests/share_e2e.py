@@ -14,6 +14,7 @@
   note_edge  받은 엽서의 가장자리: 내 카드 위에 덮였을 때, 구겨진·바랜·새 우표 엽서, 걷는 중, 주소를 못 지웠을 때, 엽서 화면 파일이 끊기거나 대답이 없을 때, 끼워진 창
   (이름을 쉼표로 이으면 한 번에 차례로 돈다: --only note_send,link)
   subpath  /a/b/v4/ 처럼 겹친 경로에서 모든 요청이 그 아래에서 200, 바깥 요청 0, 서비스 워커 범위, 미리보기 그림·아이콘·매니페스트
+  fontlook 이름을 바꾼 글꼴 파일: 바꾸기 전 파일과 같은 글을 그려 낱점까지 같은지, 화면이 새 파일을 쓰는지
   own      권리 표시: 이름이 비어 있으면 어디에도 없고, 적으면 첫 화면 아래·결과 아래·카드·저장 그림 구석·「만든 것들」에 찍힌다(이름은 시험용 자리 채움)
   bundle   공개 묶음(make_release.mjs)만 깊은 하위 경로에 띄워 처음부터 결과까지: 첫 화면 아래의 작은 글과 「만든 것들」, 바깥 요청 0, 경로 밖 요청 0, 기기에 갖춘 파일
   update   한 번 다녀간 사람이 새 판이 올라간 뒤 다시 열면 새로 고침 없이 새 판을 본다
@@ -824,6 +825,8 @@ def t_oldsw(br, tmp, shots, out, only=None, root=None, old_at=None):
                 time.sleep(.2)
             one.update(state=st, navigations=navs, steps=steps[-6:], saw_fail_text=any(FAIL_TEXT in s for s in steps), sec=round((ok_at or time.time()) - t0, 1), errors=errors[:4])
             if shots: pg.screenshot(path=str(Path(shots) / f'oldsw_{name}.png'))
+            fonts = [e for e in errors if 'font' in e.lower() or 'OTS' in e]
+            if fonts: bad.append(f'{name}: 글꼴을 풀지 못했다 {fonts[:2]}')
             if broken:
                 if not (st and st['err'] and FAIL_TEXT in st['step']): bad.append(f'{name}: 깨진 판인데 알림이 남지 않았다 {st}')
                 if len(navs) > navs_max: bad.append(f'{name}: 되풀이해 새로 불러왔다 {navs}')
@@ -841,11 +844,47 @@ def t_oldsw(br, tmp, shots, out, only=None, root=None, old_at=None):
     case('mixed', ENTRY)                       # 들머리 파일은 새것, 속 파일은 옛것: 새 판의 첫 파일이 알아채고 한 번 새로 불러온다
     case('entry_old', {'game/main.js'})        # 들머리(index.html·boot.js)까지 옛것이고 본체만 새것: 옛 화면은 스스로 못 고친다. 새 서비스 워커가 자리 잡으며 한 번 새로 불러온다
     case('all_old', set())                     # 모두 옛것: 옛 판이 그대로 뜬다. 새 서비스 워커가 자리 잡으며 새 판으로 바꾼다
-    case('nosw_mixed', ENTRY, query='nosw=1', must=False)  # 서비스 워커를 못 쓰는 창(앱 안 브라우저 등)에서 섞였을 때: 한 번만 새로 불러온다. 그래도 옛 파일이 남으면 알림을 남기고 되풀이하지 않는다(풀렸는지는 recovered에 적는다)
+    case('nosw_mixed', ENTRY, query='nosw=1')  # 서비스 워커를 못 쓰는 창(앱 안 브라우저 등)에서 섞였을 때: 파일을 서버에 다시 물어 맞추고 한 번 새로 불러온다
+    case('nosw_broken', 'all', query='nosw=1', broken=True)  # 그런 창에서 새 판이 정말 깨졌을 때: 한 번만 새로 불러오고 알림을 남긴다
     case('broken', 'all', broken=True)         # 새 판이 정말 깨졌을 때: 한 번만 다시 불러오고 알림을 남긴다(끝없이 되풀이하지 않는다)
     print(json.dumps(rep, ensure_ascii=False, indent=1), flush=True)
     assert not bad, bad
 
+
+
+# ---------- fontlook ----------
+FONT_REV = '8e075ce'  # 글꼴 이름을 바꾸기 전의 판
+FONT_CMP = """async () => {
+  const S = (await import('./game/story.js')).STORY, E = await import('./engine/scenes.js'); const chars = [...new Set(JSON.stringify(S) + JSON.stringify(E.SCENES).slice(0, 60000) + ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.,!?…—·「」“”‘’()%:;')].filter((c) => c > ' ').join('');
+  const out = { chars: chars.length, cases: [] };
+  for (const [w, file, now] of [[400, 'Regular', 'BottariSerif-Regular.woff2'], [700, 'Bold', 'BottariSerif-Bold.woff2']]) {
+    const a = new FontFace('Was Serif', `url(__was/${file}.woff2)`, { weight: String(w) }), b = new FontFace('Now Serif', `url(assets/fonts/${now})`, { weight: String(w) }); await a.load(); await b.load(); document.fonts.add(a); document.fonts.add(b);
+    const draw = (fam) => { const c = document.createElement('canvas'); c.width = 1400; c.height = 40 * Math.ceil(chars.length / 40) + 60; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = `${w} 30px ${fam}`; g.textBaseline = 'top'; for (let i = 0; i < chars.length; i += 40) g.fillText(chars.slice(i, i + 40), 10, 10 + 40 * (i / 40)); g.font = `${w} 17px ${fam}`; g.fillText(chars.slice(0, 90), 10, c.height - 30); return g.getImageData(0, 0, c.width, c.height).data; };
+    try { await document.fonts.load(`${w} 30px "Bottari Serif"`); } catch (_) {}
+    const A = draw('"Was Serif",monospace'), B = draw('"Now Serif",monospace'), F = draw('monospace'), G2 = draw('"Bottari Serif",monospace'); let diff = 0, ink = 0, fb = 0, live = 0; for (let i = 0; i < A.length; i += 4) { if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) diff++; if (A[i] < 128) ink++; if (A[i] !== F[i]) fb++; if (B[i] !== G2[i]) live++; }
+    const width = (fam) => { const g = document.createElement('canvas').getContext('2d'); g.font = `${w} 30px ${fam}`; return g.measureText(chars).width; };
+    out.cases.push({ weight: w, diff, ink, differsFromFallback: fb, pageFaceDiff: live, wWas: width('"Was Serif"'), wNow: width('"Now Serif"'), page: document.fonts.check(`${w} 30px "Bottari Serif"`) });
+  }
+  out.used = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '') + ' ' + f.weight).sort();
+  out.body = getComputedStyle(document.body).fontFamily; return out; }"""
+
+
+def t_fontlook(br, base, shots, out):
+    """이름을 바꾼 글꼴 파일로 글자가 그대로 나오는지: 바꾸기 전 파일(git의 옛 판)과 지금 파일로 같은 글을 그려 낱점까지 같은지 견준다."""
+    rep = out['fontlook'] = {}; was = {}
+    for k, f in (('Regular', 'NanumMyeongjo-Regular.sub.woff2'), ('Bold', 'NanumMyeongjo-Bold.sub.woff2')):
+        got = subprocess.run(['git', '-C', str(V4.parent), 'show', f'{FONT_REV}:v4/assets/fonts/{f}'], capture_output=True); assert got.returncode == 0, got.stderr.decode()[:200]; was[k] = got.stdout
+    ctx = touch_ctx(br, (390, 844)); ctx.route('**/__was/*.woff2', lambda route: route.fulfill(status=200, content_type='font/woff2', body=was[route.request.url.rsplit('/', 1)[1].split('.')[0]]))
+    r = G.Run(br, base, 'fontlook', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
+    got = pg.evaluate(FONT_CMP); rep.update(got); r.shot('cards')
+    assert got['chars'] > 600, got['chars']
+    for c in got['cases']:
+        assert c['ink'] > 20000 and c['differsFromFallback'] > 5000, f'글꼴로 그려지지 않았다: {c}'
+        assert c['diff'] == 0 and c['wWas'] == c['wNow'], f"이름을 바꾼 뒤 글자가 달라졌다: {c}"
+        assert c['page'] and c['pageFaceDiff'] == 0, f'화면이 쓰는 글꼴이 새 파일이 아니다: {c}'
+    assert any(u.startswith('Bottari Serif') for u in got['used']) and not any('Nanum' in u for u in got['used']), got['used']
+    bad = [u for u in r.requests if 'NanumMyeongjo' in u]; assert not bad, f'옛 글꼴 파일을 부른다: {bad[:3]}'
+    r.errors = [e for e in r.errors if '__was' not in e]; quiet_errors(r); r.close(); ctx.close()
 
 
 # ---------- own ----------
@@ -1008,7 +1047,7 @@ def main():
                         else:
                             failed = []  # 여러 조각을 이어 돌릴 때는 하나가 어긋나도 나머지를 마저 돌리고 끝에 알린다
                             for one in a.only.split(','):
-                                try: {'own': t_own, 'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link, 'note_send': t_note_send, 'note_get': t_note_get, 'note_edge': t_note_edge}[one](br, base, a.shots, out); print(f'-- {one} 통과', flush=True)
+                                try: {'own': t_own, 'fontlook': t_fontlook, 'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link, 'note_send': t_note_send, 'note_get': t_note_get, 'note_edge': t_note_edge}[one](br, base, a.shots, out); print(f'-- {one} 통과', flush=True)
                                 except Exception as e:
                                     if ',' not in a.only: raise
                                     failed.append(one); print(f'-- {one} 어긋남: {type(e).__name__}: {e}', flush=True)

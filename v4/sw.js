@@ -1,6 +1,6 @@
 // 필요한 파일을 모두 기기에 갖춰 두어 인터넷이 끊겨도 열리게 한다. 사용자가 넣은 값은 여기 저장하지 않는다.
 // 받을 때는 늘 서버에 바뀌었는지 묻는다(no-cache). 바뀌지 않았으면 방금 받은 것을 그대로 쓰고, 새 판이 올라왔으면 다시 온 사람이 새로 고치지 않아도 새 판을 본다.
-const VERSION = 'bottari-v4b-a1f1650b0722';
+const VERSION = 'bottari-v4b-5c48f1b9f4c0';
 const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js', 'game/kit.js', 'game/wash.js', 'game/tints.js', 'game/paper.js', 'game/pen.js', 'game/draw.js', 'game/places-pen.js', 'game/people.js', 'game/props.js', 'game/places.js', 'game/places-late.js', 'game/save.js', 'game/stage.js', 'game/intake.js', 'game/journey.js', 'game/result.js', 'game/ui.js', 'game/story.js', 'game/audio.js', 'game/engines.js', 'game/flat.js',
   'game/labels.js', 'game/cast.js', 'game/trail.js', 'game/cards.js', 'game/round.js', 'engine/persona-grains.js', 'engine/persona-grains-text.js', 'engine/scenes-quick.js', 'engine/quick-text.js', 'engine/saju.js', 'engine/saju-calendar.js', 'engine/saju-chart.js', 'engine/saju-reading.js', 'engine/saju-bundle.js', 'engine/saju-life.js', 'engine/persona-details.js', 'engine/persona-cards.js', 'engine/persona-cards-text.js', 'engine/persona-cards-witness.js', 'engine/persona-facets.js', 'engine/persona-detail-text.js', 'engine/saju-details.js', 'engine/saju-weave.js', 'engine/data/saju-weave-text.js', 'engine/data/saju-detail-text.js', 'engine/data/saju-days.js', 'engine/data/lunar-years.js', 'engine/data/solar-terms.js', 'engine/data/saju-text.js', 'engine/persona.js', 'engine/fusion.js', 'engine/scenes-recall.js', 'engine/scenes.js',
   'vendor/three-0.170.0.module.min.js', 'assets/fonts/BottariSerif-Regular.woff2', 'assets/fonts/BottariSerif-Bold.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
@@ -19,7 +19,7 @@ const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())); });
 // 자리를 잡을 때: 이 게임이 남긴 옛 저장분만 지운다(같은 주소를 쓰는 다른 것의 저장분은 건드리지 않는다).
 // 옛 세대(OLD_GEN으로 시작하는 이름: 서버에 다시 묻지 않고 브라우저에 남은 파일을 그대로 주던 판)에서 갈아타는 때에는, 옛 화면이 옛 파일과 새 파일을 섞어 쓰다 멈춰 있을 수 있다.
-// 그때만, 보이는 창 가운데 인사에 답하지 않는 창(옛 화면)을 한 번 새로 불러온다. 새 화면은 스스로 맞추므로(game/boot.js) 건드리지 않는다. 다음 판부터는 이 일이 일어나지 않는다.
+// 그때만, 보이는 창 가운데 인사에 답하지 않는 창(옛 화면)을 한 번 새로 불러온다. 새 화면은 스스로 맞추므로(game/renew.js) 건드리지 않는다. 다음 판부터는 이 일이 일어나지 않는다.
 const OLD_GEN = 'bottari-v4-';
 self.addEventListener('activate', (e) => { e.waitUntil((async () => {
   const old = (await caches.keys()).filter(k => k !== VERSION && k.startsWith('bottari-')), moved = old.some(k => k.startsWith(OLD_GEN));
@@ -28,7 +28,8 @@ self.addEventListener('activate', (e) => { e.waitUntil((async () => {
   for (const c of await self.clients.matchAll({ type: 'window' })) {
     if (c.frameType !== 'top-level' || c.visibilityState !== 'visible') continue;
     const mine = await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(true); try { c.postMessage({ hello: VERSION }, [ch.port2]); } catch (_) { /* 답이 없으면 옛 화면으로 본다 */ } setTimeout(() => res(false), 3000); });
-    if (!mine) { try { await c.navigate(c.url.split('#')[0]); } catch (_) { /* 못 불러오는 브라우저에서는 그대로 둔다 */ } }
+    // 새로 불러오라고 이르기만 하고 끝나기를 기다리지 않는다: 그 화면의 첫 요청은 이 자리 잡기가 끝나야 받을 수 있으므로, 기다리면 서로 물려 멈춘다
+    if (!mine) { try { c.navigate(c.url.split('#')[0]).catch(() => {}); } catch (_) { /* 못 불러오는 브라우저에서는 그대로 둔다 */ } }
   }
 })()); });
 self.addEventListener('fetch', (e) => {
@@ -41,5 +42,5 @@ self.addEventListener('fetch', (e) => {
     try { const res = await fetch(req, { cache: 'no-cache' }); return res; } catch (err) { if (hit) return hit; if (req.mode === 'navigate') { const idx = await cache.match('index.html'); if (idx) return idx; } throw err; }
   })());
 });
-// fresh: 받을 때마다 서버에 다시 묻는 세대라는 표시. 화면(game/boot.js)이 이 표시가 없는 옛 서비스 워커를 알아본다
+// fresh: 받을 때마다 서버에 다시 묻는 세대라는 표시. 화면(game/renew.js)이 이 표시가 없는 옛 서비스 워커를 알아본다
 self.addEventListener('message', (e) => { if (e.data === 'files') e.source.postMessage({ files: FILES, version: VERSION, fresh: true }); });
