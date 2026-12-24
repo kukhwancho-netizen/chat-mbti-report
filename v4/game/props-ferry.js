@@ -100,4 +100,4 @@ export const BY_ID = {
 /** 소품 kind → 모습 이름. BY_ID에 없는 장면(짧은 물음)에서만 쓴다 */
 export const BY_KIND = { boat: 'boat', bench: 'log', signpost: 'note', rope: 'knot', book: 'brush', map: 'map', letter: 'letter', staff: 'pole', lantern: 'lantern' };
 /** 이 세계로 들어오는 문: 물빛 문에 별 하나 */
-export const DOOR = { wood: BLUE, dark: 0x5c86a0, frame: WL, knob: 0xf2c25a, light: 0xffcf7a, plate: 0xfff3d8, ink: 0x4a5a6a, mark: 'leaf', tint: 0x6f9ab0 };
+export const DOOR = { wood: BLUE, dark: 0x5c86a0, frame: WL, knob: 0xf2c25a, light: 0xffcf7a, plate: 0xfff3d8, ink: 0x4a5a6a, mark: (p, c, x, y, a) => star(p, x, y, .13, .075, a, LIGHT), tint: 0x6f9ab0 };

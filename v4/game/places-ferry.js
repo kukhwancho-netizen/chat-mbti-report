@@ -36,7 +36,7 @@ const paint = (c, p, o = {}) => put(c, p.mesh({ shadow: false, lift: .24, side: 
 const SET = {
   // 빈 나루: 굽이치는 강이 하늘로 올라가고, 강가에 빈 배 하나
   ferry_empty(c, T) {
-    const { S } = c; S.center_far.set(T ? .95 : 1.6, 0, -6.6); c.hooks.noPath = true; soil(c, { col: BANK, seed: 4, z: -2, tufts: 0 }); const p = new Part(), q = new Part(), k = T ? 1 : 1.25, h = T ? 1 : .72;
+    const { S } = c; S.center_far.set(T ? .95 : 1.6, 0, -6.6); S.right_near.z = T ? -1.7 : -.2; S.left_near.z = T ? -1.3 : S.left_near.z; c.hooks.noPath = true; soil(c, { col: BANK, seed: 4, z: -2, tufts: 0 }); const p = new Part(), q = new Part(), k = T ? 1 : 1.25, h = T ? 1 : .72;
     river(c, p, q, [[6 * k, .03, -6.2, 2.6], [1.2, .04, -7.6, 2.9], [-3.6 * k, .3, -11.5, 2.7], [-3.8 * k, 3.6 * h, -15, 2.3], [.6 * k, 6.2 * h, -16.5, 1.9], [3.6 * k, 8.8 * h, -17.5, 1.5], [2.2 * k, 11.6 * h, -18.5, 1.0], [-1.4 * k, 13.4 * h, -19.5, .55], [-2.6 * k, 15 * h, -20.5, .16]], { seed: 2, stars: 24, run: 7 });
     paint(c, p); put(c, lit(q)); const g = new Part(); reeds(g, T ? -2.6 : -5.2, -3.4, 6, 2.0, 3); reeds(g, T ? 3.0 : 6.2, -4.6, 5, 1.7, 7); pebbles(g, [[-2.9, -2.2, .3], [3.1, -2.4, .26], [2.7, -2.0, .16]]); // 나루의 널
     for (let i = 0; i < 7; i++) g.add(G.rbox(1.25, .07, .3, .02), i % 2 ? WOOD : 0xd6b48c, S.center_far.x - (T ? .55 : .4) + i * .06, .1, -3.6 - i * .34, 1, 1, 1, 0, .05 * (i % 3 - 1), 0); c.live(g.mesh({ lift: .22, shadow: false }));

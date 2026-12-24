@@ -111,7 +111,7 @@ const SET = {
   },
   // 갈림길: 오른쪽은 발에 익은 돌계단과 산비탈, 왼쪽은 하늘로 감아 도는 구름
   stairs_side(c, T) {
-    const { S } = c; S.center_near.set(T ? .1 : .2, 0, T ? -1.6 : -.8); S.left_far.set(T ? -2.4 : -4.2, 0, -7.4); S.right_far.set(T ? 2.3 : 3.9, 0, -7.2); c.hooks.noPath = true; soil(c, { seed: 12, z: -5, tufts: 9, keep: 1.8 });
+    const { S } = c; S.center_near.set(T ? .5 : .2, 0, T ? -3.4 : -.8); S.left_far.set(T ? -1.9 : -4.2, 0, -7.4); S.right_far.set(T ? 2.5 : 3.9, 0, -7.2); c.hooks.noPath = true; soil(c, { seed: 12, z: -5, tufts: 9, keep: 1.8 });
     const p = new Part(), h = flight(p, S.right_far.x, -7.4, { n: 17, w: 2.1, w1: 1.6, rise: .46, run: .5, turn: T ? .22 : .42, seed: 8 }); c.live(p.mesh({ lift: .22, shadow: false })); climb(c, h);
     const m = new Part(), f = slope(m, 1, T ? 6.8 : 9.6, -17.5, 5.6, T ? 14.5 : 11.5, { seed: 3, wob: .1 }); strokes(m, f, [[2.3, .36, .52], [2.0, .6, .76], [1.7, .28, .4]], .03); for (const [a, t, s] of [[2.6, .2, 1.3], [2.9, .34, 1.0], [2.4, .08, 1.2]]) { const [x, y, z] = f(a, t); bushTree(m, x, y, z + .2, s); } put(c, m.mesh({ shadow: false, lift: .22 }));
     const q = new Part(), N = 11; for (let i = 0; i < N; i++) { const u = i / (N - 1), a = u * 5.4, R = (T ? 1.5 : 2.6) * (1 - u * .35); cloud(q, S.left_far.x - (T ? .1 : 1) + Math.sin(a) * R, -.1 + u * u * (T ? 12.5 : 8.5) + u * 1.4, -7.6 - u * 11, 1.25 - u * .35, i + 2, 4); } put(c, q.mesh({ shadow: false, lift: .3 }));
