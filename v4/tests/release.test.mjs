@@ -59,7 +59,7 @@ test('주소가 박힌 곳은 --base 하나로 찍힌다', async () => {
   const here = await buildRelease({ out: join(TMP, 'here'), base: BASE, search: 'deny', allowNoOwner: true });
   assert.deepEqual(checkRelease(here.out, { base: BASE, search: 'deny' }), []);
   assert.notDeepEqual(checkRelease(here.out, { base: OUT_BASE, search: 'deny' }), [], '다른 주소로 검사하면 걸려야 한다');
-  for (const b of ['http://example.com/a/', 'https://example.com/a', 'https://example.com/a/?x=1', 'https://example.com/a/#x', 'https://me:pw@example.com/a/', 'example.com/a/', '']) assert.ok(baseProblem(b), `받으면 안 되는 주소: ${b}`);
+  for (const b of ['http://example.com/a/', 'https://example.com/a', 'https://example.com/a/?x=1', 'https://example.com/a/#x', 'https://me:pw@example.com/a/', 'example.com/a/', '', "https://example.com/v4/$'/", 'https://example.com/v4/$&/', 'https://https//example.com/v4/', 'https://example.com//v4/', 'https://example.com/a b/', 'https://example.com/"x/', 'https://nodots/v4/', 'https://example.com/../v4/']) assert.ok(baseProblem(b), `받으면 안 되는 주소: ${b}`);
   assert.equal(baseProblem('https://example.com/'), ''); assert.equal(baseProblem('http://127.0.0.1:8080/v4/'), '');
 });
 
@@ -102,9 +102,24 @@ test('검사는 빈 통과가 아니다: 넣으면 안 되는 것을 넣으면 �
     ['절대 경로', (d) => add(d, 'index.html', '\n<script src="/game/x.js"></script>\n'), /절대 주소로 부르는/],
     ['목록 밖 파일', (d) => writeFileSync(join(d, 'game/extra.js'), 'export {};\n'), /sw\.js 목록에 없다/],
     ['내용이 바뀐 파일', (d) => add(d, 'game/story.js', '\n// 고침\n'), /판 이름/],
+    ['윈도 경로', (d) => add(d, 'game/ui.js', '\n// C:\\\\Users\\\\me\\\\work  D:/Users/me\n'), /집 폴더 경로/],
+    ['리눅스 집 폴더', (d) => add(d, 'game/ui.js', "\n// built in /home/worker\n"), /집 폴더 경로/],
+    ['물결 경로', (d) => add(d, 'game/ui.js', "\nconst p = '~/.config/x';\n"), /집 폴더 경로/],
+    ['그림 속의 경로', (d) => writeFileSync(join(d, 'assets/share/og.jpg'), Buffer.concat([readFileSync(join(d, 'assets/share/og.jpg')), Buffer.from('/Users/someone/Pictures/og.psd')])), /집 폴더 경로/],
+    ['그림 속의 소유자 글자열', (d) => writeFileSync(join(d, 'assets/share/og.jpg'), Buffer.concat([readFileSync(join(d, 'assets/share/og.jpg')), Buffer.from('Author\0' + mark)])), /소유자를 가리키는/],
+    ['그림 속의 소유자 글자열(두 바이트 글자)', (d) => writeFileSync(join(d, 'assets/share/og.jpg'), Buffer.concat([readFileSync(join(d, 'assets/share/og.jpg')), Buffer.from(mark, 'utf16le')])), /소유자를 가리키는/],
+    ['짧은 한글 이름(환경값으로 준 것)', (d) => add(d, 'game/story.js', '\n// 가나다\n'), /소유자를 가리키는/, ['가나다']],
+    ['이름이 든 열쇠 값', (d) => add(d, 'game/kit.js', '\nconst cfg = { "accessToken": "abcdEFGH1234ijklMNOP" };\n'), /비밀값/],
+    ['서명 토큰', (d) => add(d, 'game/kit.js', "\nconst j = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF123456ghi';\n"), /비밀값/],
+    ['base와 닮은 바깥 주소', (d) => add(d, 'game/app.css', '\n/* https://example.com.evil.test/some/deep/path/ */\n'), /바깥 주소/],
+    ['작은따옴표 절대 경로', (d) => add(d, 'index.html', "\n<img src='/x.png'>\n"), /절대 주소로 부르는/],
+    ['소스 이름 표시', (d) => add(d, 'game/main.js', '\n//# sourceURL=main.js\n'), /sourceURL/],
+    ['모르는 종류의 파일', (d) => writeFileSync(join(d, 'game/notes.docx'), 'x'), /들 수 없는 종류/],
+    ['비밀값 파일', (d) => writeFileSync(join(d, 'game/prod.env'), 'A=1'), /안쪽 문서|들 수 없는/],
+    ['목록에서 위로 올라가는 이름', (d) => writeFileSync(join(d, 'sw.js'), readFileSync(join(d, 'sw.js'), 'utf8').replace("'index.html',", "'index.html', '../x.js',")), /파일 이름 꼴이 아니다/],
     ['보안 규칙 늦춤', (d) => writeFileSync(join(d, 'index.html'), readFileSync(join(d, 'index.html'), 'utf8').replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")), /보안 규칙/],
   ];
-  cases.forEach(([name, spoil, re], i) => { const d = copy('bad' + i); spoil(d); const bad = check(d); assert.ok(bad.some((b) => re.test(b)), `${name}: 걸리지 않았다 (${bad.slice(0, 3).join(' | ')})`); });
+  cases.forEach(([name, spoil, re, more], i) => { const d = copy('bad' + i); spoil(d); const bad = check(d, more ? { marks: [...ownerMarks(), ...more] } : {}); assert.ok(bad.some((b) => re.test(b)), `${name}: 걸리지 않았다 (${bad.slice(0, 3).join(' | ')})`); });
 });
 
 test('권리 줄의 이름은 owner.js 한 곳에서만 읽는다', () => {
@@ -127,4 +142,14 @@ test('「만든 것들」이 펼쳐 보이는 글은 게임과 함께 실은 라
   assert.match(src, /export const CREDITS = Object\.freeze\(\{/); assert.match(src, /items: Object\.freeze\(\[/);
   // 서비스 워커는 끼워진 창에 첫 화면을 대신 주지 않는다(인터넷이 끊겨 글 파일을 못 받아도 그 안에서 게임이 열리지 않는다)
   assert.match(sw, /req\.mode === 'navigate' && req\.destination !== 'iframe'/);
+});
+
+test('뽑는 자리와 목록의 이름이 이상하면 뽑지 않는다', async () => {
+  const opt = { base: OUT_BASE, search: 'deny', allowNoOwner: true };
+  await assert.rejects(buildRelease({ ...opt, out: join(V4, 'dist') }), /다른 곳이어야/); assert.ok(!existsSync(join(V4, 'dist')));
+  await assert.rejects(buildRelease({ ...opt, out: join(V4, '..') }), /다른 곳이어야|비어 있지 않다/);
+  // 목록에 위로 올라가는 이름이 있으면 한 파일도 적기 전에 멈춘다
+  const fake = join(TMP, 'fake'); cpSync(V4, fake, { recursive: true, filter: (p) => !/\/(docs|tests)(\/|$)/.test(p.slice(V4.length)) });
+  writeFileSync(join(fake, 'sw.js'), readFileSync(join(fake, 'sw.js'), 'utf8').replace("'index.html',", "'index.html', '../escaped.js',"));
+  await assert.rejects(buildRelease({ ...opt, out: join(TMP, 'esc'), src: fake }), /넣을 수 없는 이름/); assert.ok(!existsSync(join(TMP, 'esc')) && !existsSync(join(TMP, 'escaped.js')));
 });

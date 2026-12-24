@@ -23,11 +23,13 @@ export function baseProblem(base) {
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
   if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) return 'https로 시작해야 한다';
   if (!base.endsWith('/') || u.search || u.hash || u.username || u.password) return '끝은 빗금이고 물음표·#·계정 정보가 없어야 한다';
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~-]+)*\/$/.test(base)) return '주소에는 영문·숫자와 . _ ~ - 만 쓰고, 빗금을 겹쳐 쓰지 않는다';
+  if (!local && !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(u.hostname)) return '도메인 꼴이 아니다';
   return u.href === base ? '' : `다듬은 꼴과 다르다(${u.href})`;
 }
 export function stampMeta(html = readFileSync(join(root, 'index.html'), 'utf8'), base = BASE) {
   let out = html; const missing = [];
-  for (const [re, url] of slotsFor(base)) { if (!re.test(out)) { missing.push(String(re)); continue; } out = out.replace(re, `$1${url}$2`); }
+  for (const [re, url] of slotsFor(base)) { if (!re.test(out)) { missing.push(String(re)); continue; } out = out.replace(re, (_, a, b) => a + url + b); } // 함수로 바꿔 넣는다: 주소에 $ 가 들어 있어도 다른 뜻으로 읽히지 않게
   return { have: html, want: out, same: html === out, missing };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -956,7 +956,7 @@ def t_own(br, base, shots, out):
             assert one['loading'] == '' and a['foot'] == ['', ''] and not b['card'] and not c['res'], (one['loading'], a, b, c)
             assert '모든 권리 보유' not in text and OWN_NAME not in text
         assert b['cardBtn'] == ['만든 것들'] and c['resBtn'] == ['만든 것들'], (b, c)
-        pg.locator('.res.on .own-b').last.click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); assert pg.evaluate("!!document.querySelector('.res.on')"), '「만든 것들」을 닫았는데 결과 화면이 아니다'
+        pg.locator('.res.on .panel:not([hidden]) .own-b').first.click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); assert pg.evaluate("!!document.querySelector('.res.on')"), '「만든 것들」을 닫았는데 결과 화면이 아니다'
         quiet_errors(r); r.checks(); r.close(); ctx.close()
     run('empty', False); run('named', True)
     # 저장 그림: 이름이 있을 때만 구석에 글이 생긴다(나머지 그림은 같다)

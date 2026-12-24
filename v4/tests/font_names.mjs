@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 const KNOWN = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH', 'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill'];
 const pad4 = (n) => (n + 3) & ~3;
 
-function readBase128(buf, at) { let v = 0; for (let i = 0; i < 5; i++) { const b = buf[at + i]; if (i === 0 && b === 0x80) throw new Error('UIntBase128: 앞에 0이 있다'); v = v * 128 + (b & 0x7f); if (!(b & 0x80)) return [v, at + i + 1]; } throw new Error('UIntBase128: 너무 길다'); }
+function readBase128(buf, at) { let v = 0; for (let i = 0; i < 5; i++) { if (at + i >= buf.length) throw new Error('UIntBase128: 파일이 중간에 끊겼다'); const b = buf[at + i]; if (i === 0 && b === 0x80) throw new Error('UIntBase128: 앞에 0이 있다'); v = v * 128 + (b & 0x7f); if (!(b & 0x80)) return [v, at + i + 1]; } throw new Error('UIntBase128: 너무 길다'); }
 function writeBase128(v) { const out = [v & 0x7f]; v = Math.floor(v / 128); while (v > 0) { out.unshift((v & 0x7f) | 0x80); v = Math.floor(v / 128); } return Buffer.from(out); }
 
 /** woff2를 풀어 { head, tables:[{ tag, flags, transformed, origLength, length, offset }], data(풀린 바이트), rest(뒤에 붙은 메타·사적 자료) }로 돌려준다. */
@@ -40,6 +40,7 @@ export function openWoff2(buf) {
 
 /** 이름 표를 풀어 [{ platform, encoding, language, id, text }] */
 export function readNames(tb) {
+  if (tb.readUInt16BE(0) !== 0) throw new Error('이름 표의 꼴(format 1: 언어 이름표가 붙은 것)은 다루지 않는다');
   const count = tb.readUInt16BE(2), so = tb.readUInt16BE(4), out = [];
   for (let i = 0; i < count; i++) {
     const r = 6 + i * 12, platform = tb.readUInt16BE(r), encoding = tb.readUInt16BE(r + 2), language = tb.readUInt16BE(r + 4), id = tb.readUInt16BE(r + 6), len = tb.readUInt16BE(r + 8), o = tb.readUInt16BE(r + 10), raw = tb.subarray(so + o, so + o + len);
@@ -89,10 +90,12 @@ export function rebuild({ head, tables, data }, newName) {
 }
 
 /** 글꼴 이름을 적는 칸. 이 칸에 예약된 이름이 들면 안 된다. 0(저작권)·7(상표)·13·14(라이선스)는 알림 글이라 원본 이름이 나올 수 있다. */
-export const NAME_IDS = [1, 3, 4, 6, 16, 17, 18, 21, 22];
+export const NAME_IDS = [1, 3, 4, 6, 16, 17, 18, 20, 21, 22, 25];
 /** 글꼴 이름 칸만 새로 적는다. 저작권(0)과 라이선스(13·14)는 주어진 글로 적고, 나머지 알림 칸은 그대로 둔다. */
 export function rename(records, { family, style, ps, copyright, license, licenseUrl }) {
+  if (!family || !/^[\x20-\x7e]{1,60}$/.test(family) || !/^[A-Za-z]{1,20}$/.test(style || '')) throw new Error('--family 는 영문 이름, --style 은 Regular·Bold 같은 한 낱말이어야 한다');
   const full = style === 'Regular' ? family : `${family} ${style}`, post = ps || `${family.replace(/[^A-Za-z0-9]/g, '')}-${style}`;
+  if (!/^[\x21-\x7e]{1,63}$/.test(post) || /[\[\](){}<>\/%]/.test(post)) throw new Error(`포스트스크립트 이름으로 쓸 수 없다(빈칸·괄호 없이 영문 63자까지): ${post}`);
   const set = { 1: family, 2: style, 3: `${post};subset`, 4: full, 6: post, ...(copyright ? { 0: copyright } : {}), ...(license ? { 13: license } : {}), ...(licenseUrl ? { 14: licenseUrl } : {}) };
   const keep = records.filter((r) => !(r.id in set) && ![16, 17, 18, 20, 21, 22, 25].includes(r.id)); // 옛 이름이 든 칸과 다른 언어로 적힌 옛 이름은 뺀다
   return [...keep, ...Object.entries(set).map(([id, text]) => ({ platform: 3, encoding: 1, language: 0x409, id: +id, text }))];
@@ -106,7 +109,7 @@ export function reservedNames(licenseText) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('font_names.mjs')) {
-  const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
+  const arg = (k) => { const i = process.argv.indexOf('--' + k); if (i < 0) return null; const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) throw new Error(`--${k} 뒤에 값이 없다`); return v; };
   if (process.argv.includes('--check')) {
     const { checkFonts } = await import('./fonts.test.mjs').catch(() => ({})); if (!checkFonts) { console.error('fonts.test.mjs가 없다'); process.exit(1); }
     const bad = checkFonts(); console.log(bad.length ? bad.join('\n') : '예약된 글꼴 이름이 남은 곳 없음'); process.exit(bad.length ? 1 : 0);
