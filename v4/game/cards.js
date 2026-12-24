@@ -12,6 +12,8 @@ import { hero, npc, bornLooks } from './cast.js';
 import { NPC, ZODIAC, makeHero } from './animals.js';
 import { STEM_COLORS } from './look.js';
 import { imageSaver, noteSheet, linkText } from './share.js';
+import { stampOwner } from './owner.js';
+import { ownHtml, wireOwn } from './credits.js';
 import { saltedResult } from './round.js';
 import { frontHtml, TIER } from './card-front.js';
 
@@ -79,7 +81,7 @@ function cardHtml(c, asks, askable, head = '', link = null) {
     ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.kind === 'nickname' ? `<p class="fine2" data-note="road">${esc(STORY.cardRoad)}</p>` : ''}
     ${!jars.length && c.ask ? ask(c.ask, '우물에서 더 떠올리기', 'cbtn sm b2 askb') : ''}
     ${folded.length ? `<details class="fold"><summary>${c.kind === 'gukbap' ? `들어간 것 ${folded.length}가지` : `더 보기 ${folded.length}`}</summary><ul>${folded.map((it) => { const h = itemHead(it, c.kind); return `<li>${h ? `<b>${esc(h)}</b>` : ''}<p>${esc(it.text || '')}</p>${whyBox(whyLines(it))}</li>`; }).join('')}</ul></details>` : ''}
-    ${whyBox(why, 'why top')}</article>`;
+    ${whyBox(why, 'why top')}${c.kind === 'share' ? ownHtml() : ''}</article>`;
 }
 
 /** 카드를 한 장씩 넘겨 본다. 끝나면 'detail'(자세한 풀이), 우물로 가면 'more'(app.moreOpt에 무엇을 물을지 담는다). */
@@ -98,7 +100,7 @@ export function showCards(app) {
       num.textContent = `${at + 1} / ${cards.length}`; prev.disabled = at === 0; next.textContent = last ? '자세한 풀이 보기' : '다음 장'; next.classList.toggle('green', last);
       el.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => { app.moreOpt = asks[+b.dataset.ask]; done('more'); }; });
       el.querySelectorAll('[data-share]').forEach((b) => { b.onclick = () => shareCardSheet(app, b.dataset.share); });
-      el.querySelectorAll('[data-link]').forEach((b) => { b.onclick = () => openNoteSheet(app); });
+      el.querySelectorAll('[data-link]').forEach((b) => { b.onclick = () => openNoteSheet(app); }); wireOwn(el, app);
       app.ui.announce(`${c.title}, ${at + 1}번째 카드. ${list(c.front).map((f) => f.big).join(' ')}`); if (focus) el.querySelector('.ribbon').focus({ preventScroll: true });
     };
     const go = (d) => { if (d > 0 && at === cards.length - 1) return done('detail'); if (d < 0 && at === 0) return; show(at + d, d); };
@@ -157,7 +159,7 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 export async function drawCard(app, kind, look) {
   const c = cardById(buildCards(app, look), kind) || cardById(buildCards(app, look), 'nickname') || { title: STORY.title, front: [{ big: (app.fusion && app.fusion.title) || '', small: '' }] };
   try { await document.fonts.load('60px "Look Round"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Nanum Myeongjo Sub","Apple SD Gothic Neo",serif' : ROUND, B = PEN.on ? '700 ' : '';
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Bottari Serif","Apple SD Gothic Neo",serif' : ROUND, B = PEN.on ? '700 ' : '';
   paintPage(g, W, H, undefined, { sky: .3, land: .16, seed: 5 }); const X = 92, Y = 130, CW = W - 184, CH = H - 280; g.fillStyle = PAPER; g.fillRect(X, Y, CW, CH); penBox(g, X, Y, CW, CH, 4); // 고른 그림 그대로의 종이 위에 흰 카드 한 장
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // 머리띠
@@ -172,5 +174,6 @@ export async function drawCard(app, kind, look) {
   // 비유라는 안내(별호)와 꼬리말은 읽기 쉬운 고딕으로
   g.fillStyle = '#6b574c'; g.font = `400 28px ${GOTHIC}`; if (c.note) { let ny = Y + CH - 60 - (wrap(g, c.note, CW - 170).length - 1) * 40; for (const l of wrap(g, c.note, CW - 170)) { g.fillText(l, W / 2, ny); ny += 40; } }
   g.fillStyle = INK; g.font = `34px ${FACE}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 62);
+  stampOwner(g, W, H, { size: 20, pad: 30 }); /* 구석의 권리 줄(이름이 비어 있으면 그리지 않는다) */
   return cv;
 }

@@ -9,6 +9,8 @@ import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
 import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
 import { imageSaver, linkText } from './share.js';
+import { stampOwner } from './owner.js';
+import { ownHtml, wireOwn } from './credits.js';
 import { keptLine } from './keeps.js';
 
 const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
@@ -132,10 +134,10 @@ function showDetail(app) {
     const sajuHead = `<section class="pg named">${heroPic ? `<div class="hero-pic"><img src="${heroPic}" alt="${esc(dayItem ? `태어난 날의 물건, ${dayItem.item.name}` : '')}"></div>` : (dayItem ? `<div class="hero-pic han" aria-hidden="true">${esc(dayItem.char)}</div>` : '')}<p class="kick">${esc(STORY.dawn.name)}</p><h2>${twoLines(F.title).map(esc).join('<br>')}</h2>${(RD && RD.headline) ? `<p class="one">${esc(RD.headline)}</p>` : ''}${dayItem ? `<p class="itm">${chip('saju', `태어난 날의 물건 · ${dayItem.item.name}`)}</p>${tUnk ? '<p class="fine maybe">낮에 태어난 것으로 고른 물건입니다.</p>' : ''}` : ''}<p class="lead">보따리에 든 것과 오늘 밤 고른 길을 엮어 지은 이야기 속 이름입니다. 사람의 됨됨이나 앞날을 정하는 말이 아닙니다.</p></section>`;
     const tabs = [['me', '성향 자세히', me + path], ['saju', '사주가 맞았나', sajuHead + match + sj + year], ['temper', '기질과 성품', temper + grainSec(['temperament', 'character'], '기질과 성품의 결', '일곱 갈래를 결마다 나누어 본 것입니다.', 'nature')]];
     root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="cards">카드</button><button type="button" class="tb" data-a="trail">발자취</button><button type="button" class="tb" data-a="share">공유</button><button type="button" class="tb" data-a="again">${app.viewPast ? '닫기' : '처음부터'}</button></header>
-      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 내가 보낸 그림과 엽서만 받은 사람에게 남습니다.</p></div>`).join('')}</div>
+      <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 내가 보낸 그림과 엽서만 받은 사람에게 남습니다.</p>${ownHtml()}</div>`).join('')}</div>
       <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
     document.getElementById('ui').append(root); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
-    const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true });
+    const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true }); wireOwn(root, app);
     root.querySelectorAll('[data-dt]').forEach(bn => bn.onclick = () => openDetail(root, DETAILS[bn.dataset.kind], +bn.dataset.dt, bn));
     const tabEls = [...root.querySelectorAll('[role=tab]')], sel = (i, focus) => { tabEls.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; root.querySelector('#' + t.getAttribute('aria-controls')).hidden = i !== j; }); if (focus) tabEls[i].focus(); root.querySelector('.res-body').scrollTop = 0; const pn = root.querySelector('#' + tabEls[i].getAttribute('aria-controls')); pn.scrollTop = 0; };
     tabEls.forEach((t, i) => { t.onclick = () => sel(i); t.onkeydown = (e) => { if (e.key === 'ArrowRight') sel((i + 1) % tabEls.length, true); if (e.key === 'ArrowLeft') sel((i + tabEls.length - 1) % tabEls.length, true); }; });
@@ -180,7 +182,7 @@ function shareSheet(app, type) {
   });
 }
 export function drawShare(app, nick, with8) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = '"Hanja Serif","Nanum Myeongjo Sub",serif';
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = '"Hanja Serif","Bottari Serif",serif';
   paintPage(g, W, H, undefined, { sky: .56, land: .38, sun: true, quiet: [110, 130, W - 110, 520] }); const top = PEN.on && PEN.draw === 'night' ? '#fff8e6' : '#2b282a'; // 고른 그림 그대로
   g.textAlign = 'center'; g.fillStyle = top; g.font = `700 34px ${F}`; g.fillText(nick ? `${nick}, ${STORY.dawn.name}` : STORY.dawn.name, W / 2, 190);
   g.font = `700 76px ${F}`; const lines = twoLines(app.fusion.title); let fs = 76; while (fs > 44 && Math.max(...lines.map(l => g.measureText(l).width)) > W - 160) { fs -= 4; g.font = `700 ${fs}px ${F}`; } lines.forEach((l, i) => g.fillText(l, W / 2, (lines.length > 1 ? 330 : 380) + i * (fs * 1.42)));
@@ -188,6 +190,7 @@ export function drawShare(app, nick, with8) {
   if (with8 && app.saju) { const ks = ['hour', 'day', 'month', 'year'], x0 = W / 2 - 270; ks.forEach((k, i) => { const p = app.saju.pillars[k], x = x0 + i * 180; g.font = `700 88px ${F}`; g.fillStyle = p ? '#221d18' : '#c9bfad'; g.fillText(p ? p.stem : '·', x, y); g.fillText(p ? p.branch : '·', x, y + 112); }); y += 200; }
   g.fillStyle = '#4a443c'; g.font = `400 32px ${F}`; g.fillText(`길에서 드러난 글자  ${type4(app)}`, W / 2, y + 30);
   g.fillStyle = '#5e564c'; g.font = `400 26px ${F}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 70);
+  stampOwner(g, W, H); /* 구석의 권리 줄(이름이 비어 있으면 그리지 않는다) */
   return c;
 }
 const type4 = (app) => { const L = (app.persona && app.persona.letters) || []; return L.length ? L.map(l => l.tier === 'clear' ? l.letter : l.tier === 'leaning' ? `(${l.letter})` : '○').join(' ') : [...String((app.persona && app.persona.type) || '????')].map(t => t === '?' ? '○' : t).join(' '); };

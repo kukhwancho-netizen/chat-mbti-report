@@ -8,6 +8,7 @@ import { roadNote } from './labels.js';
 import { frontHtml, scaleRow, TIER } from './card-front.js';
 import { PLANS } from '../engine/scenes.js';
 import { readNote, noteCards } from '../engine/persona-cards-note.js';
+import { ownerLine } from './owner.js';
 
 const N = STORY.note;
 let live = null;    // 떠 있는 엽서(하나뿐이다)
@@ -40,7 +41,7 @@ export function openNote(text, { erased = true, busy = false } = {}) {
 function mount(state, erased) {
   const root = $('div', 'postcard'), ui = document.getElementById('ui'), ld = document.getElementById('loading'), before = document.activeElement, uiWas = ui ? ui.inert : false;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', N.head); root.tabIndex = -1;
-  root.innerHTML = `<header class="cd-top"><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm green" data-a="start"></button></header><div class="pc-who"><p class="pc-kick">${esc(N.head)}</p><p class="pc-from"></p><p class="pc-sure">${esc(N.whose)}</p></div><div class="cd-stage"></div><p class="pc-foot">${esc(N.unsure)} ${esc(N.fun)}</p><nav class="cd-bar" aria-label="${esc(N.nav)}"><button type="button" class="cbtn b2" data-a="prev">${esc(N.prev)}</button><button type="button" class="cbtn" data-a="next">${esc(N.next)}</button></nav>`;
+  root.innerHTML = `<header class="cd-top"><span class="cd-n"></span><span class="sp"></span><button type="button" class="cbtn sm green" data-a="start"></button></header><div class="pc-who"><p class="pc-kick">${esc(N.head)}</p><p class="pc-from"></p><p class="pc-sure">${esc(N.whose)}</p></div><div class="cd-stage"></div><p class="pc-foot">${esc(N.unsure)} ${esc(N.fun)}${ownerLine() ? ` <span class="own-c">${esc(ownerLine())}</span>` : ''}</p><nav class="cd-bar" aria-label="${esc(N.nav)}"><button type="button" class="cbtn b2" data-a="prev">${esc(N.prev)}</button><button type="button" class="cbtn" data-a="next">${esc(N.next)}</button></nav>`;
   const q = (k) => root.querySelector(k), stage = q('.cd-stage'), num = q('.cd-n'), prev = q('[data-a=prev]'), next = q('[data-a=next]'), top = q('[data-a=start]'), who = q('.pc-who'), from = q('.pc-from');
   let at = 0, gone = false, pages = [], face = null, done;
   const closed = new Promise((res) => { done = res; });
