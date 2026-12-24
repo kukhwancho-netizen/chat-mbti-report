@@ -184,7 +184,7 @@ export class Intake {
   // ---------- 묻고 답하기 ----------
   tagsRow(current) {
     const a = this.answers, s = summarize(a), done = this.done, rows = [];
-    for (const [k, label] of [['date', '날'], ['time', '시'], ['gender', '성별'], ['place', '곳']]) if (done[k] && k !== current) rows.push({ kind: 'tag', html: `<b>${label}</b>${esc(s[k])}`, label: `${label} ${s[k]} 고치기`, on: () => this.jump(k) });
+    for (const [k, label] of [['date', '날'], ['time', '시'], ['gender', '성별'], ['place', '곳']]) if (done[k] && k !== current) rows.push({ kind: 'tag', html: `<b>${label}</b>${esc(s[k])}`, label: `${label} ${s[k]} 고치기`, on: () => { if (Object.isFrozen(this.answers)) this.thaw(); this.jump(k); } }); // 얼린 답 사본 고치기 전에 반드시 thaw — strict 모드에서 frozen assign은 TypeError
     return rows;
   }
   async run() {
@@ -222,7 +222,7 @@ export class Intake {
   step(name) {
     return new Promise(async (resolve) => {
       const { ui, stage: st, answers: a, elder: e } = this; let settled = false;
-      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; if (name === 'time') st.moodTo(moodFor('dusk'), .8); resolve(v); };
+      const fin = (v) => { if (settled) return; settled = true; this._resolve = null; this.onChange = null; resolve(v); if (name === 'time') { try { st.moodTo(moodFor('dusk'), .8); } catch (err) { console.warn('하늘 전환 생략:', err); } } }; // resolve를 먼저 해서 하늘 전환 실패가 접수 자체를 얼리지 않게 한다
       this._resolve = fin;
       const quick = { kind: 'ghost', text: '숫자로 넣기', label: '숫자 자판으로 넣기', on: async () => { await this.keypad(name); render(); } };
       let refs = {};
@@ -232,13 +232,13 @@ export class Intake {
           refs = ui.setBar([[{ text: '양력', pressed: a.calendar === 'solar', on: () => { a.calendar = 'solar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력', pressed: a.calendar === 'lunar' && !a.leap, on: () => { a.calendar = 'lunar'; a.leap = false; this.settle(2, true); render(); } }, { text: '음력 윤달', pressed: a.calendar === 'lunar' && a.leap, on: () => { a.calendar = 'lunar'; a.leap = true; this.settle(2, true); render(); } }], [{ kind: 'ghost', text: '‹ 10년', label: '10년 앞으로', on: () => { a.year = Math.max(yearMin(a), a.year - 10); this.settle(0, true); render(); } }, quick, { kind: 'ghost', text: '10년 ›', label: '10년 뒤로', on: () => { a.year = Math.min(YEAR_MAX, a.year + 10); this.settle(0, true); render(); } }], [{ kind: 'go', text: '이날이오', label: `${s.date} 이날이오`, on: () => { this.done.date = true; fin('next'); } }], tags], {});
         } else if (name === 'time') {
           refs = ui.setBar([[{ text: '시각을 모른다', pressed: a.timeUnknown, on: () => { a.timeUnknown = !a.timeUnknown; this.setDial(); if (a.timeUnknown) ui.say(STORY.timeUnknown, { hold: true, actor: e }); else ui.say(STORY.ask.time, { hold: true }); render(); } }, quick], [{ kind: 'go', text: a.timeUnknown ? '모르는 대로 두오' : '이때요', on: () => { this.done.time = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.timeUnknown ? '시각 모름<small>시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))}<small>${esc(branchOf(a.hour))}</small>`;
+          refs.readout.innerHTML = a.timeUnknown ? '시각 모름 <small>· 시각에서 나오는 두 글자는 비워 둡니다</small>' : `${esc(timeText(a.hour, a.minute))} <small>${esc(branchOf(a.hour))}</small>`; // 라벨·설명 사이 공백 — 스크린리더가 '시각 모름시각에서'로 읽는 것 방지
         } else if (name === 'gender') {
           refs = ui.setBar([[{ text: '여자', pressed: a.gender === 'F', on: () => { a.gender = 'F'; this.done.gender = true; fin('next'); } }, { text: '남자', pressed: a.gender === 'M', on: () => { a.gender = 'M'; this.done.gender = true; fin('next'); } }], tags], { readout: '', inBubble: true });
           refs.readout.innerHTML = '<small>큰 운(대운)이 흐르는 방향을 셈하는 데만 씁니다</small>';
         } else if (name === 'place') {
           refs = ui.setBar([[{ text: '모른다 · 나라 밖', pressed: a.place === null && this.placeTouched, on: () => { a.place = null; this.placeTouched = true; this.drawMap(); ui.say(STORY.placeUnknown, { hold: true, actor: e }); render(); } }, { ...quick, text: '목록에서 고르기', label: '도시 목록에서 고르기' }], [{ kind: 'go', text: a.place ? '여기요' : '모르는 대로 두오', on: () => { this.done.place = true; fin('next'); } }], tags], { readout: '', inBubble: true });
-          refs.readout.innerHTML = a.place ? `${esc(a.place.name)}<small>동경 ${a.place.lon.toFixed(1)}°</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
+          refs.readout.innerHTML = a.place ? `${esc(a.place.name)} <small>동경 ${a.place.lon.toFixed(1)}°</small>` : '<small>지도에서 태어난 곳을 짚는다</small>';
         } else if (name === 'confirm') {
           refs = ui.setBar([this.tagsRow(null), [{ kind: 'go', text: '보따리를 싸 주시오', on: () => fin('compute') }]], {});
         }
