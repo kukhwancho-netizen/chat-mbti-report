@@ -5,6 +5,8 @@ game_e2e.py가 부른다(혼자서는 돌지 않는다):
   python3 v4/tests/game_e2e.py --only pulse    # 그림 부름이 끊겨도 단계가 이어지는가(시계로 지킨다)
   python3 v4/tests/game_e2e.py --only home     # 「처음으로 돌아가기」 뒤에도 고른 그림이 남는가(창을 새로 열지 않는다, 기기에는 남기지 않는다)
   python3 v4/tests/game_e2e.py --only taps     # 누르는 자리가 겹치지 않고, 손에 든 두루마리·해시계·지도가 단추에 깔리지 않는가(390x844, 360x640)
+  python3 v4/tests/game_e2e.py --only twice    # 결과의 카드 한 장, 풀이 한 갈래 안에서 같은 글이 두 번 나오지 않는가
+  python3 v4/tests/game_e2e.py --only narrow   # 아주 좁은 화면(320x568, 300x650: 화면을 키워 보는 휴대폰)에서 동물·이름·길 고르는 단추가 넘치거나 겹치지 않는가
 --engine webkit을 붙이면 아이폰 사파리와 같은 엔진으로 본다.
 G는 game_e2e 모듈(Run, PROBE, STORES …), br은 열어 둔 브라우저, base는 임시 서버 주소, a는 명령줄 값.
 """
@@ -136,7 +138,8 @@ def pulse(G, br, base, a):
     rep['back_from_hidden'] = wait_for(lambda s: any('보따리를 싸' in g for g in s['go']), 10, '돌아온 뒤 단계가 이어지지 않는다')
     # ⑤ 돌아온 직후 그림 부름이 아직 안 오는 기기: 시계가 이어 준다(보따리 싸는 연출이 끝까지 간다)
     pg.evaluate(FREEZE); time.sleep(.2); r.click_text('보따리를 싸 주세요', '.bar .go')
-    rep['pack_frozen'] = wait_for(lambda s: any('길을 떠난다' in g for g in s['go']), 120, '그림이 멈춘 화면에서 보따리 싸기가 끝나지 않는다'); pg.evaluate(THAW); time.sleep(.5)
+    t0 = time.time(); r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); rep['pack_frozen'] = round(time.time() - t0, 1)  # 말풍선은 눌러 넘긴다(사람이 하듯). 그림 부름은 끝까지 끊긴 채다
+    d5 = pg.evaluate(STATE); assert d5['drives'] > db['drives'] + 20, f'보따리 싸는 동안 시계가 무대를 돌리지 않았다 {d5}'; pg.evaluate(THAW); time.sleep(.5)
     r.shot('pulse_end'); r.checks(); r.close(); r.ctx.close(); print(json.dumps({'pulse': rep}, ensure_ascii=False)); return rep
 
 
@@ -283,3 +286,84 @@ def taps(G, br, base, a):
         assert not found, f'[{nm}] 누르는 자리: ' + ' | '.join(found[:14])
         r.errors.extend(r2.errors); r.external.extend(r2.external); r.checks(); r2.close(); r.ctx.close(); rep[nm] = 'ok'
     print(json.dumps({'taps': rep}, ensure_ascii=False)); return rep
+
+
+# 한 화면 안에서 같은 글이 두 번 보이는가. 카드는 눈에 보이는 글 줄 모두(접어 둔 것은 뺀다), 풀이 갈래는 안내·머리 글(.fine .lead .one .body .note)을 본다.
+# 대목마다 붙는 표시(.fine.maybe: 「…까지 넣으면 이 글은 달라집니다」)는 그 대목을 가리키는 말이라 뺀다.
+DUP_CARD = """() => { const c = document.querySelector('.pcard'); if (!c) return null; const seen = new Map(), out = [];
+  for (const e of c.querySelectorAll('p, b, span, h2, h3, li, summary')) { const shut = e.closest('details:not([open])'); if (e.children.length || !e.getClientRects().length || (shut && !e.closest('summary'))) continue; /* 접어 둔 글(더 보기, 왜?)은 눈에 보이지 않는다 */ const t = e.textContent.replace(/\\s+/g, ' ').trim(); if (t.length < 10) continue; seen.set(t, (seen.get(t) || 0) + 1); }
+  for (const [t, n] of seen) if (n > 1) out.push(n + '번: ' + t.slice(0, 40)); return out; }"""
+DUP_TAB = """() => { const p = document.querySelector('.res .panel:not([hidden])'); if (!p) return null; const seen = new Map(), out = [];
+  for (const e of p.querySelectorAll('p.fine:not(.maybe), p.lead, p.one, p.body, p.note, p.kept')) { const t = e.textContent.replace(/\\s+/g, ' ').trim(); if (t.length < 10) continue; seen.set(t, (seen.get(t) || 0) + 1); }
+  for (const [t, n] of seen) if (n > 1) out.push(n + '번: ' + t.slice(0, 40)); return out; }"""
+
+
+def twice(G, br, base, a):
+    """결과 화면에서 같은 안내 글이 두 번 나오지 않는다: 카드 일곱 장을 넘기며 한 장씩, 자세한 풀이의 갈래마다 본다."""
+    rep = {}; found = []
+    for nm, q in (('first', 'q=high&nosw=1&rm=1&at=result'), ('short', 'q=high&nosw=1&rm=1&plan=short&at=result')):
+        r = G.Run(br, base, 'twice_' + nm, (390, 844), q, a.shots); pg = r.pg
+        pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.wait_for_selector('.pcard', timeout=60000); time.sleep(1.0); n = 0
+        for i in range(9):
+            nx = pg.locator('[data-a=next]')
+            if not nx.count() or not nx.first.is_visible(): break
+            time.sleep(.6); d = pg.evaluate(DUP_CARD); n += 1; title = pg.evaluate("(document.querySelector('.pcard .ribbon') || {}).textContent || ''")
+            if d: found.extend(f'[{nm}] 카드 「{title}」 {x}' for x in d); r.shot(f'card{i}')
+            last = '자세한' in nx.first.inner_text(); nx.first.click(); time.sleep(.8)
+            if last: break
+        assert n >= 6, f'[{nm}] 카드를 다 넘기지 못했다({n}장)'
+        pg.wait_for_selector('.res .tabs [role=tab]', timeout=8000); tabs = pg.locator('.res .tabs [role=tab]'); assert tabs.count() >= 3, f'[{nm}] 풀이 갈래가 셋이 안 된다'
+        for i in range(tabs.count()):
+            tabs.nth(i).click(); time.sleep(.5); d = pg.evaluate(DUP_TAB); name = tabs.nth(i).inner_text().strip()
+            if d: found.extend(f'[{nm}] 갈래 「{name}」 {x}' for x in d)
+        r.checks(); r.close(); r.ctx.close(); rep[nm] = n
+    assert not found, '같은 글이 두 번 나온다: ' + ' | '.join(found[:12])
+    print(json.dumps({'twice': rep}, ensure_ascii=False)); return rep
+
+
+# 고르는 판(.pick)의 단추와 글 칸: 화면 밖으로 나가지 않고 서로 겹치지 않는다
+PICKS = """() => { const W = innerWidth, bad = [], es = [...document.querySelectorAll('.pick button, .pick input')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'), nm = (e) => (e.getAttribute('aria-label') || e.textContent || e.id || '').trim().slice(0, 14);
+  const bs = es.map(e => e.getBoundingClientRect());
+  bs.forEach((r, i) => { if (r.left < -.5 || r.right > W + .5) bad.push(nm(es[i]) + ' 화면 밖 ' + Math.round(r.left) + '~' + Math.round(r.right)); });
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ox > 1 && oy > 1 && !es[i].contains(es[j]) && !es[j].contains(es[i])) bad.push(nm(es[i]) + ' / ' + nm(es[j]) + ' 겹침 ' + Math.round(ox) + 'x' + Math.round(oy)); }
+  return bad; }"""
+# 길 고르기: 이름표 셋이 화면 안에 있고 서로, 또 말풍선과 겹치지 않는다. 이름표를 짚었을 때 다른 길이 잡히지 않고, 단추 한가운데는 제 단추다
+ROADS = """() => { const W = innerWidth, bad = [], bs = [...document.querySelectorAll('.tgt.road')], bub = document.querySelector('.bubble.on'), bb = bub ? bub.getBoundingClientRect().bottom : 0;
+  const hs = bs.map(b => b.querySelector('.hint').getBoundingClientRect()), nm = (i) => bs[i].dataset.road;
+  hs.forEach((r, i) => { if (r.left < -.5 || r.right > W + .5) bad.push(nm(i) + ' 이름표가 화면 밖 ' + Math.round(r.left) + '~' + Math.round(r.right)); if (r.top < bb - 1) bad.push(nm(i) + ' 이름표가 말풍선에 깔림'); 
+    const t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2), o = t && t.closest('.tgt.road'); if (o && o !== bs[i]) bad.push(nm(i) + ' 이름표를 짚으면 ' + o.dataset.road);
+    const c = bs[i].getBoundingClientRect(), u = document.elementFromPoint((c.left + c.right) / 2, (c.top + c.bottom) / 2); if (!u || u.closest('.tgt.road') !== bs[i]) bad.push(nm(i) + ' 단추 한가운데가 제 단추가 아니다'); });
+  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) { const a = hs[i], b = hs[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ox > 1 && oy > 1) bad.push(nm(i) + ' / ' + nm(j) + ' 이름표 겹침 ' + Math.round(ox) + 'x' + Math.round(oy)); }
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i].getBoundingClientRect(), b = bs[j].getBoundingClientRect(), ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ox > 1 && oy > 1) bad.push(nm(i) + ' / ' + nm(j) + ' 단추 겹침 ' + Math.round(ox) + 'x' + Math.round(oy)); }
+  return { n: bs.length, bad }; }"""
+
+
+def narrow(G, br, base, a):
+    """아주 좁은 화면에서 동물 고르기·이름 짓기·길 고르기의 단추가 화면 밖으로 나가거나 겹치지 않고, 고른 길이 그대로 잡힌다."""
+    rep = {}
+    for size, road in (((320, 568), 'full'), ((300, 650), 'deep'), ((390, 844), 'short')):
+        nm = f'narrow{size[0]}'; r = G.Run(br, base, nm, size, 'q=high&nosw=1&rm=1&at=pack', a.shots); pg = r.pg; found = []; seen = set(); r.keep_pick = True; r.keep_name = True  # 고르는 판을 재고 나서 손수 넘긴다
+        pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000); pg.evaluate('__app.planFixed = false'); t0 = time.time()  # 주소로 들어오면 길이 정해져 있으므로 고르는 자리를 연다
+        while not pg.locator('.tgt.road').count():
+            assert time.time() - t0 < 80, f'[{nm}] 길 고르기가 나오지 않았다: {r.probe()}'
+            p = r.probe(); go = pg.locator('.bar .go')
+            if p['naming'] or p['pick']:
+                k = 'name' if p['naming'] else 'animal'
+                if k not in seen:
+                    seen.add(k); time.sleep(.8); found.extend(f'{k}: {b}' for b in pg.evaluate(PICKS)); r.shot(k)
+                    if k == 'animal' and pg.locator('.pick [data-a=more]').count() and pg.locator('.pick [data-a=more]').first.is_visible():  # 다른 동물을 펼친 판도 잰다
+                        pg.evaluate("document.querySelector('.pick [data-a=more]').click()"); time.sleep(1.2); found.extend(f'animal_more: {b}' for b in pg.evaluate(PICKS)); r.shot('animal_more')
+                pg.evaluate("(() => { const b = document.querySelector('.pick.naming [data-a=skip]') || document.querySelector('.pick [data-a=go]'); if (b) b.click(); })()")
+            elif go.count() and go.first.is_visible() and not p['sheet']: go.first.click()
+            elif p['wait']: pg.evaluate("document.querySelector('.bubble').click()")
+            time.sleep(.3)
+        time.sleep(1.2); d = pg.evaluate(ROADS); r.shot('roads'); assert d['n'] == 3, d; found.extend(f'road: {b}' for b in d['bad'])
+        assert 'animal' in seen, f'[{nm}] 동물 고르는 자리를 지나지 않았다 {seen}'
+        assert not found, f'[{nm}] ' + ' | '.join(found[:12])
+        bx = pg.locator(f'.tgt.road[data-road={road}]').bounding_box(); pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2); t0 = time.time()
+        took = lambda: pg.evaluate("(() => { const g = [...document.querySelectorAll('.bar .go')].map(e => e.textContent.trim()); return document.querySelector('.tgt.road') ? '' : g.some(t => t.includes('스무 결')) ? 'deep' : __app.planName; })()")  # 깊은 길은 도막을 한 번 더 묻는다
+        while took() != road:
+            assert time.time() - t0 < 12, f"[{nm}] {road} 길을 눌렀는데 잡히지 않았다: {took()} {r.probe()['go']}"
+            time.sleep(.3)
+        r.checks(); r.close(); r.ctx.close(); rep[nm] = 'ok'
+    print(json.dumps({'narrow': rep}, ensure_ascii=False)); return rep

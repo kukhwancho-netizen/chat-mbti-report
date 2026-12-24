@@ -72,7 +72,7 @@ function cardHtml(c, asks, askable, head = '', link = null) {
   const jars = items.filter((it) => it.ask), folded = items.filter((it) => it.folded && !it.ask), open = items.filter((it) => !it.folded && !it.ask);
   const why = [...whyLines(c), ...open.flatMap(whyLines)].filter((t, i, a) => a.indexOf(t) === i);
   const ask = (a, html, cls) => { if (!askable) return ''; asks.push(a); return `<button type="button" class="${cls}" data-ask="${asks.length - 1}">${html}</button>`; };
-  const jarHtml = jars.map((it) => (askable ? ask(it.ask, `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
+  const jarHtml = jars.map((it) => (askable ? ask(it.ask, shown.has(it.text) ? `<b>${esc(it.name || it.title || '')}</b><span>우물에서 열기</span>` /* 앞면에 이미 크게 적힌 글은 단지에 한 번 더 적지 않는다 */ : `<b>${esc(it.name)}</b><span>${esc(it.text || '우물에서 열기')}</span>`, 'jar') : `<p class="fine2">${esc(it.name)}</p>`)).join('');
   const share = c.kind === 'share' ? `<div class="spick">${list(c.options).map((k) => `<button type="button" class="cbtn sm b2" data-share="${esc(k)}">${k === 'gukbap' ? '국밥 카드로' : '별호 카드로'}</button>`).join('')}</div>${link ? `<button type="button" class="cbtn sm b2 linkb" data-link>${esc(link.label)}</button><p class="fine2 lk">${esc(link.note)}</p>` : ''}` : '';
   return `<article class="pcard k-${esc(c.kind)}" data-card="${esc(c.id)}">${head ? `<p class="gname">${esc(head)}</p>` : ''}<h2 class="ribbon" tabindex="-1">${esc(c.title)}</h2>${c.kind === 'share' ? '' : `<i class="tier t-${esc(c.tier)}">${TIER[c.tier] || ''}</i>`}
     ${c.kind === 'share' ? `<p class="say">${esc(c.text || '')}</p>` : frontHtml(c)}${share}${jarHtml}

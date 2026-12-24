@@ -224,7 +224,6 @@ export class Journey {
       // 누르는 자리와 이름표가 겹치지 않게 화면에서 서로 밀어낸다. 한 사람 몫은 네모 둘(누르는 자리, 그 위 이름표)로 본다.
       if (!(tick % 40)) for (const e of els) if (!e.el.classList.contains('focus')) { e.lw = Math.max(40, e.hint.offsetWidth + 4); e.lh = Math.max(20, e.hint.offsetHeight); }
       if (!(tick % 10)) { const cp = ui.cap.classList.contains('on') && ui.cap.querySelector('p'); low = Math.max(150, cp ? st.h - cp.getBoundingClientRect().top + TGT / 2 + 8 : 0); } /* 작은 화면에서 긴 자막이 누르는 자리를 덮지 않게, 자막 위까지만 내려간다 */
-      if (!(tick++ % 8)) for (const e of els) { const on = e.el.classList.contains('focus'), w2 = on ? e.hint.offsetWidth / 2 + 4 : 0, dx = on ? Math.round(clamp(e.x, Math.min(w2, st.w / 2), Math.max(st.w - w2, st.w / 2)) - e.x) : 0; if (dx !== (e.hx || 0)) { e.hx = dx; e.hint.style.left = dx ? `calc(50% + ${dx}px)` : ''; } } /* 살펴보는 동안 커진 이름표가 화면 밖으로 나가면 이름표만 안으로 민다(누르는 자리는 그대로 둔다: 두 번째 손길이 빗나가지 않게) */
       const H = TGT / 2, fit = (e) => { const mx = Math.max(H + 6, e.lw / 2 + 6); e.x = clamp(e.x, Math.min(mx, st.w / 2), Math.max(st.w - mx, st.w / 2)); e.y = clamp(e.y, 110 + e.lh, Math.max(110 + e.lh, st.h - low)); };
       const boxes = (e) => [[e.x - H, e.y - H, e.x + H, e.y + H], [e.x - e.lw / 2, e.y - H + 4 - e.lh, e.x + e.lw / 2, e.y - H + 4]];
       for (const e of els) fit(e);
@@ -235,6 +234,7 @@ export class Journey {
           if (!bx && !by) continue; hit = true; a.x += bx * .52; c.x -= bx * .52; a.y += by * .52; c.y -= by * .52; fit(a); fit(c); }
         if (!hit) break; }
       for (const e of els) e.el.style.transform = `translate(${Math.round(e.x)}px,${Math.round(e.y)}px)`;
+      if (!(tick++ % 4)) for (const e of els) { const on = e.el.classList.contains('focus'), w2 = on ? e.hint.offsetWidth / 2 + 4 : 0, dx = on ? Math.round(clamp(e.x, Math.min(w2, st.w / 2), Math.max(st.w - w2, st.w / 2)) - e.x) : 0; if (dx !== (e.hx || 0)) { e.hx = dx; e.hint.style.left = dx ? `calc(50% + ${dx}px)` : ''; } } /* 살펴보는 동안 커진 이름표가 화면 밖으로 나가면 이름표만 안으로 민다(누르는 자리는 그대로 둔다: 두 번째 손길이 빗나가지 않게). 자리를 다 잡은 뒤의 x로 잰다 */
       if (hold) { hold.t += dt; const t = b.targets.get(hold.id); t.marker.hold = clamp(hold.t / .6); if (hold.t >= .6) { const ch = hold.ch; hold = null; commit(ch); } }
     };
     // 손을 뗀 자리가 다른 단추 위여도 길게 누르기가 남아 저절로 고르지 않게 한다

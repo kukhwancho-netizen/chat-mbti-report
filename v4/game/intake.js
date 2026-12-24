@@ -398,9 +398,13 @@ export class Intake {
       // 길등 단추의 자리: 말풍선 아래로 내리고, 같은 높이에 걸린 이름표끼리는 옆으로 민다(작은 화면에서 긴 말풍선이 길등을 덮고 이름표가 맞붙던 것)
       let fr = 0, top = 0; const row = [...posts].sort((a, b) => a.x - b.x);
       st.onFrame = () => {
-        if (!(fr++ % 15)) { top = ui.bubble.hidden ? 0 : ui.bubble.getBoundingClientRect().bottom; for (const p of posts) { p.hw = Math.max(96, p.el.firstChild.offsetWidth); p.hh = p.el.firstChild.offsetHeight; } }
+        if (!(fr++ % 15)) { top = ui.bubble.hidden ? 0 : ui.bubble.getBoundingClientRect().bottom; for (const p of posts) { p.bw = p.el.offsetWidth; p.hw = Math.max(p.bw, p.el.firstChild.offsetWidth); p.hh = p.el.firstChild.offsetHeight; } }
         for (const p of posts) { tmp.set(p.x, .62, p.o.position.z); const q = st.project(tmp, pos), m = p.hw / 2 + 4; p.sx = clamp(q.x, Math.min(m, st.w / 2), Math.max(st.w - m, st.w / 2)); p.sy = clamp(q.y, top + 62 + p.hh, Math.max(top + 62 + p.hh, st.h - 70)); }
-        for (let n = 0; n < 8; n++) for (let i = 0; i + 1 < row.length; i++) { const a = row[i], b = row[i + 1]; if (Math.abs(a.sy - b.sy) >= 114 + Math.max(a.hh, b.hh)) continue; const d = (a.hw + b.hw) / 2 + 6 - (b.sx - a.sx); if (d > 0) { a.sx = Math.max(Math.min(a.hw / 2 + 4, st.w / 2), a.sx - d / 2); b.sx = Math.min(Math.max(st.w - b.hw / 2 - 4, st.w / 2), b.sx + d / 2); } }
+        const need = (a, b, w) => (w(a) + w(b)) / 2 + 6 - (b.sx - a.sx), wide = (p) => p.hw, slim = (p) => p.bw;
+        const push = (w) => { for (let n = 0; n < 8; n++) for (let i = 0; i + 1 < row.length; i++) { const a = row[i], b = row[i + 1]; if (Math.abs(a.sy - b.sy) >= 114 + Math.max(a.hh, b.hh)) continue; const d = need(a, b, w); if (d > 0) { a.sx = Math.max(Math.min(a.hw / 2 + 4, st.w / 2), a.sx - d / 2); b.sx = Math.min(Math.max(st.w - b.hw / 2 - 4, st.w / 2), b.sx + d / 2); } } };
+        push(wide);
+        if (row.some((a, i) => i + 1 < row.length && Math.abs(a.sy - row[i + 1].sy) < 114 + Math.max(a.hh, row[i + 1].hh) && need(a, row[i + 1], wide) > 1)) { /* 이름표 셋이 한 줄에 다 안 들어가는 좁은 화면: 하나 걸러 한 칸 내려 엇갈려 놓는다 */
+          row.forEach((p, i) => { if (i % 2) p.sy = Math.min(p.sy + p.hh + 8, Math.max(p.sy, st.h - 70)); }); push(slim); }
         for (const p of posts) p.el.style.transform = `translate(${Math.round(p.sx)}px,${Math.round(p.sy)}px)`;
       }; st.onFrame();
     });
