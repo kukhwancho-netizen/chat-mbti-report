@@ -16,6 +16,6 @@ export default {
   build: ({ st, m, kid, f, x, z0 }) => {
     const put = (g, px, pz, k = 1) => { g.position.set(px, 0, pz); g.scale.setScalar(k); g.traverse((q) => { q.userData.noBlock = true; if (q.userData.tick) st.tickers.push(q.userData.tick); }); st.world.add(g); return g; };
     put(rest(), x + f * .5, z0 - .12, 1).rotation.y = -f * .3; const c = put(coat(f), x - f * .02, z0 + .02), R = kid.root, a = m.choiceId, foot = { steady: 1, stay: 1.7 }[a] || 0, turn = a === 'picture' ? .22 : 0;
-    R.position.x = x - f * .12; let t = 0; const up = kid.update; kid.update = (dt, ...o) => { t += dt; up(dt, ...o); const b = Math.sin(t * 1.5) * .02, w = turn * Math.sin(t * .8); R.rotation.x = -.34; R.rotation.z = -f * (LEAN + b + w); c.scale.set(1 + b * .5, 1 + b * 1.5, 1 + b); c.rotation.z = -f * w * .3; if (foot) c.position.y = Math.max(0, Math.sin(t * 2.4 * foot)) * .025; };
+    R.position.x = x - f * .12; R.rotation.x = -.34; R.rotation.z = -f * LEAN; let t = 0; const up = kid.update; kid.update = (dt, ...o) => { t += dt; up(dt, ...o); const b = Math.sin(t * 1.5) * .02, w = turn * Math.sin(t * .8); R.rotation.x = -.34; R.rotation.z = -f * (LEAN + b + w); c.scale.set(1 + b * .5, 1 + b * 1.5, 1 + b); c.rotation.z = -f * w * .3; if (foot) c.position.y = Math.max(0, Math.sin(t * 2.4 * foot)) * .025; };
   },
 };
