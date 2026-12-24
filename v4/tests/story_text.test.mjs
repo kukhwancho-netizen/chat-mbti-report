@@ -123,9 +123,13 @@ test('고장의 이름과 때는 엔진의 표 한 곳에서 나오고, 화면�
   assert.equal(ENDING.title, '이름이 적힌 문');
   assert.deepEqual([...REGIONS, ENDING].map((r) => r.stageTitle), ['어린 날', '열몇 살', '스무 살 무렵', '일하는 날들', '반쯤 건너온 날들', '나누며 지내는 날들', '머리가 하얘진 날들', '동틀 무렵']);
   // 결과에 붙는 때 말(moment)이 고장을 부를 때는 이 이름을 쓴다(옛 이름이 남지 않았다)
-  const old = /안개 낀 다리|그림자 주막|거북 계단|사공 없는 나루|물 든 마을|별 뜨는 고개|동트는 고개'|주막의 밤|끝없는 돌계단|돌계단에서|물이 든 마을|어린 시절|일하는 나이|삶의 한가운데|돌보고 나누는|늙어서/;
+  const old = /안개 낀 다리|그림자 주막|거북 계단|사공 없는 나루|물 든 마을|별 뜨는 고개|주막의 밤|끝없는 돌계단|돌계단에서|물이 든 마을|어린 시절|일하는 나이|삶의 한가운데|돌보고 나누는|늙어서/;
   for (const s of SCENES.filter((x) => x.kind === 'choice')) for (const c of s.choices) assert.ok(!old.test(c.moment), `${s.id}/${c.id}: ${c.moment}`);
-  for (const src of ['../game/story.js', '../game/result.js', '../game/journey.js', '../game/intake.js', '../game/flat.js', '../game/cards.js', '../game/cast.js', '../index.html']) assert.ok(!old.test(read(src)), `${src}에 옛 이름이 남았다`);
+  for (const src of ['../game/story.js', '../game/result.js', '../game/journey.js', '../game/intake.js', '../game/flat.js', '../game/cards.js', '../game/cast.js', '../index.html']) {
+    assert.ok(!old.test(read(src)), `${src}에 옛 이름이 남았다`);
+    // 끝 장면의 옛 이름은 개발용 주석에 아직 남아 있어, 주석을 걷어 낸 코드에서 본다
+    assert.ok(!/동트는 고개/.test(read(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${src}에 끝 장면의 옛 이름이 남았다`);
+  }
 });
 
 test('같은 낱말은 한 곳에서 꺼내 쓴다: 여행자, 이름 카드의 머리말, 대답 단추, 첫 화면 한 줄', () => {
