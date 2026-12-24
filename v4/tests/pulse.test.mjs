@@ -70,6 +70,21 @@ test('retire: 끝난 판의 물건은 무엇을 시켜도 아무 일도 하지 �
   assert.equal(await Promise.race([Promise.resolve(ui).then(() => 'ok'), wait(30).then(() => 'hang')]), 'ok', '잠재운 물건 자체를 기다리면 멈추지 않는다(물건은 값이다)');
 });
 
+test('retire: 이어 쓴 약속(.then.catch)과 글자로 바꾸기도 깨지지 않는다', async () => {
+  class UI { sheet() { return Promise.resolve(1); } } const ui = new UI(); retire(ui); let went = false;
+  assert.doesNotThrow(() => { ui.sheet().then(() => { went = true; }).catch(() => { went = true; }).finally(() => { went = true; }); }, '끝난 판의 일을 .then으로 이었더니 터졌다');
+  (async () => { await ui.sheet().then(() => 1); went = true; })();
+  await wait(40); assert.equal(went, false, '끝난 판의 흐름이 .then을 지나 이어졌다');
+  assert.doesNotThrow(() => `${ui}` + (ui + 1) + (ui == 0) + `${VOID}`, '끝난 판의 물건을 글자로 바꾸다 터졌다');
+});
+
+test('keepPulse: 돌리는 사이 멈춤 창이 뜨거나 판이 끝나면 거기서 그친다. 돌아온 직후에는 자리를 비운 시간을 따라잡지 않는다', () => {
+  let now = 0; const st = fakeStage(), P = keepPulse(st, { now: () => now, every: 1e9 }); clearInterval(P.timer);
+  const frame = st.frame; let n = 0; st.frame = function (dt, raw) { if (++n === 3) this.paused = true; return frame.call(this, dt, raw); }; // 세 번째 걸음에서 멈춤 창이 뜬다
+  st.frame(.016, 16); n = 0; now += 450; P.tick(); now += 200; assert.equal(P.tick(), 'drive'); assert.equal(n, 3, `멈춤 창이 뜬 뒤에도 ${n - 3}걸음을 더 돌렸다`);
+  assert.equal(typeof P.stop, 'function'); P.stop();
+});
+
 test('retire: 남겨 둘 값은 남는다(무대의 running=false: 그림 부름과 시계가 이것을 보고 그만둔다)', () => {
   const st = { running: true, paused: true, frame() { throw new Error('끝난 무대가 돌았다'); }, tweens: { tick() { throw new Error('x'); } } };
   retire(st.tweens); retire(st, { running: false });

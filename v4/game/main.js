@@ -150,11 +150,12 @@ function pauseMenu(app) {
 // 처음으로 돌아가기: 창을 새로 열지 않고 무대와 화면만 새로 짓는다. 고른 그림(pen.js의 변수), 소리, 움직임 줄이기, 지난 여정은 이 창의 메모리에 그대로 남는다.
 // 태어난 때·이름·고른 길은 옛 판과 함께 버린다. 기기와 주소에는 아무것도 쓰지 않는다. 못 하게 되면 false를 돌려주고, 부른 쪽이 예전처럼 창을 새로 연다.
 export function startOver(app) {
-  if (!opened || app.dead || document.querySelector('canvas.stage2')) return false; /* 그림판을 새로 깔아 쓰던 창(phone.js)은 새로 연다 */
+  if (!opened || app.dead || document.querySelector('canvas.stage2') || (app.stage && app.stage.lost)) return false; /* 그림판을 새로 깔아 쓰던 창(phone.js)과 그림판을 잃은 채인 창은 새로 연다 */
   const st = app.stage, carry = { audio: app.audio, past: app.past, reduced: app.reduced, offline: app.offline }, gl = !!(opened.gl && app.gl !== false), keepSw = !!app.query.get('nosw');
   try {
-    app.walking = false; app.dead = true; if (app.unhook) app.unhook(); if (app.intake) app.intake.destroy();
-    if (st) { st.running = false; scrap(st); retire(st.tweens); retire(st, { running: false }); }
+    app.walking = false; app.dead = true; if (app.unhook) app.unhook(); if (app.pulse && app.pulse.stop) app.pulse.stop();
+    if (st) { st.running = false; scrap(st); } if (app.intake) app.intake.destroy(); /* 손에 든 물건(카메라에 붙어 있다)까지 치운 뒤에 뗀다 */
+    if (st) { retire(st.tweens); retire(st, { running: false }); }
     retire(app.ui); app.ui = app.stage = app.audio = app.intake = VOID; /* 옛 판에서 기다리던 것들은 여기서 멈춘다 */
     const root = document.getElementById('ui'), fade = document.getElementById('fade'); root.textContent = ''; root.inert = false; fade.className = 'on';
     for (const e of document.querySelectorAll('body > .title-card')) e.remove();
@@ -167,7 +168,7 @@ export function startOver(app) {
 // 옛 무대가 그림판에 올려 둔 것을 치우고, 그림판을 처음 상태로 돌려놓는다(새 무대가 같은 그림판을 이어 쓴다)
 function scrap(st) {
   const seen = new Set(), drop = (x) => { if (x && typeof x.dispose === 'function' && !seen.has(x)) { seen.add(x); try { x.dispose(); } catch (_) { /* 이미 치운 것 */ } } };
-  try { st.scene.traverse((o) => { drop(o.geometry); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) drop(v); for (const u of Object.values(m.uniforms || {})) if (u && u.value && u.value.isTexture) drop(u.value); drop(m); } if (o.shadow && o.shadow.map) { drop(o.shadow.map); o.shadow.map = null; } }); } catch (_) { /* 치우다 만 것은 그림판이 닫힐 때 함께 사라진다 */ }
+  try { drop(st.scene.background); drop(st.scene.environment); st.scene.traverse((o) => { drop(o.geometry); drop(o.skeleton); if (o.isInstancedMesh) drop(o); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) drop(v); for (const u of Object.values(m.uniforms || {})) if (u && u.value && u.value.isTexture) drop(u.value); drop(m); } if (o.shadow && o.shadow.map) { drop(o.shadow.map); o.shadow.map = null; } }); } catch (_) { /* 치우다 만 것은 그림판이 닫힐 때 함께 사라진다 */ }
   try { if (st.pen) st.pen.dispose(); st.renderer.resetState(); st.renderer.dispose(); const gl = st.renderer.getContext(); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); /* 그림을 올리던 설정이 남아 있으면 새 무대가 첫 그림을 올릴 때 브라우저가 경고한다 */ } catch (_) { /* 위와 같다 */ }
 }
 // 길에서 부를 이름을 바꾼다(창 안에서만 쓴다)

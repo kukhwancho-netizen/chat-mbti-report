@@ -15,27 +15,31 @@ export function soon(fn, ms = 120) {
 export function keepPulse(stage, { gap = 400, every = 200, now = () => performance.now() } = {}) {
   const proto = stage.frame; let last = now(), mark = -1, driving = false, byClock = false; const P = { drives: 0 };
   stage.frame = function (dt, raw) { if (!driving) byClock = false; last = now(); const r = proto.call(this, dt, raw); last = now(); return r; };
+  const idleNow = () => stage.running === true && !stage.paused && !stage.lost && !(typeof document !== 'undefined' && document.hidden);
+  const back = () => { last = now(); mark = -1; byClock = false; }; // 다른 앱에 다녀온 사이(시계마저 멈춘 기기) 흐른 시간은 따라잡지 않는다
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', back);
+  P.stop = () => { clearInterval(P.timer); if (typeof document !== 'undefined' && document.removeEventListener) document.removeEventListener('visibilitychange', back); };
   P.tick = () => {
     if (stage.running !== true) return 'stop';
     if (stage.paused || stage.lost || (typeof document !== 'undefined' && document.hidden)) { mark = -1; last = now(); byClock = false; return 'rest'; } // 쉬는 동안 흐른 시간은 따라잡지 않는다
     const idle = now() - last;
     if (!byClock) { if (idle < gap) { mark = -1; return 'ok'; } if (mark !== last) { mark = last; return 'watch'; } } else if (idle < 30) return 'ok';
     let left = Math.min(.5, idle / 1000); driving = true; byClock = true; P.drives++;
-    try { while (left > .001) { const dt = Math.min(.05, left); stage.frame(dt, 0); left -= dt; } } finally { driving = false; }
+    try { while (left > .001 && idleNow()) { const dt = Math.min(.05, left); stage.frame(dt, 0); left -= dt; } } finally { driving = false; } // 돌리는 사이 멈춤 창이 뜨거나 판이 끝나면 거기서 그친다
     return 'drive';
   };
-  P.timer = setInterval(() => { if (P.tick() === 'stop') clearInterval(P.timer); }, every);
+  P.timer = setInterval(() => { if (P.tick() === 'stop') P.stop(); }, every);
   return P;
 }
 
 // ---------- 끝난 판 잠재우기 ----------
 // 아무 일도 하지 않고 아무것도 돌려주지 않는 것. 무엇을 읽어도, 불러도 자기 자신이고, 기다리면(await) 끝나지 않는다.
-const never = () => {};
+const never = () => new Promise(() => {}); // .then(…).catch(…)로 이어 쓴 자리도 깨지지 않고, 끝나지 않는 약속을 받는다
 export const VOID = new Proxy(function () {}, {
   get: (t, k) => (k === 'then' ? never : k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : typeof k === 'symbol' ? undefined : k === 'length' ? 0 : VOID),
   apply: () => VOID, construct: () => VOID, set: () => true, deleteProperty: () => true, has: () => false,
 });
-const GONE = new Proxy({}, { get: (t, k) => (k === 'then' || typeof k === 'symbol' ? undefined : VOID), set: () => true });
+const GONE = new Proxy({}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' || typeof k === 'symbol' ? undefined : VOID), set: () => true });
 /** 끝난 판의 물건(화면 도구, 무대)을 잠재운다: 가진 것은 모두 비우고, 어떤 일을 시켜도 아무 일도 일어나지 않으며, 그 일을 기다리던 흐름은 거기서 멈춘다. keep은 남겨 둘 값 */
 export function retire(o, keep = {}) {
   if (!o || (typeof o !== 'object' && typeof o !== 'function') || o === VOID) return;
