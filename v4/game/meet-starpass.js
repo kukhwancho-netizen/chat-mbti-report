@@ -5,9 +5,9 @@ import { PAPER } from './pen.js';
 
 // 만나는 나의 정수리에 흰 머리 한 줌을 얹는다. 동물마다 머리의 꼴이 달라, 위에서 내려다본 자리를 찾아 얹는다
 function build({ kid }) {
-  const h = kid.head; if (!h) return; kid.root.updateMatrixWorld(true); const c = h.getWorldPosition(new THREE.Vector3()), ears = new Set(), hit = [];
+  const h = kid.head; if (!h) return; kid.root.updateWorldMatrix(true, true); const c = h.getWorldPosition(new THREE.Vector3()), ears = new Set(), hit = [];
   (kid.ears || []).forEach((e) => e && e.traverse && e.traverse((o) => ears.add(o))); const ray = new THREE.Raycaster(c.clone().add(new THREE.Vector3(0, 3, 0)), new THREE.Vector3(0, -1, 0)); h.traverse((o) => { if (o.isMesh && o.visible && !ears.has(o) && !o.userData.outline) hit.push(...ray.intersectObject(o, false)); });
-  hit.sort((a, b) => a.distance - b.distance); if (!hit.length) return; const top = h.worldToLocal(hit[0].point.clone()), u = 1 / h.getWorldScale(new THREE.Vector3()).x, p = new Part();
+  hit.sort((a, b) => a.distance - b.distance); if (!hit.length) return; const top = h.worldToLocal(hit[0].point.clone()), u = 1 / h.getWorldScale(new THREE.Vector3()).y, p = new Part();
   for (const [x, y, z, r, a] of [[0, .012, .07, .075, 0], [-.085, -.005, .06, .062, .5], [.085, -.005, .06, .062, -.5], [-.04, .03, .02, .06, .3], [.05, .025, .01, .058, -.3], [.015, .06, .04, .034, .5]]) p.add(G.ball(9), PAPER, x * u, y * u, z * u, r * u, r * u * .86, r * u * .9, 0, 0, a);
   const m = p.mesh({ lift: .3, shadow: false }); m.position.copy(top); m.userData.noBlock = true; h.add(m);
 }
