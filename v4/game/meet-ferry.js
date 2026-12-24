@@ -5,7 +5,7 @@ const module = {
   self: { age: 46, size: 1, calm: true }, where: '강', doorAt: [-.72, .02, -2.9],
   sets: {
     'ferry_empty:row': ['tinyboat', .58, 'wait', NEAR], 'ferry_empty:hours': ['threestars', .82, 'wait', NEAR], 'ferry_empty:drift': ['ripple', .8, 'wait', { ...NEAR, pose: 'sit' }],
-    'ferry_oars:lead': ['shortoar', .85, 'wait', { dx: .46, dz: .34 }], 'ferry_oars:follow': ['ripple', .95, 'wait', { ...NEAR, pose: 'sit' }], 'ferry_oars:bow': ['lantern', 1.1, 'wait', NEAR],
+    'ferry_oars:lead': ['shortoar', .85, 'wait', { dx: .46, dz: .34 }], 'ferry_oars:follow': ['ripple', .95, 'wait', { ...NEAR, pose: 'sit' }], 'ferry_oars:bow': ['lantern', .74, 'wait', { dx: .34, dz: .56 }],
     'ferry_knot:undo': ['loose', .72, 'make', NEAR], 'ferry_knot:guide': ['book', .85, 'wait', NEAR], 'ferry_knot:star': ['starboat', .56, 'wait', NEAR],
     'ferry_lights:own': ['lines', .85, 'wait', NEAR], 'ferry_lights:hear': ['shell', 1.1, 'listen', NEAR], 'ferry_lights:faces': ['bubbles', 1.1, 'wait', { dx: -.42, dz: -.55 }],
     'ferry_letter:decode': ['four', .82, 'wait', NEAR], 'ferry_letter:continue': ['ink', .72, 'make', { dx: .32, dz: .52 }], 'ferry_letter:entrust': ['wave', .72, 'wait', { dx: .3, dz: .55 }],
