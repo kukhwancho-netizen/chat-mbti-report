@@ -986,14 +986,15 @@ def t_bundle(br, tmp, shots, out):
         pg.locator('.sheet.credits details summary').first.click(); G.wait_js(pg, "(() => { const f = document.querySelector('.sheet.credits details[open] iframe'); try { return !!f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.includes('Permission is hereby granted'); } catch (_) { return false; } })()", 15)
         rep['license_frame'] = pg.evaluate("document.querySelector('.sheet.credits details[open] iframe').contentWindow.location.href"); assert rep['license_frame'] == home + 'vendor/three-LICENSE.txt', rep['license_frame']
         r.shot('bundle_license'); close_credits(pg, f['before']); rep['back_in_place'] = True
+        # 파일을 기기에 다 갖춘 뒤에 걷는다(갖추는 동안에는 화면이 버벅여 손으로 미는 시험이 흔들린다)
+        t0 = time.time()
+        while pg.evaluate("document.documentElement.dataset.offline") != 'ready': assert time.time() - t0 < 60, f"서비스 워커가 파일을 다 모으지 못했다: {pg.evaluate('__app.offline')}"; time.sleep(.3)
         # 처음부터 결과까지
         r.intake(load=False); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
         r.journey(limit=300, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'; r.result_seen(); time.sleep(.6)
         res = rep['result'] = pg.evaluate("({ title: __app.fusion.title, own: [...document.querySelectorAll('.res .own')].length, ownText: [...document.querySelectorAll('.res .own .own-c')].map(e => e.textContent).join(''), foot: !!document.querySelector('.own.foot') })")
         assert res['title'] and res['own'] >= 1 and res['ownText'] == '' and not res['foot'], res
         r.shot('bundle_result')
-        t0 = time.time()
-        while pg.evaluate("document.documentElement.dataset.offline") != 'ready': assert time.time() - t0 < 60, f"서비스 워커가 파일을 다 모으지 못했다: {pg.evaluate('__app.offline')}"; time.sleep(.3)
         sw = rep['sw'] = pg.evaluate("navigator.serviceWorker.getRegistration().then((r) => ({ scope: r.scope, script: r.active && r.active.scriptURL, controlled: !!navigator.serviceWorker.controller }))"); assert sw['scope'] == home and sw['script'] == home + 'sw.js', sw
         cached = pg.evaluate("caches.keys().then(async (ks) => { const urls = []; for (const k of ks) for (const q of await (await caches.open(k)).keys()) urls.push(q.url); return { keys: ks, urls }; })")
         rep['cache'] = {'keys': cached['keys'], 'n': len(cached['urls'])}; assert len(cached['keys']) == 1 and cached['keys'][0].startswith('bottari-v4b-'), cached['keys']
