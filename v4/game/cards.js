@@ -6,6 +6,8 @@ import { STORY } from './story.js';
 import { cleanName } from './labels.js';
 import { THREE } from './kit.js';
 import { washCalm } from './wash.js';
+import { PEN } from './pen.js';
+import { paintPage, penBox } from './draw.js';
 import { hero, npc, bornLooks } from './cast.js';
 import { NPC, ZODIAC, makeHero } from './animals.js';
 import { STEM_COLORS } from './look.js';
@@ -23,7 +25,7 @@ function whoOf(c, app) {
 }
 /** 얼굴을 한 번만 그려 그림으로 쓴다(계속 그리지 않는다). 3D가 안 되면 빈 채로 돌려주고 카드는 글만 보인다. */
 function facesFor(app, cards) {
-  const store = app.cardFaces || (app.cardFaces = {}), need = cards.map((c) => whoOf(c, app)).filter((w) => w && !store[w.key]); if (!need.length) return store;
+  const store = (app.cardFacesOf === PEN.draw && app.cardFaces) || (app.cardFacesOf = PEN.draw, app.cardFaces = {}), need = cards.map((c) => whoOf(c, app)).filter((w) => w && !store[w.key]); if (!need.length) return store;
   return paint(store, need);
 }
 /**
@@ -155,21 +157,20 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 export async function drawCard(app, kind, look) {
   const c = cardById(buildCards(app, look), kind) || cardById(buildCards(app, look), 'nickname') || { title: STORY.title, front: [{ big: (app.fusion && app.fusion.title) || '', small: '' }] };
   try { await document.fonts.load('60px "Look Round"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#3a2a26', PAPER = '#fff6e2';
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#ffdfa8'); bg.addColorStop(1, '#f7b98a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const X = 70, Y = 110, CW = W - 140, CH = H - 250; g.fillStyle = INK; rr(g, X, Y + 26, CW, CH, 80); g.fill(); g.fillStyle = PAPER; rr(g, X, Y, CW, CH, 80); g.fill(); g.lineWidth = 14; g.strokeStyle = INK; g.stroke();
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Nanum Myeongjo Sub","Apple SD Gothic Neo",serif' : ROUND, B = PEN.on ? '700 ' : '';
+  paintPage(g, W, H, undefined, { sky: .3, land: .16, seed: 5 }); const X = 92, Y = 130, CW = W - 184, CH = H - 280; g.fillStyle = PAPER; g.fillRect(X, Y, CW, CH); penBox(g, X, Y, CW, CH, 4); // 고른 그림 그대로의 종이 위에 흰 카드 한 장
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // 머리띠
-  g.font = `44px ${ROUND}`; const rw = g.measureText(c.title).width + 90; g.fillStyle = '#3d6fb4'; rr(g, W / 2 - rw / 2, Y + 54, rw, 76, 38); g.fill(); g.lineWidth = 8; g.stroke(); g.fillStyle = '#fff'; g.fillText(c.title, W / 2, Y + 94);
+  g.font = `${B}44px ${FACE}`; const rw = g.measureText(c.title).width + 50; g.fillStyle = INK; g.fillText(c.title, W / 2, Y + 94); g.fillRect(W / 2 - rw / 2, Y + 130, rw, 3);
   // 이름: 흰 글자에 굵은 테두리
-  const f0 = list(c.front)[0] || {}; let fs = 92, lines; do { g.font = `${fs}px ${ROUND}`; lines = wrap(g, f0.big, CW - 150); fs -= 6; } while (lines.length > 4 && fs > 52); fs += 6;
-  let y = Y + 230; g.lineWidth = 22; g.strokeStyle = INK; for (const l of lines) { g.strokeText(l, W / 2, y); g.fillStyle = '#fff'; g.fillText(l, W / 2, y); y += fs * 1.28; }
+  const f0 = list(c.front)[0] || {}; let fs = 92, lines; do { g.font = `${B}${fs}px ${FACE}`; lines = wrap(g, f0.big, CW - 150); fs -= 6; } while (lines.length > 4 && fs > 52); fs += 6;
+  let y = Y + 230; g.strokeStyle = INK; for (const l of lines) { const w = g.measureText(l).width; g.fillStyle = 'rgba(243,196,85,.42)'; g.fillRect(W / 2 - w / 2 - 8, y + fs * .16, w + 16, fs * .3); g.fillStyle = INK; g.fillText(l, W / 2, y); y += fs * 1.28; }
   // 한마디
-  g.font = `50px ${ROUND}`; g.fillStyle = INK; y += 24; for (const l of wrap(g, f0.small, CW - 170)) { g.fillText(l, W / 2, y); y += 68; }
+  g.font = `50px ${FACE}`; g.fillStyle = INK; y += 24; for (const l of wrap(g, f0.small, CW - 170)) { g.fillText(l, W / 2, y); y += 68; }
   // 국밥에 들어간 것
-  if (c.kind === 'gukbap') { const dots = ['#e0503c', '#f2c230', '#4f9d6b', '#3d6fb4']; y += 30; g.textAlign = 'left'; list(c.items).slice(0, 4).forEach((it, i) => { g.fillStyle = dots[i % 4]; g.beginPath(); g.arc(X + 130, y, 22, 0, 7); g.fill(); g.lineWidth = 7; g.stroke(); g.fillStyle = INK; g.font = `44px ${ROUND}`; g.fillText(itemHead(it, 'gukbap'), X + 176, y, CW - 260); y += 78; }); g.textAlign = 'center'; }
+  if (c.kind === 'gukbap') { const dots = ['#c58a78', '#f3c455', '#a9b795', '#9fb8c2']; y += 30; g.textAlign = 'left'; list(c.items).slice(0, 4).forEach((it, i) => { g.fillStyle = dots[i % 4]; g.beginPath(); g.arc(X + 130, y, 22, 0, 7); g.fill(); g.lineWidth = 3; g.stroke(); g.fillStyle = INK; g.font = `${B}44px ${FACE}`; g.fillText(itemHead(it, 'gukbap'), X + 176, y, CW - 260); y += 78; }); g.textAlign = 'center'; }
   // 비유라는 안내(별호)와 꼬리말은 읽기 쉬운 고딕으로
   g.fillStyle = '#6b574c'; g.font = `400 28px ${GOTHIC}`; if (c.note) { let ny = Y + CH - 60 - (wrap(g, c.note, CW - 170).length - 1) * 40; for (const l of wrap(g, c.note, CW - 170)) { g.fillText(l, W / 2, ny); ny += 40; } }
-  g.fillStyle = INK; g.font = `34px ${ROUND}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 62);
+  g.fillStyle = INK; g.font = `34px ${FACE}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 62);
   return cv;
 }

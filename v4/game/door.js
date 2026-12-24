@@ -4,7 +4,8 @@
 //   makeDoor({ look: { wood, … } })          새 한 벌
 //   door.userData.open(0~1)                  문짝을 안으로 연다(빛이 함께 넓어진다)
 import { THREE } from './kit.js';
-import { Part, G, toonMat } from './look.js';
+import { Part, G, toonMat, INK } from './look.js';
+import { PEN } from './pen.js';
 import { softGlow } from './props-bright.js';
 
 // wood 문짝 · dark 문짝의 골과 뒷면 · frame 문틀 · knob 손잡이 · light 새는 빛 · plate 이름판 · ink 붓자국 · mark 문틀에 새긴 무늬
@@ -38,17 +39,17 @@ export function makeDoor({ look = 'first', named = 'half' } = {}) {
   // 문짝: 널 다섯 쪽. 왼쪽을 축으로 열린다
   const leaf = new THREE.Group(); leaf.position.set(-R, 0, 0); g.add(leaf);
   const q = new Part().add(arch(-.018, D), L.wood, R, .03, 0, 1, .985, 1);
-  for (const x of [-.29, -.1, .1, .29]) { const top = y0 + Math.sqrt(R * R - x * x) - .07; q.rod(L.dark, R + x, .1, D / 2, R + x, top, D / 2, .009, 4); }
-  for (const y of [.34, .78]) q.add(G.rbox(W - .16, .1, .035, .045), L.frame, R, y, D / 2 + .012); // 가로 띠 둘
-  q.add(G.ball(10), L.knob, W - .15, .98, D / 2 + .05, .058).add(G.cyl(1, 1, 10), L.dark, W - .15, .98, D / 2 + .012, .075, .02, .075, Math.PI / 2);
+  for (const x of [-.29, -.1, .1, .29]) { const top = y0 + Math.sqrt(R * R - x * x) - .07; q.rod(PEN.on ? INK : L.dark, R + x, .1, D / 2, R + x, top - (PEN.on ? .12 + x * .2 : 0), D / 2, PEN.on ? .0065 : .009, 4); }
+  if (!PEN.on) for (const y of [.34, .78]) q.add(G.rbox(W - .16, .1, .035, .045), L.frame, R, y, D / 2 + .012); // 가로 띠 둘
+  if (PEN.on) q.add(G.cyl(1, 1, 12), INK, W - .15, .98, D / 2 + .02, .072, .02, .072, Math.PI / 2).add(G.cyl(1, 1, 12), L.wood, W - .15, .98, D / 2 + .026, .056, .02, .056, Math.PI / 2); else q.add(G.ball(10), L.knob, W - .15, .98, D / 2 + .05, .058).add(G.cyl(1, 1, 10), L.dark, W - .15, .98, D / 2 + .012, .075, .02, .075, Math.PI / 2);
   // 이름판: 왼쪽 반에만 붓자국이 있고 오른쪽 반은 비어 있다
-  if (named) { const y = 1.2, z = D / 2 + .028; q.add(G.rbox(.6, .25, .03, .07), L.plate, R - .02, y, z);
-    const mark = (x0, y1, x1, y2, r = .011) => q.rod(L.ink, R - .02 + x0, y + y1, z + .021, R - .02 + x1, y + y2, z + .021, r, 5);
+  if (named) { const y = 1.2, z = D / 2 + .028; if (PEN.on) q.add(G.rbox(.63, .28, .02, .02), INK, R - .02, y, z - .002); q.add(G.rbox(.6, .25, .03, .07), L.plate, R - .02, y, z);
+    const mark = (x0, y1, x1, y2, r = .011) => q.rod(PEN.on ? INK : L.ink, R - .02 + x0, y + y1, z + .021, R - .02 + x1, y + y2, z + .021, r, 5);
     // 고리가 이어지는 붓자국. 어느 글자로도 읽히지 않는다
     const wave = (x0, n, amp, step, ph = 0) => { let a = null; for (let k = 0; k <= n * 3; k++) { const u = k / 3 * 1.35 + ph, b = [x0 + k / 3 * step + Math.cos(u) * amp * .42, Math.sin(u) * amp * (1 - .35 * Math.sin(k * .21))]; if (a) mark(a[0], a[1], b[0], b[1], .006 + .004 * Math.abs(Math.sin(u * .5))); a = b; } };
     wave(-.24, 13, .048, .0155, .4);
     if (named === 'full') wave(-.04, 17, .044, .0155, 1.9);
-    else for (let i = 0; i < 4; i++) q.add(G.ball(5), 0xe2cfae, R + .04 + i * .055, y - .058, z + .018, .008); } // 비어 있는 자리의 옅은 점 넷
+    else for (let i = 0; i < 4; i++) q.add(G.ball(5), PEN.on ? INK : 0xe2cfae, R + .04 + i * .055, y - .058, z + .018, .008); } // 비어 있는 자리의 옅은 점 넷
   leaf.add(q.mesh({ lift: .24 })); leaf.children[0].userData.noBlock = true;
   // 문 밑과 옆으로 번지는 빛
   const spill = softGlow(L.light, 1.5, .5); spill.position.set(0, .16, .3); g.add(spill); const side = softGlow(L.light, .9, .35); side.position.set(R, .95, .12); g.add(side);

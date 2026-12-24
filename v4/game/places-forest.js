@@ -3,6 +3,7 @@
 // 되풀이되는 풀·버섯·열매는 모두 한 덩이로 합쳐 그린다(무대 한 장에 여덟 번 안쪽).
 import { THREE, rng } from './kit.js';
 import { tintOf } from './tints.js';
+import { PEN } from './pen.js';
 import { Part, G, toonMat } from './look.js';
 import { setPropAccent, softGlow } from './props-bright.js';
 import { makeProp } from './props.js';
@@ -26,12 +27,14 @@ const cap = (seed, under, n = 26) => once('cap' + seed + (under ? 'u' : '') + n,
   g.computeVertexNormals(); return g; });
 const stem = (n) => once('stem' + n, () => new THREE.LatheGeometry([[.0001, 0], [.62, 0], [.5, .06], [.34, .22], [.27, .5], [.27, .8], [.36, .97], [.44, 1.02]].map(([a, b]) => new THREE.Vector2(a, b)), n));
 /** 버섯. h 갓 밑까지의 높이, r 갓의 너비. col [갓, 갓 밑, 대, 얼룩] */
+/** 펜으로 그은 한 줄: 세모난 가는 대롱 하나(둥근 막대보다 조각이 훨씬 적다) */
+export function thread(p, pts, r, col = 0x34333a) { const V = pts.map((q) => new THREE.Vector3(...q)), path = new THREE.CurvePath(); for (let i = 1; i < V.length; i++) path.add(new THREE.LineCurve3(V[i - 1], V[i])); p.add(new THREE.TubeGeometry(path, V.length - 1, r, 3, false).toNonIndexed(), col, 0, 0, 0); }
 export function mushroom(p, x, z, h, r, col, { seed = 1, lean = 0, gills = true, y = 0 } = {}) {
   const rr = rng(seed * 13 + 5), tx = x + Math.sin(-lean) * h, ty = y + Math.cos(lean) * h, sw = r * (.62 + rr() * .12);
   const N = gills ? 26 : 13; p.add(stem(gills ? 14 : 8), col[2], x, y - .05, z, sw, h + .1, sw, 0, rr() * 6, lean);
   const cy = ty - .04 * r, ca = rr() * 6; p.add(cap(seed % 4, false, N), col[0], tx, cy, z, r, r * .86, r, 0, ca, lean * .7).add(cap(seed % 4, true, N), col[1], tx, cy, z, r, r * .86, r, 0, ca, lean * .7);
-  if (gills) for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062, z + s0 * .34, tx + c0 * .86, cy - r * .055, z + s0 * .86, r * .006, 3); } // 갓 밑의 가는 주름
-  for (let i = 0; i < (gills ? 7 : 3); i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07); p.add(G.ball(gills ? 7 : 5), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
+  if (gills) for (let i = 0; i < (PEN.on ? 28 : 22); i++) { const a = i / (PEN.on ? 28 : 22) * 6.283, c0 = Math.cos(a) * r, s0 = Math.sin(a) * r; if (PEN.on) thread(p, [[tx + c0 * .34, cy + r * .062, z + s0 * .34], [tx + c0 * .86, cy - r * .055, z + s0 * .86]], r * .0026); else p.rod(col[4] || 0xe2b48e, tx + c0 * .34, cy + r * .062, z + s0 * .34, tx + c0 * .86, cy - r * .055, z + s0 * .86, r * (PEN.on ? .0026 : .006), 3); } // 갓 밑의 가는 주름
+  for (let i = 0; i < (gills ? 7 : 3); i++) { const a = rr() * 6.283, k = .3 + rr() * .5, up = Math.sqrt(Math.max(0, 1 - k * k)) * .56 + .02, s = r * (.05 + rr() * .07) * (PEN.on ? 1.9 : 1); if (PEN.on && gills) { const q = []; for (let j = 0; j <= 10; j++) { const u = j / 10 * 6.283, X = Math.cos(a) * r * k + Math.cos(u) * s * 1.1, Z = Math.sin(a) * r * k + Math.sin(u) * s * 1.1, K = Math.min(.98, Math.hypot(X, Z) / r), Y = ty + r * .84 * (Math.sqrt(1 - K * K) * .56 + .02) + s * .16, v = [tx + X, Y, z + Z]; q.push(v); } thread(p, q, r * .0042); } p.add(G.ball(gills ? 7 : 5), col[3], tx + Math.cos(a) * r * k, ty + r * .84 * up, z + Math.sin(a) * r * k, s * 1.2, s * .45, s, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
 }
 // 소리 열매: 껍질이 한쪽으로 벌어져 속의 꿀빛이 보인다
 const shell = once('shell', () => new THREE.SphereGeometry(1, 15, 9, Math.PI / 2 + .52, Math.PI * 2 - 1.04));

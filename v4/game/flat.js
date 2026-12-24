@@ -9,6 +9,8 @@ import { doorplate, lamps, lampsLabel, layerOf, restLine, stoneAt, pocketLine, d
 import { keepsOf, keepFor } from './keeps.js';
 import { meetNow } from './meet.js';
 import { MEET } from './meet-text.js';
+import { PEN } from './pen.js';
+import { askDraw } from './draw.js';
 import { noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 
 const wash = (a, b, c) => `radial-gradient(90% 50% at 16% 4%,${a},transparent 74%),radial-gradient(80% 46% at 96% 34%,${b},transparent 74%),radial-gradient(110% 44% at 50% 104%,${c},transparent 76%),#fff5e2`; // 종이에 번진 물감 세 방울
@@ -19,12 +21,12 @@ export async function runFlat(app) {
   const ui = app.ui, still = document.getElementById('still'), E = app.engines, a = app.answers;
   Object.assign(app, drawRound(app.query)); app.seed = app.round ? roadSeed(app.round) : 1; /* 회차와 카드 소금: 태어난 때를 묻기 전에 한 번 뽑는다(창의 메모리에만). 글자 화면은 다시 걸을 때 창을 새로 열어 새로 뽑는다 */
   const art = $('div', 'flat-art'); ui.layer.append(art);
-  const scene = (key, title) => { still.style.background = SKY[key] || SKY.market; art.textContent = title || ''; };
+  const scene = (key, title) => { still.style.background = PEN.on ? '' : SKY[key] || SKY.market; art.textContent = title || ''; };
   const ask = (rows, readout) => new Promise(res => { const refs = ui.setBar(rows.map(r => r.map(it => ({ ...it, on: () => res(it.v) }))), readout != null ? { readout: '' } : {}); if (readout != null) refs.readout.textContent = readout; });
   ui.setHud(app.hudItems()); scene('yard', '밤, 작은 문 앞'); await ui.fade(false);
   const resumed = null; /* 이어 하기는 없다: 기기에 남기지 않는다 */
   await app.noteGate(); /* 받은 엽서를 덮을 때까지 첫 인사를 미룬다(엽서가 없으면 곧바로 지나간다) */
-  if (!resumed) { await ui.say(STORY.dream, { who: '꿈' }); await ui.say(STORY.intro); }
+  if (!resumed) { await ui.say(STORY.dream[0], { who: '꿈' }); ui.hush(); await askDraw(app); await ui.say(STORY.dream[1], { who: '꿈' }); await ui.say(STORY.intro); }
   // 태어난 때: 칸에 적는다
   for (;;) {
     const ok = resumed ? true : await ui.sheet((sh, close) => {

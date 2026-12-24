@@ -1,8 +1,9 @@
 // 숲의 소품. 놓이는 자리·kind·크기·userData 약속(light·body·steam)은 props-bright.js와 같고 겉모습만 숲의 것이다.
 // 북은 나만 한 열매, 솥은 버섯 수프 솥, 의자는 버섯, 편지는 잎, 등불은 떠다니는 열매다.
 import { THREE } from './kit.js';
-import { Part, G, toonMat } from './look.js';
+import { Part, G, toonMat, INK } from './look.js';
 import { softGlow, softSteam } from './props-bright.js';
+import { PEN } from './pen.js';
 
 const W = 0xd6a070, WD = 0xb07c54, CREAM = 0xfff4de, LEAF = 0x9cc070, LEAF_D = 0x7fa65a, NUT = 0xd9a062, CUP = 0x94694a, HONEY = 0xffc766, SHELL = 0xb9785a, CLAY = 0xcf8a66;
 const grp = (...os) => { const g = new THREE.Group(); for (const o of os) g.add(o); return g; };
@@ -20,9 +21,10 @@ const FLAME = G.lathe([[.0001, 0], [.6, .15], [.8, .55], [.62, 1.0], [.3, 1.5], 
 const P = {
   // 속이 빈 나무: 열린 틈 안에서 소리 열매가 익는다. 크게(2.6배) 놓인다
   hollow: () => { const p = new Part(), q = new Part(), arc = 5.0; // 앞이 트인 줄기
-    const pts = [[1.12, -.02], [.86, .22], [.74, .7], [.7, 1.4], [.72, 2.2], [.8, 3.4]], open = new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 16, (Math.PI * 2 - arc) / 2, arc).toNonIndexed(), top = new THREE.LatheGeometry([[.7, 1.42], [.72, 2.2], [.8, 3.4], [.9, 5]].map(([a, b]) => new THREE.Vector2(a, b)), 16).toNonIndexed();
+    const pts = [[1.12, -.02], [.86, .22], [.74, .7], [.7, 1.4], [.72, 2.2], [.8, 3.4]], open = new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 16, (Math.PI * 2 - arc) / 2, arc).toNonIndexed(), top = new THREE.LatheGeometry([[.7, 1.42], [.72, 2.2], [.8, 3.4], [.9, 5], ...(PEN.on ? [[.86, 9], [.95, 14]] : [])].map(([a, b]) => new THREE.Vector2(a, b)), 16).toNonIndexed();
     p.add(open, 0xb98a66).add(top, 0xb98a66); for (const s of [-1, 1]) { let a = null; for (const [x, y, z] of [[.66, 0, .92], [.56, .35, .64], [.5, .8, .56], [.42, 1.15, .58], [.2, 1.42, .66], [0, 1.5, .7]]) { if (a) p.rod(0xd3a67e, s * a[0], a[1], a[2], s * x, y, z, .075, 7); a = [x, y, z]; } } // 트인 틈의 두툼한 테
     for (const [a, h] of [[2.85, .46], [3.6, .42], [4.5, .55], [.25, .4]]) p.rod(0xa87a58, Math.cos(a) * .82, h, Math.sin(a) * .82, Math.cos(a) * 1.45, .02, Math.sin(a) * 1.35, .15, 7);
+    if (PEN.on) for (const [a, y0, y1] of [[-.5, 2.1, 4.4], [-.32, 1.9, 3.1], [-.05, 1.8, 5.2], [.2, 2.3, 3.6], [.46, 1.9, 4.8]]) p.rod(INK, Math.sin(a) * .735, y0, Math.cos(a) * .735, Math.sin(a) * (.735 + (y1 - y0) * .055), y1, Math.cos(a) * (.735 + (y1 - y0) * .055), .0055, 3); // 결 몇 줄
     for (const s of [-1, 1]) p.add(G.ball(9), 0xb98a66, s * .37, 1.38, .6, .17, .16, .1);
     p.add(G.ball(10), 0xe8c08a, 0, .02, .1, .7, .05, .6); q.add(G.half(14), 0xffd998, 0, .0, -.42, .62, 1.3, .16); // 안쪽은 꿀빛
     for (const [x, y, z, r] of [[-.24, .96, .16, .13], [.2, 1.12, .1, .1], [.05, .7, .22, .115], [.3, .62, .0, .08]]) { p.rod(LEAF_D, x, 1.45, z, x, y + r, z, .012, 4).add(SH(), SHELL, x, y, z, r, r * 1.12, r).add(G.half(7), LEAF_D, x, y + r * .8, z, r * .5); q.add(G.ball(8), 0xffb648, x, y, z, r * .92, r * 1.02, r * .92); }

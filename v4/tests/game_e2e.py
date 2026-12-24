@@ -41,7 +41,7 @@ PROBE = """() => {
     go: [...document.querySelectorAll('.bar .go, .rbar .go')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()),
     chips: [...document.querySelectorAll('.bar .chip')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()),
     tgt: document.querySelectorAll('.tgt').length, slips: document.querySelectorAll('.slip:not(.sent)').length, slipsOn: vis('.slips.on'), stones: document.querySelectorAll('.stone-b').length,
-    letter: vis('.letter.on'), name: vis('.name-card.on'), res: vis('.res.on'), capMore: vis('.cap.on .more'), pick: vis('.pick [data-a=go]'), naming: vis('.pick.naming [data-a=skip]'), cards: vis('.cards.on'), cap: txt('.cap p'), sheet: vis('.sheet.on'), title: vis('.title-card.on'),
+    letter: vis('.letter.on'), name: vis('.name-card.on'), res: vis('.res.on'), capMore: vis('.cap.on .more'), pick: vis('.pick [data-a=go]'), naming: vis('.pick.naming [data-a=skip]'), cards: vis('.cards.on'), draw: vis('.draw-ask.on'), cap: txt('.cap p'), sheet: vis('.sheet.on'), title: vis('.title-card.on'),
     where: txt('.hud .where'), fade: document.getElementById('fade').classList.contains('on') };
 }"""
 
@@ -138,6 +138,8 @@ class Run:
         p = self.pg.evaluate(PROBE)
         if p.get('pick') and not getattr(self, 'keep_pick', False):  # 동물 고르기: 따로 시험할 때가 아니면 태어난 해의 동물 그대로 떠난다
             time.sleep(.5); self.pg.evaluate("(() => { const b = document.querySelector('.pick [data-a=go]'); if (b) b.click(); })()"); self.picked = self.pg.evaluate("__app.look"); time.sleep(.3); p = self.pg.evaluate(PROBE)
+        if p.get('draw') and not getattr(self, 'keep_draw', False):  # 어떤 그림으로 볼까: 따로 시험할 때가 아니면 기본 그대로 이어 간다
+            self.pg.evaluate("(() => { const b = document.querySelector('.draw-ask [data-a=draw-go]'); if (b) b.click(); })()"); time.sleep(.3); p = self.pg.evaluate(PROBE)
         if p.get('naming') and not getattr(self, 'keep_name', False):  # 이름 짓기: 따로 시험할 때가 아니면 이름 없이 간다
             self.pg.evaluate("(() => { const b = document.querySelector('.pick.naming [data-a=skip]'); if (b) b.click(); })()"); time.sleep(.3); p = self.pg.evaluate(PROBE)
         if p.get('cards') and not getattr(self, 'keep_cards', False):  # 결과 카드: 따로 시험할 때가 아니면 「자세한 풀이」로 건너간다
@@ -1066,6 +1068,35 @@ def main():
                     wide = pg.evaluate("[...document.querySelectorAll('#panel-temper .sc')].filter(e => { const q = e.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth + .5; }).length"); assert wide == 0
                     pg.locator('.res-top [data-a=cards]').click(); wait_js(pg, "!!document.querySelector('.cards .pcard')", 10); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('draws'):  # 그림 고르기: 첫 장면의 카드 셋, 멈춤 창에서 바꾸기, 키보드, 건너뛰기, 결과까지 이어지기, 남는 것 없음, 답·씨앗·글은 그림과 상관없음
+                rep = out['draws'] = {}
+                r = Run(br, base, 'draws', (390, 844), 'q=high&nosw=1&round=7&plan=first', a.shots); r.keep_draw = True; pg = r.pg; pg.goto(r.url); r.until(lambda p: p['draw'], timeout=60); time.sleep(.8); r.shot('draw_ask')
+                look = lambda: pg.evaluate("({ on: [...document.querySelectorAll('.draw-ask .draw-b')].map(b => b.getAttribute('aria-checked')), cls: ['line', 'wash', 'night'].filter(k => document.documentElement.classList.contains('ink-' + k)), focus: document.activeElement.dataset.draw || '' })")
+                s0 = look(); assert s0 == {'on': ['false', 'true', 'false'], 'cls': ['wash'], 'focus': 'wash'}, f'처음에는 기본이 골라져 있어야 한다 {s0}'
+                assert '기본' in pg.inner_text('.draw-b[data-draw=wash]'); r.must_see(['#draw-h', '.draw-b b', '.draw-ask .go'])
+                geo = lambda: pg.evaluate("__app.stage.renderer.info.memory.geometries"); g0 = geo(); shots = {}
+                pic = lambda: pg.screenshot(clip={'x': 20, 'y': 70, 'width': 260, 'height': 200})
+                shots['wash'] = pic(); pg.keyboard.press('ArrowRight'); time.sleep(1.6); assert look()['cls'] == ['night'] and look()['focus'] == 'night'
+                pg.click('.draw-b[data-draw=line]'); time.sleep(1.6); shots['line'] = pic(); assert look()['cls'] == ['line']; r.shot('draw_line'); assert shots['line'] != shots['wash'], '골라도 뒤의 화면이 바뀌지 않았다'
+                assert geo() == g0, f'그림을 바꾸는데 도형을 새로 쌓았다 {g0} → {geo()}'
+                for k in ('wash', 'night', 'line'):
+                    pg.click(f'.draw-b[data-draw={k}]'); time.sleep(.2); low = [x for x in pg.evaluate(CONTRAST, ['.draw-ask h2', '.draw-b b', '.draw-b small', '.draw-ask .go', '.hud .ib']) if x['ratio'] < 4.5]; assert not low, f'{k}: 글자가 흐리다 {low}'
+                pg.click('.draw-ask .go'); r.keep_draw = False; r.until(lambda p: '이날이에요' in p['go']); a0 = pg.evaluate('JSON.stringify(__app.answers)')
+                # 멈춤 창에서 바꾼다: 하던 자리와 답은 그대로
+                pg.click('.hud button[aria-label="멈춤"]'); pg.wait_for_selector('.sheet.on .draw-b'); time.sleep(.5); r.shot('draw_pause'); pg.click('.sheet .draw-b[data-draw=night]'); time.sleep(.5)
+                assert pg.evaluate("document.documentElement.classList.contains('ink-night')") and pg.evaluate("document.querySelector('.sheet .draw-b[data-draw=night]').getAttribute('aria-checked')") == 'true'
+                pg.click('.sheet [data-a=go]'); pg.wait_for_selector('.sheet', state='detached'); assert '이날이에요' in r.probe()['go'] and pg.evaluate('JSON.stringify(__app.answers)') == a0, '그림을 바꾸었더니 하던 답이 바뀌었다'
+                st = pg.evaluate(STORES); assert not any(st.values()), f'고른 그림이 어딘가에 남았다 {st}'; r.checks(); rep['ask'] = 'ok'; r.close()
+                # 같은 답이면 어떤 그림이든 길·결과·글이 같다
+                same = {}
+                for k in ('line', 'wash', 'night'):
+                    q = Run(br, base, 'draws_' + k, (390, 844), 'q=high&nosw=1&rm=1&round=7&at=result&look=' + k, a.shots); q.pg.goto(q.url); q.until(lambda p: p['cards'], timeout=60, advance=False) if False else q.pg.wait_for_selector('.cards.on', timeout=60000); time.sleep(1.0); q.shot('draw_card')
+                    same[k] = q.pg.evaluate("JSON.stringify({ s: __app.seed, p: __app.persona, f: __app.fusion, h: __app.session.history, c: [...document.querySelectorAll('.pcard')].map(e => e.textContent) })")
+                    low = [x for x in q.pg.evaluate(CONTRAST, ['.pcard .nm', '.pcard .ribbon', '.pcard p', '.cards button']) if x['ratio'] < 4.5]; assert not low, f'{k}: 카드 글자가 흐리다 {low}'; q.checks(); q.close()
+                assert same['line'] == same['wash'] == same['night'], '고른 그림에 따라 결과가 달라졌다'; rep['same'] = 'ok'
+                # 건너뛰면 기본, 글자 화면에서도 고른다
+                q = Run(br, base, 'draws_skip', (390, 844), 'q=high&nosw=1&rm=1&round=7&plan=first'); q.keep_draw = True; q.pg.goto(q.url); q.until(lambda p: p['draw'], timeout=60); q.pg.click('.hud button[aria-label="이 대목 건너뛰기"]'); q.pg.wait_for_selector('.draw-ask', state='detached', timeout=3000); assert q.pg.evaluate("document.documentElement.classList.contains('ink-wash')"); q.close()
+                q = Run(br, base, 'draws_flat', (390, 844), 'nogl=1&nosw=1&rm=1&round=7&plan=first', a.shots); q.keep_draw = True; q.pg.goto(q.url); q.until(lambda p: p['draw'], timeout=60); time.sleep(.4); q.pg.click('.draw-b[data-draw=night]'); time.sleep(.3); q.shot('draw_flat'); assert q.pg.evaluate("document.documentElement.classList.contains('ink-night')"); q.pg.click('.draw-ask .go'); q.until(lambda p: p['sheet']); q.checks(); q.close(); rep['skip_flat'] = 'ok'
             if want('name'):  # 이름 짓기: 꺾쇠·따옴표·그림 글자를 넣어도 화면이 깨지지 않고, 여덟 글자까지, 받침에 맞는 토씨, 얼린 답과 따로
                 rep = out['name'] = {}
                 r = Run(br, base, 'name', (390, 844), 'q=high&nosw=1&plan=first&at=pack', a.shots); r.keep_name = True; pg = r.pg; pg.goto(r.url)

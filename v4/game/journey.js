@@ -14,6 +14,7 @@ import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 import { side } from './round.js';
 import { meetNow, playMeet } from './meet.js';
 import { makeDoor } from './door.js';
+import { PEN, tele } from './pen.js';
 import { forestThing } from './props-forest.js';
 import { $, esc } from './ui.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
@@ -77,7 +78,7 @@ export class Journey {
     for (let i = 0; i < total; i++) { const u = total > 1 ? i / (total - 1) : .5, x = (P0 ? -.5 : 0) + lerp(-1, 1, u) * (P0 ? 2.3 : 4.6), y = (P0 ? 4.3 : 4.2) + Math.sin(u * Math.PI) * (P0 ? 1.1 : .9) + (i % 2 ? .28 : -.1), p = V(x, y, fz - 6);
       const g = glow(0xfff0c0, .5, .3); g.position.copy(p); g.material.fog = false; sky.add(g); stars.push({ g, p, on: i < lit }); if (i < lit) { g.material.opacity = .95; g.scale.setScalar(1.15); }
       if (i > 0) { const a0 = stars[i - 1].p, d = p.clone().sub(a0), ln = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), .028), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: i < lit ? .5 : .1, fog: false, depthWrite: false })); ln.position.copy(a0).add(d.clone().multiplyScalar(.5)); ln.rotation.z = Math.atan2(d.y, d.x); sky.add(ln); stars[i].ln = ln; } }
-    st.setCam({ pos: V(P0 ? -.5 : 0, P0 ? 2.0 : 1.9, fz + (P0 ? 5.6 : 6.4)), look: V(P0 ? -.5 : 0, P0 ? 1.75 : 1.8, fz - 2), fov: P0 ? 58 : 40 }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
+    st.setCam({ pos: V(P0 ? -.5 : 0, P0 ? 2.0 : 1.9, fz + (P0 ? 5.6 : 6.4)), look: V(P0 ? -.5 : 0, P0 ? 1.75 : 1.8, fz - 2), fov: P0 ? 58 : 40 }); if (PEN.on) { st.cam.pos.z += 4.6; st.cam.pos.y += .9; st.cam.look.y -= .5; st.setCam(tele(st.cam, 1.6)); } st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov };
     pl.root.position.set(-4.6, 0, fz + 1.5); ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, '쉬어 가는 자리', again ? walkedCount(app.session.history) : done), 'sp']);
     ui.fade(false); ui.caption(restLine(prevId, { again, sideValue: side(app.round, 'light'), stone, history: app.session.history }));
     // 걸어오는 동안 자란다
@@ -183,7 +184,7 @@ export class Journey {
   // 고장마다 입히는 판타지
   dress(scene, b) {
     const st = this.stage, hooks = b.hooks;
-    if (hooks.eye) { const B = st.baseRig, E = hooks.eye; st.setCam({ pos: B.pos.clone().add(E.pos), look: B.look.clone().add(E.look), fov: B.fov }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: B.fov }; } // 숲은 장면마다 보는 눈이 조금씩 다르다
+    if (hooks.eye) { const B = st.baseRig, E = hooks.eye; st.setCam(E.make ? E.make(B, st) : { pos: B.pos.clone().add(E.pos), look: B.look.clone().add(E.look), fov: B.fov }); st.baseRig = { pos: st.cam.pos.clone(), look: st.cam.look.clone(), fov: st.cam.fov }; } // 숲은 장면마다 보는 눈이 조금씩 다르다
     if (scene.place === 'bridge') for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
       const black = new THREE.MeshBasicMaterial({ color: WASH.on ? 0x8a5c70 : 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;

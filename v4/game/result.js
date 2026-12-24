@@ -3,6 +3,8 @@ import { buildCards, cardById, openNoteSheet } from './cards.js';
 import { $, esc } from './ui.js';
 import { THREE } from './kit.js';
 import { washCalm } from './wash.js';
+import { PEN } from './pen.js';
+import { paintPage } from './draw.js';
 import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
 import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
@@ -179,15 +181,13 @@ function shareSheet(app, type) {
 }
 export function drawShare(app, nick, with8) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = '"Hanja Serif","Nanum Myeongjo Sub",serif';
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b3a66'); bg.addColorStop(.42, '#c47a72'); bg.addColorStop(.62, '#f8c98a'); bg.addColorStop(.62, '#f5efe3'); bg.addColorStop(1, '#f5efe3'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(W / 2, H * .62, 120, Math.PI, 0); g.fill();
-  g.fillStyle = '#5a4f74'; g.beginPath(); g.moveTo(0, H * .62); for (let x = 0; x <= W; x += 60) g.lineTo(x, H * .62 - 60 - Math.sin(x * .006) * 50 - Math.sin(x * .017) * 24); g.lineTo(W, H * .62); g.fill();
-  g.textAlign = 'center'; g.fillStyle = '#fff6e2'; g.font = `700 34px ${F}`; g.fillText(nick ? `${nick}, ${STORY.dawn.name}` : STORY.dawn.name, W / 2, 190);
+  paintPage(g, W, H, undefined, { sky: .56, land: .38, sun: true, quiet: [110, 130, W - 110, 520] }); const top = PEN.on && PEN.draw === 'night' ? '#fff8e6' : '#2b282a'; // 고른 그림 그대로
+  g.textAlign = 'center'; g.fillStyle = top; g.font = `700 34px ${F}`; g.fillText(nick ? `${nick}, ${STORY.dawn.name}` : STORY.dawn.name, W / 2, 190);
   g.font = `700 76px ${F}`; const lines = twoLines(app.fusion.title); let fs = 76; while (fs > 44 && Math.max(...lines.map(l => g.measureText(l).width)) > W - 160) { fs -= 4; g.font = `700 ${fs}px ${F}`; } lines.forEach((l, i) => g.fillText(l, W / 2, (lines.length > 1 ? 330 : 380) + i * (fs * 1.42)));
   let y = H * .62 + 150; g.fillStyle = '#221d18';
   if (with8 && app.saju) { const ks = ['hour', 'day', 'month', 'year'], x0 = W / 2 - 270; ks.forEach((k, i) => { const p = app.saju.pillars[k], x = x0 + i * 180; g.font = `700 88px ${F}`; g.fillStyle = p ? '#221d18' : '#c9bfad'; g.fillText(p ? p.stem : '·', x, y); g.fillText(p ? p.branch : '·', x, y + 112); }); y += 200; }
-  g.fillStyle = '#5e564c'; g.font = `400 32px ${F}`; g.fillText(`길에서 드러난 글자  ${type4(app)}`, W / 2, y + 30);
-  g.fillStyle = '#8c8376'; g.font = `400 26px ${F}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 70);
+  g.fillStyle = '#4a443c'; g.font = `400 32px ${F}`; g.fillText(`길에서 드러난 글자  ${type4(app)}`, W / 2, y + 30);
+  g.fillStyle = '#5e564c'; g.font = `400 26px ${F}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 70);
   return c;
 }
 const type4 = (app) => { const L = (app.persona && app.persona.letters) || []; return L.length ? L.map(l => l.tier === 'clear' ? l.letter : l.tier === 'leaning' ? `(${l.letter})` : '○').join(' ') : [...String((app.persona && app.persona.type) || '????')].map(t => t === '?' ? '○' : t).join(' '); };

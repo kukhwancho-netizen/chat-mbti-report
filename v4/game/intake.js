@@ -11,6 +11,8 @@ import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
 import { makeProp } from './props.js';
+import { PEN } from './pen.js';
+import { askDraw } from './draw.js';
 
 // 보자기: 살굿빛 천에 버터빛 테와 도톰한 가장자리. 둘레의 나무·풀과 같은 물감과 색연필로 칠한다
 const CLOTH = 0xe89a84, HEM = 0xf6d49a, KNOT = 0x8fb48c;
@@ -36,7 +38,7 @@ export class Intake {
     const st = this.stage;
     st.buildScene({ place: 'yard', time: 'night', weather: 'clear' }, {}, { rig: 'yardWide' });
     st.player.root.visible = false;
-    const e = this.elder = npc('elder', { pose: 'sit' }); e.root.position.set(0, .38, -.3); st.addActor(e);
+    const e = this.elder = npc('elder', { pose: 'sit' }); e.root.position.set(...(PEN.on ? [-.72, .33, -.75] : [0, .38, -.3])); st.addActor(e);
     // 펼쳐 둔 보자기
     const cloth = this.cloth = clothMesh(); cloth.rotation.y = Math.PI / 4; cloth.position.set(0, .39, .42);
     const hem = hemMesh(); hem.rotation.y = Math.PI / 4; hem.position.set(0, .39, .42);
@@ -203,7 +205,7 @@ export class Intake {
     if (!app.resumed) {
       // 또 그 꿈이다: 문만 먼저 보이고, 눈이 내려오면 그 앞에 할아버지가 앉아 있다
       const near = this.doorView(); e.root.visible = false; st.setCam(near); await ui.fade(false, { ms: 900 }); ui.hush();
-      await ui.captionWait(STORY.dream[0], 1500); await ui.fade(true, { ms: 260 }); e.root.visible = true; await ui.fade(false, { ms: 420 }); // 눈을 한 번 깜빡이면 할아버지가 있다
+      await ui.captionWait(STORY.dream[0], 1500); if (PEN.on && !ui.fast) st.camTo({ ...near, look: near.look.clone().setY(near.look.y - (st.portrait ? 2.3 : 1.6)) }, app.reduced ? 0 : .5); await askDraw(app, { hud: (quit) => { this.quitDraw = quit; } }); this.quitDraw = null; /* 어떤 그림으로 볼까: 문이 나온 바로 뒤 한 번 */ await ui.fade(true, { ms: 260 }); e.root.visible = true; await ui.fade(false, { ms: 420 }); // 눈을 한 번 깜빡이면 할아버지가 있다
       st.camTo(st.rig('yardWide'), app.reduced ? 0 : 2.2, ease.io); await ui.captionWait(STORY.dream[1], 1500); ui.caption('');
       st.camTo(st.rig('yard'), app.reduced ? 0 : 3.6, ease.io);
       await ui.sleep(ui.fast ? 0 : 900); e.lookAt(st.camera.position); e.wave = 1; setTimeout(() => { e.wave = 0; }, 1500);
@@ -220,7 +222,7 @@ export class Intake {
     }
   }
   // 문을 바라보는 눈: 이름판과 문틈의 빛이 한눈에 든다
-  doorView() { const d = this.stage.hooks.door, P0 = this.stage.portrait, y = d ? d.position.y + 1.0 : 1.4, z = d ? d.position.z : -2; return { pos: new THREE.Vector3(P0 ? .35 : .8, y + .25, z + (P0 ? 4.4 : 5.2)), look: new THREE.Vector3(0, y - .05, z), fov: P0 ? 44 : 34 }; }
+  doorView() { const d = this.stage.hooks.door, P0 = this.stage.portrait, y = d ? d.position.y + 1.0 : 1.4, z = d ? d.position.z : -2; return { pos: new THREE.Vector3(P0 ? .35 : .8, y + .25, z + (P0 ? 4.4 : 5.2)), look: new THREE.Vector3(0, y - .05, z), fov: P0 ? 44 : 34, ...(PEN.on ? { pos: new THREE.Vector3(.4, y + 1.3, z + 8), look: new THREE.Vector3(.1, y + .95, z), fov: P0 ? 50 : 40 } : {}) }; }
   jump(k) { if (this._resolve) this._resolve({ jump: k }); }
   step(name) {
     return new Promise(async (resolve) => {
@@ -390,7 +392,7 @@ export class Intake {
   }
 
   // ---------- 여덟 글자 → 여덟 물건 → 보따리 ----------
-  skipIntro() { this.ui.fast = true; this.stage.tweens.speed = 100; if (this.ui._advance) this.ui._advance(); }
+  skipIntro() { if (this.quitDraw) this.quitDraw(); this.ui.fast = true; this.stage.tweens.speed = 100; if (this.ui._advance) this.ui._advance(); }
   async pack(r) {
     this.app.mark && this.app.mark('pack-start');
     const { app, ui, stage: st, elder: e } = this, T = st.tweens; ui.fast = false; if (!app.reduced) T.speed = 1;
