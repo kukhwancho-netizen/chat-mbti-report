@@ -9,16 +9,25 @@ import { fileURLToPath } from 'node:url';
 export const BASE = 'https://kukhwancho-netizen.github.io/chat-mbti-report/v4/'; // 끝은 빗금. 게임 첫 화면 주소다
 export const OG_IMAGE = 'assets/share/og.jpg';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-// [찾을 꼴, 들어갈 주소]
-export const SLOTS = [
-  [/(<link rel="canonical" href=")[^"]*(")/, BASE],
-  [/(<meta property="og:url" content=")[^"]*(")/, BASE],
-  [/(<meta property="og:image" content=")[^"]*(")/, BASE + OG_IMAGE],
-  [/(<meta name="twitter:image" content=")[^"]*(")/, BASE + OG_IMAGE],
+// [찾을 꼴, 들어갈 주소]. 공개 묶음을 뽑을 때는 make_release.mjs가 다른 주소를 넘겨 같은 자리에 찍는다.
+export const slotsFor = (base) => [
+  [/(<link rel="canonical" href=")[^"]*(")/, base],
+  [/(<meta property="og:url" content=")[^"]*(")/, base],
+  [/(<meta property="og:image" content=")[^"]*(")/, base + OG_IMAGE],
+  [/(<meta name="twitter:image" content=")[^"]*(")/, base + OG_IMAGE],
 ];
-export function stampMeta(html = readFileSync(join(root, 'index.html'), 'utf8')) {
+export const SLOTS = slotsFor(BASE);
+/** 올릴 주소로 쓸 수 있는 꼴인가: https(이 기기에서 띄운 주소만 http도), 끝은 빗금, 물음표·#·계정 정보 없음. 아니면 까닭을 글로 돌려준다. */
+export function baseProblem(base) {
+  let u; try { u = new URL(base); } catch (_) { return '주소 꼴이 아니다'; }
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) return 'https로 시작해야 한다';
+  if (!base.endsWith('/') || u.search || u.hash || u.username || u.password) return '끝은 빗금이고 물음표·#·계정 정보가 없어야 한다';
+  return u.href === base ? '' : `다듬은 꼴과 다르다(${u.href})`;
+}
+export function stampMeta(html = readFileSync(join(root, 'index.html'), 'utf8'), base = BASE) {
   let out = html; const missing = [];
-  for (const [re, url] of SLOTS) { if (!re.test(out)) { missing.push(String(re)); continue; } out = out.replace(re, `$1${url}$2`); }
+  for (const [re, url] of slotsFor(base)) { if (!re.test(out)) { missing.push(String(re)); continue; } out = out.replace(re, `$1${url}$2`); }
   return { have: html, want: out, same: html === out, missing };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
