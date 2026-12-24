@@ -1,14 +1,15 @@
 // 새 장터(본보기): 밝고 화사한 동화 마을 장터. 줄무늬 차양 가게, 둥근 나무와 꽃, 깃발 줄, 구름과 낮은 산.
 // 우리 것은 은근하게 한두 가지만: 둥근 볏짚 지붕, 장독, 돌담, 멍석.
 import { THREE, rng } from './kit.js';
-import { Part, G, PAL } from './look.js';
+import { Part, G, PAL, toonMat } from './look.js';
+import { WASH } from './wash.js';
 
 const P = PAL;
 export const SOFT = { grass: 0xa9dc8c, grassD: 0x92cc7a, grassL: 0xc0e8a2, path: 0xf0cc96, pathD: 0xe2b87e, pathL: 0xf7dcb0, wall: 0xfff3dc, wallD: 0xf0dcc0, leaf: 0x8fd08a, leafD: 0x72bd7a, leafL: 0xb2e3a0, trunk: 0xb98a5e, stone: 0xcfd3d6, stoneD: 0xb4bac0,
   coral: 0xf79a8a, sky: 0x8fc4ee, butter: 0xfbd978, mint: 0x9adcc0, lilac: 0xc9b3ea, cream: 0xfffaf0, wood: 0xd6a36c, woodD: 0xb5814e, woodL: 0xecc592, water: 0x8fd3f0, waterD: 0x6fbfe6 };
 const S = SOFT;
 // p에 q를 자리(x,z)와 방향(ry)을 주어 옮겨 붙인다
-function merge(p, q, x, z, ry = 0, y = 0) { const c = Math.cos(ry), s = Math.sin(ry); for (let i = 0; i < q.pos.length; i += 3) { const px = q.pos[i], pz = q.pos[i + 2], nx = q.nor[i], nz = q.nor[i + 2]; p.pos.push(x + px * c + pz * s, y + q.pos[i + 1], z - px * s + pz * c); p.nor.push(nx * c + nz * s, q.nor[i + 1], -nx * s + nz * c); p.col.push(q.col[i], q.col[i + 1], q.col[i + 2]); } return p; }
+function merge(p, q, x, z, ry = 0, y = 0) { const c = Math.cos(ry), s = Math.sin(ry); for (let i = 0; i < q.pos.length; i += 3) { const px = q.pos[i], pz = q.pos[i + 2], nx = q.nor[i], nz = q.nor[i + 2]; p.pos.push(x + px * c + pz * s, y + q.pos[i + 1], z - px * s + pz * c); p.nor.push(nx * c + nz * s, q.nor[i + 1], -nx * s + nz * c); p.col.push(q.col[i], q.col[i + 1], q.col[i + 2]); } for (const e of q.edge) p.edge.push(e); return p; }
 
 // ---------- 물건 ----------
 // 장독: 배가 부른 옹기와 뚜껑
@@ -61,7 +62,7 @@ export function skyline(c) {
   c.live(p.mesh({ shadow: false, lift: .3, receive: false }));
   const q = new Part();
   for (let i = 0; i < 6; i++) { const x = -30 + i * 12 + r() * 6, y = 9 + r() * 7, z = -36 - r() * 6, s = 1.6 + r() * 1.2; for (const [dx, dy, k] of [[0, 0, 1], [-1.1, -.25, .7], [1.1, -.2, .75], [.4, .45, .7], [-2, -.4, .45], [2, -.4, .5]]) q.add(G.ball(8), 0xffffff, x + dx * s, y + dy * s, z, k * s, k * s * .8, k * s * .6); }
-  const cm = q.mesh({ shadow: false, lift: .75, receive: false }); cm.userData.tick = (t) => { cm.position.x = Math.sin(t * .03) * 3; }; c.live(cm);
+  const cm = q.mesh({ shadow: false, lift: .75, receive: false }); if (WASH.on) cm.material = toonMat({ lift: .5, transparent: true, opacity: .96 }); cm.userData.tick = (t) => { cm.position.x = Math.sin(t * .03) * 3; }; c.live(cm);
 }
 // 연: 단순한 마름모 연과 꼬리 리본
 export function kite(color = S.coral) {

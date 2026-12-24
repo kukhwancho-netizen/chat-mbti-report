@@ -2,6 +2,7 @@
 import { buildCards, cardById, openNoteSheet } from './cards.js';
 import { $, esc } from './ui.js';
 import { THREE } from './kit.js';
+import { washCalm } from './wash.js';
 import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
 import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
@@ -164,7 +165,7 @@ function openDetail(root, groups, i, from) { const g = groups[i], kind = from.da
 // 긴 글: 첫 문장을 크게, 나머지는 두 문장씩 문단으로 나눈다
 function paras(text) { const ss = String(text || '').match(/[^.!?。]+[.!?。]+["”’)]*\s*|[^.!?。]+$/g) || []; if (ss.length < 2) return `<p class="body">${esc(text || '')}</p>`; let h = `<p class="body first">${esc(ss[0].trim())}</p>`; for (let i = 1; i < ss.length; i += 2) h += `<p class="body">${esc(ss.slice(i, i + 2).join('').trim())}</p>`; return h; }
 // 태어난 날의 물건을 작은 그림으로 그린다(WebGL이 없으면 글자로 대신한다)
-function itemPicture(entry) { let r = null; try { const W = 420; r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, W); r.setPixelRatio(1); const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 10); cam.position.set(.5, .42, 1.15); cam.lookAt(0, .03, 0); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x8a7460, 1.5)); const d = new THREE.DirectionalLight(0xffe2b0, 2.2); d.position.set(1.2, 2, 1.5); sc.add(d); const it = makeItem(entry); it.scale.setScalar(2.6); it.rotation.y = -.5; sc.add(it); const box = new THREE.Box3().setFromObject(it), c = box.getCenter(new THREE.Vector3()); it.position.sub(c); const size = box.getSize(new THREE.Vector3()).length(); cam.position.setLength(Math.max(.9, size * 2.15)); cam.lookAt(0, 0, 0); r.render(sc, cam); return r.domElement.toDataURL('image/png'); } catch (_) { return null; } finally { if (r) { try { r.dispose(); r.forceContextLoss(); } catch (_) {} } } }
+function itemPicture(entry) { let r = null; try { const W = 420; r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, W); r.setPixelRatio(1); const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 10); cam.position.set(.5, .42, 1.15); cam.lookAt(0, .03, 0); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x8a7460, 1.5)); const d = new THREE.DirectionalLight(0xffe2b0, 2.2); d.position.set(1.2, 2, 1.5); sc.add(d); const it = makeItem(entry); it.scale.setScalar(2.6); it.rotation.y = -.5; sc.add(it); const box = new THREE.Box3().setFromObject(it), c = box.getCenter(new THREE.Vector3()); it.position.sub(c); const size = box.getSize(new THREE.Vector3()).length(); cam.position.setLength(Math.max(.9, size * 2.15)); cam.lookAt(0, 0, 0); washCalm(r, sc, cam, { key: 1.7 }); return r.domElement.toDataURL('image/png'); } catch (_) { return null; } finally { if (r) { try { r.dispose(); r.forceContextLoss(); } catch (_) {} } } }
 function shareSheet(app, type) {
   const link = linkText(app); /* 엽서로 보낼 수 있는 판이면 엽서 단추, 아니면 게임 주소만 보내는 단추(글은 story.js) */
   app.ui.sheet((sh, close) => {

@@ -9,7 +9,8 @@ import { doorplate, lamps, lampsLabel, layerOf, restLine, stoneAt, pocketLine, d
 import { keepsOf, keepFor } from './keeps.js';
 import { noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 
-const SKY = { yard: 'linear-gradient(#2b3a66,#c47a72 55%,#f8bd72 70%,#8a6a50 70%)', market: 'linear-gradient(#0b1226,#2a3c68 55%,#c98a50 62%,#5a4030 62%)', bridge: 'linear-gradient(#16213d,#4a6a94 60%,#2c4a5a 60%)', inn: 'linear-gradient(#0b1226,#3a2c40 55%,#d99a58 62%,#5a4030 62%)', well: 'linear-gradient(#0b1226,#1d3c5c 60%,#3d4c4c 60%)', dawn: 'linear-gradient(#3c5388,#f0a98c 50%,#ffe2a4 66%,#a08a6a 66%)' };
+const wash = (a, b, c) => `radial-gradient(90% 50% at 16% 4%,${a},transparent 74%),radial-gradient(80% 46% at 96% 34%,${b},transparent 74%),radial-gradient(110% 44% at 50% 104%,${c},transparent 76%),#fff5e2`; // 종이에 번진 물감 세 방울
+const SKY = { yard: wash('#ffdc96', '#f6bca4', '#cfe0a0'), market: wash('#a8d8ee', '#ffd48c', '#f2c48c'), bridge: wash('#f8b0b4', '#ffd8a8', '#b4dcb8'), inn: wash('#b49cd0', '#f8b888', '#f2b080'), well: wash('#a4d4e0', '#ffe0a8', '#b4dcc0'), dawn: wash('#b8cdf0', '#ffc0a8', '#ffe2a0') };
 const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 
 export async function runFlat(app) {

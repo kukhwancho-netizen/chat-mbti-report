@@ -16,7 +16,9 @@ const shuffled = (arr, seed) => { const a = arr.slice(); let h = seed >>> 0; for
 // ---------- 빛과 때: 아침에서 저녁으로 ----------
 export const PHASES = ['morning', 'noon', 'afternoon', 'evening'];
 export function tintMood(base, phase) {
-  const m = { ...base, sunDir: base.sunDir.slice(), discPos: base.discPos.slice(), ridge: base.ridge.slice() }, mix = (k, c, t) => { m[k] = C(m[k]).lerp(C(c), t).getHex(); }, ridge = (c, t) => { m.ridge = m.ridge.map(x => C(x).lerp(C(c), t).getHex()); };
+  const m = { ...base, sunDir: base.sunDir.slice(), discPos: base.discPos.slice(), ridge: base.ridge.slice() }, q = base.phase ?? 1, mix = (k, c, t) => { m[k] = C(m[k]).lerp(C(c), t * q).getHex(); }, ridge = (c, t) => { m.ridge = m.ridge.map(x => C(x).lerp(C(c), t * q).getHex()); };
+  // q: 고장마다 제 하늘빛을 지키는 몫(tints.js의 phase). 때는 해의 자리와 빛의 기로 더 드러난다
+  if (base.light != null) { const L = { morning: 0xf4f6ff, afternoon: 0xffe6cc, evening: 0xe6d0ee }[phase], S = { afternoon: 0xe0a8a4, evening: 0xc09cc8 }[phase]; if (L) m.light = C(m.light).lerp(C(L), .3 + .4 * q).getHex(); if (S) m.shade = C(m.shade).lerp(C(S), .3 + .4 * q).getHex(); if (phase === 'evening') m.lamp = Math.max(m.lamp ?? 0, .85); }
   // 아침은 맑은 파랑, 한낮은 밝게, 해 질 녘은 분홍과 주황, 저녁은 보라에 등불. 어느 때나 밝은 느낌은 지킨다
   if (phase === 'morning') { mix('top', 0x6fbdff, .7); mix('mid', 0xc6e6ff, .65); mix('hor', 0xfff6dc, .5); mix('sun', 0xffffff, .7); mix('hemiSky', 0xd8ecff, .55); mix('fog', 0xe2f2ff, .5); ridge(0xbfe0f6, .35); m.sunDir = [-5, 4.2, 3]; m.hemiI *= 1.06; }
   else if (phase === 'noon') { mix('top', 0x8fd0ff, .3); mix('sun', 0xfffbea, .5); m.sunDir = [1.5, 8, 3]; m.sunI *= 1.15; m.hemiI *= 1.08; }

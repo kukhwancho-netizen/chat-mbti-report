@@ -8,6 +8,8 @@ import { twoLines, recallCompare, josa } from './labels.js';
 import { openTrail } from './trail.js';
 import { doorplate, plateHold, lamps, lampsLabel, layerOf, walkedCount, restLine, stoneAt, pocketLine, dawnTalk } from './layers.js';
 import { keepsOf, keepFor } from './keeps.js';
+import { TINTS } from './tints.js';
+import { WASH } from './wash.js';
 import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 import { side } from './round.js';
 import { $, esc } from './ui.js';
@@ -23,6 +25,7 @@ export class Journey {
 
   hud(scene, R, { onUndo, dots = true } = {}) {
     const { app, ui } = this, s = app.session.state || {}, canUndo = ((app.session.history || []).length) > 0 || !!onUndo;
+    const tn = TINTS[scene.region]; if (tn) document.documentElement.style.setProperty('--tint', tn.ui); // 글 판 귀퉁이에 고장의 물감이 번진다
     ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, { icon: 'undo', label: '한 걸음 되돌리기', disabled: !canUndo, on: onUndo || (() => {}) }, 'sp', this.where(scene.region, R.name), 'sp', dots && s.total ? { dots: s.total, at: s.step || 0, label: `${s.total}곳 가운데 ${(s.step || 0) + 1}번째` } : 'sp']);
   }
   // 머리 줄의 고장 이름과 그 아래 등불 점 일곱. 고장에서는 그 겹까지, 쉬는 자리와 동트는 고개에서는 지난 만큼(on) 켜진다
@@ -173,7 +176,7 @@ export class Journey {
     const st = this.stage, hooks = b.hooks;
     if (scene.place === 'bridge') for (const a of st.actors) { if (!a.spec || a.root.position.y > .05) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(.78, .9, .5, 10), new THREE.MeshLambertMaterial({ color: 0xd9dcec })); m.position.set(a.root.position.x, -.22, a.root.position.z); st.world.add(m); } /* 안개 다리에서 만나는 이의 발밑에 디딜 돌을 둔다 */
     if (hooks.shadowWall) { // 주막: 벽에 비친 그림자가 주인과 다르게 움직인다
-      const black = new THREE.MeshBasicMaterial({ color: 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
+      const black = new THREE.MeshBasicMaterial({ color: WASH.on ? 0x8a5c70 : 0xc9966e, fog: false }) /* 비치는 검정은 조각이 겹친 데가 얼룩져서, 벽빛보다 한 단 짙은 한 가지 색으로 칠한다 */, W = hooks.shadowWall;
       const owners = [st.player, ...st.actors.filter(a => a !== st.player && a.spec && !a.animal)].slice(0, 3);
       // 그림자는 그 자리에 있는 동물의 윤곽 그대로다(귀·꼬리까지). 몸의 조각을 검은 한 겹으로 다시 그려 벽에 납작하게 붙이고, 주인과 다르게 기웃거리고 뛴다. 둘까지만 비춘다.
       const outline = (a) => { const g = new THREE.Group(); a.root.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert(); let n = 0;

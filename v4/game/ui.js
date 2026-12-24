@@ -1,3 +1,4 @@
+import { paper } from './paper.js';
 // 화면 위 글과 단추. 장면을 가리지 않게 적게 쓰고, 화면낭독기에는 같은 내용을 글로 전한다.
 const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +17,7 @@ export class UI {
     this.hud = $('div', 'hud'); this.bubble = $('button', 'bubble'); this.bubble.type = 'button'; this.bubble.innerHTML = '<span class="who"></span><span class="tx"></span><i class="nx"></i>';
     this.cap = $('div', 'cap'); this.bar = $('div', 'bar'); this.layer = $('div'); this.layer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     root.append(this.layer, this.cap, this.bubble, this.bar, this.hud);
-    this.bar.hidden = true; this.bubble.hidden = true; this.skipFlag = false;
+    this.bar.hidden = true; this.bubble.hidden = true; this.skipFlag = false; paper();
   }
   announce(t) { this.live.textContent = ''; setTimeout(() => { this.live.textContent = t; }, 30); }
   sleep(ms) { return new Promise(r => setTimeout(r, this.reduced || this.fast ? Math.min(ms, 60) : ms)); }

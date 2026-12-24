@@ -5,6 +5,7 @@ import { STORY } from './story.js';
 
 import { cleanName } from './labels.js';
 import { THREE } from './kit.js';
+import { washCalm } from './wash.js';
 import { hero, npc, bornLooks } from './cast.js';
 import { NPC, ZODIAC, makeHero } from './animals.js';
 import { STEM_COLORS } from './look.js';
@@ -38,7 +39,7 @@ function paint(store, need) {
   try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (_) { return store; }
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.2, .1, 30), sun = new THREE.DirectionalLight(0xfff4e0, 1.5); sun.position.set(1.5, 3, 4); sc.add(new THREE.HemisphereLight(0xffffff, 0xf0d8c0, 1.25), sun);
   try { for (const w of need) { if (store[w.key]) continue; const h = w.make(); try { sc.add(h.root); if (h.update) h.update(0, 0, true); h.root.updateMatrixWorld(true);
-    const c = (h.head || h.root).getWorldPosition(new THREE.Vector3()), k = Math.max(.55, Math.min(1.2, c.y / 1.25)); /* 작은 동물도 얼굴이 같은 크기로 나오게 머리 높이에 맞춰 다가간다. 가슴 아래는 카드 뒤로 내려간다 */ const top = new THREE.Box3().setFromObject(h.head || h.root).max.y, half = Math.max(.85 * k, (top - c.y + .56 * k) / 1.33), mid = c.y - .5 * k + .33 * half; /* 귀와 갓 끝까지 들어오게 물러선다 */ cam.position.set(c.x + .25 * k, mid + .42 * k, c.z + half / Math.tan(Math.PI / 15)); cam.lookAt(c.x, mid, c.z); r.render(sc, cam); store[w.key] = cv.toDataURL('image/png'); }
+    const c = (h.head || h.root).getWorldPosition(new THREE.Vector3()), k = Math.max(.55, Math.min(1.2, c.y / 1.25)); /* 작은 동물도 얼굴이 같은 크기로 나오게 머리 높이에 맞춰 다가간다. 가슴 아래는 카드 뒤로 내려간다 */ const top = new THREE.Box3().setFromObject(h.head || h.root).max.y, half = Math.max(.85 * k, (top - c.y + .56 * k) / 1.33), mid = c.y - .5 * k + .33 * half; /* 귀와 갓 끝까지 들어오게 물러선다 */ cam.position.set(c.x + .25 * k, mid + .42 * k, c.z + half / Math.tan(Math.PI / 15)); cam.lookAt(c.x, mid, c.z); washCalm(r, sc, cam); store[w.key] = cv.toDataURL('image/png'); }
     finally { sc.remove(h.root); h.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } } }
   catch (_) { /* 그림이 없으면 글만 보인다 */ }
   finally { r.dispose(); r.forceContextLoss(); }
