@@ -105,7 +105,7 @@ export function comparePeriods(forecast, memories, { untilAge } = {}) {
   for (const f of F) {
     const met = spans.filter(m => !m.quiet && touch(f, m)), base = { forecastId: f.id, ageFrom: f.ageFrom, ageTo: f.ageTo, theme: f.theme };
     if (met.length) { hits++; items.push({ type: 'hit', ...base, memories: met.map(m => m.memory), line: '짚은 시기와 들려준 기억이 겹쳤습니다.' }); }
-    else if (unknown.some(m => touch(f, m)) && !spans.some(m => touch(f, m))) items.push({ type: 'unknown', ...base, memories: [], line: '이 무렵 이야기는 듣지 못해 견주지 않았습니다.' });
+    else if (unknown.some(m => touch(f, m)) && !spans.some(m => touch(f, m))) items.push({ type: 'unknown', ...base, memories: [], line: '이 무렵 이야기는 듣지 못해 비교하지 않았습니다.' });
     else { misses++; items.push({ type: 'miss', ...base, memories: spans.filter(m => m.quiet && touch(f, m)).map(m => m.memory), line: '짚었지만 큰일로 꼽은 기억이 없습니다.' }); }
   }
   for (const m of spans) {
@@ -124,6 +124,6 @@ export function comparePeriods(forecast, memories, { untilAge } = {}) {
     const luck = `같은 길이의 시기를 아무 데나 놓아도 ${often(chance)} 이만큼 어울립니다.`;
     // 하나도 어울리지 않았으면 우연 이야기를 붙이지 않고 비켜 갔다고만 말한다
     text = agree === 0 ? `들려준 기억 ${spans.length}가지 가운데 짚은 시기와 어울린 것은 없었습니다. 이번에는 짚은 시기와 지나온 일이 서로 비켜 갔습니다.` : `${head} ${luck} ${chance >= 0.3 ? '우연으로도 흔히 나오는 정도입니다.' : chance >= 0.05 ? '우연보다 조금 더 겹쳤지만 기억 몇 가지로 무어라 말할 정도는 아닙니다.' : '드문 겹침이지만 한 사람의 기억만으로 사주가 맞는다고 할 수는 없습니다.'}`;
-  } else text = `견줄 만큼 이야기가 모이지 않았습니다. ${F.length ? '겹친 것과 빗나간 것만 그대로 보여 드립니다.' : '산 세월이 짧거나 뚜렷한 시기가 없어 짚은 것이 없습니다.'}`;
+  } else text = `비교할 만큼 이야기가 모이지 않았습니다. ${F.length ? '겹친 것과 빗나간 것만 그대로 보여 드립니다.' : '산 세월이 짧거나 뚜렷한 시기가 없어 짚은 것이 없습니다.'}`;
   return { items, hits, misses, unforeseen, agree, compared: spans.length, enough: !!dist, chance: chance === null ? null : Math.round(chance * 10000) / 10000, expected: expected === null ? null : Math.round(expected * 100) / 100, text };
 }

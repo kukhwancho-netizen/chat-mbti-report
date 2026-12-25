@@ -28,7 +28,7 @@ export const THEMES = Object.freeze([
     id: 'grasp', dim: 'SN',
     read: ({ tenGods: g }) => ({ lean: share(g.재성, g.인성), basis: `손에 잡히는 것(재성) ${num(g.재성)}, 헤아리는 것(인성) ${num(g.인성)}` }),
     same: ['보따리에는 손에 잡히는 것을 다루는 글자가 많고, 길에서도 눈앞의 것부터 살폈습니다.', '보따리에는 속으로 헤아리는 글자가 많고, 길에서도 보이지 않는 것을 먼저 그렸습니다.'],
-    differ: ['보따리에는 속으로 헤아리는 글자가 많은데, 길에서는 눈앞의 것부터 살폈습니다. 생각을 손으로 확인하는 모습으로 읽을 수 있습니다.', '보따리에는 손에 잡히는 것을 다루는 글자가 많은데, 길에서는 보이지 않는 것을 먼저 그렸습니다. 그린 것을 손으로 옮겨 볼 거리가 있는 셈입니다.'],
+    differ: ['보따리에는 속으로 헤아리는 글자가 많은데, 길에서는 눈앞의 것부터 살폈습니다. 생각을 손으로 확인하는 모습으로 읽을 수 있습니다.', '보따리에는 손에 잡히는 것을 다루는 글자가 많은데, 길에서는 보이지 않는 것을 먼저 그렸습니다. 상상한 것을 손으로 직접 만들어 볼 만합니다.'],
     act: ['오늘 늘 쓰는 물건 하나를 처음 보듯 만져 보세요.', '오늘 떠오른 엉뚱한 생각 하나를 버리지 말고 적어 두세요.'],
   },
   {
@@ -179,7 +179,7 @@ export function fuse(saju, persona, { stopped = false } = {}) {
   const dayBasis = ok ? [`태어난 날의 글자 ${saju.dayMaster.stem}(${saju.dayMaster.stemKo})`] : [];
 
   const nothing = (text) => [{ theme: null, dim: null, sure: false, text, saju: [], choices: [] }];
-  const missing = !ok ? '태어난 때를 몰라 보따리와는 견주지 못했습니다.' : null;
+  const missing = !ok ? '태어난 때를 몰라 사주와는 비교하지 못했습니다.' : null;
   const sameness = same.length ? same.map(strip) : nothing(missing ?? '이번 길에서는 보따리와 꼭 닮았다고 말할 대목을 찾지 못했습니다.');
   const difference = apart.length ? apart.map(strip) : nothing(missing ?? '이번 길에서는 보따리와 뚜렷이 갈린 대목을 찾지 못했습니다.');
 

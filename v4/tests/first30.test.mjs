@@ -6,11 +6,11 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('기다리는 화면: 무엇인지, 짧은 길의 길이, 무료. 길이는 길 고르기에 적는 값과 같다', () => {
   const about = /<p class="ld-about">(.*?)<\/p>/.exec(read('../index.html'))[1].replace(/<[^>]+>/g, '');
   assert.match(about, /이야기/); assert.match(about, /무료/); const min = /(\d+분쯤)/.exec(roadNote(PLANS.short))[1];
-  assert.ok(about.includes(`짧은 길 ${min}`), `${about} / ${min}`); assert.equal(about.match(/\d+/g).length, 1);
+  assert.ok(about.includes(`짧은 길 약 ${min.replace('쯤', '')}`), `${about} / ${min}`); assert.equal(about.match(/\d+/g).length, 1);
 });
 
 test('태어난 때를 묻는 동안 「재미로 보는 것 · 어디에도 안 남김」이 3D 화면과 글자 화면에 있다', () => {
-  assert.equal(STORY.askNote, '재미로 보는 것 · 어디에도 안 남김');
+  assert.equal(STORY.askNote, '재미로 보는 이야기 · 어디에도 저장되지 않아요');
   assert.match(read('../game/intake.js'), /ui\.foot\(STORY\.askNote\)/); assert.match(read('../game/flat.js'), /ask-note">\$\{esc\(STORY\.askNote\)\}/);
 });
 

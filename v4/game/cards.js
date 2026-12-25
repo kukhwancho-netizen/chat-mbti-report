@@ -132,7 +132,7 @@ export function shareCardSheet(app, kind0 = 'nickname') {
   return app.ui.sheet((sh, close) => {
     sh.innerHTML = `<h3>그림으로 저장</h3><p class="d">카드 한 장을 그림으로 만듭니다. 태어난 날짜와 시각, 여덟 글자는 그림에 넣지 않습니다.</p>
       <div class="f-row" role="radiogroup" aria-label="어느 카드로 만들까요"><label class="ck"><input type="radio" name="sk" value="nickname"${kind0 !== 'gukbap' ? ' checked' : ''}> 별호 카드</label><label class="ck"><input type="radio" name="sk" value="gukbap"${kind0 === 'gukbap' ? ' checked' : ''}> 국밥 카드</label></div>
-      ${has ? `<div class="f-row" style="margin-top:12px"><label class="ck"><input type="checkbox" id="sk-an" checked> 띠 동물 넣기</label><label class="ck"><input type="checkbox" id="sk-co" checked> 색 넣기</label></div><p class="d" style="margin-top:10px">해의 동물은 태어난 해를, 달의 동물은 태어난 달을 짐작하게 합니다. 꺼리면 빼고 저장하세요.</p>` : ''}
+      ${has ? `<div class="f-row" style="margin-top:12px"><label class="ck"><input type="checkbox" id="sk-an" checked> 띠 동물 넣기</label><label class="ck"><input type="checkbox" id="sk-co" checked> 색 넣기</label></div><p class="d" style="margin-top:10px">해의 동물은 태어난 해를, 달의 동물은 태어난 달을 짐작하게 합니다. 알리고 싶지 않으면 빼고 저장하세요.</p>` : ''}
       <p class="d" id="sk-pv" role="status" style="margin-top:10px"></p><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button><button type="button" class="btn" data-x="s">그림 저장</button></div>`;
     const an = sh.querySelector('#sk-an'), co = sh.querySelector('#sk-co'), pv = sh.querySelector('#sk-pv');
     const look = () => ({ animal: an && an.checked ? app.look.animal : null, color: an && an.checked && co && co.checked ? app.look.color : null });

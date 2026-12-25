@@ -57,7 +57,7 @@ const LABEL = [[0, '글씨를 꺼내는 중'], [.3, '붓과 물감을 챙기는 
 let got = 0, counting = true, need = 60;
 const seen = (n) => { if (!counting) return; got += n; const k = Math.min(1, got / need); set(8 + 76 * k, LABEL.filter((l) => k >= l[0]).pop()[1]); };
 try { new PerformanceObserver((l) => seen(l.getEntries().length)).observe({ type: 'resource', buffered: true }); } catch (_) { /* 셀 수 없는 브라우저에서는 단계마다 민다 */ }
-const slow = setTimeout(() => { const p = document.createElement('p'); p.className = 'ld-slow'; p.textContent = '통신이 느리면 조금 더 걸립니다. 그대로 두면 열립니다.'; step.after(p); }, 7000);
+const slow = setTimeout(() => { const p = document.createElement('p'); p.className = 'ld-slow'; p.textContent = '인터넷이 느리면 조금 더 걸립니다. 잠시만 기다려 주세요.'; step.after(p); }, 7000);
 const face = (font, ch = '가') => { try { return document.fonts.load(font, ch).catch(() => {}); } catch (_) { return Promise.resolve(); } }; // 글꼴을 못 받아도 멈추지 않는다(기기 글꼴로 보인다)
 // 옛 파일과 새 파일이 섞여 열리지 않을 때 스스로 푸는 일(renew.js). 못 받아도 게임은 열린다.
 // hold(): 새 판으로 바꾸고 새로 불러오는 중인가(그러면 시작하지 않는다). fail(): 열지 못했을 때 한 번 새로 불러와 볼 수 있는가. 받은 엽서를 보고 있으면 덮을 때까지 새로 불러오지 않는다(gate)
@@ -85,7 +85,7 @@ const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nos
   } catch (e) {
     clearTimeout(slow); counting = false;
     if (await (await mend).fail()) return; /* 옛 파일과 새 파일이 섞였을 수 있다: 사람이 손대지 않아도 한 번만 새로 불러온다(renew.js) */
-    step.textContent = '문제가 생겨 열지 못했습니다. 새로 고쳐 주세요.';
+    step.textContent = '문제가 생겨 열지 못했습니다. 새로고침해 주세요.';
     window.__bootError = String(e && e.stack || e);
   }
 })();

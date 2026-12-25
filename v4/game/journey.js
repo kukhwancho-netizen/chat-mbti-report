@@ -205,7 +205,7 @@ export class Journey {
   }
   // 눌러서 고르는 자리. 진짜 단추라서 키보드와 화면낭독기로도 고를 수 있다.
   targetButtons(scene, b) {
-    const { ui, stage: st } = this, wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '할 수 있는 일'); ui.layer.append(wrap);
+    const { ui, stage: st } = this, wrap = $('div'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '고를 수 있는 행동'); ui.layer.append(wrap);
     wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     const els = []; let focus = null, hold = null, last = { id: null, t: 0 }; const pos = {}, tmp = new THREE.Vector3(), born = performance.now();
     const early = () => performance.now() - born < 400; // 앞 화면에서 누르던 손이 새 장면으로 새지 않게, 뜬 뒤 0.4초는 받지 않는다
@@ -213,7 +213,7 @@ export class Journey {
     const commit = (ch, quick = false) => { if (early()) return; if (this._pick) { if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} this._pick({ choice: ch, quick }); } };
     for (const ch of scene.choices || []) {
       const t = b.targets.get(ch.id); if (!t) continue;
-      const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')} <em>한 번 더 누르면 간다</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
+      const el = $('button', 'tgt', `<span class="hint">${esc(ch.hint || '')} <em>한 번 더 누르면 선택돼요</em></span>`); el.type = 'button'; el.style.pointerEvents = 'auto'; el.setAttribute('aria-label', ch.label || ch.hint || '고르기');
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (early()) return; const was = focus === ch.id, now = performance.now(), dbl = last.id === ch.id && now - last.t < 350; last = { id: ch.id, t: now }; preview(ch.id); hold = { id: ch.id, t: 0, was, ch, type: e.pointerType, dbl }; });
       const up = () => { if (!hold || hold.id !== ch.id) return; const h = hold; hold = null; t.marker.hold = 0; if (h.type === 'mouse' || h.was) commit(ch, h.dbl); }; // 빠르게 두 번 누르면 걷기를 건너뛴다
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', () => { if (hold && hold.id === ch.id) { hold = null; t.marker.hold = 0; } });
@@ -422,7 +422,7 @@ export class Journey {
         bar.innerHTML = `<div class="age-box"><output>${esc(ageText(age))}</output> <label class="sr" for="mem-age">${esc(M.age)}</label><input id="mem-age" type="range" min="${lo}" max="${hi}" step="1" value="${age}"></div><div class="row"><button type="button" class="go">${esc(M.place)}</button></div>`;
         const inp = bar.querySelector('input'), out = bar.querySelector('output'); paint('stones', ageText(age));
         inp.oninput = () => { age = +inp.value; out.textContent = ageText(age); paint('stones', ageText(age)); };
-        bar.querySelector('.go').onclick = async () => { const k = sel, m = stones[k]; sel = null; m.userData.sunk = true; placed.push({ kind: k, ageFrom: Math.max(lo, age - 1), ageTo: Math.min(hi, age + 1) }); const p0 = m.position.clone(), ang = placed.length * 1.1; await T.run(.7, t => { m.position.lerpVectors(p0, V(wp.x + Math.cos(ang) * .6, wp.y, wp.z + Math.sin(ang) * .5), t); m.position.y += Math.sin(t * Math.PI) * 1.1; }, ease.io); ripple(); paint('stones'); const n = makeMemoryStone(k); n.scale.setScalar(1.5); n.position.copy(m.userData.home); st.world.add(n); n.castShadow = true; stones[k + placed.length] = m; stones[k] = n; n.userData.home = m.userData.home; ui.announce(`${M.kinds[k]}, ${ageText(age)}에 놓았다`); render(); };
+        bar.querySelector('.go').onclick = async () => { const k = sel, m = stones[k]; sel = null; m.userData.sunk = true; placed.push({ kind: k, ageFrom: Math.max(lo, age - 1), ageTo: Math.min(hi, age + 1) }); const p0 = m.position.clone(), ang = placed.length * 1.1; await T.run(.7, t => { m.position.lerpVectors(p0, V(wp.x + Math.cos(ang) * .6, wp.y, wp.z + Math.sin(ang) * .5), t); m.position.y += Math.sin(t * Math.PI) * 1.1; }, ease.io); ripple(); paint('stones'); const n = makeMemoryStone(k); n.scale.setScalar(1.5); n.position.copy(m.userData.home); st.world.add(n); n.castShadow = true; stones[k + placed.length] = m; stones[k] = n; n.userData.home = m.userData.home; ui.announce(`${M.kinds[k]}, ${ageText(age)}에 놓았어요`); render(); };
       } else {
         bar.innerHTML = `${placed.length ? `<div class="row"><button type="button" class="go" data-a="done">${esc(M.done)}</button></div>` : ''}<div class="row eq">${placed.length ? '' : `<button type="button" class="chip ghost" data-a="none">${esc(M.none)}</button>`}<button type="button" class="chip ghost" data-a="unknown">${esc(M.unknown)}</button><button type="button" class="chip ghost" data-a="skip">${esc(M.skip)}</button></div>`;
         bar.querySelectorAll('[data-a]').forEach(bn => bn.onclick = () => { const a = bn.dataset.a; if (a === 'done') finish(placed, M.after.stones); else if (a === 'none') finish(placed.length ? placed : [{ kind: 'none', ageFrom: lo, ageTo: hi }], placed.length ? M.after.stones : M.after.none); else finish(placed.length ? placed : a, M.after[a]); });
@@ -508,10 +508,10 @@ export class Journey {
       const badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
       const fById = Object.fromEntries(forecast.map(f => [f.id, f]));
       let rows = '';
-      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`, body = f ? `<i class="ag">${ages}</i> ${esc(f.line)}` + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `<i class="ag">${ages}</i> ${esc(mm || '별일 없었다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
-      if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 아직 묻지 않은 나이라 펴 보지 않았다.</span></li>`;
-      if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었다.</span></li>';
-      el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣는다</button></div>`;
+      for (const it of cmp.items || []) { const bd = badge[it.type] || ['', '']; const f = fById[it.forecastId]; const mm = (it.memories || []).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`, body = f ? `<i class="ag">${ages}</i> ${esc(f.line)}` + (mm ? ` <em>— 들려준 기억: ${esc(mm)}</em>` : '') : `<i class="ag">${ages}</i> ${esc(mm || '별일 없었습니다')}`; rows += `<li><b class="${bd[1]}">${bd[0]}</b><span>${body}</span></li>`; }
+      if ((cmp.later || []).length) rows += `<li><b>아직</b><span>뒤의 ${cmp.later.length}곳은 묻지 않은 나이라 펴 보지 않았습니다.</span></li>`;
+      if (!rows) rows = '<li><b>빈 봉투</b><span>이번에는 짚어 둔 시기가 없었습니다.</span></li>';
+      el.innerHTML = `<h3>봉투에 적혀 있던 것</h3><p class="d">기억을 듣기 전에 먼저 적어 봉해 둔 것입니다. 들은 뒤에 고치지 않았습니다.</p><ul>${rows}</ul><p class="note">${esc(cmp.text || '')} 이것으로 사주가 맞다거나 틀리다고 판단할 수는 없습니다.</p><div class="acts"><button type="button" class="btn">접어 넣기</button></div>`;
       ui.root.append(bg, el); soon(() => el.classList.add('on')); const bn = el.querySelector('.btn'); bn.focus({ preventScroll: true });
       bn.onclick = () => { el.classList.remove('on'); bg.classList.remove('on'); setTimeout(() => { el.remove(); bg.remove(); res(); }, 300); };
     });

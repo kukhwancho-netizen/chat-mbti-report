@@ -112,7 +112,7 @@ function download(blob, name) { const u = URL.createObjectURL(blob), a = documen
 // 공유 창에 「저장」이 없는 기기(안드로이드)도 있어, 앱 안 창이 아니면 내려받기도 함께 둔다(앱 안 창은 내려받기가 막혀 있는 일이 많다)
 function showPicture(sh, close, r, name) {
   const share = canShareFile(r.file), both = share && !inApp();
-  sh.innerHTML = `<h3>그림을 길게 눌러 저장하세요</h3><p class="d">그림을 길게 누르면 뜨는 메뉴에서 저장을 고르면 됩니다.${inApp() ? ' 여기서 저장이 안 되면 이 창의 메뉴에서 「다른 브라우저로 열기」를 눌러 다시 해 보세요.' : ''}</p><img class="shot-img" alt="저장할 결과 그림" src="${r.canvas.toDataURL('image/png')}"><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button>${both ? '<button type="button" class="btn sub" data-x="w">내려받기</button>' : ''}<button type="button" class="btn" data-x="d">${share ? '공유하기' : '내려받기'}</button></div>`;
+  sh.innerHTML = `<h3>그림을 길게 눌러 저장하세요</h3><p class="d">그림을 길게 누르고, 나오는 메뉴에서 저장을 고르세요.${inApp() ? ' 여기서 저장이 안 되면 이 창의 메뉴에서 「다른 브라우저로 열기」를 눌러 다시 해 보세요.' : ''}</p><img class="shot-img" alt="저장할 결과 그림" src="${r.canvas.toDataURL('image/png')}"><div class="acts"><button type="button" class="btn sub" data-x="c">닫기</button>${both ? '<button type="button" class="btn sub" data-x="w">내려받기</button>' : ''}<button type="button" class="btn" data-x="d">${share ? '공유하기' : '내려받기'}</button></div>`;
   sh.scrollTop = 0; sh.querySelector('[data-x=c]').onclick = () => close(true);
   if (both) sh.querySelector('[data-x=w]').onclick = () => download(r.blob, name);
   sh.querySelector('[data-x=d]').onclick = () => { if (!share) return download(r.blob, name); navigator.share({ files: [r.file] }).then(() => close(true), () => { /* 그만두었거나 막혔다: 그림은 그대로 떠 있다 */ }); };
