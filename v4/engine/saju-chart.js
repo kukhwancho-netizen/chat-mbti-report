@@ -112,7 +112,7 @@ export function favorableOf(idx, bal, str) {
     else { add(G.관성 >= 10 ? '관성' : '식상', '억부', G.관성 >= 10 ? '내 힘이 넉넉해 방향을 잡아 주는 관성을 먼저 봅니다.' : '내 힘이 넉넉해 밖으로 풀어내는 식상을 먼저 봅니다.'); add(G.관성 >= 10 ? '식상' : '재성', '억부', G.관성 >= 10 ? '그다음은 힘을 풀어내는 식상입니다.' : '그다음은 쏟을 곳을 만들어 주는 재성입니다.'); }
   } else {
     const low = Object.keys(G).reduce((a, b) => G[b] < G[a] ? b : a);
-    add(low, '균형', '한쪽으로 크게 기울지 않아 가장 옅은 기운을 채워 주는 쪽을 봅니다.');
+    add(low, '균형', '한쪽으로 크게 기울지 않아 태어난 날의 글자를 뺀 나머지에서 가장 옅은 기운을 채워 주는 쪽을 봅니다.');
   }
   const want = [11, 0, 1].includes(mb) ? 1 : [5, 6, 7].includes(mb) ? 4 : null;
   if (want !== null) add(Object.keys(el).find(k => el[k] === ELEMENTS[want]), '조후', want === 1 ? '겨울에 태어나 따뜻한 화의 기운도 함께 살핍니다.' : '여름에 태어나 식혀 주는 수의 기운도 함께 살핍니다.');

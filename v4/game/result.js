@@ -23,10 +23,12 @@ const list = (v) => Array.isArray(v) ? v : v ? [v] : [];
 const txt = (x) => typeof x === 'string' ? x : (x && (x.text || x.line || x.title || x.label)) || '';
 const basis = (x, key, kind) => list(x && x[key]).map(b => chip(kind, txt(b))).join('');
 
-function range(v, left, right) {
+// 왼쪽이 빼기(-1), 오른쪽이 더하기(+1). 아래 눈금(scaleRow)과 엽서의 다섯 칸(card-front.js)과 같은 방향이다
+export function range(v, left, right) {
   if (!v) return '';
-  const lo = 100 - (Math.min(1, v.high ?? v.lean ?? 0) + 1) * 50, hi = 100 - (Math.max(-1, v.low ?? v.lean ?? 0) + 1) * 50, at = 100 - ((v.lean ?? 0) + 1) * 50, none = (v.seen ?? v.n) === 0 || (v.low <= -1 && v.high >= 1);
-  return `<div class="rng${v.decided ? ' dec' : ''}${none ? ' none' : ''}"><div class="trk"><i class="band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></i>${none ? '' : `<i class="dot" style="left:${at}%"></i>`}<i class="mid"></i></div><div class="ends"><span>${esc(left)}</span><em>${none ? '아직 모름' : (v.tier ? v.tier === 'clear' : v.decided) ? '' : v.tier === 'leaning' ? '조금 기움' : '아직 정하지 않음'}</em><span>${esc(right)}</span></div></div>`;
+  const lo = pct(v.low ?? v.lean ?? 0), hi = pct(v.high ?? v.lean ?? 0), at = pct(v.lean ?? 0), none = (v.seen ?? v.n) === 0 || (v.low <= -1 && v.high >= 1);
+  const mark = none ? '아직 모름' : (v.tier ? v.tier === 'clear' : v.decided) ? '' : v.tier === 'leaning' ? '조금 기움' : '아직 정하지 않음', say = none || mark === '아직 정하지 않음' ? mark : `${(v.lean ?? 0) >= 0 ? right : left}, ${mark || '뚜렷함'}`;
+  return `<div class="rng${v.decided ? ' dec' : ''}${none ? ' none' : ''}" role="img" aria-label="${esc(say)}"><div class="trk"><i class="band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></i>${none ? '' : `<i class="dot" style="left:${at}%"></i>`}<i class="mid"></i></div><div class="ends"><span>${esc(left)}</span><em>${mark}</em><span>${esc(right)}</span></div></div>`;
 }
 
 // 결과는 카드부터 본다. 「자세한 풀이」를 누르면 네 갈래 풀이로 가고, 거기서 다시 카드로 돌아올 수 있다.
@@ -62,11 +64,11 @@ function showDetail(app) {
     const LT = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const l = list(P && P.letters).find(x => x.dim === k), v = (P && P.axes && P.axes[k]) || {}, tier = (l && l.tier) || v.tier || (type[i] && type[i] !== '?' ? 'clear' : 'open'), lt = l ? l.letter : (type[i] || '?'), ch = tier === 'open' || !lt || lt === '?' ? '' : lt; return { k, tier: ch ? tier : 'open', ch }; });
     const canAsk = !app.viewPast && !!(P && P.more && P.more.left > 0); // 모르는 칸은 누르면 그쪽을 더 묻는다
     const letters = LT.map(l => l.ch || !canAsk ? `<div class="ltr${l.ch ? (l.tier === 'leaning' ? ' lean' : '') : ' blank'}"><b>${esc(l.ch)}</b><span>${l.ch ? (l.tier === 'leaning' ? '조금 기움' : '뚜렷함') : '아직 모름'}</span>${chg(l.k)}</div>` : `<button type="button" class="ltr blank ask" data-focus="${l.k}" aria-label="아직 모르는 자리. 눌러서 이쪽을 더 묻기"><b></b><span>아직 모름</span><em>눌러서 더 묻기</em></button>`).join(''), lettersSay = LT.map(l => l.ch ? `${l.ch} ${TIER_KO[l.tier]}` : '모름').join(', ');
-    const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}${chg(k)}</h4>${range(v, (v && v.plus) || AXIS[k][1], (v && v.minus) || AXIS[k][0])}</div>`; }).join('');
-    const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.plus) || TRAIT[k][2], (v && v.minus) || TRAIT[k][1])}</div>`; }).join('');
+    const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}${chg(k)}</h4>${range(v, `${AXIS[k][0]} ${AXIS[k][2]}`, `${AXIS[k][1]} ${AXIS[k][3]}`)}</div>`; }).join('');
+    const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.minus) || TRAIT[k][1], (v && v.plus) || TRAIT[k][2])}</div>`; }).join('');
     // 말로 떠올린 나 × 길에서 고른 나
     let cmpRows = ''; const src = P && P.sources;
-    if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !((r.seen ?? r.n) > 0) || !((c.seen ?? c.n) > 0)) continue; const nm = c.name || (grp === 'axes' ? k : names[k][0]), w = leanPair(r, c); cmpRows += `<li><b class="${w.cls}">${w.badge}</b><span><strong>${esc(nm)}</strong> <br>떠올린 말은 ${esc(w.said)}, 고른 길은 ${esc(w.chose)}</span></li>`; }
+    if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !((r.seen ?? r.n) > 0) || !((c.seen ?? c.n) > 0)) continue; const nm = ((P[grp] || {})[k] || {}).name || c.name || (grp === 'axes' ? k : names[k][0]), own = (P[grp] || {})[k] || {}, w = leanPair(r, { ...c, plus: grp === 'axes' ? names[k][3] : own.plus || names[k][2], minus: grp === 'axes' ? names[k][2] : own.minus || names[k][1] }); cmpRows += `<li><b class="${w.cls}">${w.badge}</b><span><strong>${esc(nm)}</strong> <br>떠올린 말은 ${esc(w.said)}, 고른 길은 ${esc(w.chose)}</span></li>`; }
     const fuseBlock = (title, arr, note = '') => list(arr).length ? `<section class="pg"><p class="kick">${chip('both')}</p><h2>${title}</h2>${note ? `<p class="fine maybe">${note}</p>` : ''}${list(arr).map(x => `<div class="card"><p>${esc(txt(x))}</p><div class="bs">${basis(x, 'saju', 'saju')}${basis(x, 'choices', 'choice')}${basis(x, 'sajuBasis', 'saju')}${basis(x, 'choiceBasis', 'choice')}</div></div>`).join('')}</section>` : '';
     const notes = list(P && P.notes).filter(n => !/정식|성격검사|심리검사|다시 걸으면/.test(String(n))); // 같은 안내를 두 번 하지 않는다(엔진의 「옅은 글자는 … 다시 걸으면 바뀔 수 있습니다」는 네 글자 아래의 STORY.lettersNote 한 줄로 합쳤다)
     // 깊은 우물: 길을 다 걸은 뒤 주제 하나를 골라 열두 가지를 더 답한다. 연 우물은 아래에 결과를 적는다.

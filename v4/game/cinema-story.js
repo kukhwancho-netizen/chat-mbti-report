@@ -173,7 +173,7 @@ export const CAST = {
   "shadow": [null,null,null,"calm"], // 불을 끄고 누웠는데 천장에서 그림자가 움직인다. 아까 이불 밖
   "last_day": [null,"book",null,"calm"], // 방학 마지막 날이다. 숙제가 한 무더기다. 밀린 일기에 쓸 날
   "shell": [null,"box",null,"surprise"], // 서랍에서 조개껍데기가 나왔다. 여기 넣은 건 분명히 나인데, 
-  "memory": [null,null,"peek","calm"], // 그 시절, 큰일이 있었던 때를 우물에 돌로 놓아 본다.
+  "memory": [null,null,"peek","calm"], // 그 시절, 큰일이 있었던 때를 떠올리며 우물에 돌을 놓아 본다.
   "first_day": ["traveler","bag","listen","calm"], // 새 학년 첫날이다. 아는 얼굴이 하나도 없다. 다들 가방 정리
   "club": ["friend","board","listen","calm"], // 동아리를 고르는 날이다. 게시판이 종이로 빼곡하다. 하나같이 
   "exam": [null,"bench",null,"surprise"], // 시험이 일주일 남았다. 책상 앞에 앉았다. 갑자기 책상이 지저

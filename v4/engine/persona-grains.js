@@ -45,7 +45,7 @@ export const GRAINS = Object.freeze([
   g('newness.spend', '쓸 때 쓰기', '아껴 두기', { well: 'born:spend' }),
   g('risk.worry', '닥치면 생각하기', '미리 걱정해 두기', { well: 'born:worry' }),
   g('risk.unsure', '발부터 내딛기', '발밑부터 살피기', { from: ['risk.step', 'risk.bet', 'risk.face'] }),
-  g('risk.tire', '한참 뒤에야 닳기', '금세 닳아 채우기', { well: 'born:stamina' }),
+  g('risk.tire', '한참 뒤에야 닳기', '금세 닳고 자주 채우기', { well: 'born:stamina' }),
   g('warmth.move', '남의 일에 금세 뭉클하기', '한발 떨어져 보기', { from: ['warmth.notice'] }),
   g('warmth.near', '정을 길게 나누기', '짧게 맺고 돌아서기', { from: ['warmth.linger'] }),
   g('warmth.praise', '칭찬에 힘이 나기', '칭찬에 덤덤하기', { well: 'born:praise' }),

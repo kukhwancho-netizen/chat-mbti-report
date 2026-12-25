@@ -1141,7 +1141,7 @@ def main():
                       const scale = [...sec('네 갈래의 눈금').querySelectorAll('.sc')].map((e) => ({ on: (e.querySelector('.sc-ends .on') || {}).textContent, right: !!e.querySelector('.sc-ends em:last-child.on'), dot: parseFloat(e.querySelector('.sc-dot').style.left) }));
                       const four = sec('길에서 드러난 네 글자'), range = [...four.querySelectorAll('.rng')].map((e) => { const d = e.querySelector('.dot'), s = e.querySelectorAll('.ends span'); return d && { dot: parseFloat(d.style.left), left: s[0].textContent, right: s[1].textContent }; });
                       const cmp = [...sec('말로 떠올린 나, 길에서 고른 나').querySelectorAll('.cmp li span')].map((e) => [e.querySelector('strong').textContent, e.textContent]);
-                      const want = ['EI', 'SN', 'TF', 'JP'].map((k) => { const say = (v) => (v.lean > 0 ? X[k].plus : v.lean < 0 ? X[k].minus : '가운데'), a = S.recall && S.recall.axes && S.recall.axes[k], b = S.action && S.action.axes && S.action.axes[k]; return [X[k].name, a && say(a), b && say(b)]; });
+                      const W = { EI: ['안으로', '밖으로'], SN: ['떠오르는 것', '보이는 것'], TF: ['마음 쓰기', '따져 보기'], JP: ['열어 두기', '정해 두기'] }, want = ['EI', 'SN', 'TF', 'JP'].map((k) => { const say = (v) => (v.lean > 0 ? W[k][1] : v.lean < 0 ? W[k][0] : '가운데'), a = S.recall && S.recall.axes && S.recall.axes[k], b = S.action && S.action.axes && S.action.axes[k]; return [X[k].name, a && say(a), b && say(b)]; });
                       const { scaleRow } = await import('./game/card-front.js'), post = rows.map((o) => { const d = document.createElement('div'); d.innerHTML = scaleRow(o); return (d.querySelector('.pc-sides .on') || {}).textContent; });
                       return { ltrs: four.querySelector('.ltrs').getAttribute('aria-label'), scale, range, cmp, want, post, persona: ['EI', 'SN', 'TF', 'JP'].map((k) => (X[k].lean > 0 ? X[k].plus : X[k].minus)).join('') }; }""", x['note']['rows'])
                     assert got['persona'] == x['type'], (x['type'], got['persona']); assert x['note']['letters'] == x['type'], ('엽서의 네 글자', x['type'], x['note']['letters']); left = re.sub(r'^네 글자:', '', got['ltrs'])
@@ -1149,11 +1149,12 @@ def main():
                     for i, L in enumerate(x['type']):
                         sc, rg, k = got['scale'][i], got['range'][i], ('EI', 'SN', 'TF', 'JP')[i]
                         assert sc['on'] == WORD[L] and sc['right'] == (sc['dot'] > 50), (x['type'], k, sc); words.add(sc['on'])
-                        assert (rg['left'] if rg['dot'] < 50 else rg['right']) == L, (x['type'], k, rg)
+                        assert (rg['left'] if rg['dot'] < 50 else rg['right']).startswith(L + ' '), (x['type'], k, rg)
                         row = x['note']['rows'][i]; up = x['axes'][k]['lean'] > 0; assert got['post'][i] == row['plus' if up else 'minus'], (x['type'], k, got['post'][i])
                         checks += 3
                     for name, said, chose in got['want']:
                         line = [t for n, t in got['cmp'] if n == name]
+                        assert line or not (said and chose), (x['type'], name, '견준 줄이 없다')
                         if line: assert f'떠올린 말은 {said}, 고른 길은 {chose}' in line[0], (x['type'], line, said, chose); checks += 1
                     pg.evaluate("(window.__drawn = [], document.querySelector('.res [data-a=share]').click())"); wait_js(pg, "window.__drawn.some((t) => t.includes('길에서 드러난 글자'))", 20)
                     pic = pg.evaluate("window.__drawn.find((t) => t.includes('길에서 드러난 글자'))"); assert ''.join(re.findall(r'[A-Z]', pic)) == x['type'], (x['type'], pic); checks += 1

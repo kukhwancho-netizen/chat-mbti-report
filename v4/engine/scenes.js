@@ -141,9 +141,9 @@ const RAW = [
     props: [thing('smell', 'pot', 'left_near', 'giant'), thing('alley', 'lantern', 'right_far', 'floating')],
     caption: '같이 온 어른을 놓쳤다. 사방이 나무만 한 풀이다. 아직은 안 울었다.',
     choices: [
-      act('back', 'walk', 'prop:smell', '아는 냄새', '아까 지나온 수프 냄새를 되짚어 간다', '어린 날 숲에서 아는 냄새를 되짚어 갔을', '냄새 끝에 아는 신발이 있다. 안기자마자 울었다. 여태 참은 거다.', { flags: ['found_by_smell'] }),
+      act('back', 'walk', 'prop:smell', '아는 냄새', '아까 맡은 수프 냄새를 되짚어 간다', '어린 날 숲에서 아는 냄새를 되짚어 갔을', '냄새 끝에 아는 신발이 있다. 안기자마자 울었다. 여태 참은 거다.', { flags: ['found_by_smell'] }),
       act('alley', 'walk', 'prop:alley', '뜬 등불', '떠다니는 등불을 따라 모르는 샛길로 가 본다', '어린 날 숲에서 떠다니는 등불을 따라갔을', '샛길 끝에서 누가 내 이름을 부른다. 돌아보니 이번에는 등불이 나를 따라온다.', { item: 'lantern', flags: ['floating_lamp'] }),
-      act('ask', 'approach', 'cast:seller', '큰 열매지기', '가까운 어른의 소매를 잡고 말한다', '어린 날 숲에서 모르는 어른의 소매를 잡았을', '열매지기 곰이 나를 어깨에 태운다. 다 보인다. 조금 늦게 찾으러 와도 되겠다.', { flags: ['on_shoulders'] }),
+      act('ask', 'approach', 'cast:seller', '큰 열매지기', '가까운 어른의 소매를 잡고 말을 건다', '어린 날 숲에서 모르는 어른의 소매를 잡았을', '열매지기 곰이 나를 어깨에 태운다. 다 보인다. 조금 늦게 찾으러 와도 되겠다.', { flags: ['on_shoulders'] }),
     ],
   },
   {
@@ -173,7 +173,7 @@ const RAW = [
     cast: [who('seller', 'merchant', 'right_far', 'sit')],
     props: [thing('odd', 'box', 'center_near', 'glowing'), thing('picture', 'letter', 'left_near')],
     caption: '작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.',
-    echoes: [{ when: { flags: ['saw_tent'] }, caption: '나무 속에서 본 열매처럼 작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.' }],
+    echoes: [{ when: { flags: ['saw_tent'] }, caption: '나무 속에서 본 열매처럼, 작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.' }],
     choices: [
       act('handle', 'pick', 'prop:odd', '빗소리 상자', '상자를 들고 이음새와 무게를 직접 살핀다', '어린 날 숲에서 빗소리 나는 상자를 손으로 살펴보았을', '안 열린다. 돌려 봐도 안 열린다. 열매지기가 때가 되면 열린다며 그냥 가져가란다.', { item: 'box', flags: ['rain_box'] }),
       act('hear', 'approach', 'cast:seller', '열매지기', '열매지기에게 쓰임을 듣고 나서 살펴본다', '어린 날 숲에서 상자의 쓰임을 먼저 들었을', '비가 안 올 때 여는 상자란다. 듣고 나니 홈이 보인다. 아까는 왜 안 보였지.', { flags: ['heard_box'] }),
@@ -205,9 +205,9 @@ const RAW = [
     id: 'market_price', region: 'market', part: 'b', time: 'dusk', weather: 'clear',
     cast: [who('seller', 'merchant', 'left_far', 'stand', 'giant')],
     props: [thing('sweet', 'lantern', 'right_near', 'glowing'), thing('stall', 'table', 'right_far')],
-    caption: '밤톨만 한 등불을 나눠 판다. 앞 아이한테 부른 값이랑 내 값이 다르다.',
+    caption: '밤톨만 한 등불을 팔고 있다. 앞 아이한테 부른 값이랑 내 값이 다르다.',
     choices: [
-      act('fair', 'pick', 'prop:sweet', '작은 등불', '등불을 들고 앞 아이와 같은 값을 청한다', '어린 날 숲에서 앞 아이와 같은 값을 청했을', '“앞 친구랑 같은 값이요.” 목소리가 떨렸다. 열매지기가 등불을 내 쪽으로 밀어 준다.', { item: 'lantern', flags: ['fair_price'] }),
+      act('fair', 'pick', 'prop:sweet', '작은 등불', '등불을 들고 앞 아이와 같은 값으로 해 달라고 한다', '어린 날 숲에서 앞 아이와 같은 값으로 해 달라고 했을', '“앞 친구랑 같은 값이요.” 목소리가 떨렸다. 열매지기가 등불을 내 쪽으로 밀어 준다.', { item: 'lantern', flags: ['fair_price'] }),
       act('reason', 'approach', 'cast:seller', '큰 열매지기', '지쳐 보이는 열매지기에게 오늘 하루가 힘들었는지 묻는다', '어린 날 숲에서 지친 열매지기의 하루를 먼저 물었을', '아침에 등불을 다 깼단다. 이야기가 끝날 즈음 열매지기 얼굴이 조금 펴졌다.', { flags: ['heard_seller'] }),
       act('other', 'leave', 'prop:stall', '옆 나무', '값은 접어 두고 옆 나무의 별난 것을 보러 간다', '어린 날 숲에서 흥정을 접고 별난 것을 보러 갔을', '저 혼자 움직이는 등이 있다. 졸졸 따라다니다 값은 까맣게 잊었다.', { flags: ['fish_lamp'] }),
     ],
@@ -222,7 +222,7 @@ const RAW = [
     choices: [
       act('cross', 'walk', 'path:center_far', '생기는 발판', '발판이 단단한지 발로 눌러 보며 건넌다', '아직 없는 다리에서 새로 생긴 발판을 눌러 보며 건넜을', '눌러 보고 딛고, 눌러 보고 딛고. 열두 번째가 삐걱했다. 나만 들었기를.', { flags: ['crossed_mist'] }),
       act('around', 'approach', 'prop:sign', '돌아가는 길', '이정표에서 돌아가는 길을 먼저 확인한다', '아직 없는 다리 앞에서 돌아가는 길부터 확인했을', '멀지만 바위를 딛고 도는 길이 있다. 안 쓰더라도 알고 있으니 다리가 덜 떨린다.', { flags: ['knew_detour'] }),
-      act('call', 'pick', 'prop:bell', '다리 종', '종을 울려 먼저 건넌 이에게 형편을 묻는다', '아직 없는 다리에서 먼저 건넌 이에게 물었을', '건너편에서 등불이 두 번 흔들린다. 와도 된다는 뜻이겠지. 아니면 어쩌지.', { flags: ['answered_bell'] }),
+      act('call', 'pick', 'prop:bell', '다리 종', '종을 울려 먼저 건넌 이에게 건너도 되는지 묻는다', '아직 없는 다리에서 먼저 건넌 이에게 물었을', '건너편에서 등불이 두 번 흔들린다. 와도 된다는 뜻이겠지. 아니면 어쩌지.', { flags: ['answered_bell'] }),
     ],
   },
   {
@@ -233,7 +233,7 @@ const RAW = [
     echoes: [{ when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 훌쩍 자라 또래들과 “빨리 와!” 한다. 가운데 발판이 하나 없다.' }],
     choices: [
       act('jump', 'walk', 'path:center_far', '빈틈', '부르는 쪽으로 빈틈을 그대로 건너뛴다', '열몇 살, 빈틈을 그대로 건너뛰었을', '뛰고 나서 무서웠다. 다들 환호하길래 나도 같이 환호했다.', { flags: ['jumped_gap'] }),
-      act('tie', 'pick', 'prop:rope', '밧줄', '밧줄로 난간을 묶어 두고 건넌다', '열몇 살, 건너기 전에 밧줄부터 묶었을', '“언제 와?”를 네 번 들었다. 다 묶고 나니 다들 내 줄을 잡고 건너온다.', { item: 'rope', flags: ['tied_bridge'] }),
+      act('tie', 'pick', 'prop:rope', '밧줄', '밧줄을 난간처럼 묶어 두고 건넌다', '열몇 살, 건너기 전에 밧줄부터 묶었을', '“언제 와?”를 네 번 들었다. 다 묶고 나니 다들 내 줄을 잡고 건너온다.', { item: 'rope', flags: ['tied_bridge'] }),
       act('own', 'walk', 'prop:stones', '옆 돌길', '손만 흔들어 주고 옆의 돌길로 혼자 건넌다', '열몇 살, 무리와 떨어져 돌길로 건넜을', '조금 신경 쓰여서 돌아봤다. 아무도 안 놀린다. 그새 딴 얘기 중이다.', { flags: ['own_way'] }),
     ],
   },
@@ -265,7 +265,7 @@ const RAW = [
     caption: '안개 너머에서 어른이 된 내 목소리가 들린다. 바닥에는 젖은 발자국이 있다.',
     choices: [
       act('prints', 'approach', 'prop:prints', '발자국', '발자국의 크기와 방향을 살핀다', '아직 없는 다리에서 발자국의 방향을 살폈을', '내 것보다 한 뼘은 크다. 아직 더 크기는 크는구나. 일단 안심이다.', { flags: ['read_prints'] }),
-      act('voice', 'walk', 'prop:voice', '나의 목소리', '무슨 일을 하는 나일지 떠올리며 목소리 쪽으로 간다', '아직 없는 다리에서 어른이 된 내 목소리를 따라갔을', '모르는 노래를 흥얼거린다. 따라 불렀더니 저쪽이 박자를 늦춰 준다.', { flags: ['future_voice'] }),
+      act('voice', 'walk', 'prop:voice', '나의 목소리', '무슨 일을 하는 나일지 떠올리며 목소리 쪽으로 간다', '아직 없는 다리에서 어른이 된 내 목소리를 따라갔을', '저쪽에서 모르는 노래를 흥얼거린다. 따라 불렀더니 박자를 늦춰 준다.', { flags: ['future_voice'] }),
       act('still', 'wait', 'self:center_near', '제자리', '멈춰 서서 한 번 더 들리기를 기다린다', '아직 없는 다리에 멈춰 목소리가 다시 들리기를 기다렸을', '“천천히 와도 돼.” 어른이 된 나는 말이 좀 통한다.', { flags: ['heard_twice'] }),
     ],
   },
@@ -290,7 +290,7 @@ const RAW = [
       act('told', 'walk', 'prop:sign', '이정표 쪽', '먼저 살아 본 어른들이 가리킨 쪽으로 간다', '열몇 살 갈림길에서 어른들이 가리킨 쪽으로 갔을', '발판이 고르다. 재미없을 줄 알았는데 콧노래가 나온다.', { flags: ['told_road'] }),
       act('drawn', 'walk', 'path:center_near', '끌리는 길', '어디로 가는지 몰라도 눈이 가는 쪽으로 간다', '열몇 살 갈림길에서 눈이 가는 쪽으로 갔을', '발판이 발보다 늦게 생긴다. 무서운데 웃음이 난다.', { flags: ['drawn_road'] }),
       act('weigh', 'pick', 'prop:scale', '빈 공책', '갈래마다 얻을 것과 잃을 것을 적어 견준다', '열몇 살 갈림길에서 얻을 것과 잃을 것을 적었을', '두 쪽을 빼곡히 채웠다. 정하고 보니 처음부터 가고 싶던 쪽이다.', { flags: ['weighed_road'] }),
-      act('friend', 'approach', 'cast:peer', '친구', '혼자 가기 겁난다는 친구 쪽으로 함께 간다', '열몇 살 갈림길에서 겁난다는 친구와 함께 갔을', '“너 때문에 가는 거다?” 사실 나도 혼자 가기 무서웠다.', { flags: ['friend_road'] }),
+      act('friend', 'approach', 'cast:peer', '친구', '혼자 가기 겁난다는 친구가 가는 쪽으로 함께 간다', '열몇 살 갈림길에서 겁난다는 친구와 함께 갔을', '“너 때문에 가는 거다?” 사실 나도 혼자 가기 무서웠다.', { flags: ['friend_road'] }),
     ],
   },
 
@@ -302,7 +302,7 @@ const RAW = [
     caption: '달 속 찻방이다. 여기서는 그림자가 속마음을 먼저 보인다. 맞은편 손님은 조용한데 그림자가 한숨을 쉰다.',
     choices: [
       act('talk', 'approach', 'cast:guest', '그 손님', '맞은편에 앉아 어디서 오는 길인지 말을 건넨다', '속 보이는 달에서 말 없는 손님에게 말을 건넸을', '“어디서 오세요?” 다음 말은 준비를 안 했다. 다행히 저쪽이 할 말이 많았다.', { companion: 'traveler', flags: ['met_guest'] }),
-      act('beside', 'give', 'prop:tea', '찻잔', '차를 한 잔 놓고 곁에 말없이 앉아 있는다', '속 보이는 달에서 말 없는 손님 곁에 조용히 앉았을', '한마디도 안 했다. 그런데 일어설 때 제일 친해진 기분이다.', { flags: ['met_guest', 'quiet_tea'] }),
+      act('beside', 'give', 'prop:tea', '찻잔', '차를 한 잔 놓고 곁에 말없이 앉아 있다', '속 보이는 달에서 말 없는 손님 곁에 조용히 앉았을', '한마디도 안 했다. 그런데 일어설 때 제일 친해진 기분이다.', { flags: ['met_guest', 'quiet_tea'] }),
       act('room', 'approach', 'prop:supper', '내 밥상', '혼자 있고 싶은가 보다 하고 내 상에서 밥을 먹는다', '속 보이는 달에서 손님을 그대로 두고 내 밥을 먹었을', '조용히 밥을 먹었다. 신경 쓰여서 맛은 모르겠다. 나갈 때 그림자가 손을 흔든다.', { flags: ['met_guest', 'left_alone'] }),
     ],
   },
@@ -311,7 +311,7 @@ const RAW = [
     cast: [who('guest', 'traveler', 'right_near', 'sit'), who('host', 'merchant', 'center_far', 'stand')],
     props: [thing('purse', 'bag', 'left_near')],
     caption: '처음 일해서 돈을 번 날이다. 옆 손님이 주머니를 뒤지고 또 뒤진다. 밥값이 모자란 눈치다.',
-    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '처음 일해서 돈을 번 날이다. 옆에서 목말을 태워 준 열매지기가 주머니를 뒤진다. 밥값이 모자란 눈치다.', cast: [{ id: 'guest', role: 'merchant' }] }],
+    echoes: [{ when: { flags: ['on_shoulders'] }, caption: '처음 일해서 돈을 번 날이다. 목말을 태워 준 열매지기가 옆에서 주머니를 뒤진다. 밥값이 모자란 눈치다.', cast: [{ id: 'guest', role: 'merchant' }] }],
     choices: [
       act('terms', 'approach', 'cast:host', '달집 주인', '얼마가 모자란지 헤아려 갚을 방법을 내놓는다', '속 보이는 달에서 모자란 밥값을 갚을 방법을 내놓았을', '설거지 한 판으로 정리됐다. 셈만 해 주려 했는데 나도 그릇을 닦고 있다.', { flags: ['settled_bill'] }),
       act('sit', 'approach', 'cast:guest', '손님', '손님의 굳은 얼굴을 보고 옆에 가 앉는다', '속 보이는 달에서 얼굴이 굳은 손님 옆에 앉았을', '“저도 지난번에 그랬어요.” 거짓말이었는데 손님이 웃었다. 차가 한 잔 더 왔다.', { flags: ['sat_guest'] }),
@@ -338,7 +338,7 @@ const RAW = [
     choices: [
       act('long', 'approach', 'cast:dear', '그이', '떠날 시간을 넘기며 길게 인사를 나눈다', '좋아하던 이와 헤어지며 길게 인사를 나눴을', '“이제 진짜 갈게.” 그러고도 한참 서 있었다. 찻물이 다 식었다.', { flags: ['parted_dear', 'long_bye'] }),
       act('short', 'give', 'prop:gift', '작은 꾸러미', '작은 꾸러미를 건네고 짧게 마음을 전한다', '좋아하던 이와 헤어지며 짧게 마음을 전했을', '“고마웠어.” 연습한 말은 길었는데 나온 말은 그것뿐이었다.', { flags: ['parted_dear', 'short_bye'] }),
-      act('note', 'give', 'prop:note', '빈 종이', '자리에 몇 줄 적어 두고 조용히 나선다', '좋아하던 이와 헤어지며 글 몇 줄을 남겼을', '문을 닫는데 뒤에서 종이 펴는 소리가 난다. 조금 천천히 걸었다.', { flags: ['parted_dear', 'left_note'] }),
+      act('note', 'give', 'prop:note', '빈 종이', '몇 줄 적어 자리에 두고 조용히 나선다', '좋아하던 이와 헤어지며 글 몇 줄을 남겼을', '문을 닫는데 뒤에서 종이 펴는 소리가 난다. 조금 천천히 걸었다.', { flags: ['parted_dear', 'left_note'] }),
       act('go', 'leave', 'path:right_far', '밤길', '손만 들어 보이고 정한 시간에 길을 나선다', '좋아하던 이와 헤어지는 밤, 정한 시간에 길을 나섰을', '뒤돌아보지 않았다. 내 그림자가 대신 한 번 돌아봤다.', { flags: ['parted_dear', 'left_on_time'] }),
     ],
   },
@@ -346,8 +346,8 @@ const RAW = [
     id: 'inn_call', region: 'inn', part: 'b', time: 'night', weather: 'clear',
     cast: [who('host', 'merchant', 'left_far', 'wave')],
     props: [thing('bag', 'bag', 'right_near'), thing('bench', 'bench', 'left_near')],
-    caption: '내 방을 얻어 나가는 전날이다. 짐은 산더미인데 창밖에서 누가 “나와 봐!” 한다.',
-    echoes: [{ when: { companions: ['traveler'] }, caption: '내 방을 얻어 나가는 전날이다. 짐은 산더미인데 창밖에서 길동무가 “나와 봐!” 한다.', cast: [{ id: 'host', role: 'traveler' }] }],
+    caption: '내 방을 얻어 나가기 전날이다. 짐은 산더미인데 창밖에서 누가 “나와 봐!” 한다.',
+    echoes: [{ when: { companions: ['traveler'] }, caption: '내 방을 얻어 나가기 전날이다. 짐은 산더미인데 창밖에서 길동무가 “나와 봐!” 한다.', cast: [{ id: 'host', role: 'traveler' }] }],
     choices: [
       act('pack', 'pick', 'prop:bag', '펼친 짐', '짐을 다 싸 놓고 나서 나가 본다', '집을 떠나기 전날 부르는 소리에도 짐부터 쌌을', '“금방 나가!” 하고 짐을 다 쌌다. 나가니 창마다 불이 꺼지는 중이다.', { flags: ['packed_first'] }),
       act('out', 'approach', 'cast:host', '부르는 이', '들뜬 목소리에 짐을 두고 바로 나간다', '집을 떠나기 전날 짐을 두고 부르는 소리에 나갔을', '창마다 불이 한꺼번에 켜진다. 그거 보라고 부른 거다. 짐은 밤에 싸면 되는데 이미 밤이다.', { flags: ['saw_moon'] }),
@@ -362,7 +362,7 @@ const RAW = [
     echoes: [{ when: { flags: ['kid_met'] }, caption: '지붕 밑에서 옆집 살던 아이를 다시 만났다. 둘 다 어른이 됐는데 우산은 하나다.' }],
     choices: [
       act('give', 'give', 'prop:umbrella', '우산', '젖은 어깨를 보고 우산을 건넨다', '비 오는 지붕 밑에서 우산을 건넸을', '“저는 가까워요” 하고 건넸다. 하나도 안 가깝다.', { flags: ['gave_umbrella'] }),
-      act('compare', 'approach', 'cast:stranger', '옆 손님', '누가 멀리 가는지 비교해 쓸 쪽을 정한다', '비 오는 지붕 밑에서 갈 길을 비교해 보았을', '더 먼 쪽이 우산을 들었다. 공평해서 둘 다 할 말이 없다.', { flags: ['gave_umbrella'] }),
+      act('compare', 'approach', 'cast:stranger', '옆 손님', '누가 더 멀리 가는지 비교해 우산을 쓸 쪽을 정한다', '비 오는 지붕 밑에서 갈 길을 비교해 보았을', '더 먼 쪽이 우산을 들었다. 공평해서 둘 다 할 말이 없다.', { flags: ['gave_umbrella'] }),
       act('wait', 'wait', 'self:right_near', '지붕 밑', '지붕 밑에 서서 말없이 비가 가늘어지기를 기다린다', '비 오는 지붕 밑에서 말없이 비를 보고 있었을', '말없이 비만 봤다. 어색할 줄 알았는데 비가 가늘어지니 아쉽다.', { item: 'umbrella', weather: 'cloudy', flags: ['waited_rain'] }),
     ],
   },
@@ -425,7 +425,7 @@ const RAW = [
     choices: [
       act('all', 'pick', 'prop:leaves', '잎 바구니', '눈에 보이는 잎은 오늘 다 쓸어 낸다', '자라는 산에서 보이는 잎을 다 쓸었을', '끝까지 쓸었다. 뒤돌아보니 계단이 한 줄로 훤하다. 잎 하나가 그 위로 또 날아든다.', { flags: ['lit_all'] }),
       act('share', 'approach', 'cast:keeper', '계단지기', '다른 계단지기를 불러 칸을 나눠 쓸어 낸다', '자라는 산에서 계단지기와 칸을 나눴을', '위에서 한 칸, 아래에서 한 칸. 가운데서 만났다. 반만 했는데 다 한 기분이다.', { flags: ['shared_lamps'] }),
-      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 쓸고 내일 자리를 표시해 둔다', '자라는 산에서 오늘 쓸어 낼 몫을 정해 두었을', '남은 데에 동그라미를 치고 오늘은 여기서 접었다. 잎은 어디 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
+      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 쓸고 내일 쓸 자리를 표시해 둔다', '자라는 산에서 오늘 쓸어 낼 몫을 정해 두었을', '남은 데에 동그라미를 치고 오늘은 여기서 접었다. 잎은 어디 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
     ],
   },
   {
@@ -468,7 +468,7 @@ const RAW = [
     caption: '노가 둘인 배다. 이름도 모르는 손님이 “같이 저어요” 한다.',
     echoes: [{ when: { flags: ['parted_dear'] }, caption: '노가 둘인 배에 스무 살 무렵 헤어진 이가 먼저 타 있다. “같이 저을래?” 한다.' }],
     choices: [
-      act('lead', 'pick', 'prop:oar', '남은 노', '큰 소리로 박자를 붙이며 젓는다', '되묻는 강에서 내가 박자를 붙이며 노를 저었을', '“하나, 둘!” 건너편에서도 따라 외친다. 이제 멈출 수가 없다.', { flags: ['called_beat'] }),
+      act('lead', 'pick', 'prop:oar', '남은 노', '큰 소리로 박자를 세며 젓는다', '되묻는 강에서 내가 박자를 붙이며 노를 저었을', '“하나, 둘!” 건너편에서도 따라 외친다. 이제 멈출 수가 없다.', { flags: ['called_beat'] }),
       act('follow', 'approach', 'cast:rower', '배 친구', '먼저 탄 이의 박자에 맞춰 젓는다', '되묻는 강에서 먼저 탄 이의 박자에 맞췄을', '느리다. 말할까 하다 말았다. 덕분에 별 흘러가는 것을 다 봤다.', { flags: ['followed_beat'] }),
       act('bow', 'pick', 'prop:bow', '뱃머리 등불', '노는 맡기고 뱃머리에서 말없이 앞을 비춘다', '되묻는 강에서 뱃머리에 앉아 말없이 앞을 비췄을', '젓는 건 맡기고 앞을 비췄다. 노는 것처럼 보일까 봐 열심히 비췄다.', { flags: ['lit_bow'] }),
     ],
@@ -479,7 +479,7 @@ const RAW = [
     caption: '배가 묵은 매듭에 묶여 있다. 매듭이 가끔 잠꼬대를 한다.',
     choices: [
       act('undo', 'pick', 'prop:rope', '묵은 매듭', '손끝으로 가닥을 더듬으며 스스로 푼다', '되묻는 강가에서 묵은 매듭을 스스로 풀었을', '안쪽 한 가닥을 당기니 와르르 풀렸다. 아무도 못 봤다. 아까운 장면이었다.', { flags: ['untied_self'] }),
-      act('guide', 'approach', 'prop:book', '매듭 책', '먼저 풀어 본 이들이 남긴 책을 따른다', '되묻는 강가에서 먼저 푼 이들의 책을 따랐을', '책 구석에 “나도 여기서 막힘”이라고 적혀 있다. 백 년 전 글씨다.', { flags: ['read_knot'] }),
+      act('guide', 'approach', 'prop:book', '매듭 책', '먼저 풀어 본 이들이 남긴 책대로 푼다', '되묻는 강가에서 먼저 푼 이들의 책을 따랐을', '책 구석에 “나도 여기서 막힘”이라고 적혀 있다. 백 년 전 글씨다.', { flags: ['read_knot'] }),
       act('star', 'pick', 'prop:star', '뜬 별', '별 하나를 끼워 전혀 다른 매듭으로 바꿔 본다', '되묻는 강가에서 매듭을 다른 모양으로 바꿔 보았을', '풀랬는데 돛을 만들었다. 매듭은 그대로인데 배는 잘 간다.', { flags: ['knot_sail'] }),
     ],
   },
@@ -504,7 +504,7 @@ const RAW = [
     choices: [
       act('decode', 'pick', 'prop:letter', '번진 글자', '남은 획을 맞춰 무슨 말이었는지 스스로 읽어 낸다', '되묻는 강에서 번진 편지의 획을 맞춰 보았을', '“잘 지내지?” 네 글자를 읽었다. 강이 조용히 대답을 기다려 준다.', { item: 'letter', flags: ['read_letter'] }),
       act('continue', 'pick', 'prop:brush', '붓과 종이', '사라진 자리에 새 이야기를 이어 쓴다', '되묻는 강에서 편지의 사라진 자리를 이어 썼을', '이어 쓰다 보니 두 배가 됐다. 젊은 나한테 잔소리를 너무 했나.', { item: 'letter', flags: ['wrote_letter'] }),
-      act('entrust', 'give', 'cast:boatman', '강지기', '강지기에게 어떻게 하면 좋을지 물어 맡긴다', '되묻는 강에서 편지를 강지기에게 물어 맡겼을', '강지기가 제일 순한 물결을 골라 띄워 보낸다. 손만 흔들었는데 후련하다.', { flags: ['sent_letter'] }),
+      act('entrust', 'give', 'cast:boatman', '강지기', '강지기에게 어떻게 하면 좋을지 물어보고 맡긴다', '되묻는 강에서 편지를 강지기에게 물어 맡겼을', '강지기가 제일 순한 물결을 골라 띄워 보낸다. 손만 흔들었는데 후련하다.', { flags: ['sent_letter'] }),
     ],
   },
   {
@@ -514,7 +514,7 @@ const RAW = [
     caption: '돌아온 강지기가 오늘은 건너지 말란다. 별의 물살이 빠르다. 그런데 나는 오늘 가고 싶다.',
     echoes: [{ when: { flags: ['jumped_gap'] }, caption: '강지기가 오늘은 건너지 말란다. 열몇 살에 뛰어넘던 그 빈틈보다 넓고 물살도 빠르다. 나는 오늘 가고 싶다.' }],
     choices: [
-      act('measure', 'pick', 'prop:staff', '삿대', '삿대를 꽂아 물살을 재고 까닭이 맞는지 따진다', '되묻는 강에서 물살을 재어 까닭을 따졌을', '재 보니 가운데만 빠르다. 옆으로 돌면 된다. 강지기가 헛기침을 한다.', { flags: ['measured_flow'] }),
+      act('measure', 'pick', 'prop:staff', '삿대', '삿대를 꽂아 물살을 재고 강지기 말이 맞는지 따진다', '되묻는 강에서 물살을 재어 까닭을 따졌을', '재 보니 가운데만 빠르다. 옆으로 돌면 된다. 강지기가 헛기침을 한다.', { flags: ['measured_flow'] }),
       act('heed', 'approach', 'cast:boatman', '강지기', '걱정하는 마음을 고맙게 받고 말을 따른다', '되묻는 강에서 강지기의 걱정을 받아 말을 따랐을', '걱정해 주니 고집이 안 부려진다. 강지기가 불을 나눠 주고 다음에 태워 준단다.', { flags: ['heeded'] }),
       act('go', 'walk', 'prop:boat', '흔들리는 배', '내가 가늠한 대로 지금 배를 띄운다', '되묻는 강에서 내 가늠대로 배를 띄웠을', '별을 뒤집어쓰고 건넜다. 강지기 말이 반은 맞았다. 그 말은 안 할 거다.', { flags: ['crossed_fast'] }),
     ],
@@ -526,7 +526,7 @@ const RAW = [
     caption: '강물에 다른 길을 고른 내가 비친다. 저쪽도 “어?” 하더니 내가 아는 노래를 흥얼거린다.',
     echoes: [{ when: { flags: ['future_voice'] }, caption: '강물에 다른 길을 고른 내가 비친다. 열몇 살에 안개 너머에서 들은 그 목소리로 노래한다.' }],
     choices: [
-      act('ask', 'approach', 'prop:water', '물속의 나', '그 길에서는 무엇이 있었을지 이야기를 그려 본다', '되묻는 강에서 다른 길을 고른 나를 그려 보았을', '저쪽 나도 같은 노래를 안다. 둘 다 2절은 모른다.', { flags: ['met_other_self'] }),
+      act('ask', 'approach', 'prop:water', '물속의 나', '그 길에서는 무엇이 있었을지 이야기로 그려 본다', '되묻는 강에서 다른 길을 고른 나를 그려 보았을', '저쪽 나도 같은 노래를 안다. 둘 다 2절은 모른다.', { flags: ['met_other_self'] }),
       act('mend', 'pick', 'prop:plank', '내 배', '지금 탄 배의 헐거운 데를 찾아 조인다', '되묻는 강에서 지금 탄 배를 손보았을', '못 두 개를 다시 박았다. 저쪽 나도 어디서 못을 찾아 왔다.', { flags: ['mended_boat'] }),
       act('others', 'approach', 'cast:rider', '길동무', '함께 탄 이에게 지금의 내가 어때 보이는지 묻는다', '되묻는 강에서 지금의 내가 어때 보이는지 물었을', '“노를 놓을 때도 웃던데요?” 내가 그런 얼굴을 하는 줄은 몰랐다.', { flags: ['asked_self'] }),
     ],
@@ -540,7 +540,7 @@ const RAW = [
     choices: [
       act('carry', 'pick', 'prop:load', '이웃의 짐', '이웃의 짐을 어깨에 메고 직접 나른다', '서로 붙든 마을에서 이웃의 짐을 직접 날랐을', '세 번을 오갔다. 양말이 구름투성이가 됐다. 이웃이 새 양말을 준다.', { flags: ['carried_load'] }),
       act('link', 'approach', 'prop:cart', '뜬 수레', '수레가 있는 집과 짐이 많은 집을 서로 이어 준다', '서로 붙든 마을에서 수레와 짐을 서로 이어 주었을', '수레 집과 짐 많은 집을 붙여 줬다. 이제 둘이 나보다 친하다.', { flags: ['linked_carts'] }),
-      act('order', 'pick', 'prop:staff', '눈금 막대', '구름 높이를 재고 먼저 옮길 순서를 정한다', '서로 붙든 마을에서 먼저 옮길 순서를 정했을', '낮은 집부터 비웠다. 마지막 짐이 나오자 구름이 문턱에 닿았다. 티 안 나게 떨었다.', { flags: ['set_order'] }),
+      act('order', 'pick', 'prop:staff', '눈금 막대', '구름 높이를 재고 옮길 순서를 정한다', '서로 붙든 마을에서 먼저 옮길 순서를 정했을', '낮은 집부터 비웠다. 마지막 짐이 나오자 구름이 문턱에 닿았다. 티 안 나게 떨었다.', { flags: ['set_order'] }),
     ],
   },
   {
@@ -566,7 +566,7 @@ const RAW = [
       { when: { flags: ['lit_all'] }, caption: '계단에서 쓸어 낸 잎들이 구름에 실려 왔다. 등불로 이은 마을 길에 한 자리가 비어 아이가 못 건넌다.' }, // lit_all은 자라는 산에서 잎을 다 쓸었다는 표시다(옛 이름 그대로). 등불은 이 마을의 것이다
     ],
     choices: [
-      act('stand', 'pick', 'prop:lamp', '내 등불', '내 등불을 들고 빈 가운데에 직접 선다', '서로 붙든 마을에서 등불을 들고 빈자리에 섰을', '구름이 무릎까지 온다. “차가워!”는 아이가 다 건넌 다음에 했다.', { flags: ['stood_light'] }),
+      act('stand', 'pick', 'prop:lamp', '내 등불', '내 등불을 들고 빈자리에 직접 선다', '서로 붙든 마을에서 등불을 들고 빈자리에 섰을', '구름이 무릎까지 온다. “차가워!”는 아이가 다 건넌 다음에 했다.', { flags: ['stood_light'] }),
       act('draw', 'pick', 'prop:map', '젖은 지도', '등불 든 이들이 어떻게 서면 길이 될지 새로 그린다', '서로 붙든 마을에서 등불 길을 새로 그렸을', '등불을 고래 모양으로 세웠다. 아이가 꼭 꼬리부터 밟고 건넌다.', { flags: ['drew_lightway'] }),
       act('count', 'approach', 'prop:sign', '잠긴 표지', '표지를 짚어 가며 구름 밑 바닥이 단단한 데를 찾는다', '서로 붙든 마을에서 구름 밑의 단단한 데를 찾았을', '옛날 다리가 그대로 있다. 구름이 발목까지만 온다. 다들 괜히 까치발로 건넌다.', { flags: ['found_ground'] }),
     ],
@@ -579,7 +579,7 @@ const RAW = [
     echoes: [{ when: { flags: ['r_fight'] }, caption: '어린 날 하굣길의 두 친구처럼 둘이 말없이 섰다. 남은 먹을거리를 두고 다퉜단다.' }],
     choices: [
       act('rule', 'pick', 'prop:rice', '남은 식량', '모두 모여 나누는 방법을 함께 정하자고 한다', '서로 붙든 마을에서 식량 나누는 방법을 함께 정했을', '아이 몫부터 세자고 정했다. 민망한지 둘 다 열심히 센다.', { flags: ['shared_rule'] }),
-      act('hear', 'approach', 'cast:one', '다툰 둘', '사이에 앉아 둘의 말을 차례로 듣는다', '서로 붙든 마을에서 다툰 둘의 말을 차례로 들었을', '둘 다 한숨도 못 잤단다. 먹을거리가 아니라 졸려서 다툰 것 같다.', { flags: ['heard_both'] }),
+      act('hear', 'approach', 'cast:one', '다툰 둘', '사이에 앉아 둘의 말을 차례로 듣는다', '서로 붙든 마을에서 다툰 둘의 말을 차례로 들었을', '둘 다 한숨도 못 잤단다. 먹을거리 때문이 아니라 졸려서 다툰 것 같다.', { flags: ['heard_both'] }),
       act('cook', 'pick', 'prop:fire', '모닥불', '말을 보태지 않고 있는 것으로 죽을 끓인다', '서로 붙든 마을에서 말없이 죽을 끓였을', '죽이 끓자 둘이 나란히 섰다. 아직 말은 안 한다. 줄은 같이 선다.', { flags: ['cooked_for_all'] }),
     ],
   },
@@ -589,7 +589,7 @@ const RAW = [
     caption: '임자 모를 상자가 구름에 실려 왔다. 안에서 누가 부른 옛 노래가 나온다. 음이 조금 틀렸다.',
     echoes: [{ when: { flags: ['old_song'] }, caption: '임자 모를 상자가 구름에 실려 왔다. 어린 날 숲에서 청했던 그 자장가가 새어 나온다. 음이 조금 틀렸다.' }],
     choices: [
-      act('search', 'pick', 'prop:chest', '떠온 상자', '상자를 살펴 임자를 알 단서를 직접 찾는다', '서로 붙든 마을에서 떠온 상자의 단서를 찾았을', '뚜껑 안쪽에 이름이 있다. 세 집 건너 산다. 온 동네를 돌 뻔했다.', { flags: ['found_owner'] }),
+      act('search', 'pick', 'prop:chest', '떠온 상자', '상자를 살펴 임자를 알아낼 단서를 직접 찾는다', '서로 붙든 마을에서 떠온 상자의 단서를 찾았을', '뚜껑 안쪽에 이름이 있다. 세 집 건너 산다. 온 동네를 돌 뻔했다.', { flags: ['found_owner'] }),
       act('spread', 'pick', 'prop:bell', '마을 종', '종을 울려 집집이 말을 전하게 한다', '서로 붙든 마을에서 상자 이야기를 집집이 전하게 했을', '지붕에서 지붕으로 말이 간다. 새벽 전에 임자가 왔다. 신발은 한 짝뿐이다.', { flags: ['spread_word'] }),
       act('keep', 'wait', 'prop:roof', '마른 자리', '마른 데 올려 두고 노래나 들으며 기다려 본다', '서로 붙든 마을에서 상자를 마른 데 두고 기다려 보았을', '노래를 따라 부르며 누가 걸어온다. 틀리는 데도 똑같다. 임자다.', { flags: ['kept_chest'] }),
     ],
@@ -614,7 +614,7 @@ const RAW = [
     choices: [
       act('mend', 'pick', 'prop:kite', '부러진 연', '부러진 자리를 찾아 손수 살을 잇는다', '서로 붙든 마을에서 아이의 부러진 연을 이어 주었을', '이어 붙인 연이 다시 떴다. 건너편에서도 하나 올라온다. 아이가 소리를 지른다.', { flags: ['mended_kite'] }),
       act('listen', 'approach', 'cast:kid', '아이', '아이 옆에 앉아 친구 이야기부터 듣는다', '서로 붙든 마을에서 연보다 아이 이야기를 먼저 들었을', '친구 이름에 좋아하는 떡까지 들었다. 다 말하더니 아이가 먼저 일어선다.', { flags: ['heard_kid'] }),
-      act('many', 'approach', 'prop:reeds', '갈대밭', '갈대로 다른 모양을 떠올려 아이들끼리 만들게 한다', '서로 붙든 마을에서 아이들이 새 연을 만들게 했을', '꼬리가 아홉인 연이 떴다. 셋은 안 떴다. 안 뜬 연이 제일 인기다.', { flags: ['many_kites'] }),
+      act('many', 'approach', 'prop:reeds', '갈대밭', '다른 모양을 떠올려 아이들끼리 갈대로 만들게 한다', '서로 붙든 마을에서 아이들이 새 연을 만들게 했을', '꼬리가 아홉인 연이 떴다. 다른 연 셋은 안 떴다. 안 뜬 연이 제일 인기다.', { flags: ['many_kites'] }),
     ],
   },
 
@@ -628,8 +628,8 @@ const RAW = [
       { when: { items: ['letter'] }, caption: '보따리를 풀자 강에서 건진 편지가 나온다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
     ],
     choices: [
-      act('trace', 'pick', 'prop:bundle', '풀린 보따리', '물건마다 어디서 어떻게 썼는지 길과 이어 본다', '별이 돋는 들판에서 물건을 지나온 길과 이어 보았을', '긁힌 자리마다 어디서 그랬는지 다 안다. 몇 개는 정말 내 탓이 아니다.', { flags: ['traced_life'] }),
-      act('next', 'pick', 'prop:lamp', '들판 등불', '앞으로 만날 이에게 무엇이 쓸모 있을지 떠올린다', '별이 돋는 들판에서 앞으로 만날 이에게 쓸 것을 떠올렸을', '“이건 누가 쓰겠지.” 하나씩 앞으로 꺼내다 보니 앞이 수북하다.', { flags: ['thought_next'] }),
+      act('trace', 'pick', 'prop:bundle', '풀린 보따리', '물건마다 어디서 어떻게 썼는지 떠올려 길과 이어 본다', '별이 돋는 들판에서 물건을 지나온 길과 이어 보았을', '긁힌 자리마다 어디서 그랬는지 다 안다. 몇 개는 정말 내 탓이 아니다.', { flags: ['traced_life'] }),
+      act('next', 'pick', 'prop:lamp', '들판 등불', '앞으로 만날 이에게 무엇이 쓸모 있을지 떠올린다', '별이 돋는 들판에서 앞으로 만날 이에게 쓸 것을 떠올렸을', '“이건 누가 쓰겠지.” 하나씩 꺼내 놓다 보니 앞이 수북하다.', { flags: ['thought_next'] }),
       act('name', 'pick', 'prop:flower', '들꽃', '꽃잎을 별자리에 얹으며 새 이름을 지어 준다', '별이 돋는 들판에서 지나온 별자리에 새 이름을 지었을', '숲은 고래, 다리는 활. 우겼더니 별들이 자리를 고쳐 앉는다.', { flags: ['named_stars'] }),
     ],
   },
@@ -672,8 +672,8 @@ const RAW = [
     caption: '언덕에 닿았다. 먼저 온 이들이 물건을 하나씩 두고 간 돌탑이 있다.',
     echoes: [
       { when: { flags: ['r_shell'] }, caption: '언덕 위 돌탑에 닿았다. 보따리 맨 밑에서 어린 날의 조개껍데기가 나온다.' },
-      { when: { flags: ['raised_cairn'] }, caption: '자라는 산에서 쌓던 그 돌탑이 언덕에 와 있다. 저마다 물건을 하나씩 두고 갔다.' },
-      { when: { flags: ['left_stones'] }, caption: '언덕 위 돌탑에 내가 모아 둔 돌들이 쌓여 있다. 저마다 물건도 하나씩 두고 갔다.' },
+      { when: { flags: ['raised_cairn'] }, caption: '자라는 산에서 쌓던 그 돌탑이 언덕에 와 있다. 먼저 온 이들이 물건을 하나씩 두고 갔다.' },
+      { when: { flags: ['left_stones'] }, caption: '언덕 위 돌탑에 내가 모아 둔 돌들이 쌓여 있다. 먼저 온 이들이 물건도 하나씩 두고 갔다.' },
     ],
     choices: [
       act('leave', 'give', 'prop:cairn', '돌탑', '물건 하나를 돌탑에 두고 간다', '언덕 위 돌탑에 물건 하나를 두고 왔을', '두고 온 자리에 별 하나가 돋는다. 멀리서도 보이겠다.', { flags: ['left_item'] }),
@@ -687,8 +687,8 @@ const RAW = [
     props: [thing('stick', 'staff', 'right_near'), thing('sky', 'lantern', 'left_far', 'floating')],
     caption: '나란히 앉은 이가 묻는다. “그때 그 일, 내가 잘못한 걸까?”',
     echoes: [
-      { when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 백발로 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
-      { when: { flags: ['parted_dear'] }, caption: '스무 살 무렵 헤어진 이가 백발로 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
+      { when: { flags: ['kid_met'] }, caption: '소리 열매를 깼던 옆집 아이가 백발이 되어 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
+      { when: { flags: ['parted_dear'] }, caption: '스무 살 무렵 헤어진 이가 백발이 되어 앉아 묻는다. “그때 내가 잘못한 걸까?”' },
     ],
     choices: [
       act('feel', 'approach', 'cast:mate', '묻는 이', '그동안 마음이 어땠는지 먼저 묻는다', '별이 돋는 들판에서 잘잘못보다 마음을 먼저 물었을', '대답 대신 긴 숨이 나온다. 어깨가 조금 풀렸다.', { flags: ['asked_heart'] }),
@@ -704,7 +704,7 @@ const RAW = [
     echoes: [{ when: { flags: ['r_teach'] }, caption: '내게 배우던 아이가 들판까지 따라와 묻는다. “저 문 너머에는 뭐가 있어요?”' }, { when: { flags: ['named_box'] }, caption: '내가 이름 지은 상자를 든 아이가 들판에서 묻는다. “저 문 너머에는 뭐가 있어요?”' }],
     choices: [
       act('imagine', 'approach', 'cast:kid', '아이', '아이와 저 너머를 함께 상상한다', '별이 돋는 들판에서 아이와 저 너머를 함께 상상했을', '바다랑 말하는 산이 있기로 했다. “화장실은요?” 그것도 있기로 했다.', { flags: ['imagined_beyond'] }),
-      act('road', 'pick', 'prop:map', '걸어온 지도', '내가 걸어온 길을 펴서 하나씩 보여 준다', '별이 돋는 들판에서 아이에게 걸어온 길을 펴 보였을', '아이가 수프 솥에만 동그라미를 친다. 보는 눈이 있다.', { flags: ['showed_road'] }),
+      act('road', 'pick', 'prop:map', '걸어온 지도', '지도를 펴서 내가 걸어온 길을 하나씩 보여 준다', '별이 돋는 들판에서 아이에게 걸어온 길을 펴 보였을', '아이가 수프 솥에만 동그라미를 친다. 보는 눈이 있다.', { flags: ['showed_road'] }),
       act('seed', 'pick', 'prop:seed', '어린나무', '다음에 오를 이들의 그늘이 될 나무를 심는다', '별이 돋는 들판에서 뒤에 올 이의 그늘이 될 나무를 심었을', '아이가 흙을 꾹꾹 누른다. 그늘은 언제 생기느냐고 묻는다. 네가 나만 해질 때쯤.', { flags: ['planted_tree'] }),
     ],
   },
@@ -1005,7 +1005,7 @@ const RECALL_SCENES = REGIONS.map((r) => {
     props: [thing('well', 'well', 'center_far', 'glowing'), thing('stones', 'stone_pile', 'left_near'), thing('cover', 'box', 'right_near')],
     caption: intro,
     choices: [],
-    recall: { title, intro, imagined, young, items: [...items, { id: 'memory', text: memory, now: '요즈음까지, 큰일이 있었던 때를 우물에 돌로 놓아 본다.', memory: { ages: [...r.ages], kinds: MEMORY_KINDS } }] },
+    recall: { title, intro, imagined, young, items: [...items, { id: 'memory', text: memory, now: '요즈음까지, 큰일이 있었던 때를 떠올리며 우물에 돌을 놓아 본다.', memory: { ages: [...r.ages], kinds: MEMORY_KINDS } }] },
   };
 });
 

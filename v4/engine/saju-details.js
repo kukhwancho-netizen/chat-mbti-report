@@ -295,7 +295,7 @@ export function details(result, options) {
   add('틀을 쓰는 방법', { go: '살려 씀(순용)', turn: '다스려 씀(역용)', own: '따로 찾음' }[W.handleOf(fr.god)], M.HANDLE[W.handleOf(fr.god)], `격국 ${fr.name}`);
   if (sp.length) for (const x of sp) add('외격 후보', x.name === '화격' ? `화격(${elName(x.element)})` : x.name, `${T.SPECIAL[x.name]} ${T.SPECIAL_NOTE}`, x.basis, blind); else add('외격', '해당 없음', T.SPECIAL_NONE, meBasis, blind);
   const shapes = W.shapesOf(idx); for (const n of shapes) add('이름 붙은 모양', n, `${M.SHAPE[n]} ${M.SHAPE_NOTE}`, gzBasis('day'), noHour ? null : gzBasis('hour')); if (!shapes.length) add('이름 붙은 모양', '해당 없음', M.SHAPE_NONE, gzBasis('day'), blind);
-  const fv = result.favorable, main = fv[0], WORDS = { 억부: '넘치는 것은 덜고 모자란 것은 채우는 방법', 조후: '춥고 더운 계절을 고르게 하는 방법', 균형: '가장 옅은 것을 채우는 방법' };
+  const fv = result.favorable, main = fv[0], WORDS = { 억부: '넘치는 것은 덜고 모자란 것은 채우는 방법', 조후: '춥고 더운 계절을 고르게 하는 방법', 균형: '나를 뺀 나머지에서 가장 옅은 것을 채우는 방법' };
   fv.forEach((f, i) => add(i ? '함께 보는 기운(희신)' : '도움 되는 기운(용신)', `${elName(f.element)} ${f.group}`, f.reason, `${f.method}: ${f.method.split('·').map(m => WORDS[m]).join(', ')}`, st.certain ? null : '시각에 따라 달라질 수 있음'));
   const against = next(main.element, 3); add('덜어 낼 기운(기신)', elName(against), `도움 되는 ${withJosa(ELEMENT_KO[main.element], '을/를')} 누르는 기운입니다. 나쁜 기운이 아니라 쓸 때를 골라 쓰라는 뜻으로 봅니다.`, `용신 ${elName(main.element)}`);
   const told = new Set([...fv.map(f => f.element), against]), helper = next(against, 4); for (const e of [helper, ...ELEMENTS.filter(x => x !== helper)]) if (!told.has(e)) add(e === helper ? '기신을 키우는 기운(구신)' : '덤덤한 기운(한신)', elName(e), e === helper ? `덜어 낼 기운인 ${withJosa(ELEMENT_KO[against], '을/를')} 낳는 기운입니다. 멀리하라는 뜻이 아니라 한꺼번에 몰리지 않게 살피라는 뜻으로 봅니다.` : '돕지도 막지도 않는 기운입니다. 있는 그대로 두어도 되는 쪽으로 봅니다.', `기신 ${elName(against)}`);
@@ -319,7 +319,7 @@ export function details(result, options) {
   // 9. 태원·명궁·신궁
   add = open('태원·명궁·신궁');
   add('태원', gzName(conceptionOf(idx.month)), '어머니 배 속에 든 달을 짐작해 잡은 기둥입니다. 타고난 바탕을 살필 때 참고로 봅니다.', gzBasis('month'), '월간의 다음 글자, 월지에서 세 칸 뒤');
-  if (!noHour) { const pl = palaceOf(idx.year % 10, mb, idx.hour % 12); add('명궁', gzName(pl.life), '태어난 달과 시로 찾는 마음의 자리입니다. 여덟 글자를 거들어 참고로 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); add('신궁', gzName(pl.body), '명궁의 맞은편으로, 몸을 움직여 일하는 자리로 봅니다. 찾는 방법이 책마다 달라 참고로만 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); }
+  if (!noHour) { const pl = palaceOf(idx.year % 10, mb, idx.hour % 12); add('명궁', gzName(pl.life), '태어난 달과 시로 찾는 마음의 자리입니다. 여덟 글자에 곁들여 참고로 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); add('신궁', gzName(pl.body), '명궁의 맞은편으로, 몸을 움직여 일하는 자리로 봅니다. 찾는 방법이 책마다 달라 참고로만 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); }
 
   // 10. 운
   add = open('운의 흐름');

@@ -104,7 +104,7 @@ export function readSaju(result, when) {
   // ── 돈 다루는 습관 ──
   const wealth = g.재성, flow = result.tenGodDetail.편재 ?? 0, fix = result.tenGodDetail.정재 ?? 0, shown = holders((e, t) => G(t) === '재성');
   const kind = wealth < 3 ? 'none' : wealth < 13 ? 'light' : wealth > 30 ? band === 'strong' ? 'heavyStrong' : 'heavyWeak' : flow > fix ? 'midFlow' : 'midFix';
-  const aim = ch.ELEMENTS[((d >> 1) + 2) % 5], aimBasis = [`${flow > fix ? '편재' : '정재'}의 오행 ${ch.ELEMENT_KO[aim]}`];
+  const aim = ch.ELEMENTS[((d >> 1) + 2) % 5], aimBasis = [`재성의 오행 ${ch.ELEMENT_KO[aim]}`];
   const helper = rank.find(k => k !== '재성');
   const money = section('money', [
     W.say({ line: T.MONEY[kind], basis: shown.length ? shown : [`재성 ${wealth}%`] }, { line: T.MONEY.light, basis: [`재성 ${wealth}%`] }),
@@ -114,19 +114,24 @@ export function readSaju(result, when) {
 
   // ── 쉬는 방법 ──
   const want = result.favorable[0].element;
+  const evenly = result.elements[high] < 33 && result.elements[low] >= 6; // 하나라도 옅은 기운이 있으면 「고르게 섞였다」고 하지 않는다
   const rest = section('rest', [
     W.say({ line: T.REST[want], basis: [`도움 되는 기운 ${ch.ELEMENT_KO[want]}`] }),
-    W.say({ line: T.TIRED[result.elements[high] >= 33 ? high : 'even'], basis: result.elements[high] >= 33 ? [`짙은 ${ch.ELEMENT_KO[high]} ${result.elements[high]}%`] : ['고르게 섞인 다섯 기운'] }),
+    W.say({ line: T.TIRED[evenly ? 'even' : high], basis: !evenly ? [`짙은 ${ch.ELEMENT_KO[high]} ${result.elements[high]}%`] : ['고르게 섞인 다섯 기운'] }),
     P.hour ? { text: T.EVENING[ch.BRANCHES.indexOf(P.hour.branch)], basis: [at('hour', 'branch')] } : null
   ]);
   const sections = [nature, work, relation, money, rest];
+  // 긴 풀이(saju-deep.js)가 고를 열쇠. 짧은 글을 고른 값과 같은 값을 그대로 넘긴다
+  const keys = { young: stageOf(result, when ?? {}) !== 'adult', stem: result.dayMaster.stemKo, force: `${rank[0]}_${band}`, work: P.month.branchTenGod, relation: P.day.branchTenGod, bond: bond ? bond.type : 'none', money: kind, rest: want };
 
   // ── 지금 대운과 올해 흐름 ── 연·월을 주지 않으면 쓰지 않는다
   // 해와 달은 입춘과 절기로 정한다. 입춘 전이면 앞 해의 끝자락임을 알리고 새해 흐름을 이어 준다.
   if (Number.isInteger(when?.year) && result.years.some(y => y.year === when.year)) {
     const now = cal.sajuTime(when.year, when.month, when.day), luckYear = y => ({ year: y, ...ch.describe(ch.yearGz(y), d) }), Y = luckYear(now.year), next = now.before ? luckYear(now.year + 1) : null, main = next ?? Y;
     const c = result.luck.cycles.findLast(x => x.startYear <= when.year), parts = [], yearBasis = y => `세운 ${y.name}(${y.stem}${y.branch})`;
+    keys.year = main.tenGod;
     if (c) {
+      keys.luck = c.tenGod;
       const into = when.year - c.startYear;
       const [what, tip] = T.CYCLE[c.tenGod];
       parts.push({ text: `지금은 ${what} 때로 봅니다(${c.name} 대운, ${c.startYear}~${c.startYear + 9}년). ${tip}`, basis: [`대운 ${c.name}(${c.stem}${c.branch})`] }, W.say({ line: T.CYCLE_PART[into < 3 ? 0 : into < 7 ? 1 : 2], basis: [] }));
@@ -144,5 +149,5 @@ export function readSaju(result, when) {
     sections.push(section('flow', parts));
   }
   for (const s of sections) delete s.star;
-  return { headline: T.HEAD[d][season], sections };
+  return { headline: T.HEAD[d][season], sections, keys };
 }

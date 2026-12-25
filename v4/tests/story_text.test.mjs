@@ -169,7 +169,7 @@ test('첫 장면: 속말 둘, 할아버지 말풍선 셋. 문이 일곱이라는
 });
 
 test('사실 안내의 뜻은 그대로다: 셈에 쓰는 것, 모를 때 하는 일, 해의 범위', () => {
-  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 계산하고, 가족 이야기를 풀 때 쓴/); // 육친 풀이도 성별에 따라 달라진다
+  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 계산하고 가족 이야기를 푸는 데 쓴/); // 육친 풀이도 성별에 따라 달라진다
   assert.match(STORY.ask.place, /해 뜨는 시각이 지역마다 달라서/);
   assert.match(STORY.timeUnknown, /시각에서 나오는 두 글자는 비워/);
   assert.match(STORY.placeUnknown, /서울 기준으로 계산하고, 지역에 따라 달라지는 게 있으면 끝에 적어/);
@@ -187,7 +187,7 @@ test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로�
   assert.deepEqual(sweep.choices.map((c) => [c.id, c.action, c.consequence.sets.flags[0]]), [['all', 'pick', 'lit_all'], ['share', 'approach', 'shared_lamps'], ['mark', 'wait', 'marked_lamps']]);
   assert.deepEqual(sweep.choices.map((c) => c.weights), [{ SN: 0.3, endure: 0.9, together: 0.4 }, { EI: 0.6, together: -0.7 }, { JP: 0.6, endure: -0.6, steer: 0.4 }]);
   // 답 셋의 행동: 다 한다, 나눠 한다, 몫을 정해 표시한다
-  assert.match(sweep.choices[0].label, /오늘 다 /); assert.match(sweep.choices[1].label, /불러 .*나눠 /); assert.match(sweep.choices[2].label, /오늘 몫을 정해 .*내일 자리를 표시해 둔다$/);
+  assert.match(sweep.choices[0].label, /오늘 다 /); assert.match(sweep.choices[1].label, /불러 .*나눠 /); assert.match(sweep.choices[2].label, /오늘 몫을 정해 .*내일 쓸 자리를 표시해 둔다$/);
   for (const [p, t] of sweepText.filter(([q]) => !/대체 설명/.test(q))) assert.ok(!/등불|켜|켠|켰|불빛/.test(t), `${p}: ${t}`);
   // 뒤 고장에서 이 장면을 다시 부르는 글은 잎을 말한다(그 장면의 등불 길은 서로 붙든 마을의 것이다)
   const echoes = sweepText.filter(([q]) => /대체 설명/.test(q));
@@ -241,7 +241,7 @@ const ALL_POINTS = 'b41b15155b5a4e94';
 // 재는 글의 지문: 자리 이름표(hint), 결과에 붙는 때 말(moment), 결과 한 줄(read). 2026-12-24에 장소·물건·배역 이름만 숲의 것으로 바꾸고 새로 떴다(신사업부 검수의 예외)
 const MARKET_NAMES = {
   market_tent: '2cb7fa99c9895e02', market_lost: 'a588d4bc2f3ac946', market_drum: '7a8f8dc6369777d5', market_errands: '94130ec1e6205b9d',
-  market_strange: 'ffd8a85f733b96f6', market_coin: '3c6b4ff0b49fd100', market_broken: 'e1aac57b9f11b03e', market_price: '948cf7534b12c512',
+  market_strange: 'ffd8a85f733b96f6', market_coin: '3c6b4ff0b49fd100', market_broken: 'e1aac57b9f11b03e', market_price: 'fbf3c77ef220a62b',
 };
 const MARKET_MET = '5dd94fd092cb7c3a'; // 숲에서 만난 이들의 말(persona-cards-witness.js) 스물네 줄
 
@@ -316,12 +316,12 @@ test('숲: 장터 때의 낱말이 숲에 딸린 글 어디에도 남지 않았�
 
 test('숲: 답 글은 장소와 물건 이름만 바뀌었다 — 동사와 가르는 낱말은 그대로', () => {
   assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리가 익는다는 나무 속에 들어가 본다', '늘 먹던 수프 솥 앞에 옆 손님과 나란히 앉는다', '버섯에 올라앉아 숲이 돌아가는 모양을 본다']);
-  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), '71cbc85e2441b20a', '숲의 답 글이 바뀌었다');
+  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), 'af2f8e0c6c203558', '숲의 답 글이 바뀌었다');
   // 가르는 낱말
   for (const [scene, id, re] of [['market_tent', 'tent', /소리가 익는다는 .*들어가 본다$/], ['market_tent', 'soup', /^늘 먹던 .*옆 손님과 나란히 앉는다$/], ['market_tent', 'watch', /올라앉아 .*모양을 본다$/],
-    ['market_lost', 'back', /아까 지나온 .*되짚어 간다$/], ['market_lost', 'alley', /모르는 샛길로 가 본다$/], ['market_drum', 'play', /처음 듣는 가락에 맞춰 친다$/], ['market_drum', 'listen', /끝날 때까지 듣는다$/], ['market_drum', 'request', /자장가로 듣던 노래를 청한다$/],
+    ['market_lost', 'back', /아까 맡은 .*되짚어 간다$/], ['market_lost', 'alley', /모르는 샛길로 가 본다$/], ['market_drum', 'play', /처음 듣는 가락에 맞춰 친다$/], ['market_drum', 'listen', /끝날 때까지 듣는다$/], ['market_drum', 'request', /자장가로 듣던 노래를 청한다$/],
     ['market_errands', 'order', /아는 나무부터 차례로 들른다$/], ['market_strange', 'handle', /직접 살핀다$/], ['market_strange', 'hear', /듣고 나서 살펴본다$/], ['market_strange', 'guess', /그림만 보고 .*떠올려 본다$/],
-    ['market_coin', 'moon', /맛을 모르는 .*산다$/], ['market_coin', 'taffy', /맛있는 줄 아는 .*산다$/], ['market_broken', 'tell', /^본 대로 말하고/], ['market_broken', 'sound', /처음 듣는 소리를 따라간다$/], ['market_price', 'fair', /같은 값을 청한다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
+    ['market_coin', 'moon', /맛을 모르는 .*산다$/], ['market_coin', 'taffy', /맛있는 줄 아는 .*산다$/], ['market_broken', 'tell', /^본 대로 말하고/], ['market_broken', 'sound', /처음 듣는 소리를 따라간다$/], ['market_price', 'fair', /같은 값으로 해 달라고 한다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
 });
 
 test('숲: 장면 설명 — 무엇이 놓였고 무엇 사이에서 고르는지는 그대로', () => {
@@ -331,10 +331,10 @@ test('숲: 장면 설명 — 무엇이 놓였고 무엇 사이에서 고르는�
   assert.match(cap('market_lost'), /어른을 놓쳤다\. 사방이 나무만 한 풀이다\./);
   assert.match(cap('market_drum'), /너구리 악사가 처음 듣는 가락을 켠다/); assert.match(cap('market_drum'), /나만 한 열매 북이 비어 있다/);
   assert.match(cap('market_errands'), /^첫 심부름이다\. 찾을 것은 셋\./); assert.match(cap('market_errands'), /처음 맡는 단내/);
-  assert.equal(cap('market_strange'), '작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.'); assert.equal(SCENE_BY_ID.market_strange.echoes[0].caption, `나무 속에서 본 열매처럼 ${cap('market_strange')}`);
+  assert.equal(cap('market_strange'), '작은 상자에서 빗소리가 난다. 설명서는 뜻 모를 그림 한 장이 전부다.'); assert.equal(SCENE_BY_ID.market_strange.echoes[0].caption, `나무 속에서 본 열매처럼, ${cap('market_strange')}`);
   assert.match(cap('market_coin'), /^도토리가 딱 하나다\. 달빛 사탕은 처음 보고, 꿀사탕은 맛있는 걸 안다\./);
   assert.match(cap('market_broken'), /^옆집 아이가 소리 열매를 떨어뜨려 깼다\. 열매지기가 묻/);
-  assert.match(cap('market_price'), /등불을 나눠 판다\. 앞 아이한테 부른 값이랑 내 값이 다르다\./);
+  assert.match(cap('market_price'), /등불을 팔고 있다\. 앞 아이한테 부른 값이랑 내 값이 다르다\./);
   // 고를 것들이 같은 무게로: 설명이 답 하나의 대상만 따로 꾸미지 않는다. 깨진 열매는 열매지기의 물음, 떠는 아이, 새는 소리 셋을 다 말한다
   for (const re of [/열매지기가 묻/, /아이는 떨고/, /틈에서는 소리가 샌다/]) assert.match(cap('market_broken'), re);
   for (const re of [/찾을 것은 셋/, /단내/, /열매지기 곰은 손짓한다/]) assert.match(cap('market_errands'), re);
@@ -374,7 +374,7 @@ const sixText = six.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes 
 const sixLabels = six.flatMap((s) => s.choices.map((c) => [`${s.id}/${c.id} 답`, c.label]));
 const room = flat(ROOM, 'ROOM');
 // 재는 글의 지문: 답 글과, 자리 이름표·때 말·결과 한 줄. 2026-12-25에 장소·물건·배역 이름만 새 세계의 것으로 바꾸고 새로 떴다(점수·깃발의 지문 ALL_POINTS는 옛 값 그대로다)
-const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '6584f9da518f4d58', stairs: '4b3e1b5f9e8fa422', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'c4fc5b7c10489817' };
+const SIX_LABELS = { bridge: '5a4dfeb8b9e212f3', inn: 'cf48c7e9a111b5a5', stairs: '82305cca17a98715', ferry: '27dcdf819a4c22bf', flood: 'd9a64463211d5dd0', starpass: '66c67c26dad55740' };
 const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'a649632e9b52dd16', stairs: 'fe40c911df1f24d0', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: '49fdfc38f2f2e8b8' };
 
 test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔 글 그대로이고, 새 세계의 이름으로 부른다', () => {
@@ -383,7 +383,7 @@ test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔
     assert.equal(sha(list.map((s) => s.choices.map((c) => [c.id, c.hint, c.moment, WEIGHTS[s.id][c.id].read]))), SIX_NAMES[id], `${id}: 이름표·때 말·결과 한 줄이 바뀌었다`); }
   // 물건 이름이 바뀐 답 아홉: 하는 일과 가르는 낱말은 그대로다
   for (const [scene, id, re] of [['bridge_step', 'cross', /단단한지 발로 눌러 보며 건넌다$/], ['bridge_dare', 'own', /^손만 흔들어 주고 .*혼자 건넌다$/], ['bridge_fog', 'slow', /^확인한 .*만 디디며 천천히 나아간다$/], ['inn_call', 'lie', /^손만 흔들어 주고 .*조금 더 눕는다$/],
-    ['inn_umbrella', 'wait', /에 서서 말없이 비가 가늘어지기를 기다린다$/], ['ferry_empty', 'hours', /돌아오는 때를 알아보고 맞춰 준비한다$/], ['ferry_letter', 'entrust', /어떻게 하면 좋을지 물어 맡긴다$/], ['flood_loads', 'order', /높이를 재고 먼저 옮길 순서를 정한다$/], ['flood_lamps', 'count', /^표지를 짚어 가며 .*단단한 데를 찾는다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
+    ['inn_umbrella', 'wait', /에 서서 말없이 비가 가늘어지기를 기다린다$/], ['ferry_empty', 'hours', /돌아오는 때를 알아보고 맞춰 준비한다$/], ['ferry_letter', 'entrust', /어떻게 하면 좋을지 물어보고 맡긴다$/], ['flood_loads', 'order', /높이를 재고 옮길 순서를 정한다$/], ['flood_lamps', 'count', /^표지를 짚어 가며 .*단단한 데를 찾는다$/]]) assert.match(label(scene, id), re, `${scene}/${id}`);
   // 때 말이 세계를 부를 때는 새 이름으로 부른다
   const says = Object.fromEntries(WORLDS.map((id) => [id, six.filter((s) => s.region === id).flatMap((s) => s.choices.map((c) => c.moment)).join(' ')]));
   for (const [id, w] of Object.entries({ bridge: '아직 없는 다리', inn: '속 보이는 달', stairs: '자라는 산', ferry: '되묻는 강', flood: '서로 붙든 마을', starpass: '별이 돋는 들판' })) assert.ok(says[id].includes(w), id);
@@ -494,9 +494,9 @@ test('보따리 물건 줄: 글자의 그림과 물건으로 하는 일은 그�
 test('사주 머리말: 글자가 가리키는 뜻(일간과 철의 그림)은 그대로이고 말끝만 바뀌었다', () => {
   // [일간][봄, 여름, 가을, 겨울]마다 앞머리의 그림과 뒤쪽 풀이의 줄기 낱말(바꾸기 전의 줄에 있던 것)
   const STEM = [
-    [['봄 숲에 선 나무', '자라는 소리가 다 들'], ['한여름 나무라 그늘이 넓', '목은 자주 축이'], ['가을 나무', '군가지를 쳐 낼 줄 아는'], ['겨울 나무', '속으로 나이테를 감고 있']],
+    [['봄 숲에 선 나무', '자라는 소리가 다 들'], ['여름 나무라 그늘이 넓', '목은 자주 축이'], ['가을 나무', '잔가지를 쳐 낼 줄 아는'], ['겨울 나무', '속으로 나이테를 감고 있']],
     [['봄 덩굴', '어디든 손을 뻗는'], ['볕 좋은 날', '꽃이 먼저 눈에 띄지'], ['가을 덩굴은 질기', '네가 꼭 그렇'], ['눈 밑에서도 파란 풀', '바로 너']],
-    [['봄볕', '네가 들면 방이 환해지겠다'], ['한낮', '숨기고는 못 사는 성미지'], ['가을볕이라 곡식을 익', '뒤가 든든하'], ['겨울 해가 반갑지', '사람들이 널 그']],
+    [['봄볕', '네가 들어오면 방이 환해지겠다'], ['한낮', '숨기고는 못 사는 성미지'], ['가을볕이라 곡식을 익', '뒤가 든든하'], ['겨울 해가 반갑지', '사람들이 널 그']],
     [['봄밤 등불', '가까이 앉은 이가 먼저 알'], ['여름밤 불빛', '모여드는 게 많겠어'], ['가을밤 등잔', '책장 넘기기 좋은 불이지'], ['겨울 아랫목 불씨', '작아도 오래가']],
     [['봄 산', '풀이 돋느라 속이 간지럽겠다'], ['여름 산', '품은 게 많아 말이 적지'], ['가을 산', '내어 줄 게 많'], ['겨울 산', '가만있어도 다들 올려다']],
     [['봄 밭', '뭐든 심어 보고 싶지'], ['여름 밭', '손이 쉴 새가 없겠다'], ['가을걷이 마친 밭', '살림이 야물'], ['언 밭 밑에 씨앗이', '서두를 것 없']],

@@ -1063,7 +1063,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const counter = take(other);
     if (r.tier === 'leaning') {
       const lean = `${sideName(d, r.lean > 0).replace(/ 편$/, '')} 쪽으로 조금 기웁니다.`;
-      const back = counter ? `${counter.moment}는 ${counter.read} 그래서 아직 못 박지 않습니다.` : '아직 못 박을 만큼은 아닙니다.';
+      const back = counter ? `다만 ${counter.moment}는 ${counter.read}` : '아직 뚜렷하다고 할 만큼은 아닙니다.';
       return { title: '조금 기운 자리', text: [lean, first?.text, back].filter(Boolean).join(' '), basis: [first, counter].filter(Boolean).map(ref) };
     }
     const line = WORDS[d][r.lean > 0 ? 'plus' : 'minus'];
