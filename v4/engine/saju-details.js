@@ -190,7 +190,7 @@ export function details(result, options) {
   add('양력', `${sd.year}년 ${sd.month}월 ${sd.day}일`, '지금 달력으로 적은 태어난 날입니다.', result.input.calendar === 'lunar' ? '음력에서 바꿈' : '넣어 준 날짜');
   add('음력', result.lunarDate.label.replace('음력 ', ''), result.lunarDate.leap ? '달의 모양을 따라 센 날짜입니다. 한 해에 달이 한 번 더 든 윤달에 태어났습니다.' : '달의 모양을 따라 센 날짜입니다. 윤달은 계절과 맞추려고 끼워 넣는 달인데, 태어난 달은 윤달이 아닙니다.', '한국천문연구원 음력 자료');
   add('표준시', utcText(result.method.utcOffset), '태어난 때 그곳에서 쓰던 시계의 기준입니다. 우리나라는 1954년부터 1961년 여름까지 지금보다 30분 늦은 시계를 썼습니다.', `시간대 ${result.method.timeZone}`);
-  add('서머타임', result.method.dst ? '시행 중' : '없음', result.method.dst ? '여름에 시계를 한 시간 당겨 쓰던 때라, 한 시간을 빼고 시주를 정했습니다.' : '시계를 한 시간 당겨 쓰던 기간이 아니어서 뺄 것이 없습니다.', `태어난 날 ${sd.iso}`);
+  add('서머타임', result.method.dst ? '시행 중' : '없음', result.method.dst ? (noHour ? '여름에 시계를 한 시간 당겨 쓰던 때입니다. 태어난 시각을 몰라 시주는 정하지 않았고, 시각에 따라 달라지는 후보를 볼 때만 한 시간을 뺐습니다.' : '여름에 시계를 한 시간 당겨 쓰던 때라, 한 시간을 빼고 시주를 정했습니다.') : '시계를 한 시간 당겨 쓰던 기간이 아니어서 뺄 것이 없습니다.', `태어난 날 ${sd.iso}`);
   add('시각 보정', noHour ? '시각을 모름' : result.usedClock.corrected === result.usedClock.kst ? '하지 않음' : result.usedClock.corrected.slice(11), '시계의 시각과 그곳의 해 위치는 조금 다릅니다. 태어난 곳을 넣으면 그 차이를 맞춰 시주를 정합니다.', result.usedClock.notes.length ? result.usedClock.notes : '태어난 곳을 넣지 않음');
   add('하루가 바뀌는 때', result.method.dayBoundary === '23' ? '밤 11시' : '자정(야자시·조자시 나눔)', result.method.dayBoundary === '23' ? '자시가 시작되는 밤 11시에 다음 날로 봅니다. 자정에 바뀐다고 보는 책도 있어, 결과가 갈리면 다른 후보를 함께 드립니다.' : '자정에 날이 바뀐다고 봅니다. 밤 11시대는 그날의 야자시, 자정 뒤는 다음 날의 조자시로 나눕니다.', '고른 계산 방식');
   add('절기', `${S.term} ${S.termKst.replace('T', ' ')}`, '사주의 달은 음력 초하루가 아니라 절기가 드는 시각에 바뀝니다. 이 절기부터 태어난 달이 시작되었습니다.', '지금 표준시 기준');

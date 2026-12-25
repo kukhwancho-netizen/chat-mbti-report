@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as P from '../engine/persona.js';
 import { PLANS } from '../engine/scenes.js';
 import { personaDetails } from '../engine/persona-details.js';
-import { computeSaju, details } from '../engine/saju.js';
+import { computeSaju, comparePeriods, details } from '../engine/saju.js';
 import { play, playWell } from './persona.sim.mjs';
 import { josa, withJosa } from '../engine/josa.js';
 import { TERM_NAMES } from '../engine/saju-calendar.js';
@@ -125,4 +125,14 @@ test('절기와 붙은 시각, 0시 한 순간, 보정한 밤의 글이 서로 �
   const term = at({ year: 1990, month: 8, day: 8, hour: 3, minute: 45, longitude: 127.38 }); assert.match(term, /하루 안팎만 움직입니다\. 다만 입추가 드는 때와 붙어 있어, 절입 (전|뒤)에/);
   const london = at({ year: 2018, month: 9, day: 4, hour: null, gender: 'F', timeZone: 'Europe/London', longitude: -0.13 }); assert.ok(!/자정부터 0시 사이/.test(london)); assert.match(london, /0시 정각에 태어났다면/);
   const night = at({ year: 1990, month: 8, day: 21, hour: null, gender: 'F', longitude: 127, options: { dayBoundary: '00' } }); assert.ok(!/그날 시계로는 다음 날/.test(night)); assert.match(night, /시계로는 다음 날 0시/);
+});
+
+test('어울린 기억이 하나도 없으면 우연 이야기를 하지 않고, 시각을 모르면 시주를 정했다고 하지 않는다', () => {
+  const fc = [{ id: 'a', ageFrom: 20, ageTo: 22, theme: 'x' }], mem = (...ages) => ages.map((a) => ({ kind: 'move', ageFrom: a, ageTo: a }));
+  const none = comparePeriods(fc, mem(5, 10, 15), { untilAge: 40 }); assert.equal(none.agree, 0); assert.ok(none.enough); assert.match(none.text, /어울린 것은 없었습니다/); assert.ok(!/0가지|우연|아무 데나/.test(none.text), none.text);
+  const one = comparePeriods(fc, mem(21, 10, 15), { untilAge: 40 }); assert.equal(one.agree, 1); assert.match(one.text, /가운데 1가지가 짚은 시기와 어울렸습니다\. 같은 길이의 시기를 아무 데나/);
+  for (const o of [{ year: 1992, month: 9, day: 4, timeZone: 'Europe/London', longitude: -0.13 }, { year: 1988, month: 7, day: 1 }]) for (const hour of [null, 10]) {
+    const r = computeSaju({ minute: 0, gender: 'F', hour, ...o }); assert.equal(r.method.dst, true); const t = strings(details(r)).join('\n');
+    assert.equal(/한 시간을 빼고 시주를 정했습니다/.test(t), hour !== null); assert.equal(/시주는 정하지 않았고/.test(t), hour === null);
+  }
 });
