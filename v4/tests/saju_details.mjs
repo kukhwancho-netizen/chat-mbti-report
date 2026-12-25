@@ -158,6 +158,18 @@ for (let k = 0; k < N; k++) {
 }
 for (const n of [...Object.keys(M.STAR_MORE).map(x => '신살/' + x), ...W.PAIR_NAMES.map(x => '십성/십성의 만남: ' + x), '십성/보이지 않는 만남', '십성/채움과 내보냄', '십성/월지의 십성', '음양과 오행/오행의 치우침', '음양과 오행/외딴 오행', '여덟 글자/천간 병존', '글자 사이의 관계/창고 글자(묘고)', '격국과 용신/틀을 쓰는 방법', '격국과 용신/이름 붙은 모양', '격국과 용신/조후의 까닭', ...['지금 대운과 년주', '지금 대운과 월주', '지금 대운과 일주', '지금 대운과 시주', '지금 대운과 네 기둥', '지금 대운이 채우는 합', '지금 대운과 도움 되는 기운', '지금 대운과 사주의 틀', '지금 대운이 드러내는 글자', '지금 대운과 나의 뿌리', '지금 대운의 위아래', '지금 대운과 세운', '세운과 태어난 날', '세운의 십이신살', '세운과 일주'].map(x => '운의 흐름/' + x)]) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);
 assert.deepEqual(details({ ok: false }), []); assert.deepEqual(details(null), []);
+// 해외 출생: 영문 IANA 이름이나 한국 1954~1961년 설명이 붙지 않는다. 한국 출생에는 그대로 붙는다.
+{
+  const stdOf = (o) => details(computeSaju(o), { year: 2026, month: 12, day: 25 }).find(g => g.group === '만세력').items.find(i => i.name === '표준시');
+  const kr = stdOf({ year: 1990, month: 5, day: 15, hour: 10, gender: 'M', timeZone: 'Asia/Seoul' });
+  assert.ok(kr.meaning.includes('1954년') && kr.meaning.includes('1961년')); assert.deepEqual(kr.basis, ['한국 표준시']);
+  for (const [tz, want] of [['America/St_Johns', '뉴펀들랜드 시간'], ['Asia/Tokyo', '일본 표준시'], ['America/New_York', '미 동부 시간'], ['UTC', '협정 세계시']]) {
+    const ab = stdOf({ year: 1990, month: 5, day: 15, hour: 10, gender: 'M', timeZone: tz, longitude: null });
+    assert.ok(!ab.meaning.includes('1954년') && !ab.meaning.includes('1961년') && !ab.meaning.includes('우리나라'), ab.meaning);
+    assert.ok(!/[A-Za-z_\/]/.test(ab.basis.join(' ')), JSON.stringify(ab.basis));
+    assert.deepEqual(ab.basis, [want]);
+  }
+}
 for (const n of [...Object.keys(T.STAR).map(x => '신살/' + x), ...['삼형', '합화', '자좌합', '암합', '천간합', '천간충', '육합', '육충', '형', '파', '해', '원진', '삼합', '반합', '방합'].map(x => '글자 사이의 관계/' + x), '격국과 용신/외격 후보', '격국과 용신/다르게 볼 수 있는 격', '운의 흐름/일진', '운의 흐름/월운', '운의 흐름/세운', '운의 흐름/소운']) assert.ok(seen[n], '한 번도 나오지 않음 ' + n);
 times.sort((a, b) => a - b); assert.ok(times[N >> 1] <= 5, '전체가 느려짐'); // 가운데 값은 바쁜 컴퓨터에서도 0.2~0.3ms였다
 const whole = []; for (let k = 0; k < 300; k++) { const i = { year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(24), gender: 'F' }, run = () => { const q = computeSaju(i); readSaju(q, { year: 2026, month: 12 }); details(q, { year: 2026, month: 12, day: 23 }); }; whole.push(within(run, clock(run), i)); }
