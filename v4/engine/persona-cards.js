@@ -2,7 +2,7 @@
 // 같은 결과와 같은 옵션이면 늘 같은 카드. 외부 호출·난수·시계 없음. 사주는 사주 카드에만 쓴다.
 import { AXES, TRAITS, TRAVELER } from './scenes.js';
 import { withJosa } from './josa.js';
-import { NICKNAMES, BLANK_NICKNAMES, DAILY, MATES, POT, POT_BLANK, BOWLS, HALF_BOWLS, GROWN, SAJU_LINES, SOMETIMES, BECAUSE, BLANKS, BLANK_BOTH } from './persona-cards-text.js';
+import { NICKNAMES, BLANK_NICKNAMES, DAILY, MATES, POT, POT_BLANK, BOWLS, HALF_BOWLS, GROWN, SAJU_LINES, SAJU_LINES_YOUNG, SOMETIMES, BECAUSE, BLANKS, BLANK_BOTH } from './persona-cards-text.js';
 import { WITNESSES } from './persona-cards-witness.js';
 
 const CODES = Object.freeze({
@@ -204,23 +204,24 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
 
   // 7. 할아버지의 사주 한마디. 성향을 쓰지 않고, 태어난 때의 글자만 본다
   const elder = () => {
+    const S = grownUp ? SAJU_LINES : SAJU_LINES_YOUNG;
     const base = { id: 'saju', kind: 'saju', title: '할아버지의 사주 한마디', note: '사주는 재미로 봅니다. 앞의 카드들과 섞지 않았습니다.' };
-    const quiet = vary(saju ? SAJU_LINES.away : SAJU_LINES.none, 'saju');
+    const quiet = vary(saju ? S.away : S.none, 'saju');
     if (!saju?.ok) return { ...base, tier: 'open', front: [{ big: quiet, small: '', tier: 'open' }], text: quiet, value: null, items: [], why: [] };
     const born = JSON.stringify(Object.values(saju.pillars).map((p) => p?.name ?? ''));
     const say = (list, tag) => list[Math.floor(hash(born, tag) * list.length)];
     const items = [];
     const { stem, stemKo } = saju.pillars.day;
-    items.push({ id: 'stem', text: say(SAJU_LINES.stem[stem], 'stem'), value: `태어난 날의 글자 ${stemKo}` });
+    items.push({ id: 'stem', text: say(S.stem[stem], 'stem'), value: `태어난 날의 글자 ${stemKo}` });
     // 많고 적음은 고르게 나눈 몫(20)과의 차이로 본다
     const far = (group) => Object.entries(group).map(([k, v]) => ({ k, v, gap: v - 20 })).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0];
     const god = far(saju.tenGods);
-    const lines = SAJU_LINES.gods[god.k];
-    items.push({ id: 'gods', text: say(!grownUp && god.gap > 0 && lines.young ? lines.young : lines[god.gap > 0 ? 'more' : 'less'], 'gods'), value: `${god.k} ${Math.round(god.v)} (고르게 나누면 20)` });
+    const lines = S.gods[god.k];
+    items.push({ id: 'gods', text: say(lines[god.gap > 0 ? 'more' : 'less'], 'gods'), value: `${god.k} ${Math.round(god.v)} (고르게 나누면 20)` });
     const el = far(saju.elements);
     const KO = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
-    items.push({ id: 'elements', text: say(SAJU_LINES.elements[el.k][el.gap > 0 ? 'more' : 'less'], 'el'), value: `${KO[el.k]} 기운 ${Math.round(el.v)} (고르게 나누면 20)` });
-    const close = say(SAJU_LINES.close, 'close');
+    items.push({ id: 'elements', text: say(S.elements[el.k][el.gap > 0 ? 'more' : 'less'], 'el'), value: `${KO[el.k]} 기운 ${Math.round(el.v)} (고르게 나누면 20)` });
+    const close = say(S.close, 'close');
     return { ...base, tier: 'clear', front: [{ big: items[0].text, small: close, tier: 'clear' }], text: close, value: null, items: items.map((x, i) => ({ ...x, tier: 'clear', folded: i > 0, why: [{ source: 'saju', text: x.value }] })), why: [] };
   };
 
