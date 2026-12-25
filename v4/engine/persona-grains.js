@@ -59,7 +59,7 @@ export const GRAINS = Object.freeze([
   g('steer.solve', '직접 해결해 보기', '아는 사람에게 묻기', { from: ['steer.solve'] }),
   g('steer.self', '모자란 대로 두기', '고쳐서 데려가기', { well: 'raised:self' }),
   g('together.differ', '다른 대로 두기', '맞춰 보려 하기', { well: 'raised:differ' }),
-  g('together.help', '작은 것으로 챙기기', '제 몫은 제게 맡기기', { from: ['warmth.care'] }),
+  g('together.help', '작은 것으로 챙기기', '제 몫은 스스로 하게 두기', { from: ['warmth.care'] }),
   g('together.forgive', '흘려보내기', '오래 기억하기', { well: 'raised:forgive' }),
   g('together.fair', '손해여도 지킬 것은 지키기', '내 몫도 챙기기'),
   g('beyond.absorb', '시간을 잊기', '틈틈이 둘러보기', { well: 'raised:absorb' }),

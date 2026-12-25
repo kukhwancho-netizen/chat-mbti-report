@@ -2,12 +2,18 @@
 // 다른 기기에서 사람이 해 본 시험에서 「버릇는」「인(寅)가」「목(木)로」가 나왔다. 낱말을 끼워 넣는 자리는 받침을 보고 토씨를 골라야 한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as P from '../engine/persona.js';
 import { PLANS } from '../engine/scenes.js';
 import { personaDetails } from '../engine/persona-details.js';
 import { computeSaju, details } from '../engine/saju.js';
-import { play } from './persona.sim.mjs';
+import { play, playWell } from './persona.sim.mjs';
+import { josa, withJosa } from '../engine/josa.js';
+import { TERM_NAMES } from '../engine/saju-calendar.js';
+import { ELEMENT_KO, STEMS, BRANCHES, gzKo } from '../engine/saju-chart.js';
+import { utcText } from '../engine/saju-details.js';
+import { resultCards } from '../engine/persona-cards.js';
+import { BLANK_BOTH } from '../engine/persona-cards-text.js';
 
 const hasFinal = (ch) => { const c = ch.charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
 const rieul = (ch) => (ch.charCodeAt(0) - 0xac00) % 28 === 8;
@@ -47,4 +53,70 @@ test('줄을 바꾸는 자리(<br>) 앞에는 빈칸이 있다: 글로 읽거나
     const src = readFileSync(new URL(`../game/${f}`, import.meta.url), 'utf8'), bad = [...src.matchAll(/[^ \n]<br>|join\('<br>'\)/g)].map((m) => src.slice(Math.max(0, m.index - 30), m.index + 8));
     assert.deepEqual(bad, [], `${f}: 줄바꿈 앞에 빈칸이 없다`);
   }
+});
+
+test('토씨는 engine/josa.js 한 곳에서만 고르고, 끼워 넣은 값 뒤에 토씨를 박아 두지 않는다', () => {
+  // 늘 같은 말로 끝나는 자리만 예외로 둔다(왜 괜찮은지를 함께 적는다)
+  const OK = [[/STORY\.dawn\.name\)?\}을/, '이름이 「여행」으로 끝난다'], [/moment\}는/, '「…에는」「…때는」'], [/\$\{sceneId\}를/, '화면에 나오지 않는 개발용 말'], [/signed\([a-z.]+\)\}를/, '늘 「초」로 끝난다'], [/\$\{long\}을/, '늘 「시간」이나 「분」으로 끝난다'], [/\$\{where\}로/, '늘 「경도」로 끝난다'], [/년주' : ''\}가/, '「월주」나 「년주」로 끝난다']];
+  let looked = 0;
+  for (const dir of ['engine', 'game']) for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((x) => x.endsWith('.js') && x !== 'look-demo.js')) {
+    const src = readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8'); looked++;
+    if (f !== 'josa.js') assert.ok(!/0xac00\) % 28|'하서로'/.test(src), `${dir}/${f}: 받침을 따로 셈한다`);
+    for (const m of src.matchAll(/\$\{[^{}]*\}(으로|로|을|를|이|가|은|는|과|와|이라|라)(?=[\s,.`'"」)])/g)) { const at = src.slice(Math.max(0, m.index - 10), m.index + m[0].length); assert.ok(OK.some(([re]) => re.test(at)), `${dir}/${f}: 값 뒤에 토씨를 박아 두었다: «${at}»`); }
+  }
+  assert.ok(looked > 60, `${looked}`);
+});
+
+test('끼워 넣는 값을 모두 넣어 본다: 절기 24, 오행, 육십갑자, 해·달·날의 말, 숫자', () => {
+  const good = (word, pair) => { const p = josa(word, pair), last = [...word.replace(/\([^가-힣]*\)$/, '')].at(-1); assert.ok(fits(last, p), `«${word}${p}»`); assert.equal(withJosa(word, pair), word + p); };
+  const words = [...TERM_NAMES, ...Object.values(ELEMENT_KO), ...Array.from({ length: 60 }, (_, i) => gzKo(i)), ...Array.from({ length: 60 }, (_, i) => `${gzKo(i)}(${STEMS[i % 10]}${BRANCHES[i % 12]})`), '서머타임', '서울의 경도', '계절별 해시계 차이', '물', '길'];
+  assert.equal(TERM_NAMES.length, 24);
+  for (const w of words) for (const pair of ['은/는', '이/가', '을/를', '으로/로']) good(w, pair);
+  assert.equal(withJosa('입추', '이/가'), '입추가'); assert.equal(withJosa('물', '으로/로'), '물로'); assert.equal(withJosa('갑인(甲寅)', '과/와'), '갑인(甲寅)과'); assert.equal(withJosa('「하는 힘」', '이/가'), '「하는 힘」이');
+  assert.deepEqual([...'0123456789'].map((d) => josa(d, '이/가')).join(''), '이이가이가가이이이가');
+});
+
+test('절기 옆에 태어난 사람: 열두 절기 모두 「…이/가 드는」이 맞고, 하루 전은 「전날」이다', () => {
+  const told = new Set(), all = [];
+  for (let y = 1958; y <= 2020; y += 3) for (let m = 1; m <= 12; m++) for (let d = 3; d <= 9; d++) {
+    for (const hour of [null, 0, 12, 23]) { const r = computeSaju({ year: y, month: m, day: d, hour, minute: 0, gender: 'F' }); if (r.ok) all.push(...strings([r.uncertainty, r.alternatives ?? r.others ?? r])); }
+  }
+  for (const t of all) {
+    for (const m of t.matchAll(/([가-힣]{2})(이|가) (?:드는|듭니다|들어)/g)) if (TERM_NAMES.includes(m[1])) { told.add(m[1]); assert.ok(fits(m[1].at(-1), m[2]), t); }
+    assert.ok(!/앞날 것|앞날 일주|[0-9]\(지금 표준시\)/.test(t), t);
+  }
+  const twelve = TERM_NAMES.filter((_, i) => i % 2 === 0); assert.deepEqual(twelve.filter((n) => !told.has(n)), [], '나오지 않은 절기');
+});
+
+test('나라 밖 표준시: 서쪽 나라는 빼기로, 삼십 분 단위도 바르게 읽는다', () => {
+  assert.deepEqual([540, 510, 0, -300, -210, -570, 345].map(utcText), ['UTC+9시간', 'UTC+8시간 30분', 'UTC+0시간', 'UTC-5시간', 'UTC-3시간 30분', 'UTC-9시간 30분', 'UTC+5시간 45분']);
+});
+
+test('성향 「자세히 보기」: 조금 기운 값에 토씨가 겹치지 않는다', () => {
+  const engine = P.createEngine(), base = engine.result(play(engine, { plan: PLANS.full, who: 'mixed', how: 'near', i: 3, salt: 31 }).s); let seen = 0; const labels = new Set();
+  for (const { id: well } of P.WELLS) for (let i = 0; i < 60; i++) {
+    const { card } = playWell(engine, { well, who: ['mixed', 'clear', 'one'][i % 3], how: 'near', i, salt: 31 });
+    for (const t of strings(personaDetails({ ...base, wells: [card] }))) if (/조금 가까움$/.test(t)) { seen++; labels.add(t); assert.ok(!/(에서|때)에 조금 가까움/.test(t), t); }
+  }
+  assert.ok([...labels].some((t) => /^「.*에서」 쪽에 조금 가까움$/.test(t)), [...labels].join(' / '));
+  assert.ok(seen > 0, '조금 기운 값을 하나도 만나지 못했다');
+});
+
+test('결과 글의 앞뒤가 맞는다: 눈금의 근거는 「…때」로 끝나고, 읽은 결을 만나지 않았다고 하지 않고, 답이 모자란 칸에 엇갈렸다고 하지 않는다', () => {
+  const engine = P.createEngine(); let acts = 0, thin = 0, soft = 0;
+  for (const plan of [PLANS.first, PLANS.short, PLANS.full]) for (let i = 0; i < 40; i++) {
+    const r = engine.result(play(engine, { plan, who: ['mixed', 'clear'][i % 2], how: 'near', i, salt: 5 }).s), ds = personaDetails(r);
+    for (const g of r.grains.items) for (const b of g.basis) if (b.choiceId) { acts++; assert.ok(/ 때$/.test(b.moment), b.moment); }
+    const both = [...Object.keys(r.axes), ...Object.keys(r.traits)].some((d) => (r.axes[d] ?? r.traits[d]).tier === 'open' && [1, -1].every((s) => r.evidence.some((e) => e.dim === d && e.pull * s > 0)));
+    if (!both) { thin++; for (const t of strings(resultCards(r))) assert.ok(!BLANK_BOTH.test(t), t); }
+    const four = ds.find((x) => x.id === 'letters').summary; if (Object.values(r.axes).some((a) => a.tier === 'leaning') && /^[EI][SN][TF][JP]/.test(four)) { soft++; assert.match(four, /조금 기움/); }
+  }
+  assert.ok(acts > 100 && soft > 0, `${acts} ${thin} ${soft}`);
+});
+
+test('절기와 붙은 시각, 0시 한 순간, 보정한 밤의 글이 서로 어긋나지 않는다', () => {
+  const at = (o) => strings(computeSaju({ minute: 0, gender: 'M', ...o })).join('\n');
+  const term = at({ year: 1990, month: 8, day: 8, hour: 3, minute: 45, longitude: 127.38 }); assert.match(term, /하루 안팎만 움직입니다\. 다만 입추가 드는 때와 붙어 있어, 절입 (전|뒤)에/);
+  const london = at({ year: 2018, month: 9, day: 4, hour: null, gender: 'F', timeZone: 'Europe/London', longitude: -0.13 }); assert.ok(!/자정부터 0시 사이/.test(london)); assert.match(london, /0시 정각에 태어났다면/);
+  const night = at({ year: 1990, month: 8, day: 21, hour: null, gender: 'F', longitude: 127, options: { dayBoundary: '00' } }); assert.ok(!/그날 시계로는 다음 날/.test(night)); assert.match(night, /시계로는 다음 날 0시/);
 });

@@ -8,7 +8,7 @@ const AGES = { market: 7, bridge: 15, inn: 22, stairs: 34, ferry: 46, flood: 58,
 const regions = Object.fromEntries([...REGIONS, ENDING].map((r) => [r.id, { name: r.title, stage: r.stageTitle, age: AGES[r.id] }]));
 const DEEP_GO = '깊이 가 보렴, 문마다 쉬는 자리에서 그만 걷고 결과를 볼 수도 있으니까.'; // 깊은 길은 쉬는 자리에서 그칠 수 있다는 안내(뜻은 옛 글 그대로)
 // 떠나보내는 말(줄거리_판타지_1224.md 4절). 문을 지날 때마다 몸이 바뀐다는 것을 여기서 한 번만 알린다. 문이 일곱이라는 말은 첫인사에 있다.
-const GROW = '문을 지날 때마다 키가 좀 달라질 거야. 놀라지는 마. 옷도 같이 달라지니까.';
+const GROW = '문을 지날 때마다 키도 모습도 좀 달라질 거야. 놀라지는 마.';
 
 const DOORS = ['', '하나', '두 개', '세 개', '네 개', '다섯 개', '여섯 개', '일곱 개'];
 /** 할아버지의 첫인사. doors: 이번 길에서 지나는 문의 수(모르면 일곱) */

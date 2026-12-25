@@ -1,7 +1,8 @@
 // 결과를 넘겨 보는 카드로 만든다. 새로 셈하지 않고 persona.js의 결과에서 고르기만 한다.
 // 같은 결과와 같은 옵션이면 늘 같은 카드. 외부 호출·난수·시계 없음. 사주는 사주 카드에만 쓴다.
 import { AXES, TRAITS, TRAVELER } from './scenes.js';
-import { NICKNAMES, BLANK_NICKNAMES, DAILY, MATES, POT, POT_BLANK, BOWLS, HALF_BOWLS, GROWN, SAJU_LINES, SOMETIMES, BECAUSE, BLANKS } from './persona-cards-text.js';
+import { withJosa } from './josa.js';
+import { NICKNAMES, BLANK_NICKNAMES, DAILY, MATES, POT, POT_BLANK, BOWLS, HALF_BOWLS, GROWN, SAJU_LINES, SOMETIMES, BECAUSE, BLANKS, BLANK_BOTH } from './persona-cards-text.js';
 import { WITNESSES } from './persona-cards-witness.js';
 
 const CODES = Object.freeze({
@@ -74,7 +75,7 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
       const own = result.evidence.filter((e) => e.dim === d);
       return { dim: d, words: BECAUSE[CODE_OF[d + (read[d].lean > 0 ? '+' : '-')]], counts: [own.filter((e) => e.pull > 0 === read[d].lean > 0).length, own.length] };
     });
-    return { because: `${rows.map(({ words, counts }) => `${words}을 ${counts[0]}번`).join(', ')} 골랐습니다.`, counts: rows.map((x) => x.counts) };
+    return { because: `${rows.map(({ words, counts }) => `${withJosa(words, '을/를')} ${counts[0]}번`).join(', ')} 골랐습니다.`, counts: rows.map((x) => x.counts) };
   };
 
   // 한 결과 안에서 같은 성향의 농담만 이어지지 않게, 쓴 갈래는 뒤로 민다
@@ -91,8 +92,10 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
     if (best) for (const d of dimsOf(best)) spent.set(d, (spent.get(d) ?? 0) + 1);
     return best;
   };
-  const blanks = [...BLANKS.daily].sort((a, b) => roll('blank', a) - roll('blank', b));
   const aims = DIMS.filter((d) => !known(d));
+  // 두 모습이 정말 다 나온 갈래가 있을 때만 엇갈렸다는 글을 쓴다. 답이 모자라 빈 칸에는 모자란다는 글만 쓴다
+  const both = aims.some((d) => [1, -1].every((s) => result.evidence.some((e) => e.dim === d && e.pull * s > 0)));
+  const blanks = BLANKS.daily.filter((x) => both || !BLANK_BOTH.test(x)).sort((a, b) => roll('blank', a) - roll('blank', b));
   const ask = (dims = aims) => ({ focus: dims.length ? dims : DIMS.filter((d) => read[d].tier !== 'clear') });
 
   const animalName = ANIMALS[animal] ?? (/^[가-힣]+$/.test(animal ?? '') && animal !== '사람' ? animal : TRAVELER);
@@ -213,10 +216,10 @@ export function resultCards(result, { animal = null, color = null, saju = null, 
     const far = (group) => Object.entries(group).map(([k, v]) => ({ k, v, gap: v - 20 })).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0];
     const god = far(saju.tenGods);
     const lines = SAJU_LINES.gods[god.k];
-    items.push({ id: 'gods', text: say(!grownUp && god.gap > 0 && lines.young ? lines.young : lines[god.gap > 0 ? 'more' : 'less'], 'gods'), value: `${god.k} ${Math.round(god.v)} (고르면 20)` });
+    items.push({ id: 'gods', text: say(!grownUp && god.gap > 0 && lines.young ? lines.young : lines[god.gap > 0 ? 'more' : 'less'], 'gods'), value: `${god.k} ${Math.round(god.v)} (고르게 나누면 20)` });
     const el = far(saju.elements);
     const KO = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
-    items.push({ id: 'elements', text: say(SAJU_LINES.elements[el.k][el.gap > 0 ? 'more' : 'less'], 'el'), value: `${KO[el.k]} 기운 ${Math.round(el.v)} (고르면 20)` });
+    items.push({ id: 'elements', text: say(SAJU_LINES.elements[el.k][el.gap > 0 ? 'more' : 'less'], 'el'), value: `${KO[el.k]} 기운 ${Math.round(el.v)} (고르게 나누면 20)` });
     const close = say(SAJU_LINES.close, 'close');
     return { ...base, tier: 'clear', front: [{ big: items[0].text, small: close, tier: 'clear' }], text: close, value: null, items: items.map((x, i) => ({ ...x, tier: 'clear', folded: i > 0, why: [{ source: 'saju', text: x.value }] })), why: [] };
   };

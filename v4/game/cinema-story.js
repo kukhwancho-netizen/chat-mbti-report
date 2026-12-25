@@ -188,7 +188,7 @@ export const CAST = {
   "first_room": [null,null,null,"surprise"], // 처음 혼자 지내는 저녁이다. 냉장고가 이렇게 말이 많은 줄 몰
   "someone": [null,null,"peek","calm"], // 마음 가는 사람이 생겼다. 그 사람도 가끔 나를 본다. 내 뒤
   "early": [null,null,null,"calm"], // 약속한 곳에 먼저 닿았다. 그 사람은 아직이다. 전화기를 벌써
-  "big_money": [null,null,null,"surprise"], // 처음으로 제법 큰돈이 들어왔다. 통장을 껐다 다시 켜도 그대로
+  "big_money": [null,null,null,"surprise"], // 처음으로 제법 큰돈이 들어왔다. 통장을 덮었다 다시 펼쳐도 그
   "dishes": ["friend",null,"listen","calm"], // 함께 지내는 친구가 설거지를 자꾸 미룬다. “이따 할게”의 이
   "quarrel": [null,"bench",null,"calm"], // 가까운 사람과 다퉜다. 밤이 됐는데도 가라앉지 않는다. 방이 
   "fine": ["friend","food","listen","smile"], // 바라던 일이 잘 안된 친구가 “진짜 괜찮아” 하고 웃는다. 그
@@ -206,7 +206,7 @@ export const CAST = {
   "empty_weekend": [null,null,null,"calm"], // 아무 일도 없는 주말 아침이다. 그렇게 바라던 날인데 막상 오
   "leak": [null,null,null,"calm"], // 집에 물이 샌다. 고칠 사람은 모레 온단다. 물은 그 말을 못
   "ten_years": [null,null,"listen","calm"], // 같은 일을 한 지 십 년이다. 이제 눈 감고도 한다. 가끔은 
-  "credit": [null,null,"listen","calm"], // 내가 밤새 한 일을 다른 사람이 한 줄 알고 칭찬한다. 그 사
+  "credit": [null,null,"listen","calm"], // 내가 밤새 한 일로 다른 사람이 칭찬을 받는다. 그 사람도 나
   "mirror": [null,"mirror",null,"calm"], // 아침 거울을 보다 멈칫했다. 어디서 본 얼굴이다. 낯설고 또 
   "reunion": ["friend",null,"listen","calm"], // 오랜만에 옛 친구들이 모인다. “너 하나도 안 변했다”를 벌써
   "keep_or_change": ["traveler",null,"listen","calm"], // 하던 일을 계속할지 바꿀지 정할 때다. “내년에 생각하자”고 
@@ -327,7 +327,7 @@ export const CAST = {
   "raised_bad_photo": ["traveler","mirror","listen","surprise"], // 여럿이 찍은 사진에서 나만 이상하게 나왔다. 다들 “잘 나왔다
   "raised_late_group": ["friend",null,null,"surprise"], // 함께 맡은 일이 늦어졌다. 단체 대화방이 갑자기 예의 바르다.
   "raised_odd_habit": ["friend",null,null,"calm"], // 함께 지내는 사람의 버릇이 나와 많이 다르다. 치약을 가운데부
-  "raised_old_hurt": ["traveler",null,null,"sad"], // 예전에 서운하게 한 사람을 만났다. 저쪽은 아주 환하게 손을 
+  "raised_old_hurt": ["traveler",null,null,"sad"], // 예전에 나를 서운하게 한 사람을 만났다. 저쪽은 아주 환하게 손을 
   "raised_hobby_night": [null,null,null,"smile"], // 좋아하는 일을 잡았다. 저녁때가 되었다. 점심때도 이 자세였다
   "raised_wide_sea": [null,"mirror",null,"calm"], // 오랜만에 넓은 바다 앞에 섰다. 사진으로는 이 크기가 안 담긴
   "raised_cannot": ["traveler",null,null,"surprise"], // 내가 못하는 것을 사람들이 보았다. 하필 다들 이쪽을 보고 있

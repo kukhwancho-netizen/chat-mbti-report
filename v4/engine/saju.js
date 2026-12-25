@@ -2,6 +2,7 @@
 // 외부 호출이 없고 같은 입력이면 늘 같은 결과를 낸다(현재 시각을 읽지 않는다).
 import * as cal from './saju-calendar.js';
 import * as ch from './saju-chart.js';
+import { withJosa } from './josa.js';
 import { readSaju } from './saju-reading.js';
 export { readSaju };
 export { packBundle } from './saju-bundle.js';
@@ -65,14 +66,14 @@ const keyOf = i => [i.year, i.month, i.day, i.hour].join();
 const full = i => Object.fromEntries(ch.PILLARS.map(p => [p, i[p] === null ? null : ch.describeFull(i[p], i.day % 10, p === 'day')]));
 const nameOf = i => ch.PILLARS.filter(p => i[p] !== null).map(p => ch.gzKo(i[p]) + ch.PILLAR_KO[p]).join(' ');
 
-const subject = name => name + ('하서로'.includes(name.at(-1)) ? '가' : '이');
+const subject = name => withJosa(name, '이/가');
 const clockKo = (h, m) => `${h === 0 ? '0' : h < 6 ? '새벽 ' + h : h < 12 ? '오전 ' + h : h === 12 ? '낮 12' : h < 18 ? '오후 ' + (h - 12) : h < 21 ? '저녁 ' + (h - 12) : '밤 ' + (h - 12)}시${m ? ` ${m}분` : ''}`;
 const minuteUp = sec => Math.ceil(sec / 60) * 60;
 // 벽시계에서 얼마를 왜 뺐는지. 뺀 것이 없으면 빈 글.
 function shiftText(t, clock, assumed) {
   const sec = t.utc + t.std + t.dst - clock.sec, a = Math.round(Math.abs(sec) / 60), long = `${a >= 60 ? `${Math.floor(a / 60)}시간${a % 60 ? ' ' : ''}` : ''}${a % 60 ? `${a % 60}분` : ''}`;
   const why = [t.dst ? '서머타임' : '', Math.abs(clock.lmt) >= 30 ? assumed ? '서울의 경도' : '태어난 곳의 경도' : '', Math.abs(clock.eot) >= 30 ? '계절별 해시계 차이' : ''].filter(Boolean);
-  return !a || !why.length ? '' : `${why.length > 1 ? why.join(why.length > 2 ? ', ' : '과 ').replace('경도과', '경도와') + '를 합쳐' : why[0] + (why[0] === '서머타임' ? '으로' : '로')} 약 ${long}을 ${sec > 0 ? '빼' : '더하'}므로 `;
+  return !a || !why.length ? '' : `${why.length > 1 ? (why.length > 2 ? why.join(', ') : `${withJosa(why[0], '과/와')} ${why[1]}`) + '를 합쳐' : withJosa(why[0], '으로/로')} 약 ${long}을 ${sec > 0 ? '빼' : '더하'}므로 `;
 }
 // 기둥에서 바로 나오는 값들. 시각을 모르면 열두 시를 모두 넣어 강약이 그대로인지 본다.
 const topOf = g => Object.keys(g).reduce((a, b) => g[b] > g[a] ? b : a);
@@ -204,7 +205,7 @@ export function computeSaju(raw) {
     for (const { i, first, end } of groups.values()) {
       const step = ch.mod(i.day - idx.day + 30, 60) - 30, side = i.month !== idx.month ? `${inside.name} 절입 ${inside === ym.prev ? '전' : '뒤'}` : '';
       if (!step && !side) continue;
-      const e = step > 0 ? first : end, span = step > 0 ? `${first.again ? '시계를 되돌린 뒤 ' : ''}${say(first.m)}부터 자정 사이` : `자정부터 ${say(end.m)} 사이`, which = step > 0 ? '다음 날' : '앞날';
+      const e = step > 0 ? first : end, span = step > 0 ? `${first.again ? '시계를 되돌린 뒤 ' : ''}${say(first.m)}부터 자정 사이` : end.m ? `자정부터 ${say(end.m)} 사이` : '0시 정각', which = step > 0 ? '다음 날' : '전날';
       const why = [], kinds = [];
       if (step) {
         const from = edge(j - (step < 0 ? 1 : 0), nightHour);
@@ -222,9 +223,9 @@ export function computeSaju(raw) {
     if (res.list[1]) offer('clock_repeat', cast(res.list[1], opt, false), '시계를 되돌린 뒤의 시각이라면', '서머타임이 끝나던 밤이라 같은 시각이 두 번 지나갔습니다.');
     if (gap <= margin) {
       const o = yearMonth(near === ym.prev ? near.utc - 1 : near.utc);
-      offer('term', { ...idx, year: o.year, month: o.month }, `${near.name} 절입 ${near === ym.prev ? '전이' : '뒤'}라면`, `${subject(near.name)} 드는 ${termKst}(지금 표준시)과 ${margin}초 안쪽으로 붙어 있어 어느 쪽인지 확정할 수 없습니다.`);
+      offer('term', { ...idx, year: o.year, month: o.month }, `${near.name} 절입 ${near === ym.prev ? '전이' : '뒤'}라면`, `${subject(near.name)} 드는 시각(${termKst}, 지금 표준시)과 ${margin}초 안쪽으로 붙어 있어 어느 쪽인지 확정할 수 없습니다.`);
     }
-    if (gap <= TERM_NOTICE_SEC) doubt('near_term', `${subject(near.name)} 드는 ${termKst}(지금 표준시)과 ${Math.max(1, Math.round(gap / 60))}분 차이입니다. 기억한 시각이 조금만 달라도 월주${near.index === 2 ? '와 년주' : ''}가 바뀌고 대운이 시작되는 나이도 크게 달라집니다.`);
+    if (gap <= TERM_NOTICE_SEC) doubt('near_term', `${subject(near.name)} 드는 시각(${termKst}, 지금 표준시)과 ${Math.max(1, Math.round(gap / 60))}분 차이입니다. 기억한 시각이 조금만 달라도 월주${near.index === 2 ? '와 년주' : ''}가 바뀌고 대운이 시작되는 나이도 크게 달라집니다.`);
     const own = cal.unwall(clock.sec).jdn, [e23, e24] = [edge(own, 23), edge(own, 24)], onDay = e => `${e.month}월 ${e.day}일 ${clockKo(e.hour, e.minute)}`;
     offer('day_boundary', cast(t, { ...opt, dayBoundary: opt.dayBoundary === '23' ? '00' : '23' }, false), opt.dayBoundary === '23' ? '자정에 날이 바뀐다고 보면' : '밤 11시에 날이 바뀐다고 보면', `밤 11시에서 자정 사이${e23.hour * 60 + e23.minute === 1380 ? '' : `(보정하기 전 시계로는 ${onDay(e23)}부터 ${onDay(e24)} 사이)`}는 날이 바뀌는 때를 어디로 보느냐에 따라 일주가 갈립니다.`);
     // 시각이 sec초 달라졌을 때. 앞뒤를 모두 보고, 같은 결과는 offer가 하나로 합친다.
@@ -260,7 +261,7 @@ export function computeSaju(raw) {
     const own = !split ? luckSpan(lo, hi, gender) : after ? luckSpan(split.utc, hi, gender) : luckSpan(lo, split.utc - 1, gender), jump = !split ? null : { term: split.name, side: after ? '전' : '뒤', ...(after ? luckSpan(lo, split.utc - 1, gender) : luckSpan(split.utc, hi, gender)) };
     const ym0 = iso => `${+iso.slice(0, 4)}년 ${+iso.slice(5, 7)}월`, about = r => ym0(r.from) === ym0(r.to) ? `${ym0(r.from)}` : `${ym0(r.from)}에서 ${ym0(r.to)} 사이`;
     const days = Math.max(...[own.from, own.to].map(x => Math.abs(cal.jdn(...x.split('-').map(Number)) - s0.jdn))), sure = own.yearFrom === own.yearTo && (!jump || jump.yearFrom === own.yearFrom && jump.yearTo === own.yearFrom);
-    const text = (noHour ? `대운이 시작되는 때는 정오에 태어난 것으로 셈했습니다. 시각에 따라 ${about(own)}입니다.` : days <= 1 ? '적은 시각이 1분쯤 달라도 대운이 시작되는 날은 하루 안팎만 움직입니다.' : `시계를 되돌리던 밤이라 대운이 시작되는 날이 ${days}일쯤 움직일 수 있습니다.`) + (jump ? ` ${jump.term} 절입 ${jump.side}에 태어났다면 ${about(jump)}입니다.` : '');
+    const text = (noHour ? `대운이 시작되는 때는 정오에 태어난 것으로 셈했습니다. 시각에 따라 ${about(own)}입니다.` : days <= 1 ? '적은 시각이 1분쯤 달라도 대운이 시작되는 날은 하루 안팎만 움직입니다.' : `시계를 되돌리던 밤이라 대운이 시작되는 날이 ${days}일쯤 움직일 수 있습니다.`) + (jump ? ` 다만 ${withJosa(jump.term, '이/가')} 드는 때와 붙어 있어, 절입 ${jump.side}에 태어났다면 ${about(jump)}입니다.` : '');
     luck = {
       direction: fwd ? 'forward' : 'backward', directionKo: fwd ? '순행' : '역행', startAge, startAgeExact: Math.round(years * 100) / 100, startDate: cal.isoDate(s0), towardTerm: { name: term.name, kst: cal.isoMinute(term.utc + 32400) },
       approx: noHour || !!jump || days > 1, yearSure: sure, /* 1년을 360일로 세는 만세력과는 시작일이 나흘까지 다르다. 해가 바뀌는 언저리면 시작하는 해도 갈린다 */ yearEdge: Math.min(...[0, 1].map(k => Math.abs(cal.jdn(s0.year + k, 1, 1) - s0.jdn))) <= 4, range: { days, ...own, jump, text },
@@ -278,7 +279,7 @@ export function computeSaju(raw) {
       ? `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, 이해의 한국천문연구원 발표 시각과 견주어 ${termError}초 안쪽으로 맞습니다.`
       : `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔습니다. 이해는 한국천문연구원 발표 시각과 직접 견주지 못했고, 견줄 수 있었던 해에는 ${termError}초 안쪽으로 맞았습니다.`,
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
-    (opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.') + (moved ? ` 시각을 보정해서, 그날 시계로는 ${turn.jdn > j ? '다음 날 ' : ''}${clockKo(turn.hour, turn.minute)}에 바뀝니다.` : ''),
+    (opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.') + (moved ? ` 시각을 보정해서, ${turn.jdn > j ? '시계로는 다음 날 ' : '그날 시계로는 '}${clockKo(turn.hour, turn.minute)}에 바뀝니다.` : ''),
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
     placeLine(clock, opt, assumed, noHour, t.dst),
     '음력과 윤달은 한국천문연구원 자료를 따랐습니다.'

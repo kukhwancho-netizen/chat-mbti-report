@@ -330,7 +330,7 @@ export class Intake {
     const { app, ui, stage: st } = this, e = this.elder, born = bornLooks(app.saju), q = app.query;
     if (q.get('animal')) { app.look = setLook({ animal: q.get('animal'), color: q.get('color') }) || setLook(born[0] || null); return; } /* 시험용: 주소로 정해 두면 묻지 않는다 */
     if (!born.length) { app.look = setLook(null); return; }
-    const P0 = st.portrait, at = [0, 0, 1.5], T = st.tweens, nm = (k) => SPECIES[k].name, last = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+    const P0 = st.portrait, at = [0, 0, 1.5], T = st.tweens, nm = (k) => SPECIES[k].name;
     let cur = { animal: born[0].animal, color: born[0].color }, h = null, pics = null, other = false, camAt = null, vy = 0, size = null;
     const drop = (a) => { const i = st.actors.indexOf(a); if (i >= 0) st.actors.splice(i, 1); st.world.remove(a.root); a.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
     const stand = (quiet) => { if (h) drop(h); setLook(cur); h = hero({}); h.root.position.set(at[0], at[1], at[2]); { const bx = bodyBox(h.root), mh = Math.max(1, bx.max.y) * 1.08, mw = Math.max(.8, bx.max.x - bx.min.x, bx.max.z - bx.min.z) * 1.08; if (!size) size = { h: mh, w: mw }; else if (mh > size.h + .01 || mw > size.w + .01) { size = { h: Math.max(size.h, mh), w: Math.max(size.w, mw) }; if (camAt) aim(); } } /* 더 큰 동물을 고르면 그만큼 물러나 다시 잡는다 */ /* 귀가 긴 동물도 들어오게 조금 넉넉히 잡는다 */ if (camAt) h.face(camAt.x, camAt.z); h.showPack && h.showPack(true); /* 할아버지가 싸 준 봇짐은 여기서만 보인다 */ st.addActor(h); if (!quiet) { h.hop && h.hop(1); h.feel && h.feel('smile', 1.2); } e.lookAt(new THREE.Vector3(at[0], .9, at[2])); };
@@ -360,7 +360,7 @@ export class Intake {
       st.camTo(r, app.reduced ? 0 : .6); };
     this.pickRect = () => { if (!h) return null; const o = {}, v = new THREE.Vector3(); let l = 1e9, t = 1e9, rr = -1e9, bt = -1e9; for (const [X, Y, Z] of hull()) { v.set(X, Y, Z); st.project(v, o); l = Math.min(l, o.x); rr = Math.max(rr, o.x); t = Math.min(t, o.y); bt = Math.max(bt, o.y); } return { l, t, r: rr, b: bt, top: (ui.bubble.classList.contains('on') ? ui.bubble.getBoundingClientRect().bottom : 0), bottom: box.getBoundingClientRect().top, w: st.w }; }; /* 시험용: 내 동물이 화면에서 차지한 네모 */
     const note = () => { box.querySelector('.pk-note').textContent = other ? `${lookName(cur)} · 풀이에는 쓰지 않는 겉모습입니다.` : '길에서 보이는 모습만 고릅니다. 풀이에는 쓰지 않습니다.'; };
-    const iya = (w) => (last(w) ? '이야' : '야'), LK = STORY.look, mine = () => LK.other(lookName(cur), last(lookName(cur)) ? '이라' : '라');
+    const iya = (w) => josa(w, '이야/야'), LK = STORY.look, mine = () => LK.other(lookName(cur), josa(lookName(cur), '이라/라'));
     const line = () => { note(); if (other && P0) { ui.hush(); ui.announce(mine()); return; } ui.say(other ? mine() : born.length > 1 ? LK.two(nm(born[0].animal), nm(born[1].animal), iya(nm(born[1].animal))) : LK.one(nm(born[0].animal), iya(nm(born[0].animal))), { actor: e, hold: true }); };
     box.querySelectorAll('.pk-b').forEach(b => { b.onclick = () => { const o = born[+b.dataset.i]; cur = { animal: o.animal, color: o.color }; stand(); mark(); }; });
     box.querySelectorAll('.kind').forEach(b => { b.onclick = () => { cur.animal = b.dataset.k; stand(); mark(); line(); }; });

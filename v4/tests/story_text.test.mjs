@@ -155,7 +155,7 @@ test('같은 낱말은 한 곳에서 꺼내 쓴다: 여행자, 이름 카드의 
 
 test('첫 장면: 속말 둘, 할아버지 말풍선 셋. 문이 일곱이라는 말은 첫인사에 한 번, 몸이 바뀐다는 말은 떠나보낼 때 한 번', () => {
   assert.deepEqual(STORY.dream, ['또 그 꿈이다. 문이 하나 있고, 내 이름이 반만 적혀 있다.', '오늘은 꿈에서 안 깼다. 문 앞에 할아버지가 앉아 있다.']);
-  for (const t of [STORY.depart, ...SAMPLES.map((a) => STORY.name.depart(...a))]) assert.equal(t.split('문을 지날 때마다 키가 좀 달라질 거야').length, 2, t);
+  for (const t of [STORY.depart, ...SAMPLES.map((a) => STORY.name.depart(...a))]) assert.equal(t.split('문을 지날 때마다 키도 모습도 좀 달라질 거야').length, 2, t);
   assert.equal(STORY.intro.join(' ').split('일곱').length, 2);
   // 짧은 길에서는 실제로 지나는 문의 수로 말한다. 화면 둘이 길의 길이를 넘기고, 길을 아직 고르지 않았으면 일곱이다
   assert.deepEqual(STORY.introFor(0), STORY.intro); assert.deepEqual(STORY.introFor(PLANS.full.length), STORY.intro);
@@ -240,7 +240,7 @@ const MARKET_POINTS = {
 const ALL_POINTS = 'b41b15155b5a4e94';
 // 재는 글의 지문: 자리 이름표(hint), 결과에 붙는 때 말(moment), 결과 한 줄(read). 2026-12-24에 장소·물건·배역 이름만 숲의 것으로 바꾸고 새로 떴다(신사업부 검수의 예외)
 const MARKET_NAMES = {
-  market_tent: '4304685422360b18', market_lost: 'a588d4bc2f3ac946', market_drum: '7a8f8dc6369777d5', market_errands: '94130ec1e6205b9d',
+  market_tent: '2cb7fa99c9895e02', market_lost: 'a588d4bc2f3ac946', market_drum: '7a8f8dc6369777d5', market_errands: '94130ec1e6205b9d',
   market_strange: 'ffd8a85f733b96f6', market_coin: '3c6b4ff0b49fd100', market_broken: 'e1aac57b9f11b03e', market_price: '948cf7534b12c512',
 };
 const MARKET_MET = '5dd94fd092cb7c3a'; // 숲에서 만난 이들의 말(persona-cards-witness.js) 스물네 줄
@@ -315,8 +315,8 @@ test('숲: 장터 때의 낱말이 숲에 딸린 글 어디에도 남지 않았�
 });
 
 test('숲: 답 글은 장소와 물건 이름만 바뀌었다 — 동사와 가르는 낱말은 그대로', () => {
-  assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리가 익는다는 나무 속에 들어가 본다', '늘 먹던 수프 솥에서 옆 손님과 나란히 앉는다', '버섯에 올라앉아 숲이 돌아가는 모양을 본다']);
-  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), '6db43d504be46fca', '숲의 답 글이 바뀌었다');
+  assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리가 익는다는 나무 속에 들어가 본다', '늘 먹던 수프 솥 앞에서 옆 손님과 나란히 앉는다', '버섯에 올라앉아 숲이 돌아가는 모양을 본다']);
+  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), '795d170d3a709c6c', '숲의 답 글이 바뀌었다');
   // 가르는 낱말
   for (const [scene, id, re] of [['market_tent', 'tent', /소리가 익는다는 .*들어가 본다$/], ['market_tent', 'soup', /^늘 먹던 .*옆 손님과 나란히 앉는다$/], ['market_tent', 'watch', /올라앉아 .*모양을 본다$/],
     ['market_lost', 'back', /아까 지나온 .*되짚어 간다$/], ['market_lost', 'alley', /모르는 샛길로 가 본다$/], ['market_drum', 'play', /처음 듣는 가락에 맞춰 친다$/], ['market_drum', 'listen', /끝날 때까지 듣는다$/], ['market_drum', 'request', /자장가로 듣던 노래를 청한다$/],
@@ -500,7 +500,7 @@ test('사주 머리말: 글자가 가리키는 뜻(일간과 철의 그림)은 �
     [['봄밤 등불', '가까이 앉은 이가 먼저 알'], ['여름밤 불빛', '모여드는 게 많겠어'], ['가을밤 등잔', '책장 넘기기 좋은 불이지'], ['겨울 아랫목 불씨', '작아도 오래가']],
     [['봄 산', '풀이 돋느라 속이 간지럽겠다'], ['여름 산', '품은 게 많아 말이 적지'], ['가을 산', '내어 줄 게 많'], ['겨울 산', '가만있어도 다들 올려다']],
     [['봄 밭', '뭐든 심어 보고 싶지'], ['여름 밭', '손이 쉴 새가 없겠다'], ['가을걷이 마친 밭', '살림이 야물'], ['언 밭 밑에 씨앗이', '서두를 것 없']],
-    [['봄에 난 쇠', '아직 쓰임을 찾는 중'], ['여름 불에 달군 쇠', '맞을수록 모양이 나'], ['가을 쇠', '한번 정하면 두말이 없지'], ['찬물에 담근 쇠', '머리가 맑고 차']],
+    [['봄에 난 쇠', '아직 쓰임을 찾는 중'], ['여름 불에 달군 쇠', '다듬을수록 모양이 나'], ['가을 쇠', '한번 정하면 두말이 없지'], ['찬물에 담근 쇠', '머리가 맑고 차']],
     [['봄날의 은붙이', '고운 걸 알아보는 눈이 있어'], ['볕에 반짝이는 은', '눈이 부'], ['서리 맞은 은빛', '말끝이 참 맑'], ['눈밭의 은방울', '작은 소리도 멀리 가']],
     [['봄 강물', '얼음 풀리니 갈 데가 많지'], ['여름 강', '지나는 데마다 살려 놓는'], ['가을 강물이라 깊고 맑', '안 보여'], ['겨울 바다', '겉은 고요해도 아래는 흘']],
     [['봄비', '온 줄도 모르게 다 적셔 놓지'], ['여름 소나기 끝의 이슬', '귀한 물이'], ['가을 이슬이라 맑', '눈썰미가 보통이 아니야'], ['첫눈 같은 물', '소리 없이 쌓이는 사람이지']],

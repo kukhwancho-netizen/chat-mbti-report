@@ -2,6 +2,7 @@
 // 사주 숫자를 성향 점수에 더하지 않는다. 성향은 persona.js의 결과를 그대로 읽기만 한다.
 // 아래 대조표는 이 앱이 정한 것이다. 사주로 성격을 맞힐 수 있다는 검증은 없다. (docs/persona.md)
 import { packBundle } from './saju-bundle.js';
+import { withJosa } from './josa.js';
 import { AXES, TRAITS, TRAVELER, NAME_TITLE } from './scenes.js';
 
 export const FUSION_CONFIG = Object.freeze({
@@ -101,8 +102,6 @@ const ELDER = {
 };
 
 const metaOf = (dim) => AXES[dim] ?? TRAITS[dim];
-const final = (word) => (word.charCodeAt(word.length - 1) - 0xac00) % 28;
-const josa = (word, withFinal, without) => word + (final(word) > 0 ? withFinal : without);
 const readingOf = (persona, dim) => persona?.axes?.[dim] ?? persona?.traits?.[dim] ?? null;
 
 /** 이 갈래에서 그쪽으로 고른 실제 근거. 길에서 고른 것을 회상보다 먼저 든다. */
@@ -207,7 +206,7 @@ export function fuse(saju, persona, { stopped = false } = {}) {
   // 마지막 문 앞에서 하는 말 다섯 줄. 앞쪽과 뒤쪽을 한 번씩 말하고 이어 읽는다. 말풍선 수는 늘리지 않고 있던 줄에 합친다.
   const elderLines = [
     `왔구나. 해가 막 올라오려던 참이야.${stopped ? ' 여기까지 걸은 만큼만 읽을게.' : ''}`,
-    thing ? `보따리에 ${josa(thing, '을', '를')} 넣어 둔 것, 알아봤니? 그래서 앞쪽은 처음부터 「${front}」였어.` : null,
+    thing ? `보따리에 ${withJosa(thing, '을/를')} 넣어 둔 것, 알아봤니? 그래서 앞쪽은 처음부터 「${front}」였어.` : null,
     `${named ? ELDER[named.dim][named.plus ? 0 : 1] : '네 걸음은 네 걸음대로 좋더구나.'} ${named?.sure ? `뒤쪽은 걸으면서 생겼지. 「${back}」.` : '뒤쪽은 아직 흐려서 보이는 데까지만 읽을게.'}`,
     apart.length ? '싸 준 것과 다르게 걸은 데도 있지. 그것도 네 걸음이야.' : same.length ? '싸 준 것과 걸어온 길이 제법 닮았구나.' : null,
     `이제 이렇게 부를게. 「${title}」.`,
@@ -222,7 +221,7 @@ const CAUSES = [
   ['시각의 작은 차이', ['minute_edge', 'term', 'clock_repeat']],
   ['보는 방법', ['day_boundary', 'mean_time', 'true_solar', 'no_correction', 'correction']],
 ];
-const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')}${final(names.at(-2)) ? '과' : '와'} ${names.at(-1)}` : names[0]);
+const listed = (names) => (names.length > 1 ? `${withJosa(names.slice(0, -1).join(', '), '과/와')} ${names.at(-1)}` : names[0]);
 function doubtOf(saju) {
   const others = (saju.alternatives ?? []).filter((a) => a.changed?.length);
   const kinds = new Set(others.flatMap((a) => a.kinds ?? []));

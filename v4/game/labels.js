@@ -21,8 +21,8 @@ export function altKind(saju) {
 export function dstLine(a, saju) {
   if (!saju || !saju.method || !saju.method.dst || a.timeUnknown) return '';
   const raw = a.hour * 60 + a.minute - 60, m = (raw % 1440 + 1440) % 1440; /* 한 시간을 빼서 날이 넘어가면 「전날」을 붙인다 */
-  const t1 = timeText(a.hour, a.minute), t2 = timeText(Math.floor(m / 60), m % 60), bat = (t) => t.endsWith('분'); /* 「분」 뒤에는 을·으로, 「시」 뒤에는 를·로 */
-  return `서머타임이 있던 때라 ${t1}${bat(t1) ? '을' : '를'} ${raw < 0 ? '전날 ' : ''}${t2}${bat(t2) ? '으로' : '로'} 읽었습니다.`;
+  const t1 = timeText(a.hour, a.minute), t2 = timeText(Math.floor(m / 60), m % 60);
+  return `서머타임이 있던 때라 ${withJosa(t1, '을/를')} ${raw < 0 ? '전날 ' : ''}${withJosa(t2, '으로/로')} 읽었습니다.`;
 }
 // 긴 이름을 낱말 사이에서 두 줄로 끊는다(낱말 가운데서는 끊지 않는다). 짧으면 한 줄 그대로.
 export function twoLines(title, min = 9) { const t = String(title || '').trim(), ws = t.split(/\s+/); if (t.length <= min || ws.length < 2) return [t]; let best = 1, gap = Infinity; for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' ').length, b = ws.slice(i).join(' ').length, g = Math.abs(a - b) + (a > b ? .5 : 0); if (g < gap) { gap = g; best = i; } } return [ws.slice(0, best).join(' '), ws.slice(best).join(' ')]; }
@@ -48,10 +48,5 @@ export function cleanName(s) {
   let parts; try { parts = [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(t)].map(x => x.segment); } catch (_) { parts = Array.from(t); }
   return parts.slice(0, 8).join('').trim();
 }
-// 받침에 맞는 토씨. josa('보름이', '은/는') → '는'. 한글이 아니면 숫자는 읽는 소리로, 그 밖에는 받침이 없는 것으로 본다.
-export function hasBatchim(word) {
-  const w = String(word || '').replace(/[\s"'”’」』)\]!?.,~]+$/g, ''), ch = w.charCodeAt(w.length - 1); if (!w) return false;
-  if (ch >= 0xac00 && ch <= 0xd7a3) return (ch - 0xac00) % 28 > 0; if (/[0-9]$/.test(w)) return '013678'.includes(w[w.length - 1]); if (/[lmnrLMNR]$/.test(w)) return true; return false;
-}
-export function josa(word, pair) { const [a, b] = pair.split('/'); return hasBatchim(word) ? a : b; } /* pair는 '은/는', '이/가', '을/를', '아/야', '이라/라', '과/와' 처럼 받침 있는 쪽을 앞에 적는다 */
-export const withJosa = (word, pair) => `${word}${josa(word, pair)}`;
+import { hasBatchim, josa, withJosa } from '../engine/josa.js'; // 받침에 맞는 토씨. 규칙은 그 파일 한 곳에만 둔다
+export { hasBatchim, josa, withJosa };

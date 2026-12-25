@@ -577,7 +577,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const basisOf = ({ h, sign, source }, x) => {
       const it = source === 'action' ? null : itemById.get(keyOf(h));
       return { source, sceneId: h.sceneId, itemId: h.itemId ?? null, choiceId: h.choiceId ?? null, answerId: h.answerId ?? null,
-        moment: it ? it.when : byId.get(h.sceneId).choices[h.index].moment, text: it ? it.answers[h.index].text : weights[h.sceneId][h.choiceId].read, side: sign > 0 ? 'plus' : sign < 0 ? 'minus' : 'middle', toward: sign ? (sign > 0 ? x.plus : x.minus).name : '', ready: it?.ready ?? true };
+        moment: it ? it.when : `${byId.get(h.sceneId).choices[h.index].moment} 때`, text: it ? it.answers[h.index].text : weights[h.sceneId][h.choiceId].read, side: sign > 0 ? 'plus' : sign < 0 ? 'minus' : 'middle', toward: sign ? (sign > 0 ? x.plus : x.minus).name : '', ready: it?.ready ?? true };
     };
     const left = quickLeft(session);
     const items = GRAINS.map((x) => {
@@ -855,7 +855,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     else {
       const tiers = letters.map((x) => x.tier);
       if (tiers.includes('leaning')) notes.push('옅은 글자는 조금 기울어 보이는 정도입니다. 다시 걸으면 바뀔 수 있습니다.');
-      if (tiers.includes('open')) notes.push('물음표는 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
+      if (tiers.includes('open')) notes.push('비어 있는 칸은 근거가 모자라거나 모습이 엇갈려 비워 둔 자리입니다.');
     }
     const since = Object.fromEntries(DIMS.map((d) => [d, sinceOf(d, readings[d], evidence, session, enough)]));
     const left = session.state.step === session.state.total ? unasked(session).length : 0;
@@ -1191,7 +1191,7 @@ const PILLARS = {
 };
 
 const SHORT = '짧은 길이라 여기서는 정하지 않습니다.';
-const NONE = '이번 길에서는 이 쪽을 볼 만한 장면을 거의 만나지 않았습니다.';
+const NONE = '이번 길에서는 이쪽을 볼 만한 장면을 거의 만나지 않았습니다.';
 const FEW = [
   '이것만으로 한쪽이라 말하기는 이릅니다.',
   '한두 장면으로 정하지 않고 비워 두었습니다.',

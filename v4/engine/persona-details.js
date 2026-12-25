@@ -1,11 +1,12 @@
 // 결과 하나(result)를 「자세히 보기」로 펼친다. 새로 셈하지 않고, 이미 정한 것과 그 근거만 다시 놓는다.
 // 정해지지 않은 자리는 양쪽을 늘어놓지 않고 비운 채, 무엇을 더 물으면 알 수 있는지 적는다.
 import { AXES, TRAITS } from './scenes.js';
+import { withJosa } from './josa.js';
 import { WELLS } from './persona.js';
 import { FACETS, facetOf } from './persona-facets.js';
+import { GRAINS } from './persona-grains.js';
 import { LETTERS, POWERS, POWER_NOTE, LAST_POWER, MEETS, AREAS, SIDES, WIDE, WIDE_NOTE, ASKS } from './persona-detail-text.js';
 
-const eun = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'; }; // 받침에 맞는 토씨
 const AXIS_KEYS = Object.keys(AXES);
 const TRAIT_KEYS = Object.keys(TRAITS);
 const PARTS = { bond: ['EI', 'TF', 'warmth', 'together'], rift: ['EI', 'TF', 'JP', 'steer'], work: ['JP', 'endure', 'steer', 'together', 'SN', 'EI', 'newness', 'risk'], speak: ['EI', 'SN', 'TF', 'JP'], rest: ['EI', 'JP', 'endure', 'together'] };
@@ -21,7 +22,7 @@ export function personaDetails(result) {
   const sideOf = (d, plus) => (AXES[d] ? AXES[d][plus ? 'plusSide' : 'minusSide'] : TRAITS[d][plus ? 'plus' : 'minus']);
   const known = (d) => read[d].tier !== 'open';
   const plus = (d) => read[d].lean > 0;
-  const soft = (label, tier) => (tier === 'leaning' ? `${label}에 조금 가까움` : label);
+  const soft = (label, tier) => (tier !== 'leaning' ? label : /(?:에서|때)$/.test(label) ? `「${label}」 쪽에 조금 가까움` : `${label}에 조금 가까움`); // 「정해진 틀 안에서에」처럼 토씨가 겹치지 않게
 
   // 같은 순간이 여러 갈래에 되풀이되지 않게, 덜 쓴 것부터 꺼낸다
   const used = new Map();
@@ -40,14 +41,14 @@ export function personaDetails(result) {
 
   const blank = (name, dims, lead = '') => ({
     name, value: '', tier: 'open', basis: [], ask: { focus: dims },
-    meaning: `${lead}${(dims.length > 1 ? dims.slice(0, 2).map((d) => ASKS[d].split(', ')[0]) : [ASKS[dims[0]]]).join(', ')}를 더 들려주면 알 수 있습니다.`,
+    meaning: `${lead}${withJosa((dims.length > 1 ? dims.slice(0, 2).map((d) => ASKS[d].split(', ')[0]) : [ASKS[dims[0]]]).join(', '), '을/를')} 더 들려주면 알 수 있습니다.`,
   });
 
   // 깊은 우물에서 답한 것. 아직 열지 않았으면 그 우물을 권하는 빈자리 하나를 둔다
   const wellItems = (id) => {
     const { title, about, count } = WELLS.find((w) => w.id === id);
     const card = (result.wells ?? []).find((w) => w.id === id);
-    if (!card) return [{ name: `깊은 우물 「${title}」`, value: '', tier: 'open', basis: [], ask: { well: id }, meaning: `${about}${eun(about)} 우물에서 ${count}가지를 더 떠올리면 볼 수 있습니다.` }];
+    if (!card) return [{ name: `깊은 우물 「${title}」`, value: '', tier: 'open', basis: [], ask: { well: id }, meaning: `${withJosa(about, '은/는')} 우물에서 ${count}가지를 더 떠올리면 볼 수 있습니다.` }];
     const sides = card.sides.map((s) => ({ name: s.name, value: s.value && soft(s.value, s.tier), tier: s.tier, meaning: [s.text, s.tip].filter(Boolean).join(' '), basis: s.basis, well: id }));
     if (!card.pair) return sides;
     const two = card.sides.slice(0, 2);
@@ -74,10 +75,10 @@ export function personaDetails(result) {
       meaning: [weakest === 'leaning' ? '기운 글자까지 넣어 읽으면 이렇습니다.' : '', MEETS[four].meet, own ? `이번에도 ${own.text}` : ''].filter(Boolean).join(' '),
     });
     const [first, second, , last] = powersOf(four);
-    letters.push({ name: '먼저 쓰는 힘', value: POWERS[first][0], tier: weakest, meaning: `${POWERS[first][1]} 그 곁을 ${withJosa(POWERS[second][0])} 받칩니다. ${POWER_NOTE}`, basis: [] });
+    letters.push({ name: '먼저 쓰는 힘', value: POWERS[first][0], tier: weakest, meaning: `${POWERS[first][1]} 그 곁을 ${withJosa(`「${POWERS[second][0]}」`, '이/가')} 받칩니다. ${POWER_NOTE}`, basis: [] });
     letters.push({ name: '나중에 쓰는 힘', value: POWERS[last][0], tier: weakest, meaning: `${LAST_POWER} ${POWER_NOTE}`, basis: [] });
   } else letters.push(blank('네 글자가 만났을 때', missing, `${['한', '두', '세', '네'][missing.length - 1]} 글자가 비어 있어 아직 잇지 않았습니다. `));
-  add('letters', '네 글자 자세히', letters, four ?? AXIS_KEYS.map((d) => (known(d) ? (plus(d) ? AXES[d].plus : AXES[d].minus) : '빈칸')).join(' · '));
+  add('letters', '네 글자 자세히', letters, (four && fourSum(four, weakest)) ?? AXIS_KEYS.map((d) => (known(d) ? (plus(d) ? AXES[d].plus : AXES[d].minus) : '빈칸')).join(' · '));
 
   // ── 일곱 갈래. 타고난 기질 넷과 살며 기른 성품 셋을 나누고, 묶어 읽은 모습을 앞에 둔다
   for (const id of ['temperament', 'character']) {
@@ -111,7 +112,9 @@ export function personaDetails(result) {
       basis: [...best(most, tied ? 1 : 2), ...best(less, 1)].map(quote),
     }];
   }));
-  const unseen = [...AXIS_KEYS, ...TRAIT_KEYS].flatMap((d) => FACETS[d].filter((x) => !facets.some((it) => it.dim === d && it.facet === x.id)).map((x) => ({ d, x })));
+  // 같은 결을 「성향 스무 결」에서 이미 읽었으면 만나지 않았다고 하지 않는다
+  const metGrain = new Set((result.grains?.items ?? []).filter((x) => x.seen > 0).flatMap((x) => (GRAINS.find((g) => g.id === x.id)?.from ?? []).map((k) => k.replace(/^-/, ''))));
+  const unseen = [...AXIS_KEYS, ...TRAIT_KEYS].flatMap((d) => FACETS[d].filter((x) => !facets.some((it) => it.dim === d && it.facet === x.id) && !metGrain.has(`${d}.${x.id}`)).map((x) => ({ d, x })));
   if (unseen.length) {
     const names = unseen.slice(0, 2).map(({ x }) => `「${x.plus.name}${x.minus ? ` / ${x.minus.name}` : ''}」`).join(', ');
     facets.push({ name: '아직 만나지 않은 결', value: '', tier: 'open', basis: [], ask: { focus: [...new Set(unseen.map(({ d }) => d))] }, meaning: `${names}${unseen.length > 2 ? ` 같은 결 ${unseen.length}가지` : ''}는 볼 만한 순간이 아직 없었습니다. 조금 더 걸으면 만날 수 있습니다.` });
@@ -161,7 +164,9 @@ export function personaDetails(result) {
 
 const quote = (e) => ({ text: e.text, moment: e.moment, source: e.source, sceneId: e.sceneId, ...(e.itemId ? { itemId: e.itemId, answerId: e.answerId } : { choiceId: e.choiceId }) });
 
-const summaryOf = (items) => items.filter((x) => x.value).slice(0, 2).map((x) => x.value).join(' · ') || '아직 비워 둔 자리';
+// 조금 기운 글자가 섞인 네 글자는 목록에서도 정해진 것처럼 보이지 않게 한다
+const fourSum = (four, tier) => (tier === 'clear' ? four : `${four} (조금 기움)`);
+const summaryOf = (items) => items.filter((x) => x.value).slice(0, 2).map((x) => (/^[EI][SN][TF][JP]$/.test(x.value) ? fourSum(x.value, x.tier) : x.value)).join(' · ') || '아직 비워 둔 자리';
 
 function reasonOf(result, d) {
   if (result.gaps.some((g) => g.dim === d)) return '떠올린 나와 길 위의 나가 반대쪽이라 정하지 않았습니다. ';
@@ -197,4 +202,3 @@ export function powersOf([e, s, t, j]) {
 }
 
 const sidesOf = (d, plus) => (AXES[d] ? SIDES[plus ? AXES[d].plus : AXES[d].minus] : SIDES[d][plus ? 'plus' : 'minus']);
-const withJosa = (word) => `「${word}」이`; // 여덟 이름이 모두 「힘」으로 끝난다

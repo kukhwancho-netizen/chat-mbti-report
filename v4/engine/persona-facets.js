@@ -96,7 +96,7 @@ export const FACETS = Object.freeze({
     f('notice', ['기색을 알아채고 다가가기', '말하지 않아도 달라진 얼굴을 봅니다.'], ['혼자 둘 시간 주기', '말하고 싶어질 때까지 모르는 척해 줍니다.'], `
       market_broken/hand market_price/reason bridge_dog/soothe inn_silent/talk inn_silent/beside inn_bill/sit flood_roof/speak flood_food/hear flood_kite/listen star_question/feel inn:someone/sign inn:fine/eyes ferry:few_words/near flood:nursing/mood
       inn_silent/room inn_umbrella/wait market:way_home/behind inn:dishes/leave inn:fine/usual stairs:quiet_phone/wait ferry:few_words/leave`),
-    f('care', ['작은 것으로 챙기기', '우산 하나, 차 한 잔으로 마음을 건넵니다.'], ['제 몫은 제게 맡기기', '도와주기보다 스스로 할 자리를 남깁니다.'], `
+    f('care', ['작은 것으로 챙기기', '우산 하나, 차 한 잔으로 마음을 건넵니다.'], ['제 몫은 스스로 하게 두기', '도와주기보다 스스로 할 자리를 남깁니다.'], `
       inn_umbrella/give inn_farewell/short stairs_house/note market:new_seat/middle market:borrow_again/quiet market:puddle/warn market:shell/give bridge:thanks/drink inn:dishes/tea stairs:quiet_phone/visit ferry:young_asks/meal starpass:table/spare
       market:new_seat/own bridge:secret/yours flood:moving_in/later flood:teach/let`),
     f('linger', ['정을 길게 나누기', '헤어질 때가 되어도 한마디를 더 합니다.'], ['짧게 맺고 돌아서기', '아쉬워도 길게 끌지 않습니다.'], `

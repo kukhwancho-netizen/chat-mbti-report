@@ -989,7 +989,9 @@ def t_bundle(br, tmp, shots, out):
     """공개 묶음만 띄워 처음부터 결과까지. make_release.mjs로 뽑은 폴더를 깊은 하위 경로에 두고, 저장소의 다른 파일 없이 돈다.
     서버는 cache-control 없이 last-modified만 보낸다(흔한 정적 서버). 서비스 워커를 켠 채로 걷는다."""
     rep = out['bundle'] = {}; pre = 'x/y/journey/'; site = tmp / 'rel'; dst = site / pre; meta = 'https://example.com/' + pre
-    made = subprocess.run(['node', str(HERE / 'make_release.mjs'), '--out', str(dst), '--base', meta, '--search', 'deny', '--no-owner'], capture_output=True, text=True)
+    own = subprocess.run(['node', '--input-type=module', '-e', 'const m = await import(process.argv[1]); console.log(m.ownerLine())', (V4 / 'game/owner.js').resolve().as_uri()], capture_output=True, text=True); assert own.returncode == 0, own.stderr
+    line = rep['owner'] = own.stdout.strip()  # owner.js에 적힌 대로의 권리 줄. 비어 있으면 어디에도 없어야 하고, 적혀 있으면 그대로 보여야 한다
+    made = subprocess.run(['node', str(HERE / 'make_release.mjs'), '--out', str(dst), '--base', meta, '--search', 'deny', *([] if line else ['--no-owner'])], capture_output=True, text=True)
     rep['made'] = made.stdout.strip().splitlines(); assert made.returncode == 0, made.stdout + made.stderr
     names = sorted(x.name for x in dst.iterdir()); rep['top'] = names; assert names == ['assets', 'engine', 'game', 'index.html', 'manifest.webmanifest', 'sw.js', 'vendor'], names
     listed = subprocess.run(['node', '-e', "const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify([...s.match(/const FILES = \\[([\\s\\S]*?)\\];/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1])))", str(dst / 'sw.js')], capture_output=True, text=True)
@@ -1001,9 +1003,10 @@ def t_bundle(br, tmp, shots, out):
         # 첫 화면: 주소와 검색 표시는 묶음을 뽑을 때 찍은 그대로이고, 아래의 작은 글에서 「만든 것들」로 한 번에 간다
         head = rep['head'] = pg.evaluate("({ canonical: document.querySelector('link[rel=canonical]').href, og: document.querySelector('meta[property=\"og:image\"]').content, robots: (document.querySelector('meta[name=robots]') || {}).content || '', title: document.title })")
         assert head['canonical'] == meta and head['og'].startswith(meta) and 'noindex' in head['robots'], head
-        f = first_foot(pg, r.shot); rep['foot'] = f['draw']; text = f['text']; assert f['cap']['owner'] == '' and f['draw']['owner'] == '', f'이름이 비어 있는데 권리 줄이 찍혔다: {f}'
+        f = first_foot(pg, r.shot); rep['foot'] = f['draw']; text = f['text']; assert f['cap']['owner'] == line and f['draw']['owner'] == line, f'첫 화면의 권리 줄이 owner.js와 다르다({line!r}): {f}'
         for must in ['만든 것들', 'three.js', 'MIT', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
-        assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2010 NHN Corporation', '').replace('© 2014-2021 Adobe', '').replace('© 2018 The Jua Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
+        if line: assert '모든 권리 보유' in text and line in text, '「만든 것들」에 권리 대목이 없다'
+        else: assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2010 NHN Corporation', '').replace('© 2014-2021 Adobe', '').replace('© 2018 The Jua Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
         pg.locator('.sheet.credits details summary').first.click(); G.wait_js(pg, "(() => { const f = document.querySelector('.sheet.credits details[open] iframe'); try { return !!f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.includes('Permission is hereby granted'); } catch (_) { return false; } })()", 15)
         rep['license_frame'] = pg.evaluate("document.querySelector('.sheet.credits details[open] iframe').contentWindow.location.href"); assert rep['license_frame'] == home + 'vendor/three-LICENSE.txt', rep['license_frame']
         r.shot('bundle_license'); close_credits(pg, f['before']); rep['back_in_place'] = True
@@ -1014,7 +1017,7 @@ def t_bundle(br, tmp, shots, out):
         plain_intake(r); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
         r.journey(limit=300, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'; r.result_seen(); time.sleep(.6)
         res = rep['result'] = pg.evaluate("({ title: __app.fusion.title, own: [...document.querySelectorAll('.res .own')].length, ownText: [...document.querySelectorAll('.res .own .own-c')].map(e => e.textContent).join(''), foot: !!document.querySelector('.own.foot') })")
-        assert res['title'] and res['own'] >= 1 and res['ownText'] == '' and not res['foot'], res
+        assert res['title'] and res['own'] >= 1 and res['ownText'] == line * res['own'] and not res['foot'], res
         r.shot('bundle_result')
         sw = rep['sw'] = pg.evaluate("navigator.serviceWorker.getRegistration().then((r) => ({ scope: r.scope, script: r.active && r.active.scriptURL, controlled: !!navigator.serviceWorker.controller }))"); assert sw['scope'] == home and sw['script'] == home + 'sw.js', sw
         cached = pg.evaluate("caches.keys().then(async (ks) => { const urls = []; for (const k of ks) for (const q of await (await caches.open(k)).keys()) urls.push(q.url); return { keys: ks, urls }; })")

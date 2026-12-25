@@ -131,7 +131,7 @@ const RAW = [
     caption: '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆 나무는 속이 비었고 안에서 소리가 익는단다.',
     choices: [
       act('tent', 'walk', 'prop:tent', '소리 나무', '소리가 익는다는 나무 속에 들어가 본다', '어린 날 숲에서 소리가 익는 나무 속에 들어갔을', '가지마다 소리 열매가 달렸다. 덜 익은 것을 귀에 대 보니 아직 조용하다.', { flags: ['saw_tent'] }),
-      act('soup', 'approach', 'prop:soup', '수프 솥', '늘 먹던 수프 솥에서 옆 손님과 나란히 앉는다', '어린 날 숲에서 수프 솥 앞에 끼어 앉았을', '아는 맛이다. 옆 손님이 디디면 생기는 다리 이야기를 해 준다. 수프는 식었다.', { flags: ['heard_bridge'] }),
+      act('soup', 'approach', 'prop:soup', '수프 솥', '늘 먹던 수프 솥 앞에서 옆 손님과 나란히 앉는다', '어린 날 숲에서 수프 솥 앞에 끼어 앉았을', '아는 맛이다. 옆 손님이 디디면 생기는 다리 이야기를 해 준다. 수프는 식었다.', { flags: ['heard_bridge'] }),
       act('watch', 'wait', 'prop:seat', '빈 버섯', '버섯에 올라앉아 숲이 돌아가는 모양을 본다', '어린 날 숲 버섯에 앉아 오가는 이들을 바라보았을', '구경만 했는데 해가 다 졌다. 버섯에 내가 앉은 자국이 동그랗게 남았다.', { flags: ['watched_market'] }),
     ],
   },
@@ -323,7 +323,7 @@ const RAW = [
     cast: [who('host', 'merchant', 'right_far', 'sit')],
     props: [thing('book', 'book', 'left_far', 'glowing'), thing('fire', 'fire', 'center_near')],
     caption: '밤마다 글이 바뀌는 사랑 이야기책이다. 끝 장이 비었고, 달집 주인이 그 자리를 쓰다듬는다.',
-    echoes: [{ when: { flags: ['r_diary'] }, caption: '잠 안 오던 밤에 쓴 내 공책이 책이 되어 있다. 끝 장이 비었고, 달집 주인이 그 자리를 쓰다듬는다.' }],
+    echoes: [{ when: { flags: ['r_diary'] }, caption: '잠 안 오던 밤의 내 공책을 닮은 사랑 이야기책이다. 끝 장이 비었고, 달집 주인이 그 자리를 쓰다듬는다.' }],
     choices: [
       act('clues', 'pick', 'prop:book', '이야기책', '앞 장으로 돌아가 결말의 단서를 모은다', '속 보이는 달에서 이야기책의 단서를 모았을', '앞 장에 신발 이야기가 있었다. 사랑 이야기를 범인 찾듯이 읽었다.', { flags: ['found_clues'] }),
       act('invent', 'approach', 'prop:fire', '화롯불', '불을 보며 있을 법한 결말을 지어 본다', '속 보이는 달의 화롯불 앞에서 결말을 지어 보았을', '결말이 셋이나 나왔다. 셋 다 둘이 잘된다. 나도 모르게 그렇게 됐다.', { flags: ['wrote_ending'] }),
@@ -425,7 +425,7 @@ const RAW = [
     choices: [
       act('all', 'pick', 'prop:leaves', '잎 바구니', '눈에 보이는 잎은 오늘 다 쓸어 낸다', '자라는 산에서 보이는 잎을 다 쓸었을', '끝까지 쓸었다. 뒤돌아보니 계단이 한 줄로 훤하다. 잎 하나가 그 위로 또 날아든다.', { flags: ['lit_all'] }),
       act('share', 'approach', 'cast:keeper', '계단지기', '다른 계단지기를 불러 칸을 나눠 쓸어 낸다', '자라는 산에서 계단지기와 칸을 나눴을', '위에서 한 칸, 아래에서 한 칸. 가운데서 만났다. 반만 했는데 다 한 기분이다.', { flags: ['shared_lamps'] }),
-      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 쓸고 내일 자리를 표시해 둔다', '자라는 산에서 오늘 쓸어 낼 몫을 정해 두었을', '남은 데에 동그라미를 치고 접었다. 잎은 어디 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
+      act('mark', 'wait', 'prop:seat', '계단참', '오늘 몫을 정해 쓸고 내일 자리를 표시해 둔다', '자라는 산에서 오늘 쓸어 낼 몫을 정해 두었을', '남은 데에 동그라미를 치고 오늘은 여기서 접었다. 잎은 어디 안 간다. 확인했다.', { flags: ['marked_lamps'] }),
     ],
   },
   {
@@ -500,7 +500,7 @@ const RAW = [
     cast: [who('boatman', 'boatman', 'right_far', 'sit')],
     props: [thing('letter', 'letter', 'left_near', 'floating'), thing('brush', 'book', 'right_near')],
     caption: '젊은 내가 나에게 쓴 편지가 강을 거슬러 왔다. 반쯤 번졌는데 부끄러운 말만 또렷하다.',
-    echoes: [{ when: { flags: ['r_future_letter'] }, caption: '생일 밤 몇 해 뒤의 나에게 쓴 편지가 왔다. 반쯤 번졌는데 부끄러운 말만 또렷하다.' }, { when: { flags: ['left_note'] }, caption: '스무 살 무렵 헤어지며 남긴 그 종이가 강을 거슬러 왔다. 글자가 반쯤 번졌다.' }],
+    echoes: [{ when: { flags: ['r_future_letter'] }, caption: '생일 밤 몇 해 뒤의 나에게 쓴 편지가 왔다. 반쯤 번졌는데 부끄러운 말만 또렷하다.' }, { when: { flags: ['left_note'] }, caption: '스무 살 무렵 헤어지며 남긴 종이가 강을 거슬러 왔다. 뒷면에 젊은 내가 나에게 쓴 편지가 반쯤 번져 있다.' }],
     choices: [
       act('decode', 'pick', 'prop:letter', '번진 글자', '남은 획을 맞춰 무슨 말이었는지 스스로 읽어 낸다', '되묻는 강에서 번진 편지의 획을 맞춰 보았을', '“잘 지내지?” 네 글자를 읽었다. 강이 조용히 대답을 기다려 준다.', { item: 'letter', flags: ['read_letter'] }),
       act('continue', 'pick', 'prop:brush', '붓과 종이', '사라진 자리에 새 이야기를 이어 쓴다', '되묻는 강에서 편지의 사라진 자리를 이어 썼을', '이어 쓰다 보니 두 배가 됐다. 젊은 나한테 잔소리를 너무 했나.', { item: 'letter', flags: ['wrote_letter'] }),
@@ -730,7 +730,7 @@ const w = (axes, traits, read, why) => (why ? { axes, traits, read, why } : { ax
 export const WEIGHTS = {
   market_tent: {
     tent: w({}, { newness: 0.9 }, '아는 맛보다 모르는 쪽이 먼저였습니다'),
-    soup: w({ EI: 0.6 }, { newness: -0.8 }, '아는 집에서 여럿과 어울려 앉았습니다'),
+    soup: w({ EI: 0.6 }, { newness: -0.8 }, '아는 맛을 골라 여럿과 어울려 앉았습니다'),
     watch: w({ EI: -0.7 }, {}, '섞이기 전에 한자리에서 지켜보았습니다'),
   },
   market_lost: {
