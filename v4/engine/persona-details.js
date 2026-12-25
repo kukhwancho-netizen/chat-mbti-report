@@ -57,7 +57,7 @@ export function personaDetails(result) {
 
   const groups = [];
   // 값이 같은 갈래끼리는 목록의 한 줄이 똑같아진다. 그런 칸은 제 풀이의 첫 문장을 한 줄로 쓴다
-  const told = (id, group, items) => add(id, group, items, items.find((x) => x.value)?.meaning.split(/(?<=[.?!]) /)[0]);
+  const told = (id, group, items) => add(id, group, items, items.find((x) => x.value)?.meaning?.split(/(?<=[.?!]) /)[0]);
   const add = (id, group, items, summary) => groups.push({ id, group, summary: summary ?? summaryOf(items), items });
 
   // ── 네 글자

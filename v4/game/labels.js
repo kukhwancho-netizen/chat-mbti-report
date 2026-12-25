@@ -73,9 +73,9 @@ export const whole = (v) => { const t = String(v ?? '').trim(); return /^\d+$/.t
 export function dateFault(saju, y, m, d, cal, now = new Date()) {
   const lunar = cal !== 'solar', lo = lunar ? 1949 : 1950;
   if (![y, m, d].every(Number.isInteger)) return '년, 월, 일을 숫자로만 적어 주세요.';
+  if (m < 1 || m > 12) return '달은 1부터 12 사이로 적어 주세요.';
   if (new Date(y, m - 1, d) > now) return '아직 오지 않은 날이에요. 다시 적어 주세요.';
   if (y < lo || y > YEAR_MAX) return `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요. 그 밖의 해는 아직 풀이하지 못해요.`;
-  if (m < 1 || m > 12) return '달은 1부터 12 사이로 적어 주세요.';
   if (d < 1 || d > daysIn(y, m, lunar)) return '그 달에 없는 날이에요.';
   const r = saju.computeSaju({ calendar: lunar ? 'lunar' : 'solar', leapMonth: cal === 'leap', year: y, month: m, day: d });
   return r.ok ? '' : r.message || '달력에 없는 날이에요.';
