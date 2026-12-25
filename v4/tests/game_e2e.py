@@ -447,7 +447,7 @@ class Run:
                 assert time.time() - t0 < 40, '길 고르기가 나오지 않았다'
                 if self.probe()['wait']: pg.evaluate("document.querySelector('.bubble').click()")
                 time.sleep(.3)
-            time.sleep(1.0); self.shot('road_choice'); bx = pg.locator('.tgt.road[data-road=short]').bounding_box(); pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)  # 손가락으로 누른다(마우스를 올려 두면 그 자리의 단추가 미리 살펴진다)
+            time.sleep(1.0); self.shot('road_choice'); bx = pg.locator('.tgt.road[data-road=short]').bounding_box(); (pg.mouse.click if self.name == 'desktop' else pg.touchscreen.tap)(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)  # 손가락으로 누른다(마우스를 올려 두면 그 자리의 단추가 미리 살펴진다)
         else:
             pg.goto(self.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)  # 앞 조각이 건넨 상태에서 잇는다(시험용 손잡이 __bottariTest.resume)
         if n < 4:
@@ -667,13 +667,13 @@ def main():
         try:
             if want('phone'):
                 r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1&plan=first', a.shots); r.intake(); r.journey(); r.result(); r.more_walk(); r.checks(privacy=True); out['phone'] = {'scenes': r.scenes, 'gpu': r.pg.evaluate('__app.stage.gpu')}; r.close(); r.ctx.close()
-            if a.only and a.only.startswith('part'):  # 휴대폰 전체 시험의 조각(1~4). 앞 조각이 남긴 것을 --state 파일로 이어받는다
-                n = int(a.only[4:]); ctx = None
+            if a.only and a.only[:4] in ('part', 'desk') and a.only[4:].isdigit():  # desk1~4: 같은 조각을 컴퓨터 화면(1440x900)에서. 휴대폰 전체 시험의 조각(1~4). 앞 조각이 남긴 것을 --state 파일로 이어받는다
+                n = int(a.only[4:]); ctx = None; nm, size = ('phone', (390, 844)) if a.only.startswith('part') else ('desktop', (1440, 900))
                 if n > 1:
                     st = json.load(open(a.state))
-                    ctx = phone_ctx(br, (390, 844))
+                    ctx = phone_ctx(br, size)
                     ctx.add_init_script('window.__bottariTest = { resume: ' + json.dumps(st, ensure_ascii=False) + ' };')
-                r = Run(br, base, 'phone', (390, 844), 'q=high&nosw=1', a.shots, offline_ctx=ctx)
+                r = Run(br, base, nm, size, 'q=high&nosw=1', a.shots, offline_ctx=ctx)
                 if a.shots: r.n = (n - 1) * 40
                 try: r.part(n, a.state)
                 finally: out[a.only] = getattr(r, 'part_report', None); print(json.dumps(out[a.only], ensure_ascii=False))
