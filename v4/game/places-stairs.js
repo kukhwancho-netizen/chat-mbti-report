@@ -17,7 +17,7 @@ const BRICK = 0xb8553c, OCHRE = 0xd0a055, GREEN = 0x86ad5e, PALE = 0xc6d199, WOO
 // ---------- 두 세계가 함께 쓰는 도구 ----------
 /** 값 둘(u, v)로 자리를 주는 겉면을 고운 판으로. 앞면은 v×u 쪽이다 */
 export function surf(f, u0, u1, v0, v1, nu, nv) {
-  const at = (i, j) => new THREE.Vector3(...f(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)), e = .002, nrm = (i, j) => { const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv, q = new THREE.Vector3(...f(u, v)), du = new THREE.Vector3(...f(u + e, v)).sub(q), dv = new THREE.Vector3(...f(u, v + e)).sub(q); return dv.cross(du).normalize(); };
+  const at = (i, j) => new THREE.Vector3(...f(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)), e = .002, nrm = (i, j) => { const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv, q = new THREE.Vector3(...f(u, v)), du = new THREE.Vector3(...f(u + e, v)).sub(q), dv = new THREE.Vector3(...f(u, v + e)).sub(q); if (du.lengthSq() < 1e-14) du.copy(q).sub(new THREE.Vector3(...f(u - e, v))); if (dv.lengthSq() < 1e-14) dv.copy(q).sub(new THREE.Vector3(...f(u, v - e))); /* 끝에서 멈추는 면(강의 끝)은 안쪽으로 재서 방향이 비지 않게 */ return dv.cross(du).normalize(); };
   const P = [], N = [], V = [], M = []; for (let i = 0; i <= nu; i++) { V.push([]); M.push([]); for (let j = 0; j <= nv; j++) { V[i].push(at(i, j)); M[i].push(nrm(i, j)); } }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { P.push(...V[i + a][j + b].toArray()); N.push(...M[i + a][j + b].toArray()); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;

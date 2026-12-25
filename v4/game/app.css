@@ -56,7 +56,7 @@ body.nogl #stage{display:none}body.nogl #still{display:block}
 .readout{color:#fff6e2;font:700 22px/1.25 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6);letter-spacing:.02em;text-align:center;min-height:28px}
 .bubble .val{display:block;color:var(--seal);text-shadow:none;text-align:left;font-size:19px;min-height:0;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}.bubble .val:empty{display:none}.bubble .val small{color:var(--ink2);opacity:1;display:inline;margin-left:10px}
 .readout small{display:block;font:400 13.5px/1.4 var(--sans);opacity:.86;margin-top:4px;letter-spacing:0}
-.chip{min-height:44px;padding:0 16px;border-radius:22px;background:rgba(245,239,227,.94);color:var(--ink);font-size:15.5px;font-weight:600;letter-spacing:-.01em;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.chip{min-height:44px;word-break:keep-all;padding:0 16px;border-radius:22px;background:rgba(245,239,227,.94);color:var(--ink);font-size:15.5px;font-weight:600;letter-spacing:-.01em;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .chip.ghost{background:rgba(20,22,36,.5);color:#f6ecd8;border-color:rgba(246,236,216,.45);font-weight:500}
 .go{min-height:54px;min-width:min(78vw,300px);padding:0 30px;border-radius:27px;background:var(--seal);color:#fff8ec;font:700 17.5px/1 var(--serif);letter-spacing:.06em;box-shadow:0 8px 22px rgba(60,16,10,.38)}
@@ -260,7 +260,7 @@ i.new{font:700 11px/1 var(--sans);font-style:normal;color:#fff8ec;background:var
 .card.hl h3{font:700 19px/1.45 var(--serif);margin:0 0 8px}.card.hl .hk{font:600 13px/1.4 var(--sans);color:var(--seal);margin:0 0 8px}.card.hl.lean{background:transparent}.card.hl.lean .hk{color:var(--ink2)}
 .fold{margin-top:16px;border-top:1px solid var(--line)}.fold summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font:600 15px/1 var(--sans);color:var(--ink2)}.fold[open] summary{margin-bottom:8px}
 .btn.wide{width:100%;min-height:54px}.rk{font:600 13px/1 var(--sans);letter-spacing:.08em;color:#cfe0f2;opacity:.85;margin:0 0 10px;text-align:center}
-.pg h1,.name-card h2{text-wrap:balance}
+.pg h1,.name-card h2,.cap p,.title-card p,.pcard .big{text-wrap:balance}
 .btn.wide{flex:0 0 auto}
 .dtl-body h2:focus,.dtl-body h2:focus-visible{outline:none;box-shadow:none}
 

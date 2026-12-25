@@ -24,7 +24,7 @@ if (BEND) { const F = THREE.Frustum.prototype, was = F.intersectsSphere; F.inter
 export function unbent(m) {
   if (!BEND || !m) return m; const c = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; /* 제 몫의 사본: 같은 재질을 나눠 쓰는 세상의 물건은 그대로 휜다 */
   c.onBeforeCompile = function (sh, r) { if (was) was.call(this, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', FLAT_VERTEX).replace(/vec4 penW = modelMatrix\[ 3 \];[^]*?vec4 mvPosition = viewMatrix \* penW;/, 'vec4 mvPosition = modelViewMatrix[ 3 ];'); };
-  c.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|unbent'; }; return c;
+  c.customProgramCacheKey = function () { return (key ? key.call(m) : '') + '|unbent'; }; return c;
 }
 
 // ---------- 고른 그림 ----------
@@ -181,7 +181,7 @@ export class Pen {
   /** beat: 선을 다시 긋는 박자(1초에 두 번쯤 아주 조금 달라진다. 움직임을 줄이면 멈춘다). 그림 자리를 못 만드는 기기면 false */
   render(scene, camera, beat = 0, pr = this.r.getPixelRatio()) { const r = this.r, u = this.u; r.info.reset(); this.fit(); u.uPr.value = pr; u.uN.value = camera.near; u.uF.value = camera.far; u.uBeat.value = beat;
     u.uTf.value = INKU.uTele.value = Math.tan(camera.fov * Math.PI / 360) / .4663; INKU.uPage.value.copy(this.size); // 멀리서 당겨 볼 때도 「먼 데」의 기준이 같게
-    r.setRenderTarget(this.rt); let ok = true; if (this.fresh) { this.fresh = false; const gl = r.getContext(); ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; }
+    r.setRenderTarget(this.rt); if (this.fresh) { this.fresh = false; const gl = r.getContext(); this.good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; } const ok = this.good; /* 안 되는 그림 자리는 다음 번에도 안 된다 */
     if (ok) r.render(scene, camera); r.setRenderTarget(null); if (ok) r.render(this.scene, this.cam); return ok; }
 }
 /** 빛무리의 색: 살구빛을 모두 등불의 노랑으로 */

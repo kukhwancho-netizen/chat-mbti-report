@@ -125,8 +125,8 @@ export class Stage {
     const Y = PEN.on && ({ yard: { pos: [.1, 2.5, 5.9], look: [0, 1.75, -1] }, yardAsk: { pos: [.1, 2.4, 5.9], look: [p ? 0 : .6, .95, -1] }, yardWide: { pos: [.4, 2.5, 7.0], look: [0, 2.3, -1.2] }, pack: { pos: [0, 1.95, 3.6], look: [0, 1.05, .1] } })[kind]; if (Y) r = { ...Y, fov: p ? 50 : 40 };
     return { pos: new THREE.Vector3(...r.pos), look: new THREE.Vector3(...r.look), fov: r.fov };
   }
-  setCam(r) { this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
-  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov; return this.tweens.run(dur, k => { this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
+  setCam(r) { this.camRun = null; /* 앞 장면에서 덜 끝난 눈의 움직임이 새로 잡은 눈을 끌고 가지 않게 */ this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
+  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov, id = this.camRun = {}; return this.tweens.run(dur, k => { if (this.camRun !== id) return; /* 뒤에 온 움직임이 이긴다 */ this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
   syncCam(t) {
     const c = this.camera, s = this.reduced ? 0 : this.cam.sway;
     c.position.copy(this.cam.pos); c.position.x += Math.sin(t * .31) * .035 * s + this.pointer.x * .1 * s; c.position.y += Math.sin(t * .43) * .025 * s - this.pointer.y * .05 * s;

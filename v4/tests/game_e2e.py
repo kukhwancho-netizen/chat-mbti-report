@@ -697,6 +697,8 @@ def main():
                     assert pg.evaluate("__app._md") and 2 in beats, f'{w}: 만남이 끝까지 가지 않았다 {beats}'
                     again = pg.evaluate("async (w) => { const n = __app.meet; await __app._mj.meet(w); return __app.meet === n; }", w); assert again, f'{w}: 같은 만남이 또 나왔다'
                     pg.evaluate(GO, [w, 1]); pg.wait_for_selector('.hud button[aria-label="이 대목 건너뛰기"]', timeout=8000); time.sleep(.3); pg.locator('.hud button[aria-label="이 대목 건너뛰기"]').click(); wait_js(pg, "__app._md === 1", 4); rep[w] = sorted(beats)
+                # 만남을 넘긴 뒤 덜 끝난 눈의 움직임이 다음 자리(쉬는 자리)의 눈을 끌고 가지 않는다
+                drift = pg.evaluate("(async () => { const s = __app.stage, r = { pos: s.cam.pos.clone(), look: s.cam.look.clone(), fov: s.cam.fov }, far = { ...r, pos: r.pos.clone().addScalar(3) }; s.tweens.speed = 1; s.camTo(far, 1.2); await new Promise(f => setTimeout(f, 150)); s.setCam(r); await new Promise(f => setTimeout(f, 1500)); return s.cam.pos.distanceTo(r.pos); })()"); assert drift < .01, f'앞 장면의 눈이 따라왔다 {drift}'
                 r.checks(); r.close(); r.ctx.close(); print(json.dumps(rep, ensure_ascii=False))
             if a.only == 'worldsroad':  # 맛보기 길을 글자 화면과 3D로 끝까지: 만난 나들이 걸은 세계의 수만큼 메모리에 있고 기기에는 없다
                 rep = out['worldsroad'] = {}

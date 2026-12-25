@@ -95,7 +95,7 @@ export async function runFlat(app) {
     app.session = P.applyChoice(app.session, sc.id, pick.id); doneRegion = sc.region;
     if (pick.consequence && pick.consequence.caption) await ui.say(pick.consequence.caption, { who: R.name });
   }
-  if (!sc && doneRegion) await meet(doneRegion, again); // 마지막 고장에서도 떠나기 전에 만난다
+  if (!sc && doneRegion) await meet(doneRegion, again); doneRegion = null; // 마지막 고장에서도 떠나기 전에 만난다. 비워 두어야 결과 뒤의 더 걷기가 앞 고장의 쉬는 자리로 열리지 않는다
   };
   if ((await walk()) === 'home') return;
   // 이름이 적힌 문 앞

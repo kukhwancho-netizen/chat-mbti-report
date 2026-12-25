@@ -1,6 +1,6 @@
 // 첫 장면: 초가 마당의 할아버지에게 태어난 때를 답한다. 달력 두루마리·해시계·지도를 직접 돌리고 짚는다.
 // 그 뒤 여덟 글자가 등불로 떠올라 여덟 물건이 되어 보따리에 들어간다.
-import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex, lerp, clamp, ease, FONT_SERIF, ELEMENT_TINT, jitter } from './kit.js';
+import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex, lerp, clamp, ease, FONT_SERIF, ELEMENT_TINT, jitter, dispose } from './kit.js';
 import { moodFor, moodAtHour, mixMood } from './stage.js';
 import { Part, G } from './look.js';
 import { tintOf } from './tints.js';
@@ -454,7 +454,7 @@ export class Intake {
     // 떠나기 전에 고칠 수 있다
     const choice = await new Promise(res => { const rf = ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], { readout: '' }); if (rf.readout) { rf.readout.classList.add('leave'); rf.readout.textContent = STORY.leave; } });
     ui.setBar(null);
-    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); calmly(() => st.moodTo(NIGHT(), .8)); const r2 = await this.reedit(); return r2; }
+    if (choice === 'edit') { st.world.remove(bm); dispose(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); calmly(() => st.moodTo(NIGHT(), .8)); const r2 = await this.reedit(); return r2; }
     await this.pickAnimal(); await this.pickName();
     if (!app.planFixed) await this.pickRoad();
     const cam = st.camera.position.clone();

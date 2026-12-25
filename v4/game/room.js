@@ -83,8 +83,8 @@ export async function enterRoom(J, selves, { elder, gone, rushAll }) {
   if (!gone() && door) { const open = door.userData.open; elder.lookAt(V(NAME_DOOR.x, 1.4, NAME_DOOR.z)); const walk = pl.walkTo(NAME_DOOR.x + .1, NAME_DOOR.z + 1.5, { speed: 1.5 }); await ui.sleep(300); app.audio.chime(5); T.run(1.1, (t) => open(lerp(.012, 1, t)), ease.io); st.camTo(doorEye('door', st.portrait), 1.9, ease.io); await Promise.race([walk, ui.sleep(1800)]); }
   await ui.fade(true); ui.clear(); const { first } = buildRoom(J, selves), me = st.player;
   app.room = { selves: selves.map((m) => m.region), seated: false }; app.mark && app.mark('room');
-  if (gone()) sitDown(st); else { me.root.position.set(1.55, 0, .75); me.face(CHAIR.x, CHAIR.z); }
-  await ui.fade(false); const walkIn = gone() ? null : me.walkTo(.78, .5, { speed: .9 });
+  if (gone()) sitDown(st); else { me.root.position.set(1.9, 0, .75); me.face(CHAIR.x, CHAIR.z); }
+  await ui.fade(false); const walkIn = gone() ? null : me.walkTo(1.3, .5, { speed: .9 }) /* 책상 밑의 어린 나를 가리지 않는 자리 */;
   const tell = async (t, ms = 2200) => { if (!gone() && t) await ui.captionWait(t, ms); };
   for (const t of ROOM.open) await tell(t); if (walkIn) { rushAll(gone()); await walkIn; rushAll(false); }
   if (selves.length) await tell(selves.length > 1 ? ROOM.many : ROOM.one, 1800);

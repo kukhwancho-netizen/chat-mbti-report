@@ -16,7 +16,7 @@ import { keepIcon, noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 import { side } from './round.js';
 import { meetNow, playMeet, selvesOf } from './meet.js';
 import { makeDoor } from './door.js';
-import { PEN, tele } from './pen.js';
+import { PEN, tele, bendY } from './pen.js';
 import { thingOf, doorLook } from './worlds.js';
 import { $, esc } from './ui.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
@@ -269,8 +269,8 @@ export class Journey {
     const watch = (mood) => cast.forEach(c => { if (c.lookAt) c.lookAt(pl.root.position.clone().setY(1.2 * Sc)); if (mood && c.feel) c.feel(mood, 2.4); });
     // 그 순간 가까이 들어갔다가 나오는 카메라
     const pull = PEN.on ? clamp((st.portrait ? .72 : .5) / Math.tan(R0.fov * Math.PI / 360), 1, 4.4) : 1; /* 펜 선 그림은 멀리서 당겨 보므로(tele) 가까이 갈 때도 그만큼 물러선다. 그러지 않으면 뒤통수만 보인다. 옆으로도 더 비키되 늘 앞쪽으로 비켜, 무대 뒤의 빈 데가 보이지 않게 한다 */
-    const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(PEN.on ? ((Math.abs(dir.x) < .3 ? pl.root.position.x > 0 : dir.x < 0) ? -sd : sd) * pull * 1.9 : pl.root.position.x > 0 ? -sd : sd); const fy = Math.max(.55, focus.y); return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d * pull)).add(side).setY(fy + (Math.max(1.05, h * Sc + .55) - fy) * pull), look: focus.clone().setY(fy), fov: R0.fov * .86 }, 1.2, ease.io); };
-    const away = () => st.camTo({ pos: R0.pos.clone().lerp(V(pl.root.position.x * .6, R0.pos.y * .7, pl.root.position.z + 5.2), .5), look: R0.look.clone().lerp(pl.root.position.clone().setY(.9), .7), fov: R0.fov }, 1.4, ease.io);
+    const near = (focus, d = 3.1, h = 1.25, sd = 1.15) => { const side = V(-dir.z, 0, dir.x).multiplyScalar(PEN.on ? ((Math.abs(dir.x) < .3 ? pl.root.position.x > 0 : dir.x < 0) ? -sd : sd) * pull * 1.9 : pl.root.position.x > 0 ? -sd : sd); const fy = Math.max(.55, focus.y), dy = PEN.on ? bendY(focus.x, focus.z) : 0; /* 땅이 휘어 내려간 만큼 눈도 내린다 */ return st.camTo({ pos: focus.clone().sub(dir.clone().multiplyScalar(d * pull)).add(side).setY(dy + fy + (Math.max(1.05, h * Sc + .55) - fy) * pull), look: focus.clone().setY(dy + fy), fov: R0.fov * .86 }, 1.2, ease.io); };
+    const away = (p = pl.root.position) => st.camTo({ pos: R0.pos.clone().lerp(V(p.x * .6, R0.pos.y * .7, p.z + 5.2), .5), look: R0.look.clone().lerp(p.clone().setY(PEN.on ? .7 + bendY(p.x, p.z) : .9), PEN.on ? .94 : .7) /* 펜 그림은 당겨 보므로 덜 따라가면 주인공이 자막 밑으로 빠진다 */, fov: R0.fov }, 1.4, ease.io);
     const spark = async (at2, col = 0xfff0cc, size = 1.6) => { const g = glow(col, size, 0); g.position.copy(at2); st.world.add(g); await T.run(.8, k => { g.material.opacity = Math.sin(k * Math.PI) * .75; g.scale.setScalar(size * (.6 + k * .7)); }); st.world.remove(g); };
     st.camTo({ pos: R0.pos.clone().lerp(V(tp.x * .6, R0.pos.y * .7, tp.z + 5.6), .4), look: R0.look.clone().lerp(V(tp.x, .9, tp.z), .7), fov: R0.fov }, 2.2, ease.io);
 
@@ -284,7 +284,7 @@ export class Journey {
       } else {
         follow(tp.x, tp.z); await pl.walkTo(tp.x, tp.z, { speed: 1.5 });
         const far = V(tp.x + dir.x * 4, 0, tp.z + dir.z * 4 - 1.5); pl.lookAt(V(far.x, 1.2, far.z)); near(V(tp.x, 1 * Sc, tp.z), 3.2); showCap(); await ui.sleep(900); pl.lookAt(null);
-        follow(far.x, far.z + 1); away(); await pl.walkTo(far.x, far.z, { speed: 1.35 });
+        follow(far.x, far.z + 1); away(far); await pl.walkTo(far.x, far.z, { speed: 1.35 });
       }
     } else if (kind === 'talk' || kind === 'hold' || (kind === 'give' && a) || (kind === 'farewell' && a)) { // 사람에게: 상대가 돌아보고 반응한다
       follow(tp.x - dir.x * 1.8, tp.z - dir.z * 1.8);
