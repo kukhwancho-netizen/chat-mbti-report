@@ -1,5 +1,6 @@
 import { paper } from './paper.js';
 import { soon } from './pulse.js';
+import { STORY } from './story.js';
 // 화면 위 글과 단추. 장면을 가리지 않게 적게 쓰고, 화면낭독기에는 같은 내용을 글로 전한다.
 const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,12 +36,14 @@ export class UI {
     }
   }
   // 할아버지의 말: 한 줄씩, 누르면 넘어간다
+  // 맨 처음 말풍선에는 넘기는 법을 글자로 붙인다(한 번 넘기고 나면 다시 나오지 않는다)
   async say(lines, { who = '할아버지', hold = false, auto = 0, actor = null } = {}) {
     const b = this.bubble, tx = b.querySelector('.tx'); b.hidden = false; b.querySelector('.who').textContent = who;
     const my = this._sayId = (this._sayId || 0) + 1, stale = () => this._sayId !== my; // 새 말이 시작되면 앞의 말은 바로 그친다
     for (const line of [].concat(lines)) {
       if (!line) continue; if (stale()) return;
       b.classList.remove('wait'); soon(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
+      const tip = !hold && !this.tipped && !this.fast; b.classList.toggle('tip', tip); if (tip && !b.querySelector('.tp')) b.append(' ', $('small', 'tp', esc(STORY.tapNext)));
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
       if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
@@ -55,10 +58,13 @@ export class UI {
         const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || document.activeElement === b)) { e.preventDefault(); fin(); } };
         const out = (e) => { const t = e.target; if (t && t.closest && t.closest('button,a,input,select,textarea,label,summary,.bar,.hud,.sheet,.sheet-bg,.tgt,.res,.letter')) return; fin(); };
         b.onclick = fin; addEventListener('keydown', key); tm = setTimeout(() => { if (!over) addEventListener('pointerup', out); }, 250); this._advance = fin; if (auto) setTimeout(fin, auto); });
+      if (tip) { this.tipped = true; b.classList.remove('tip'); const t = b.querySelector('.tp'); if (t) t.remove(); }
       if (stale()) return;
     }
     b.onclick = null;
   }
+  // 말풍선 맨 아래의 작은 한 줄. 말이 바뀌어도 걷을 때까지 남는다
+  foot(text) { if (this._ft) { for (const n of this._ft) n.remove(); this._ft = null; } if (!text) return; this._ft = [document.createTextNode(' '), $('small', 'ft', esc(text))]; this.bubble.append(...this._ft); }
   hush() { this._sayId = (this._sayId || 0) + 1; this.bubble.classList.remove('on', 'wait'); setTimeout(() => { if (!this.bubble.classList.contains('on')) this.bubble.hidden = true; }, 300); }
   // 자막
   caption(text, { coach = '', more = false } = {}) { this.cap.innerHTML = text ? `<p>${esc(text)}</p>${coach ? `<p class="coach">${esc(coach)}</p>` : ''}${more ? '<span class="more">눌러서 이어 가기</span>' : ''}` : ''; this.cap.classList.toggle('on', !!text); if (text) this.announce(text); }
@@ -79,10 +85,10 @@ export class UI {
     const old = this.bubble.querySelector('.val'); if (old) old.remove();
     this.bar.innerHTML = ''; this.bar.hidden = !rows; if (!rows) return {};
     const refs = {};
-    if (readout != null) { refs.readout = $('div', inBubble ? 'readout val' : 'readout'); refs.readout.setAttribute('aria-live', 'polite'); (inBubble ? this.bubble : this.bar).append(refs.readout); } // 고른 값은 물건과 겹치지 않게 말풍선 아래에 적는다
+    if (readout != null) { refs.readout = $('div', inBubble ? 'readout val' : 'readout'); refs.readout.setAttribute('aria-live', 'polite'); if (inBubble) this.bubble.insertBefore(refs.readout, this._ft ? this._ft[0] : null); else this.bar.append(refs.readout); } // 고른 값은 물건과 겹치지 않게 말풍선 아래에 적는다
     for (const row of rows) {
       if (!row || !row.length) continue; const r = $('div', 'row' + (row.cls ? ' ' + row.cls : ''));
-      for (const it of row) { if (it.el) { r.append(it.el); continue; } const b = $('button', it.kind === 'go' ? 'go' : it.kind === 'tag' ? 'tag' : 'chip' + (it.kind === 'ghost' ? ' ghost' : ''), it.html || esc(it.text)); b.type = 'button'; if (it.pressed != null) b.setAttribute('aria-pressed', String(!!it.pressed)); if (it.label) b.setAttribute('aria-label', it.label); if (it.current) b.setAttribute('aria-current', 'true'); b.onclick = it.on; if (it.id) refs[it.id] = b; r.append(b); }
+      for (const it of row) { if (it.el) { r.append(it.el); continue; } const b = $('button', it.kind === 'go' ? 'go' : it.kind === 'tag' ? 'tag' : 'chip' + (it.kind === 'ghost' ? ' ghost' : it.kind === 'num' ? ' num' : ''), it.html || esc(it.text)); b.type = 'button'; if (it.pressed != null) b.setAttribute('aria-pressed', String(!!it.pressed)); if (it.label) b.setAttribute('aria-label', it.label); if (it.current) b.setAttribute('aria-current', 'true'); b.onclick = it.on; if (it.id) refs[it.id] = b; r.append(b); }
       this.bar.append(r);
     }
     return refs;
@@ -99,6 +105,6 @@ export class UI {
       soon(() => { if (!sh.isConnected) return; bg.classList.add('on'); sh.classList.add('on'); const f = sh.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); }); /* 그림이 멈춘 화면에서도 창이 뜬다(안 보이는 가림막만 남아 화면을 막지 않게) */
     });
   }
-  clear() { this.hush(); this.caption(''); this.setBar(null); this.layer.innerHTML = ''; }
+  clear() { this.foot(''); this.hush(); this.caption(''); this.setBar(null); this.layer.innerHTML = ''; }
 }
 export { $ };

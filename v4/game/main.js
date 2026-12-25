@@ -157,7 +157,7 @@ export function startOver(app) {
   if (!opened || app.dead || document.querySelector('canvas.stage2') || (app.stage && app.stage.lost)) return false; /* 그림판을 새로 깔아 쓰던 창(phone.js)과 그림판을 잃은 채인 창은 새로 연다 */
   const st = app.stage, carry = { audio: app.audio, past: app.past, reduced: app.reduced, offline: app.offline }, gl = !!(opened.gl && app.gl !== false), keepSw = !!app.query.get('nosw');
   try {
-    app.walking = false; app.dead = true; if (app.unhook) app.unhook(); if (app.pulse && app.pulse.stop) app.pulse.stop();
+    app.walking = false; app.dead = true; if (app.firstDone) app.firstDone(); if (app.unhook) app.unhook(); if (app.pulse && app.pulse.stop) app.pulse.stop();
     if (st) { st.running = false; scrap(st); } if (app.intake) app.intake.destroy(); /* 손에 든 물건(카메라에 붙어 있다)까지 치운 뒤에 뗀다 */
     if (st) { retire(st.tweens); retire(st, { running: false }); }
     retire(app.ui); app.ui = app.stage = app.audio = app.intake = VOID; /* 옛 판에서 기다리던 것들은 여기서 멈춘다 */
