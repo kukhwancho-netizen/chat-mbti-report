@@ -38,6 +38,7 @@ export function forestPen(c) {
   // 큰 버섯 둘. 갓이 화면 안에 다 들어오게 저쪽은 높고 이쪽은 낮다. 속이 빈 소리 나무가 서는 첫 물음에서는 그 나무가 높은 버섯이다
   const tall = S.right_far.x < 3.2, H = tall ? 1 : .6, own = id === 'market_tent', TOP = [f * 3.5, 5.7 * H, 2.9 * (tall ? 1 : .85)], LOW = [-f * (own ? 2.64 : 3.3), own ? 8.0 : 8.4 * H, own ? 3.1 : 3.1 * (tall ? 1 : .85)];
   if (!meet) { mushroom(p, TOP[0], zb - 2.6, TOP[1], TOP[2], C[0], { seed: 3, lean: f * .03, dome: 1.45 }); if (!own) mushroom(p, LOW[0], zb - 3.6, LOW[1], LOW[2], C[1], { seed: 6, lean: -f * .03, dome: 1.45 }); mushroom(p, f * .6, zb - 15, 4.2 * H, 1.5, C[2], { seed: 9, lean: .04 }); }
+  if (id === 'market_drum') S.right_far.set(S.right_near.x + (tall ? .92 : 1.35), 0, S.right_near.z - .1); // 악사가 큰 북에 가리지 않는다
   if (own && !tall) S.right_near.x = 3.9; if (own && tall) { S.home.x = -1.3; S.right_near.x = 1.75; S.right_far.x = .5; S.center_near.set(.1, 0, -2.4); } // 주인공은 솥의 불을 비켜 서고, 요리사는 솥 너머로 얼굴이 보인다 mushroom(p, -f * 3.5, zb + .9, .5, .3, C[0], { seed: 12, gills: false }); mushroom(p, -f * 3.9, zb + 1.2, .3, .2, C[1], { seed: 13, gills: false });
   for (const [x, z, w] of [[-8.5, -13, .5], [-6.2, -19, .5], [8.4, -17, .55]]) { far.rod(PAPER, f * x, 0, zb + z, f * x + .8, 46, zb + z, w, 9); far.rod(PAPER, f * x + .3, 9, zb + z, f * x + 3.4, 13, zb + z - 1, w * .4, 6); }
   // 나무만 한 풀: 한쪽에 몰려 휘어 있다

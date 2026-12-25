@@ -42,7 +42,7 @@ export class UI {
     const my = this._sayId = (this._sayId || 0) + 1, stale = () => this._sayId !== my; // 새 말이 시작되면 앞의 말은 바로 그친다
     for (const line of [].concat(lines)) {
       if (!line) continue; if (stale()) return;
-      b.classList.remove('wait'); soon(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
+      b.classList.remove('wait'); soon(() => { if (!stale()) b.classList.add('on'); }); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
       const tip = !hold && !this.tipped && !this.fast; this.tip(tip); /* 앞의 말이 도중에 그쳤어도(건너뛰기) 여기서 걷힌다 */
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';

@@ -602,7 +602,7 @@ body.rm .draw-ask{transition:none}
 .own.foot{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 13px);z-index:16;pointer-events:none;transition:opacity .3s ease,visibility .3s}
 .own.foot>*{pointer-events:auto}.own.foot .own-c,.own.foot .own-b{color:#4a3a32;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 6px #fffdf6,0 0 9px #fffdf6}
 #ui>.bar:not([hidden])~.own.foot{opacity:0;visibility:hidden}
-#ui.has-own>.cap{padding-bottom:calc(var(--sb) + 44px)}#ui.has-own>.draw-ask{padding-bottom:calc(var(--sb) + 42px)}
+#ui.has-own>.cap{padding-bottom:calc(var(--sb) + 48px)}#ui.has-own>.draw-ask{padding-bottom:calc(var(--sb) + 47px)}
 .res .own{max-width:560px;margin:-22px auto 0;padding:0 24px 34px}.pcard .own{margin-top:14px}
 .pc-foot .own-c{white-space:nowrap;opacity:.8;margin-left:4px}
 .ld-own{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 16px);margin:0;text-align:center;font-size:11.5px;letter-spacing:.02em;opacity:.72}.ld-own:empty{display:none}
