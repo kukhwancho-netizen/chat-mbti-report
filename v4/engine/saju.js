@@ -171,12 +171,30 @@ export function computeSaju(raw) {
   const nightHour = opt.dayBoundary === '23' ? 23 : 24, turn = edge(j, nightHour), moved = turn.hour * 60 + turn.minute !== nightHour % 24 * 60;
 
   // ── 3. 갈리는 후보 ──
+  const BOUNDARY_TAIL = ' 시의 경계가 달라집니다.';
+  const ALSO_TAIL = ['그렇습니다.', '마찬가지입니다.'];
+  const alsoReason = (text, n) => {
+    const end = ALSO_TAIL[(n - 1) % ALSO_TAIL.length];
+    return text
+      .replace(/따라 시의 경계가 달라집니다\.$/, `따라서도 ${end}`)
+      .replace(/하지 않으면 시의 경계가 달라집니다\.$/, `하지 않아도 ${end}`)
+      .replace(/넣으면 시의 경계가 달라집니다\.$/, `넣어도 ${end}`)
+      .replace(/보정하면 시의 경계가 달라집니다\.$/, `보정해도 ${end}`);
+  };
   const alternatives = [], hourCandidates = [];
   const offer = (kind, i, label, reason, more = []) => {
     if (keyOf(i) === keyOf(idx)) return;
     const same = alternatives.find(a => a.key === keyOf(i));
-    if (same) { same.reason += ' ' + reason; same.kinds.push(kind, ...more); return; }
-    alternatives.push({ key: keyOf(i), i, kind, kinds: [kind, ...more], label, reason, changed: ch.PILLARS.filter(p => i[p] !== idx[p]), summary: nameOf(i), pillars: full(i) });
+    if (same) {
+      const hasTail = reason.endsWith(BOUNDARY_TAIL);
+      if (!same.reason.includes(reason)) {
+        same.reason += ' ' + (hasTail && same.tailN > 0 ? alsoReason(reason, same.tailN) : reason);
+        if (hasTail) same.tailN++;
+      }
+      same.kinds.push(kind, ...more);
+      return;
+    }
+    alternatives.push({ key: keyOf(i), i, kind, kinds: [kind, ...more], label, reason, tailN: reason.endsWith(BOUNDARY_TAIL) ? 1 : 0, changed: ch.PILLARS.filter(p => i[p] !== idx[p]), summary: nameOf(i), pillars: full(i) });
   };
   const near = t.utc - ym.prev.utc <= ym.next.utc - t.utc ? ym.prev : ym.next, gap = Math.abs(t.utc - near.utc);
   const termKst = cal.isoMinute(near.utc + 32400);
@@ -269,7 +287,7 @@ export function computeSaju(raw) {
     };
     if (noHour) doubt('hour_unknown_luck', text);
   } else doubt('gender_missing', '성별을 몰라 대운의 방향과 시작 나이를 세지 않았습니다.');
-  for (const a of alternatives) { delete a.key; delete a.i; }
+  for (const a of alternatives) { delete a.key; delete a.i; delete a.tailN; }
   const years = Array.from({ length: 101 }, (_, n) => ({ year: solar.year + n, age: n, ...ch.describe(ch.yearGz(solar.year + n), dayStem) }));
 
   // ── 5. 어떤 기준으로 셈했나 ──
