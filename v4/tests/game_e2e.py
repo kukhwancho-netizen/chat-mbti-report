@@ -205,7 +205,7 @@ class Run:
         self.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
         # 해시계를 돌려 본다(시각이 바뀌어야 한다)
         h0 = pg.evaluate('__app.answers.hour * 60 + __app.answers.minute')
-        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[1]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        r = pg.evaluate("__app.intake.handPoint('dial')")  # 손에 든 해시계가 화면에 그려진 자리
         pg.mouse.move(r[0] + 40, r[1] - 10); pg.mouse.down()
         for i in range(1, 9):
             pg.mouse.move(r[0] + 40 - i * 4, r[1] - 10 + i * 9); time.sleep(.03)
@@ -219,7 +219,7 @@ class Run:
         self.shot('gender_reason')
         self.click_text('여자', '.bar .chip')
         self.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
-        r = pg.evaluate("(() => { const o = __app.stage, v = new (o.tmp.constructor)(); const g = o.camera.children[0].children[2]; g.getWorldPosition(v); const p = o.project(v, {}); return [p.x, p.y]; })()")
+        r = pg.evaluate("__app.intake.handPoint('map')")  # 손에 든 지도가 화면에 그려진 자리
         pg.mouse.click(r[0] + 8, r[1] + 30); time.sleep(.5)
         assert pg.evaluate('!!__app.answers.place'), '지도를 짚어도 곳이 정해지지 않았다'
         self.shot('place_map')
@@ -1058,7 +1058,7 @@ def main():
                 assert pg.locator('.bar button', has_text='여기까지로 결과 보기').count() == 1, '쉬는 자리에 멈추는 단추가 없다'; r.shot('rest_stop'); pg.locator('.bar button', has_text='여기까지로 결과 보기').click()
                 # 덜 걸은 판: 이름의 뒤쪽이 흐린 채 문 앞에서 끝난다. 방은 나오지 않는다
                 assert r.journey(limit=120, quick=True, stop_at_name=True) == 'name'; shut = pg.evaluate("(() => { const c = document.querySelector('.name-card'), o = (q) => [...c.querySelectorAll(q)].map(e => +getComputedStyle(e).opacity); return { front: Math.min(...o('.nf')), back: Math.max(...o('.nb')), plate: __app.stage.hooks.plate.map(m => m.visible), room: __app.room || null, go: [...document.querySelectorAll('.bar .go')].map(e => e.textContent) }; })()")
-                assert shut['front'] == 1 and shut['back'] < .5 and shut['plate'] == [True, False] and shut['room'] is None and shut['go'] == ['이야기 펼쳐 보기'], shut; r.shot('door_shut')
+                assert shut['front'] == 1 and shut['back'] < .5 and shut['plate'] == [True, False] and shut['room'] is None and shut['go'] == ['이야기 펼쳐 보기'], shut; r.mute = False; r.must_see(['.name-card h2']); r.shot('door_shut'); r.mute = True
                 r.journey(limit=120, quick=True); r.mute = False; r.result_seen(); n = pg.locator('#panel-me .pg.grains .sc').count(); assert n == 20, f'성향 스무 결 눈금이 {n}줄'
                 pg.evaluate("document.querySelector('#panel-me .pg.grains').scrollIntoView()"); time.sleep(.4); r.shot('grains'); assert '다른 사람과 견준 값이 아닙니다' in pg.inner_text('#panel-me .pg.grains')
                 assert pg.evaluate("localStorage.length + sessionStorage.length") == 0

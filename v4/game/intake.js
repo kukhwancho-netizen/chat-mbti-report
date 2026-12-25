@@ -53,6 +53,8 @@ export class Intake {
     this.bindPointer();
   }
   layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
+  // 시험용: 손에 든 물건(scroll·dial·map)의 한 점이 화면 어디에 그려지는가(땅 휨을 넣지 않은 자리)
+  handPoint(name, x = 0, y = 0, z = 0) { const o = this.objs[name], st = this.stage, v = new THREE.Vector3(x, y, z); (o.paper || o.g).localToWorld(v); v.project(st.camera); return [(v.x * .5 + .5) * st.w, (-v.y * .5 + .5) * st.h]; }
   destroy() { this.active = null; this.drag = null; this.onChange = null; this._resolve = null; this.unbind && this.unbind(); this.unbind = null; this.stage.camera.remove(this.hand); this.stage.onResize = null; } // 앞 판의 것이 다음 판에 손대지 못하게 다 뗀다
 
   // ---------- 달력 두루마리 ----------
@@ -167,7 +169,7 @@ export class Intake {
   }
   pxPerRow(o) { const d = 1.2, st = this.stage; const ppm = st.h / (2 * d * Math.tan(st.camera.fov * Math.PI / 360)); return ppm * (.383 * o.rowH / o.H) * this.handScale * .9; }
   // 시험용: 두루마리 세 칸의 화면 위치와 한 줄 높이(px)
-  scrollProbe() { const o = this.objs.scroll, st = this.stage, v = new THREE.Vector3(), pt = (x, y) => { v.set(x, y, 0); o.paper.localToWorld(v); const p = st.project(v, {}); return [p.x, p.y]; }; return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
+  scrollProbe() { const o = this.objs.scroll, pt = (x, y) => this.handPoint('scroll', x, y); return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
   // 두루마리: 밀린 만큼 값을 옮기고 남은 만큼만 어긋나게 그린다
   settle(col, snap) {
     const o = this.objs.scroll, a = this.answers, keys = ['year', 'month', 'day']; let moved = false;

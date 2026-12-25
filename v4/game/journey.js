@@ -443,7 +443,7 @@ export class Journey {
     let skipped = false, walked = false, onSkip = null; const rushAll = (on) => { pl.rush = on; st.companions.forEach(c => { c.rush = on; }); };
     try {
     const own = PEN.on && b.hooks.mood ? { ...moodFor('day'), ...b.hooks.mood } : moodFor('dawn'), first = mixMood(moodFor('night'), own, PEN.on ? .6 : .25); if (PEN.on) first.discSize = 0; st.applyMood(first); pl.root.position.set(home.x, 0, home.z + 2.5);
-    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, R.name, walkedN), 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); if (ui._advance) ui._advance(); if (onSkip) onSkip(); } }]);
+    ui.setHud([{ icon: 'pause', label: '멈춤', on: () => app.pauseMenu() }, 'sp', this.where(null, R.name, walkedN), 'sp', { icon: 'skip', text: '건너뛰기', label: '끝 장면 건너뛰기', on: () => { skipped = true; ui.fast = true; T.speed = 100; T.flush(); if (!walked) rushAll(true); else if (st.player !== pl) st.player.rush = true; /* 방에서 걷는 중 */ if (ui._advance) ui._advance(); if (onSkip) onSkip(); } }]);
     if (PEN.on) { st.baseRig = doorEye('far', st.portrait); st.setCam(st.baseRig); }
     ui.fade(false, { ms: 1200 }); st.moodTo(own, app.reduced ? 0 : 7);
     ui.caption(D.caption);
@@ -473,7 +473,7 @@ export class Journey {
     await lightName(this, card, { count: kept.length, stopped });
     if (!skipped) { if (stopped) { for (const t of ROOM.shut) await ui.captionWait(t, 1600); await ui.say([ROOM.elderShut], { actor: elder }); ui.hush(); } else await ui.captionWait(ROOM.name, 1200); }
     calm(); const ask = (text) => new Promise(res => { onSkip = () => res(); ui.setBar([[{ kind: 'go', text, on: res }]], {}); }), end = () => new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
-    if (!stopped && !skipped) { await ask(ROOM.go); onSkip = null; if (!skipped) { card.remove(); await enterRoom(this, selvesOf(app.session.history, app.round, app.met), { elder, gone: () => skipped, rushAll: (on) => { st.player.rush = on; } }); } calm(); }
+    if (!stopped && !skipped) { await ask(ROOM.go); onSkip = null; if (!skipped) { card.remove(); await enterRoom(this, selvesOf(app.session.history, app.round, app.met), { elder, gone: () => skipped, rushAll: (on) => { st.player.rush = on; } }); st.player.rush = false; } calm(); }
     await end(); card.remove(); ui.clear();
     } finally { rushAll(false); ui.fast = false; T.speed = app.reduced ? 100 : 1; }
   }
