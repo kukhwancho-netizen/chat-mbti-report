@@ -698,6 +698,8 @@ def main():
                     assert pg.evaluate("__app._md") and 2 in beats, f'{w}: 만남이 끝까지 가지 않았다 {beats}'
                     again = pg.evaluate("async (w) => { const n = __app.meet; await __app._mj.meet(w); return __app.meet === n; }", w); assert again, f'{w}: 같은 만남이 또 나왔다'
                     pg.evaluate(GO, [w, 1]); pg.wait_for_selector('.hud button[aria-label="이 대목 건너뛰기"]', timeout=8000); time.sleep(.3); pg.locator('.hud button[aria-label="이 대목 건너뛰기"]').click(); wait_js(pg, "__app._md === 1", 4); rep[w] = sorted(beats)
+                # 만남을 넘긴 뒤 덜 끝난 눈의 움직임이 다음 자리(쉬는 자리)의 눈을 끌고 가지 않는다
+                drift = pg.evaluate("(async () => { const s = __app.stage, r = { pos: s.cam.pos.clone(), look: s.cam.look.clone(), fov: s.cam.fov }, far = { ...r, pos: r.pos.clone().addScalar(3) }; s.tweens.speed = 1; s.camTo(far, 1.2); await new Promise(f => setTimeout(f, 150)); s.setCam(r); await new Promise(f => setTimeout(f, 1500)); return s.cam.pos.distanceTo(r.pos); })()"); assert drift < .01, f'앞 장면의 눈이 따라왔다 {drift}'
                 r.checks(); r.close(); r.ctx.close(); print(json.dumps(rep, ensure_ascii=False))
             if a.only == 'worldsroad':  # 맛보기 길을 글자 화면과 3D로 끝까지: 만난 나들이 걸은 세계의 수만큼 메모리에 있고 기기에는 없다
                 rep = out['worldsroad'] = {}
@@ -1059,7 +1061,7 @@ def main():
                 assert pg.locator('.bar button', has_text='여기까지로 결과 보기').count() == 1, '쉬는 자리에 멈추는 단추가 없다'; r.shot('rest_stop'); pg.locator('.bar button', has_text='여기까지로 결과 보기').click()
                 # 덜 걸은 판: 이름의 뒤쪽이 흐린 채 문 앞에서 끝난다. 방은 나오지 않는다
                 assert r.journey(limit=120, quick=True, stop_at_name=True) == 'name'; shut = pg.evaluate("(() => { const c = document.querySelector('.name-card'), o = (q) => [...c.querySelectorAll(q)].map(e => +getComputedStyle(e).opacity); return { front: Math.min(...o('.nf')), back: Math.max(...o('.nb')), plate: __app.stage.hooks.plate.map(m => m.visible), room: __app.room || null, go: [...document.querySelectorAll('.bar .go')].map(e => e.textContent) }; })()")
-                assert shut['front'] == 1 and shut['back'] < .5 and shut['plate'] == [True, False] and shut['room'] is None and shut['go'] == ['이야기 펼쳐 보기'], shut; r.shot('door_shut')
+                assert shut['front'] == 1 and shut['back'] < .5 and shut['plate'] == [True, False] and shut['room'] is None and shut['go'] == ['이야기 펼쳐 보기'], shut; r.mute = False; r.must_see(['.name-card h2']); r.shot('door_shut'); r.mute = True
                 r.journey(limit=120, quick=True); r.mute = False; r.result_seen(); n = pg.locator('#panel-me .pg.grains .sc').count(); assert n == 20, f'성향 스무 결 눈금이 {n}줄'
                 pg.evaluate("document.querySelector('#panel-me .pg.grains').scrollIntoView()"); time.sleep(.4); r.shot('grains'); assert '다른 사람과 견준 값이 아닙니다' in pg.inner_text('#panel-me .pg.grains')
                 assert pg.evaluate("localStorage.length + sessionStorage.length") == 0

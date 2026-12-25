@@ -1,6 +1,6 @@
 // 첫 장면: 초가 마당의 할아버지에게 태어난 때를 답한다. 달력 두루마리·해시계·지도를 직접 돌리고 짚는다.
 // 그 뒤 여덟 글자가 등불로 떠올라 여덟 물건이 되어 보따리에 들어간다.
-import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex, lerp, clamp, ease, FONT_SERIF, ELEMENT_TINT, jitter } from './kit.js';
+import { THREE, mat, box, cyl, cone, ball, at, sc, grp, glow, canvasTex, textTex, lerp, clamp, ease, FONT_SERIF, ELEMENT_TINT, jitter, dispose } from './kit.js';
 import { moodFor, moodAtHour, mixMood } from './stage.js';
 import { Part, G } from './look.js';
 import { tintOf } from './tints.js';
@@ -64,6 +64,8 @@ export class Intake {
     this.handK = lerp(k, k2, .6); this.handDy -= (want - c) * .6 * (2 * 1.2 * Math.tan(st.camera.fov * Math.PI / 360) / st.h); /* 눈앞 1.2 거리에서 화면 1px의 길이 */
     this.hand.position.y = this.handBase[0] + this.handDy; this.handScale = this.handBase[1] * this.handK; this.hand.scale.setScalar(this.handScale);
   }
+  // 시험용: 손에 든 물건(scroll·dial·map)의 한 점이 화면 어디에 그려지는가(땅 휨을 넣지 않은 자리)
+  handPoint(name, x = 0, y = 0, z = 0) { const o = this.objs[name], st = this.stage, v = new THREE.Vector3(x, y, z); (o.paper || o.g).localToWorld(v); v.project(st.camera); return [(v.x * .5 + .5) * st.w, (-v.y * .5 + .5) * st.h]; }
   destroy() { this.active = null; this.drag = null; this.onChange = null; this._resolve = null; this.unbind && this.unbind(); this.unbind = null; this.stage.camera.remove(this.hand); this.stage.onResize = null; } // 앞 판의 것이 다음 판에 손대지 못하게 다 뗀다
 
   // ---------- 달력 두루마리 ----------
@@ -178,8 +180,6 @@ export class Intake {
   }
   pxPerRow(o) { const d = 1.2, st = this.stage; const ppm = st.h / (2 * d * Math.tan(st.camera.fov * Math.PI / 360)); return ppm * (.383 * o.rowH / o.H) * this.handScale * .9; }
   // 시험용: 두루마리 세 칸의 화면 위치와 한 줄 높이(px)
-  // 시험용: 손에 든 물건(scroll·dial·map)의 한 점이 화면 어디에 그려지는가(땅 휨을 넣지 않은 자리)
-  handPoint(name, x = 0, y = 0, z = 0) { const o = this.objs[name], st = this.stage, v = new THREE.Vector3(x, y, z); (o.paper || o.g).localToWorld(v); v.project(st.camera); return [(v.x * .5 + .5) * st.w, (-v.y * .5 + .5) * st.h]; }
   scrollProbe() { const o = this.objs.scroll, pt = (x, y) => this.handPoint('scroll', x, y); return { px: this.pxPerRow(o), cols: [-.115, .046, .17].map(x => ({ mid: pt(x, -.015), above: pt(x, .1), below: pt(x, -.13) })) }; }
   // 두루마리: 밀린 만큼 값을 옮기고 남은 만큼만 어긋나게 그린다
   settle(col, snap) {
@@ -475,7 +475,7 @@ export class Intake {
     // 떠나기 전에 고칠 수 있다
     const choice = await new Promise(res => { const rf = ui.setBar([[{ kind: 'go', text: '보따리를 메고 길을 떠난다', on: () => res('go') }], [{ kind: 'ghost', text: '태어난 때를 다시 고친다', on: () => res('edit') }]], { readout: '' }); if (rf.readout) { rf.readout.classList.add('leave'); rf.readout.textContent = STORY.leave; } });
     ui.setBar(null);
-    if (choice === 'edit') { st.world.remove(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); calmly(() => st.moodTo(NIGHT(), .8)); const r2 = await this.reedit(); return r2; }
+    if (choice === 'edit') { st.world.remove(bm); dispose(bm); this.cloth.visible = this.hem.visible = true; this.cloth.scale.setScalar(1); this.hem.scale.setScalar(1); await st.tintTo(null, 0, .6); calmly(() => st.moodTo(NIGHT(), .8)); const r2 = await this.reedit(); return r2; }
     await this.pickAnimal(); await this.pickName();
     if (!app.planFixed) await this.pickRoad();
     const cam = st.camera.position.clone();

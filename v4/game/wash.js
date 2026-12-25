@@ -219,7 +219,7 @@ export function washOff(roots = []) {
   WASH.on = false;
   for (const root of roots) root.traverse((o) => { const m = o.material; if (!m) return; if (o.userData.plain) { o.material = o.userData.plain; return; } if (m.userData && m.userData.a2c) { m.alphaToCoverage = false; m.blending = THREE.NormalBlending; } if (o.isSprite && m.blending === THREE.NormalBlending && o.userData.lit) m.blending = THREE.AdditiveBlending; m.needsUpdate = true; });
 }
-const CALM = new WeakMap();
+const CALM = new WeakMap(); let calmBad = false;
 // 얼굴도 길에서와 같은 펜으로 그린다. 바탕은 비워 둔다
 function penCalm(r, sc, cam) { let p = CALM.get(r); if (!p) CALM.set(r, p = new Pen(r, WASH.u.uWashTex, { cut: true })); const d = INKU.uDark.value, t = INKU.uTele.value, g = INKU.uPage.value.clone(), W = r.getDrawingBufferSize(new THREE.Vector2()); INKU.uDark.value = 0; const ok = p.render(sc, cam, 0, Math.max(1, W.y / 260)); INKU.uDark.value = d; INKU.uTele.value = t; INKU.uPage.value.copy(g); return ok; }
 /** 얼굴 그림처럼 고장 밖에서 한 번 그릴 때: 고장의 빛이 묻지 않게 고른 값으로 잠깐 돌려놓고 그린다. 새 셰이더가 안 되면 예전 모습으로 다시 그린다. */
@@ -227,5 +227,6 @@ export function washCalm(r, sc, cam, { key = 1.35, px = 1 } = {}) {
   const u = WASH.u, keep = [u.uShade.value.clone(), u.uLight.value.clone(), u.uKey.value, u.uPx.value, u.uLamp.value]; let bad = false;
   if (WASH.on) r.debug.onShaderError = () => { bad = true; };
   u.uShade.value.set(0xecc6c4); u.uLight.value.set(0xffffff); u.uKey.value = key; u.uPx.value = px; u.uLamp.value = 0;
-  try { if (PEN.on && penCalm(r, sc, cam) && !bad) return; if (bad && PEN.on) bad = false; r.render(sc, cam); if (bad) { washOff([sc]); r.render(sc, cam); } } finally { u.uShade.value.copy(keep[0]); u.uLight.value.copy(keep[1]); u.uKey.value = keep[2]; u.uPx.value = keep[3]; u.uLamp.value = keep[4]; }
+  const pen = PEN.on, remake = () => sc.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 펜 셰이더가 안 되면 예전 물감으로 다시 엮어 그린다(한 번 안 된 것은 다시 해 보지 않는다)
+  try { if (pen && !calmBad && penCalm(r, sc, cam) && !bad) return; if (pen && (bad || calmBad)) { calmBad = true; bad = false; PEN.on = false; remake(); } r.render(sc, cam); if (bad) { washOff([sc]); r.render(sc, cam); } } finally { if (pen && !PEN.on) { PEN.on = true; remake(); } u.uShade.value.copy(keep[0]); u.uLight.value.copy(keep[1]); u.uKey.value = keep[2]; u.uPx.value = keep[3]; u.uLamp.value = keep[4]; }
 }

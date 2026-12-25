@@ -43,7 +43,7 @@ const SHOTS = {
   low: { az: .5, el: -.24, of: 'head', size: .95, frac: .5, fov: 40, turn: -.3 }, // 낮게 올려다보기
   shoulder: { az: .5, el: .16, of: 'head', size: .95, frac: .4, fov: 44, turn: Math.PI - .95 }, // 어깨 너머: 앞에 볼 것이 있을 때만. 고개를 돌려 볼이 보인다
   top: { az: .3, el: .76, of: 'body', size: 1.25, frac: .6, fov: 36, turn: -.3 }, // 위에서(45도쯤까지만)
-  side: { az: 1.32, el: .0, of: 'body', size: 1.35, frac: .72, fov: 34, turn: -Math.PI / 2 }, // 옆에서 나란히 걷기
+  side: { az: 1.32, el: .13, of: 'body', size: 1.6, frac: .72, fov: 34, turn: -1.2 }, // 옆에서 나란히 걷기
   duo: { az: .12, el: .0, of: 'duo', size: 2.15, frac: .85, fov: 34, turn: -.28 }, // 둘이 나오는 컷
   thing: { az: .78, el: .14, of: 'thing', size: 1.55, frac: .78, fov: 36, turn: 0 }, // 물건 가까이
 };
@@ -128,7 +128,7 @@ export class QuickCine extends Cine {
       const front = name === 'thing' || name === 'shoulder';
       if (thing) { tp = front ? me.clone().addScaledVector(fw, (cut.empty ? 1.5 : 1.0) * k) : me.clone().addScaledVector(rt, 1.0 * k * sign).addScaledVector(fw, -.35); thing.position.copy(tp); thing.rotation.y = front ? yaw + Math.PI : Math.atan2(rig0x(sh, sign, at) - tp.x, rig0z(sh, sign, at) - tp.z); }
       if (mate) mp = cut.far ? me.clone().addScaledVector(fw, 3.2).addScaledVector(rt, -.9 * sign) : me.clone().addScaledVector(rt, -1.2 * k * sign).addScaledVector(fw, -.1);
-      if (sh.of === 'body') subj = V(at.x, head.y * .62, at.z);
+      if (sh.of === 'body') subj = V(at.x, head.y * (name === 'side' ? .84 : .62), at.z);
       if (sh.of === 'thing') subj = V((at.x + tp.x) / 2, head.y * .55, (at.z + tp.z) / 2);
       if (sh.of === 'duo') subj = V((at.x + mp.x) / 2, head.y * .8, (at.z + mp.z) / 2);
       const rig = this.aim(subj, sh.size * k, sh, F, sign); return { name, sign, rig, subj, head, mp, tp, yaw }; };

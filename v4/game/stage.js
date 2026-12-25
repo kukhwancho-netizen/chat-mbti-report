@@ -78,7 +78,9 @@ export class Stage {
   inkStep(dt, snap = false) { const w = this.inkWant; if (!w) return; const go = (u, v, s) => { const d = v - u.value; u.value = snap || Math.abs(d) < dt * s ? v : u.value + Math.sign(d) * dt * s; }; go(INKU.uWet, w.wet, 2.4); go(INKU.uDark, w.dark, .85); go(INKU.uStar, w.star, 1); }
   inkMood() { const n = nightOf(this.mood), v = drawValues(PEN.draw, n); this.inkWant = { ...v, star: Math.max(n, v.dark * .6) }; INKU.uMoon.value = n > .5 ? 1 : 0; skyPigments(this.mood); }
   /** 멈춰 있을 때 한 장만 다시 그린다(그림을 바꿨을 때) */
-  redraw() { this.inkStep(0, true); this.pen.render(this.scene, this.camera, 0); }
+  /** 기기가 그림판을 거두어 가 새로 깔면(phone.js) 펜도 새 그림판에 다시 쥔다 */
+  penReady() { if (this.pen && this.pen.r !== this.renderer) { try { this.pen.dispose(); } catch (_) { /* 사라진 그림판의 것 */ } this.pen = null; } if (!this.pen) this.pen = new Pen(this.renderer, WASH.u.uWashTex); }
+  redraw() { this.inkStep(0, true); this.penReady(); this.pen.render(this.scene, this.camera, 0); }
   washFail() { this.washBad = false; if (PEN.on) return this.penFail(); if (!WASH.on) return; washOff([this.scene]); this.fill.intensity = .6; this.applyMood(this.mood); }
   washSize() { WASH.u.uPx.value = this.renderer.getPixelRatio(); WASH.u.uVH.value = this.renderer.getDrawingBufferSize(V2).y; }
   get portrait() { return this.w / this.h < .9; }
@@ -125,8 +127,8 @@ export class Stage {
     const Y = PEN.on && ({ yard: { pos: [.1, 2.5, 5.9], look: [0, 1.75, -1] }, yardAsk: { pos: [.1, 2.4, 5.9], look: [p ? 0 : .6, .95, -1] }, yardWide: { pos: [.4, 2.5, 7.0], look: [0, 2.3, -1.2] }, pack: { pos: [0, 1.95, 3.6], look: [0, 1.05, .1] } })[kind]; if (Y) r = { ...Y, fov: p ? 50 : 40 };
     return { pos: new THREE.Vector3(...r.pos), look: new THREE.Vector3(...r.look), fov: r.fov };
   }
-  setCam(r) { this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
-  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov; return this.tweens.run(dur, k => { this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
+  setCam(r) { this.camRun = null; /* 앞 장면에서 덜 끝난 눈의 움직임이 새로 잡은 눈을 끌고 가지 않게 */ this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
+  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov, id = this.camRun = {}; return this.tweens.run(dur, k => { if (this.camRun !== id) return; /* 뒤에 온 움직임이 이긴다 */ this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
   syncCam(t) {
     const c = this.camera, s = this.reduced ? 0 : this.cam.sway;
     c.position.copy(this.cam.pos); c.position.x += Math.sin(t * .31) * .035 * s + this.pointer.x * .1 * s; c.position.y += Math.sin(t * .43) * .025 * s - this.pointer.y * .05 * s;
@@ -262,7 +264,7 @@ export class Stage {
       m.beam.material.opacity = clamp(.22 + pulse * .12 + m.k * .3); m.beam.position.y = .5 + (still ? 0 : Math.sin(t * 1.4 + m.ph) * .08); m.g.visible = m.k > -.95;
     }
     this.syncCam(t); if (this.onFrame) this.onFrame(dt, t);
-    if (PEN.on) { this.inkStep(dt, still); if (!this.pen) this.pen = new Pen(this.renderer, WASH.u.uWashTex); this.pen.samples = this.tier > 2 ? 0 : 4; if (!this.pen.render(this.scene, this.camera, still ? 0 : Math.floor(t * 1.6) % 3)) { this.penFail(); this.renderer.render(this.scene, this.camera); } } else this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
+    if (PEN.on) { this.inkStep(dt, still); this.penReady(); this.pen.samples = this.tier > 2 ? 0 : 4; if (!this.pen.render(this.scene, this.camera, still ? 0 : Math.floor(t * 1.6) % 3)) { this.penFail(); this.renderer.render(this.scene, this.camera); } } else this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
     // 화질 자동 조절: 느리면 한 단계씩 낮춘다
     if (raw > 0 && raw < 500) { this.frames.push(raw); if (this.frames.length >= 60) { const avg = this.frames.reduce((a, b) => a + b, 0) / this.frames.length; this.fps = 1000 / avg; this.frames = []; this.fpsLog = (this.fpsLog || []).concat([Math.round(this.fps * 10) / 10]).slice(-40); if (!this.locked && avg > 34 && this.tier < TIERS.length - 1) { this.tier++; this.applyTier(); this.resize(); } } }
   }
