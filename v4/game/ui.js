@@ -43,7 +43,7 @@ export class UI {
     for (const line of [].concat(lines)) {
       if (!line) continue; if (stale()) return;
       b.classList.remove('wait'); soon(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
-      const tip = !hold && !this.tipped && !this.fast; b.classList.toggle('tip', tip); if (tip && !b.querySelector('.tp')) b.append(' ', $('small', 'tp', esc(STORY.tapNext)));
+      const tip = !hold && !this.tipped && !this.fast; this.tip(tip); /* 앞의 말이 도중에 그쳤어도(건너뛰기) 여기서 걷힌다 */
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
       if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
@@ -58,11 +58,12 @@ export class UI {
         const key = (e) => { if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || document.activeElement === b)) { e.preventDefault(); fin(); } };
         const out = (e) => { const t = e.target; if (t && t.closest && t.closest('button,a,input,select,textarea,label,summary,.bar,.hud,.sheet,.sheet-bg,.tgt,.res,.letter')) return; fin(); };
         b.onclick = fin; addEventListener('keydown', key); tm = setTimeout(() => { if (!over) addEventListener('pointerup', out); }, 250); this._advance = fin; if (auto) setTimeout(fin, auto); });
-      if (tip) { this.tipped = true; b.classList.remove('tip'); const t = b.querySelector('.tp'); if (t) t.remove(); }
+      if (tip) { this.tipped = true; if (!stale()) this.tip(false); }
       if (stale()) return;
     }
     b.onclick = null;
   }
+  tip(on) { const b = this.bubble, t = b.querySelector('.tp'); b.classList.toggle('tip', on); if (on && !t) b.append(' ', $('small', 'tp', esc(STORY.tapNext))); else if (!on && t) t.remove(); }
   // 말풍선 맨 아래의 작은 한 줄. 말이 바뀌어도 걷을 때까지 남는다
   foot(text) { if (this._ft) { for (const n of this._ft) n.remove(); this._ft = null; } if (!text) return; this._ft = [document.createTextNode(' '), $('small', 'ft', esc(text))]; this.bubble.append(...this._ft); }
   hush() { this._sayId = (this._sayId || 0) + 1; this.bubble.classList.remove('on', 'wait'); setTimeout(() => { if (!this.bubble.classList.contains('on')) this.bubble.hidden = true; }, 300); }
@@ -105,6 +106,6 @@ export class UI {
       soon(() => { if (!sh.isConnected) return; bg.classList.add('on'); sh.classList.add('on'); const f = sh.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); }); /* 그림이 멈춘 화면에서도 창이 뜬다(안 보이는 가림막만 남아 화면을 막지 않게) */
     });
   }
-  clear() { this.foot(''); this.hush(); this.caption(''); this.setBar(null); this.layer.innerHTML = ''; }
+  clear() { this.foot(''); this.tip(false); this.hush(); this.caption(''); this.setBar(null); this.layer.innerHTML = ''; }
 }
 export { $ };

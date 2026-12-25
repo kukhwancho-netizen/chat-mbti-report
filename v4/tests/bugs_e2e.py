@@ -6,6 +6,7 @@ game_e2e.py가 부른다(혼자서는 돌지 않는다):
   python3 v4/tests/game_e2e.py --only home     # 「처음으로 돌아가기」 뒤에도 고른 그림이 남는가(창을 새로 열지 않는다, 기기에는 남기지 않는다)
   python3 v4/tests/game_e2e.py --only taps     # 누르는 자리가 겹치지 않고, 손에 든 두루마리·해시계·지도가 단추에 깔리지 않는가(390x844, 360x640)
   python3 v4/tests/game_e2e.py --only twice    # 결과의 카드 한 장, 풀이 한 갈래 안에서 같은 글이 두 번 나오지 않는가
+  python3 v4/tests/game_e2e.py --only first30  # 처음 30초: 넘기는 법은 첫 말풍선에만, 안 남긴다는 줄은 태어난 때를 묻는 내내, 윤달 단추는 음력일 때만
   python3 v4/tests/game_e2e.py --only narrow   # 아주 좁은 화면(320x568, 300x650: 화면을 키워 보는 휴대폰)에서 동물·이름·길 고르는 단추가 넘치거나 겹치지 않는가
 --engine webkit을 붙이면 아이폰 사파리와 같은 엔진으로 본다.
 G는 game_e2e 모듈(Run, PROBE, STORES …), br은 열어 둔 브라우저, base는 임시 서버 주소, a는 명령줄 값.
@@ -367,3 +368,29 @@ def narrow(G, br, base, a):
             time.sleep(.3)
         r.checks(); r.close(); r.ctx.close(); rep[nm] = 'ok'
     print(json.dumps({'narrow': rep}, ensure_ascii=False)); return rep
+
+
+def first30(G, br, base, a):
+    """처음 30초: 「눌러서 넘기기」는 첫 말풍선에만 있고(찍히는 도중 건너뛰어도 남지 않는다), 「재미로 보는 것 · 어디에도 안 남김」은 태어난 때를 묻는 내내 보이고, 「음력 윤달」은 음력일 때만 나온다."""
+    rep = {}; SEEN = "(q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!r && r.height > 8 && r.left >= 0 && r.right <= innerWidth; }"
+    for way in ('tap', 'skip'):
+        r = G.Run(br, base, 'first30_' + way, (390, 844), 'q=high&nosw=1&plan=first', a.shots); pg = r.pg; pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        t0 = time.time()
+        while not pg.evaluate(SEEN, '.bubble.on .tp'):  # 첫 인사까지: 속말은 누르고 그림은 고른다
+            assert time.time() - t0 < 40, f'첫 말풍선에 넘기는 법이 없다 {r.probe()}'; p = r.probe()
+            if p['capMore']: pg.mouse.click(195, 380)
+            time.sleep(.08)
+        if way == 'skip': pg.locator('.hud button', has_text='건너뛰기').click()
+        else:
+            r.shot('tip'); pg.evaluate("document.querySelector('.bubble').click()"); time.sleep(.2); pg.evaluate("document.querySelector('.bubble').click()"); time.sleep(.4)
+            assert not pg.evaluate(SEEN, '.bubble .tp'), '둘째 말풍선에도 넘기는 법이 남았다'
+        r.until(lambda p: '이날이에요' in p['go'], timeout=30); time.sleep(.6); chips = lambda: r.probe()['chips']
+        def look(tag): assert pg.evaluate(SEEN, '.bubble.on .ft') and not pg.evaluate("!!document.querySelector('.bubble .tp, .bubble.tip')"), f'[{way}] {tag}: 안 남긴다는 줄이 없거나 넘기는 법이 남았다'
+        look('date'); assert '음력 윤달' not in chips(); r.click_text('음력', '.bar .chip'); time.sleep(.2); assert '음력 윤달' in chips(); r.click_text('음력 윤달', '.bar .chip'); time.sleep(.2); assert pg.evaluate('__app.answers.leap') is True
+        r.click_text('양력', '.bar .chip'); time.sleep(.2); assert '음력 윤달' not in chips() and pg.evaluate('__app.answers.leap') is False
+        r.click_text('이날이에요'); r.until(lambda p: '이때요' in p['go'], advance=False, timeout=20); time.sleep(.6); look('time')
+        r.click_text('이때요'); r.until(lambda p: '여자' in p['chips'], advance=False, timeout=20); time.sleep(.6); look('gender'); r.click_text('여자', '.bar .chip')
+        r.until(lambda p: any('모르는 대로' in g for g in p['go']), advance=False, timeout=20); time.sleep(.6); look('place'); r.click_text('모르는 대로', '.bar .go')
+        r.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False, timeout=20); time.sleep(.6); look('confirm'); r.click_text('보따리를 싸 주세요'); time.sleep(.6)
+        assert not pg.evaluate("!!document.querySelector('.bubble .ft')"), '보따리를 싸는 동안에도 물음의 줄이 남았다'; r.checks(); r.close(); r.ctx.close(); rep[way] = 'ok'
+    print(json.dumps({'first30': rep}, ensure_ascii=False)); return rep

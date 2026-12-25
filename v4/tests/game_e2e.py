@@ -7,7 +7,7 @@
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
 - 회차(할 때마다 다른 길): 시험은 주소에 round=0을 붙여 옛 식(태어난 날에서 나온 씨앗)으로 돌린다. 그래야 같은 화면이 되풀이된다. 판마다 새로 뽑는 길과 0이 아닌 회차는 --only round에서 본다.
 - --engine webkit: 아이폰 사파리와 같은 엔진으로 연다(휴대폰 크기 시험은 배율 3, 아이폰 이름표). 먼저 python3 -m playwright install webkit.
-- 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험은 v4/tests/bugs_e2e.py에 있고, 여기서 --only sheets|pulse|home|taps|twice|narrow 로 돌린다.
+- 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험은 v4/tests/bugs_e2e.py에 있고, 여기서 --only sheets|pulse|home|taps|twice|narrow|first30 으로 돌린다.
 - 링크로 받은 사람의 휴대폰에서 생기는 일(그림 저장, 링크 보내기, 하위 경로, 새 판, 느린 통신 등)은 v4/tests/share_e2e.py에 있다.
 """
 import re, urllib.parse
@@ -1255,7 +1255,7 @@ def main():
                 r.ctx.set_offline(True); srv.shutdown(); srv.server_close()
                 r.errors.clear(); r.intake(); r.journey(); r.result(); d = r.checks(privacy=True); out['offline'] = {'cached_files': len(d['caches'])}; r.close(); r.ctx.close()
                 srv, base = serve()
-            if a.only in ('sheets', 'pulse', 'home', 'taps', 'twice', 'narrow'):  # 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험(bugs_e2e.py). 하나씩 골라 돌린다
+            if a.only in ('sheets', 'pulse', 'home', 'taps', 'twice', 'narrow', 'first30'):  # 다른 기기에서 사람이 해 본 시험에서 나온 지적의 되풀이 시험(bugs_e2e.py). 하나씩 골라 돌린다
                 import bugs_e2e; out[a.only] = getattr(bugs_e2e, a.only)(sys.modules[__name__], br, base, a)
             if want('fps'):  # 화질 고정 없이 장면별 프레임
                 fps = {}
