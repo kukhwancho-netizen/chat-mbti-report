@@ -33,6 +33,7 @@ export function guardPhone(app) {
     // 처음 그림판은 손길을 받는 자리로 남기고(걸어 둔 손길 받이가 거기 있다) 보이지 않게만 한다. 새 그림판은 그 아래에 깐다
     st.canvas.before(cv); st.canvas.style.opacity = '0'; if (old !== st.canvas) old.remove();
     try { prev.dispose(); } catch (_) { /* 이미 사라진 그림판이라 치울 것이 없다 */ }
+    if (st.pen) { try { st.pen.dispose(); } catch (_) { /* 위와 같다 */ } st.pen = null; } /* 선을 긋는 마지막 한 장은 옛 그림판에 묶여 있다. 비워 두면 다음 그림 때 새 그림판으로 다시 짓는다 */
     st.renderer = r; tries = 0; app.glRevived = (app.glRevived || 0) + 1; watch(cv); repaint();
   };
   const check = () => { clearTimeout(timer); if (!st || app.dead) return; /* 처음으로 돌아가 끝난 판은 새 판에 맡긴다 */ if (!lostNow()) { if (st.lost) repaint(); return; } st.lost = true; timer = setTimeout(() => { if (document.hidden) return; if (lostNow()) revive(); else repaint(); }, 1800); };
