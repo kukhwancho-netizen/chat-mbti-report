@@ -1038,6 +1038,7 @@ def t_bundle(br, tmp, shots, out):
 # ---------- slow ----------
 WATCH = """(() => { const T = window.__t = { samples: [] }; const tick = () => { const l = document.getElementById('loading'), f = document.getElementById('ld-fill'), s = document.getElementById('ld-step'), now = Math.round(performance.now());
   if (l && !T.title && document.querySelector('.ld-title')) T.title = now; if (!T.out && (!l || l.classList.contains('out'))) T.out = now;
+  const g = document.querySelector('.draw-ask.on [data-a=draw-go]'); if (g && !T.ask) { T.ask = now; setTimeout(() => g.click(), 400); } /* 첫 인사 앞의 「어떤 그림으로 볼까」: 처음 누를 수 있는 때로 적고 기본 그림으로 넘어간다 */
   const b = document.querySelector('.bubble.on'); if (b && !T.bubble) T.bubble = now; if (!T.wait && document.querySelector('.bubble.wait')) T.wait = now;
   if (l && !T.out) { const key = (f ? f.style.width : '') + '|' + (s ? s.textContent : ''); const last = T.samples[T.samples.length - 1]; if (!last || last[1] !== key) T.samples.push([now, key]); }
   if (!T.wait || now < (T.wait + 200)) requestAnimationFrame(tick); }; requestAnimationFrame(tick); })();"""
@@ -1063,7 +1064,7 @@ def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False, nosw=False):
             T = pg.evaluate("window.__t"); paint = pg.evaluate("(performance.getEntriesByType('paint').find((e) => e.name === 'first-contentful-paint') || {}).startTime || null")
             gaps = [b[0] - a[0] for a, b in zip(T['samples'], T['samples'][1:])] + ([T['out'] - T['samples'][-1][0]] if T['samples'] else [])
             log = [x for x in server_log(base) if x['status'] == 200]
-            run = {'first_paint_ms': paint and round(paint), 'loading_gone_ms': T['out'], 'can_tap_ms': T['bubble'], 'first_line_done_ms': T['wait'], 'progress_steps': len(T['samples']), 'longest_still_ms': max(gaps) if gaps else None, 'files': len(log), 'kb': round(sum(x['bytes'] for x in log) / 1024)}
+            run = {'first_paint_ms': paint and round(paint), 'loading_gone_ms': T['out'], 'can_tap_ms': T.get('ask') or T['bubble'], 'first_bubble_ms': T['bubble'], 'first_line_done_ms': T['wait'], 'progress_steps': len(T['samples']), 'longest_still_ms': max(gaps) if gaps else None, 'files': len(log), 'kb': round(sum(x['bytes'] for x in log) / 1024)}
             rep['runs'].append(run); print(json.dumps(run, ensure_ascii=False), flush=True); pg.close(); ctx.close()
         mid = lambda k: sorted(r[k] for r in rep['runs'])[len(rep['runs']) // 2]
         rep['median'] = {k: mid(k) for k in ('first_paint_ms', 'loading_gone_ms', 'can_tap_ms', 'longest_still_ms', 'kb')}
