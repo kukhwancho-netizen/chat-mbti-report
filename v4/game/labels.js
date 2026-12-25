@@ -39,6 +39,12 @@ export function recallCompare(E, forecast, mem, untilAge) {
   try { c = E.saju.comparePeriods(fc.filter(f => f.ageFrom <= asked.to), list, { untilAge: Math.min(untilAge, asked.to) }); } catch (_) { c = null; }
   c = { ...(c || { items: [], hits: 0, misses: 0, unforeseen: 0, chance: null, text: '' }) }; c.later = fc.filter(f => f.ageFrom > asked.to); c.asked = asked; c.answered = list.length > 0; return c;
 }
+// 떠올린 말(r)과 고른 길(c)을 견준 한 줄. 어느 한쪽이 꼭 가운데(0)면 기울었다고도, 닮거나 어긋났다고도 하지 않는다.
+export function leanPair(r, c) {
+  const side = (v) => (v.lean > 0 ? c.plus || '한쪽' : v.lean < 0 ? c.minus || '다른 쪽' : '가운데'), said = side(r), chose = side(c);
+  if (!r.lean || !c.lean) return { badge: '반반', cls: '', said, chose };
+  return r.lean > 0 === c.lean > 0 ? { badge: '닮음', cls: 'hit', said, chose } : { badge: '어긋남', cls: 'miss', said, chose };
+}
 // 견준 글 아래에 덧붙이는 한 줄. 우연을 셈했으면(chance) 그 이야기는 견준 글(text)이 이미 하므로 비우고, 셈하지 못했을 때만 까닭을 적는다.
 export const chanceLine = (c) => (c && c.chance != null ? '' : '기억이 적어 우연히 겹칠 가능성은 셈하지 않았습니다.');
 // 길 고르기에 적는 걸음 수와 걸리는 때. 걸음은 진행 표시와 같은 기준(고르는 장면 + 고장마다 우물 하나)으로 plan에서 센다. 분은 어림이다(고르는 장면 40초, 우물 물음 15초, 고장 넘어가기 25초).

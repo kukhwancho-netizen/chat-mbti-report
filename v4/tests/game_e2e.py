@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|deep|keeps|sweep|leap|unknown|dawn|room|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|resting|deep|keeps|sweep|leap|unknown|dawn|room|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -1108,6 +1108,24 @@ def main():
                     wide = pg.evaluate("[...document.querySelectorAll('#panel-temper .sc')].filter(e => { const q = e.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth + .5; }).length"); assert wide == 0
                     pg.locator('.res-top [data-a=cards]').click(); wait_js(pg, "!!document.querySelector('.cards .pcard')", 10); r.checks(); r.close(); r.ctx.close()
                 print(json.dumps(rep, ensure_ascii=False, indent=1))
+            if want('resting'):  # 결과가 화면을 덮는 동안 뒤의 3D는 쉰다. 더 걷기·처음부터로 나가면 다시 그리고, 그림이 비지 않고, 누르면 먹는다
+                from PIL import Image, ImageStat
+                import io
+                DRAWN = "async () => { const st = __app.stage, a = st.renderer.info.render.frame; await new Promise((r) => setTimeout(r, 1500)); return { paused: st.paused, n: st.renderer.info.render.frame - a }; }"
+                def full(pg):  # 글과 단추를 걷고 그림판만 본다. 한 빛깔이면 빈 그림이다
+                    pg.evaluate("document.getElementById('ui').style.visibility = 'hidden'"); time.sleep(.4); im = Image.open(io.BytesIO(pg.screenshot())).convert('L'); pg.evaluate("document.getElementById('ui').style.visibility = ''"); return round(ImageStat.Stat(im).stddev[0], 1)
+                rep = {}
+                r = Run(br, base, 'resting', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', a.shots); r.keep_cards = True; pg = r.pg; pg.goto(r.url); pg.wait_for_selector('.cards .pcard', state='attached', timeout=60000); time.sleep(1.5)
+                rep['cards'] = pg.evaluate(DRAWN); pg.locator('.cards [data-a=detail]').click(); wait_js(pg, "!!document.querySelector('.res.on')", 20); time.sleep(.8); rep['detail'] = pg.evaluate(DRAWN)
+                pg.locator('.res [data-a=cards]').click(); wait_js(pg, "!!document.querySelector('.cards.on')", 20); time.sleep(.6); rep['cards_again'] = pg.evaluate(DRAWN); pg.locator('.cards [data-a=detail]').click(); wait_js(pg, "!!document.querySelector('.res.on')", 20)
+                for k in ('cards', 'detail', 'cards_again'): assert rep[k] == {'paused': True, 'n': 0}, (k, rep[k])
+                pg.evaluate("document.querySelector('[data-a=more]').scrollIntoView({block:'center'})"); time.sleep(.3); pg.locator('[data-a=more]').click(); wait_js(pg, "!document.querySelector('.res') && !document.getElementById('fade').classList.contains('on')", 40); time.sleep(1.5)
+                rep['more'] = pg.evaluate(DRAWN); rep['more_picture'] = full(pg); r.shot('more'); assert not rep['more']['paused'] and rep['more']['n'] > 10 and rep['more_picture'] > 8, rep
+                r.close()
+                r = Run(br, base, 'resting2', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', a.shots); pg = r.pg; pg.goto(r.url); r.until(lambda p: p['res'], timeout=60, advance=False); time.sleep(.8)
+                r.more_walk(); rep['back'] = pg.evaluate(DRAWN); assert rep['back'] == {'paused': True, 'n': 0}, rep['back']  # 우물에서 눌러 답하고 결과로 돌아오면 다시 쉰다
+                pg.locator('.res [data-a=again]').click(); r.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False); time.sleep(2)
+                rep['again'] = pg.evaluate(DRAWN); rep['again_picture'] = full(pg); r.shot('again'); assert not rep['again']['paused'] and rep['again']['n'] > 10 and rep['again_picture'] > 8, rep; r.close(); out['resting'] = rep
             if want('draws'):  # 그림 고르기: 첫 장면의 카드 셋, 멈춤 창에서 바꾸기, 키보드, 건너뛰기, 결과까지 이어지기, 남는 것 없음, 답·씨앗·글은 그림과 상관없음
                 rep = out['draws'] = {}
                 r = Run(br, base, 'draws', (390, 844), 'q=high&nosw=1&round=7&plan=first', a.shots); r.keep_draw = True; pg = r.pg; pg.goto(r.url); r.until(lambda p: p['draw'], timeout=60); time.sleep(.8); r.shot('draw_ask')

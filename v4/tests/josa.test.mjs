@@ -9,7 +9,7 @@ import { personaDetails } from '../engine/persona-details.js';
 import { computeSaju, comparePeriods, details } from '../engine/saju.js';
 import { play, playWell } from './persona.sim.mjs';
 import { josa, withJosa } from '../engine/josa.js';
-import { chanceLine } from '../game/labels.js';
+import { chanceLine, leanPair } from '../game/labels.js';
 import { TERM_NAMES } from '../engine/saju-calendar.js';
 import { ELEMENT_KO, STEMS, BRANCHES, gzKo } from '../engine/saju-chart.js';
 import { utcText } from '../engine/saju-details.js';
@@ -138,4 +138,10 @@ test('어울린 기억이 하나도 없으면 우연 이야기를 하지 않고,
     const r = computeSaju({ minute: 0, gender: 'F', hour, ...o }); assert.equal(r.method.dst, true); const t = strings(details(r)).join('\n');
     assert.equal(/한 시간을 빼고 시주를 정했습니다/.test(t), hour !== null); assert.equal(/시주는 정하지 않았고/.test(t), hour === null);
   }
+});
+
+test('떠올린 말과 고른 길 가운데 하나가 꼭 가운데면 한쪽으로 기울었다고 하지 않는다', () => {
+  const P2 = { plus: '바깥', minus: '안' }, at = (a, b) => leanPair({ lean: a }, { ...P2, lean: b });
+  assert.deepEqual(at(.4, .2), { badge: '닮음', cls: 'hit', said: '바깥', chose: '바깥' }); assert.deepEqual(at(-.4, .2), { badge: '어긋남', cls: 'miss', said: '안', chose: '바깥' }); assert.equal(at(-.1, -.2).badge, '닮음');
+  assert.deepEqual(at(0, .2), { badge: '반반', cls: '', said: '가운데', chose: '바깥' }); assert.deepEqual(at(-.3, 0), { badge: '반반', cls: '', said: '안', chose: '가운데' }); assert.equal(at(0, -0).badge, '반반');
 });

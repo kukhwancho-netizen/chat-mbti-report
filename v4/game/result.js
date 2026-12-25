@@ -8,7 +8,7 @@ import { PEN } from './pen.js';
 import { paintPage } from './draw.js';
 import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
-import { summarize, twoLines, TIER_KO, altKind, dstLine, chanceLine } from './labels.js';
+import { summarize, twoLines, TIER_KO, altKind, dstLine, chanceLine, leanPair } from './labels.js';
 import { imageSaver, linkText } from './share.js';
 import { stampOwner } from './owner.js';
 import { ownHtml, wireOwn } from './credits.js';
@@ -31,6 +31,11 @@ function range(v, left, right) {
 
 // 결과는 카드부터 본다. 「자세한 풀이」를 누르면 네 갈래 풀이로 가고, 거기서 다시 카드로 돌아올 수 있다.
 export async function showResult(app) {
+  // 결과가 화면을 다 덮는 동안 뒤의 3D 그림은 쉰다(읽는 내내 그리면 기기가 뜨거워진다). 나갈 때는 들어올 때의 상태로 되돌린다: 멈춤 창에서 연 지난 여정은 멈춘 채로, 더 걷기와 처음부터는 다시 움직인다
+  const st = app.stage, was = st ? st.paused : false; if (st) st.paused = true;
+  try { return await resultPages(app); } finally { if (st) st.paused = was; }
+}
+async function resultPages(app) {
   for (;;) {
     if (!app.cardsSeen) { const { showCards } = await import('./cards.js'); const r = await showCards(app); app.cardsSeen = true; if (r === 'more') return 'more'; }
     const r = await showDetail(app); if (r === 'cards') { app.cardsSeen = false; continue; } return r; /* 더 걷고 돌아오면 달라진 자리를 알리는 풀이부터 보인다 */
@@ -61,7 +66,7 @@ function showDetail(app) {
     const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.plus) || TRAIT[k][2], (v && v.minus) || TRAIT[k][1])}</div>`; }).join('');
     // 말로 떠올린 나 × 길에서 고른 나
     let cmpRows = ''; const src = P && P.sources;
-    if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !((r.seen ?? r.n) > 0) || !((c.seen ?? c.n) > 0)) continue; const same = Math.sign(r.lean) === Math.sign(c.lean), nm = c.name || (grp === 'axes' ? k : names[k][0]), side = (v) => v.lean > 0 ? (c.plus || '한쪽') : (c.minus || '다른 쪽'); cmpRows += `<li><b class="${same ? 'hit' : 'miss'}">${same ? '닮음' : '어긋남'}</b><span><strong>${esc(nm)}</strong> <br>떠올린 말은 ${esc(side(r))}, 고른 길은 ${esc(side(c))}</span></li>`; }
+    if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !((r.seen ?? r.n) > 0) || !((c.seen ?? c.n) > 0)) continue; const nm = c.name || (grp === 'axes' ? k : names[k][0]), w = leanPair(r, c); cmpRows += `<li><b class="${w.cls}">${w.badge}</b><span><strong>${esc(nm)}</strong> <br>떠올린 말은 ${esc(w.said)}, 고른 길은 ${esc(w.chose)}</span></li>`; }
     const fuseBlock = (title, arr, note = '') => list(arr).length ? `<section class="pg"><p class="kick">${chip('both')}</p><h2>${title}</h2>${note ? `<p class="fine maybe">${note}</p>` : ''}${list(arr).map(x => `<div class="card"><p>${esc(txt(x))}</p><div class="bs">${basis(x, 'saju', 'saju')}${basis(x, 'choices', 'choice')}${basis(x, 'sajuBasis', 'saju')}${basis(x, 'choiceBasis', 'choice')}</div></div>`).join('')}</section>` : '';
     const notes = list(P && P.notes).filter(n => !/정식|성격검사|심리검사|다시 걸으면/.test(String(n))); // 같은 안내를 두 번 하지 않는다(엔진의 「옅은 글자는 … 다시 걸으면 바뀔 수 있습니다」는 네 글자 아래의 STORY.lettersNote 한 줄로 합쳤다)
     // 깊은 우물: 길을 다 걸은 뒤 주제 하나를 골라 열두 가지를 더 답한다. 연 우물은 아래에 결과를 적는다.
