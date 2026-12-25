@@ -78,7 +78,9 @@ export class Stage {
   inkStep(dt, snap = false) { const w = this.inkWant; if (!w) return; const go = (u, v, s) => { const d = v - u.value; u.value = snap || Math.abs(d) < dt * s ? v : u.value + Math.sign(d) * dt * s; }; go(INKU.uWet, w.wet, 2.4); go(INKU.uDark, w.dark, .85); go(INKU.uStar, w.star, 1); }
   inkMood() { const n = nightOf(this.mood), v = drawValues(PEN.draw, n); this.inkWant = { ...v, star: Math.max(n, v.dark * .6) }; INKU.uMoon.value = n > .5 ? 1 : 0; skyPigments(this.mood); }
   /** 멈춰 있을 때 한 장만 다시 그린다(그림을 바꿨을 때) */
-  redraw() { this.inkStep(0, true); this.pen.render(this.scene, this.camera, 0); }
+  /** 기기가 그림판을 거두어 가 새로 깔면(phone.js) 펜도 새 그림판에 다시 쥔다 */
+  penReady() { if (this.pen && this.pen.r !== this.renderer) { try { this.pen.dispose(); } catch (_) { /* 사라진 그림판의 것 */ } this.pen = null; } if (!this.pen) this.pen = new Pen(this.renderer, WASH.u.uWashTex); }
+  redraw() { this.inkStep(0, true); this.penReady(); this.pen.render(this.scene, this.camera, 0); }
   washFail() { this.washBad = false; if (PEN.on) return this.penFail(); if (!WASH.on) return; washOff([this.scene]); this.fill.intensity = .6; this.applyMood(this.mood); }
   washSize() { WASH.u.uPx.value = this.renderer.getPixelRatio(); WASH.u.uVH.value = this.renderer.getDrawingBufferSize(V2).y; }
   get portrait() { return this.w / this.h < .9; }
@@ -262,7 +264,7 @@ export class Stage {
       m.beam.material.opacity = clamp(.22 + pulse * .12 + m.k * .3); m.beam.position.y = .5 + (still ? 0 : Math.sin(t * 1.4 + m.ph) * .08); m.g.visible = m.k > -.95;
     }
     this.syncCam(t); if (this.onFrame) this.onFrame(dt, t);
-    if (PEN.on) { this.inkStep(dt, still); if (!this.pen) this.pen = new Pen(this.renderer, WASH.u.uWashTex); this.pen.samples = this.tier > 2 ? 0 : 4; if (!this.pen.render(this.scene, this.camera, still ? 0 : Math.floor(t * 1.6) % 3)) { this.penFail(); this.renderer.render(this.scene, this.camera); } } else this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
+    if (PEN.on) { this.inkStep(dt, still); this.penReady(); this.pen.samples = this.tier > 2 ? 0 : 4; if (!this.pen.render(this.scene, this.camera, still ? 0 : Math.floor(t * 1.6) % 3)) { this.penFail(); this.renderer.render(this.scene, this.camera); } } else this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
     // 화질 자동 조절: 느리면 한 단계씩 낮춘다
     if (raw > 0 && raw < 500) { this.frames.push(raw); if (this.frames.length >= 60) { const avg = this.frames.reduce((a, b) => a + b, 0) / this.frames.length; this.fps = 1000 / avg; this.frames = []; this.fpsLog = (this.fpsLog || []).concat([Math.round(this.fps * 10) / 10]).slice(-40); if (!this.locked && avg > 34 && this.tier < TIERS.length - 1) { this.tier++; this.applyTier(); this.resize(); } } }
   }
