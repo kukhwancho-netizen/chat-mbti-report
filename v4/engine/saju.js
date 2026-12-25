@@ -205,7 +205,7 @@ export function computeSaju(raw) {
     for (const { i, first, end } of groups.values()) {
       const step = ch.mod(i.day - idx.day + 30, 60) - 30, side = i.month !== idx.month ? `${inside.name} 절입 ${inside === ym.prev ? '전' : '뒤'}` : '';
       if (!step && !side) continue;
-      const e = step > 0 ? first : end, span = step > 0 ? `${first.again ? '시계를 되돌린 뒤 ' : ''}${say(first.m)}부터 자정 사이` : end.m ? `자정부터 ${say(end.m)} 사이` : '0시 정각', which = step > 0 ? '다음 날' : '전날';
+      const e = step > 0 ? first : end, span = step > 0 ? `${first.again ? '시계를 되돌린 뒤 ' : ''}${say(first.m)}부터 자정 사이` : end.m || end.again ? `자정부터 ${end.again ? '시계를 되돌린 뒤 ' : ''}${say(end.m)} 사이` : '0시 정각', which = step > 0 ? '다음 날' : '전날';
       const why = [], kinds = [];
       if (step) {
         const from = edge(j - (step < 0 ? 1 : 0), nightHour);

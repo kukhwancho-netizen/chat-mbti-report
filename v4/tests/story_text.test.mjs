@@ -315,8 +315,8 @@ test('숲: 장터 때의 낱말이 숲에 딸린 글 어디에도 남지 않았�
 });
 
 test('숲: 답 글은 장소와 물건 이름만 바뀌었다 — 동사와 가르는 낱말은 그대로', () => {
-  assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리가 익는다는 나무 속에 들어가 본다', '늘 먹던 수프 솥 앞에서 옆 손님과 나란히 앉는다', '버섯에 올라앉아 숲이 돌아가는 모양을 본다']);
-  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), '795d170d3a709c6c', '숲의 답 글이 바뀌었다');
+  assert.deepEqual(SCENE_BY_ID.market_tent.choices.map((c) => c.label), ['소리가 익는다는 나무 속에 들어가 본다', '늘 먹던 수프 솥 앞에 옆 손님과 나란히 앉는다', '버섯에 올라앉아 숲이 돌아가는 모양을 본다']);
+  assert.equal(sha(market.map((s) => s.choices.map((c) => c.label))), '71cbc85e2441b20a', '숲의 답 글이 바뀌었다');
   // 가르는 낱말
   for (const [scene, id, re] of [['market_tent', 'tent', /소리가 익는다는 .*들어가 본다$/], ['market_tent', 'soup', /^늘 먹던 .*옆 손님과 나란히 앉는다$/], ['market_tent', 'watch', /올라앉아 .*모양을 본다$/],
     ['market_lost', 'back', /아까 지나온 .*되짚어 간다$/], ['market_lost', 'alley', /모르는 샛길로 가 본다$/], ['market_drum', 'play', /처음 듣는 가락에 맞춰 친다$/], ['market_drum', 'listen', /끝날 때까지 듣는다$/], ['market_drum', 'request', /자장가로 듣던 노래를 청한다$/],

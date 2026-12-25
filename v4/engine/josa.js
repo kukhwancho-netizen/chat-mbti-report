@@ -1,6 +1,6 @@
 // 받침에 맞는 토씨. 화면과 엔진이 모두 이 파일 하나를 쓴다.
 // 한글이 아니면 숫자는 읽는 소리로, 그 밖에는 받침이 없는 것으로 본다. 끝에 붙은 따옴표·괄호와 한자 풀이 「갑인(甲寅)」의 괄호 속은 건너뛴다.
-const bare = (word) => String(word || '').replace(/\([一-鿿]+\)$/, '').replace(/[\s"'”’」』)\]!?.,~]+$/g, '');
+const QUOTE = /[\s"'”’」』\]!?.,~]+$/, bare = (word) => String(word || '').replace(QUOTE, '').replace(/\([一-鿿]+\)$/, '').replace(/[\s"'”’」』)\]!?.,~]+$/, '');
 const endsRieul = (word) => { const w = bare(word), c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 === 8 : /[178lLrR]$/.test(w); };
 export function hasBatchim(word) {
   const w = bare(word), ch = w.charCodeAt(w.length - 1); if (!w) return false;

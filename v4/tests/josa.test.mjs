@@ -14,6 +14,8 @@ import { ELEMENT_KO, STEMS, BRANCHES, gzKo } from '../engine/saju-chart.js';
 import { utcText } from '../engine/saju-details.js';
 import { resultCards } from '../engine/persona-cards.js';
 import { BLANK_BOTH } from '../engine/persona-cards-text.js';
+import { GRAINS } from '../engine/persona-grains.js';
+import { FACETS } from '../engine/persona-facets.js';
 
 const hasFinal = (ch) => { const c = ch.charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
 const rieul = (ch) => (ch.charCodeAt(0) - 0xac00) % 28 === 8;
@@ -72,7 +74,7 @@ test('끼워 넣는 값을 모두 넣어 본다: 절기 24, 오행, 육십갑자
   const words = [...TERM_NAMES, ...Object.values(ELEMENT_KO), ...Array.from({ length: 60 }, (_, i) => gzKo(i)), ...Array.from({ length: 60 }, (_, i) => `${gzKo(i)}(${STEMS[i % 10]}${BRANCHES[i % 12]})`), '서머타임', '서울의 경도', '계절별 해시계 차이', '물', '길'];
   assert.equal(TERM_NAMES.length, 24);
   for (const w of words) for (const pair of ['은/는', '이/가', '을/를', '으로/로']) good(w, pair);
-  assert.equal(withJosa('입추', '이/가'), '입추가'); assert.equal(withJosa('물', '으로/로'), '물로'); assert.equal(withJosa('갑인(甲寅)', '과/와'), '갑인(甲寅)과'); assert.equal(withJosa('「하는 힘」', '이/가'), '「하는 힘」이');
+  assert.equal(withJosa('입추', '이/가'), '입추가'); assert.equal(withJosa('물', '으로/로'), '물로'); assert.equal(withJosa('갑인(甲寅)', '과/와'), '갑인(甲寅)과'); assert.equal(withJosa('「하는 힘」', '이/가'), '「하는 힘」이'); assert.equal(withJosa('「갑인(甲寅)」', '이/가'), '「갑인(甲寅)」이');
   assert.deepEqual([...'0123456789'].map((d) => josa(d, '이/가')).join(''), '이이가이가가이이이가');
 });
 
@@ -103,15 +105,19 @@ test('성향 「자세히 보기」: 조금 기운 값에 토씨가 겹치지 �
 });
 
 test('결과 글의 앞뒤가 맞는다: 눈금의 근거는 「…때」로 끝나고, 읽은 결을 만나지 않았다고 하지 않고, 답이 모자란 칸에 엇갈렸다고 하지 않는다', () => {
-  const engine = P.createEngine(); let acts = 0, thin = 0, soft = 0;
+  const engine = P.createEngine(); let acts = 0, thin = 0, soft = 0, met = 0;
   for (const plan of [PLANS.first, PLANS.short, PLANS.full]) for (let i = 0; i < 40; i++) {
     const r = engine.result(play(engine, { plan, who: ['mixed', 'clear'][i % 2], how: 'near', i, salt: 5 }).s), ds = personaDetails(r);
     for (const g of r.grains.items) for (const b of g.basis) if (b.choiceId) { acts++; assert.ok(/ 때$/.test(b.moment), b.moment); }
+    // 만나지 않았다고 적은 결에는, 스무 결에서 이미 읽은 것이 하나도 없다
+    const none = ds.find((x) => x.id === 'facets').items.find((x) => x.name === '아직 만나지 않은 결');
+    for (const g of r.grains.items.filter((x) => x.seen > 0)) for (const k of (GRAINS.find((x) => x.id === g.id).from ?? [])) { const [d, id] = k.replace(/^-/, '').split('.'), f = FACETS[d].find((x) => x.id === id); met++; assert.ok(!none || !none.meaning.includes(`「${f.plus.name}${f.minus ? ` / ${f.minus.name}` : ''}」`), `${k}: ${none?.meaning}`); }
+    const empty = resultCards(r).find((c) => c.id === 'daily' || c.kind === 'daily')?.items.some((x) => x.tier === 'open');
     const both = [...Object.keys(r.axes), ...Object.keys(r.traits)].some((d) => (r.axes[d] ?? r.traits[d]).tier === 'open' && [1, -1].every((s) => r.evidence.some((e) => e.dim === d && e.pull * s > 0)));
-    if (!both) { thin++; for (const t of strings(resultCards(r))) assert.ok(!BLANK_BOTH.test(t), t); }
+    if (!both) { if (empty) thin++; for (const t of strings(resultCards(r))) assert.ok(!BLANK_BOTH.test(t), t); }
     const four = ds.find((x) => x.id === 'letters').summary; if (Object.values(r.axes).some((a) => a.tier === 'leaning') && /^[EI][SN][TF][JP]/.test(four)) { soft++; assert.match(four, /조금 기움/); }
   }
-  assert.ok(acts > 100 && soft > 0, `${acts} ${thin} ${soft}`);
+  assert.ok(acts > 100 && soft > 0 && met > 100 && thin > 0, `${acts} ${thin} ${soft} ${met}`);
 });
 
 test('절기와 붙은 시각, 0시 한 순간, 보정한 밤의 글이 서로 어긋나지 않는다', () => {
