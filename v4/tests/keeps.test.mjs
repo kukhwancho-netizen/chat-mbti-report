@@ -42,7 +42,7 @@ test('이름 표는 엔진의 장면·답과 하나씩 맞는다: 고장의 마�
   let answers = 0; const per = {};
   for (const id of LAST) { const sc = SCENE_BY_ID[id], row = KEEP_NAMES[id]; assert.deepEqual(Object.keys(row.names).sort(), sc.choices.map((c) => c.id).sort(), id); answers += sc.choices.length; (per[sc.region] ??= [0, 0])[0]++; per[sc.region][1] += sc.choices.length; }
   assert.equal(LAST.size, 37); assert.equal(answers, 113);
-  // 내가 센 값: 장터와 다리, 주막은 맛보기 길의 들머리 장면까지 든다
+  // 내가 센 값: 숲과 다리, 달은 맛보기 길의 들머리 장면까지 든다
   assert.deepEqual(per, { market: [8, 24], bridge: [7, 22], inn: [6, 19], stairs: [4, 12], ferry: [4, 12], flood: [4, 12], starpass: [4, 12] });
   assert.deepEqual(Object.keys(KEEP_TAIL), IDS); assert.deepEqual(Object.keys(NEXT.pocket.shape), IDS); assert.deepEqual(Object.keys(KEEP_ART), IDS);
 });
@@ -60,7 +60,7 @@ test('이름은 그 답의 글에 있는 행동으로만 짓는다: 적어 둔 �
 });
 
 test('꼬리는 고장마다 한 가지이고, 한 장면의 이름들은 같은 꼴이다(「~던 + 고장의 꼬리」)', () => {
-  assert.deepEqual(KEEP_TAIL, { market: '던 소리', bridge: '던 널', inn: '던 밤의 그림자', stairs: '던 자리의 풀씨', ferry: '던 날의 반짝이', flood: '던 날의 노래', starpass: '던 때의 빛' });
+  assert.deepEqual(KEEP_TAIL, { market: '던 소리', bridge: '던 발판', inn: '던 밤의 그림자', stairs: '던 자리의 풀씨', ferry: '던 날의 반짝이', flood: '던 날의 노래', starpass: '던 때의 빛' });
   for (const [id, row] of Object.entries(KEEP_NAMES)) { const region = SCENE_BY_ID[id].region, tail = KEEP_TAIL[region];
     for (const [cid, [name]] of Object.entries(row.names)) { assert.ok(name.endsWith(tail), `${id}/${cid}: ${name}`); const head = name.slice(0, -tail.length); assert.ok(head.length >= 3 && !/던/.test(head.slice(-1)), `${id}/${cid}: ${name}`); assert.equal(name.split('던 ').length >= 2, true); }
     // 쪽지에 적는 「어느 장면에서 왔는지」: 장면 설명에 있는 것만 말한다(두 글자 넘게 겹친다)
@@ -74,23 +74,23 @@ test('꼬리는 고장마다 한 가지이고, 한 장면의 이름들은 같은
 
 const WORDS = Object.values(KEEP_NAMES).flatMap((row) => [row.from, ...Object.values(row.names).map((x) => x[0])]);
 const NEW_TEXT = [...WORDS, ...Object.values(KEEP_TAIL), ...Object.values(NEXT.pocket.shape), NEXT.pocket.name, ...NEXT.pocket.rows, NEXT.pocket.first(NEXT.pocket.bottle), NEXT.pocket.second(NEXT.pocket.noMemory), NEXT.restAgain,
-  NEXT.dawnAsk, NEXT.dawnPocket, NEXT.resultHead('일곱'), ...Object.values(NEXT.layer), ...Object.values(NEXT.enter), ...Object.values(NEXT.leave), ...Object.values(NEXT.leaveLight), NEXT.innCousin, NEXT.lampsAt('둘째 겹'), NEXT.lampsLit(3)];
+  NEXT.dawnAsk, NEXT.dawnPocket, NEXT.resultHead('일곱'), ...Object.values(NEXT.layer), ...Object.values(NEXT.enter), ...Object.values(NEXT.leave), ...Object.values(NEXT.leaveLight), NEXT.innCousin, NEXT.lampsAt('둘째 문'), NEXT.lampsLit(3)];
 test('금지 낱말과 평하는 말, 더 좋고 덜 좋음을 가르는 말이 없다', () => {
   const none = (re, why) => { for (const t of NEW_TEXT) assert.ok(!re.test(t), `${why}: ${t}`); };
   none(/표지|징조|운명|팔자|자아|신화|우주|순례|구원|죄|축복|시련|시험|통과|용케|나그네|넘어야|동트기 전에|잃었|되찾|무겁|끝없는|마지막까지|길의 끝|반드시|타고났|진단|검사/, '말투 길잡이의 금지 낱말');
-  none(/내려가|내려간|떨어지|아래로|층|지하|깊은 곳|가장 낮은|소리가 줄|조용해/, '겹은 안쪽이다(위아래와 줄어듦으로 말하지 않는다)');
+  none(/내려가|내려간|떨어지|아래로|층|지하|깊은 곳|가장 낮은|소리가 줄|조용해/, '문은 안쪽으로 이어진다(위아래와 줄어듦으로 말하지 않는다)');
   none(/벚꽃|석등|도리이|기모노|사무라이|닌자/, '일본 느낌');
   none(/그녀|그는 |그가 |그의 |그를 /, '성별 대명사');
   none(/[\u{1F300}-\u{1FAFF}☀-➿]|…|\.\.\./u, '이모지와 말줄임표');
   none(/등급|희귀|레어|전설|도감|수집|컬렉션|보상|획득|해금|달성|개 가운데|중에 \d|\d+\s*\/\s*\d+|새로 얻|귀한|드문|특별|최고|으뜸|더 좋은|덜 좋은|값진|보물/, '등급이나 우열, 모으기로 읽히는 말');
   // 이름과 쪽지 앞머리에는 뒷일이나 됨됨이를 평하는 말이 없다(한 일만 적는다)
   for (const t of WORDS) assert.ok(!/혼나|칭찬|꾸중|잘한|잘못|착한|착하|나쁜|못된|용감|씩씩|비겁|겁쟁이|멋진|훌륭|못난|똑똑|어리석|현명|바보|성공|실패|옳|틀린|다행|아쉽|안타깝|덕분|탓/.test(t), `평하는 말: ${t}`);
-  // 별과 그림자, 밤은 정해 둔 자리에만: 별난(장터 좌판), 그림자와 밤은 주막 것의 꼬리에만 한 번
+  // 별과 그림자, 밤은 정해 둔 자리에만: 별난(숲의 옆 나무), 그림자와 밤은 달 것의 꼬리에만 한 번
   for (const [id, row] of Object.entries(KEEP_NAMES)) { const inn = SCENE_BY_ID[id].region === 'inn';
     assert.ok(!/별(?!난)|그림자|밤/.test(row.from), `${id}: ${row.from}`);
     for (const [name] of Object.values(row.names)) { assert.ok(!/별(?!난)/.test(name), name); assert.equal((name.match(/밤/g) || []).length, inn ? 1 : 0, name); assert.equal((name.match(/그림자/g) || []).length, inn ? 1 : 0, name); } }
   // 꼴의 이름과 그릇의 이름은 정해 준 그대로다
-  assert.deepEqual(NEXT.pocket.shape, { market: '소리 한 병', bridge: '널 한 쪽', inn: '접은 그림자 한 장', stairs: '풀씨 한 알', ferry: '반짝이 한 줌', flood: '노래 한 잎', starpass: '빛 한 병' });
+  assert.deepEqual(NEXT.pocket.shape, { market: '소리 한 병', bridge: '발판 한 조각', inn: '접은 그림자 한 장', stairs: '풀씨 한 알', ferry: '반짝이 한 줌', flood: '노래 한 잎', starpass: '빛 한 병' });
   assert.equal(NEXT.pocket.name, '보따리 겉주머니'); assert.deepEqual(NEXT.pocket.rows, ['올 때부터 들고 있던 것', '길에서 생긴 것']);
 });
 
@@ -131,7 +131,7 @@ test('멈춘 길과 맛보기 길은 지난 만큼만 센다. 하나도 없으�
 });
 
 test('표에 없는 답은 고장의 꼴 이름만 낸다(모자랄 때 이름). 모르는 장면과 우물의 답은 세지 않는다', () => {
-  assert.deepEqual(keepOf('bridge', 'bridge_split', 'no_such'), { region: 'bridge', sceneId: 'bridge_split', choiceId: 'no_such', shape: '널 한 쪽', from: '', name: '', text: '널 한 쪽' });
+  assert.deepEqual(keepOf('bridge', 'bridge_split', 'no_such'), { region: 'bridge', sceneId: 'bridge_split', choiceId: 'no_such', shape: '발판 한 조각', from: '', name: '', text: '발판 한 조각' });
   assert.deepEqual(keepOf('market', 'market_tent', 'toString').name, ''); // 표의 틀에 원래 있는 이름에 속지 않는다
   const mid = SCENES.find((s) => s.kind === 'choice' && s.region === 'stairs' && s.part === 'a'); // 떠날 무렵이 아닌 장면에서 멈춘 기록
   assert.deepEqual(keepsOf([{ sceneId: mid.id, choiceId: mid.choices[0].id }]), [{ region: 'stairs', sceneId: mid.id, choiceId: mid.choices[0].id, shape: '풀씨 한 알', from: '', name: '', text: '풀씨 한 알' }]);
@@ -181,27 +181,27 @@ test('네 가지 더 걷기(우물 하나 더, 짧은 물음 더, 나머지 이�
     const after = answerAll(open(s)); assert.ok(after.history.length > s.history.length, name); assert.deepEqual(keepsOf(after.history), keepsOf(s.history), name); }
 });
 
-// ───────── 겹 ─────────
-test('겹: 고장 하나가 한 겹이고 동트는 고개는 세지 않는다. 짧은 길도 지난 고장의 차례로 센다', () => {
-  assert.equal(LAMPS, 7); assert.deepEqual(IDS.map((id) => layerOf(id)), [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(IDS.map((id) => layerName(id)), ['첫째 겹', '둘째 겹', '셋째 겹', '넷째 겹', '다섯째 겹', '여섯째 겹', '일곱째 겹']);
+// ───────── 문 ─────────
+test('문: 세계 하나가 문 하나이고 이름이 적힌 문은 세지 않는다. 짧은 길도 지난 고장의 차례로 센다', () => {
+  assert.equal(LAMPS, 7); assert.deepEqual(IDS.map((id) => layerOf(id)), [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(IDS.map((id) => layerName(id)), ['첫째 문', '둘째 문', '셋째 문', '넷째 문', '다섯째 문', '여섯째 문', '일곱째 문']);
   for (const plan of Object.values(PLANS)) plan.forEach((p, i) => { assert.equal(layerOf(p.region, plan), i + 1); assert.equal(layerName(p.region, plan), Object.values(NEXT.layer)[i]); });
   assert.equal(layerOf('dawn'), 0); assert.equal(layerName('dawn'), ''); assert.equal(layerOf('stairs', PLANS.first), 0); assert.equal(layerOf(undefined), 0);
   assert.deepEqual(lamps(3), [true, true, true, false, false, false, false]); assert.deepEqual(lamps(0).filter(Boolean), []); assert.equal(lamps(99).filter(Boolean).length, 7); assert.equal(lamps(-2).length, 7);
-  assert.equal(lampsLabel(2), '일곱 겹 가운데 둘째 겹'); assert.equal(lampsLabel(3, false), '등불 일곱 가운데 3개가 켜져 있다'); assert.equal(lampsLabel(0), '등불 일곱 가운데 0개가 켜져 있다');
+  assert.equal(lampsLabel(2), '일곱 문 가운데 둘째 문'); assert.equal(lampsLabel(1), '일곱 문 가운데 첫째 문'); assert.equal(lampsLabel(3, false), '등불 일곱 가운데 3개가 켜져 있다'); assert.equal(lampsLabel(0), '등불 일곱 가운데 0개가 켜져 있다');
   assert.equal(walkedCount([]), 0); assert.equal(walkedCount(walk(PLANS.first, 0, HABITS[0]).history), 3); assert.equal(walkedCount([{ sceneId: 'market_recall', itemId: 'q' }]), 0);
 });
 
-test('문패: 작은 글(겹), 켜진 등불 수, 들어설 때의 한 줄. 동트는 고개에는 겹 번호와 한 줄이 없다', () => {
+test('문패: 작은 글(문), 켜진 등불 수, 들어설 때의 한 줄. 이름이 적힌 문에는 문 번호와 한 줄이 없다', () => {
   for (const [i, id] of IDS.entries()) assert.deepEqual(doorplate(id), { layer: NEXT.layer[id], on: i + 1, line: NEXT.enter[id] });
   assert.deepEqual(doorplate('dawn', { walked: 3 }), { layer: '', on: 3, line: '' }); assert.deepEqual(doorplate('dawn'), { layer: '', on: 7, line: '' }); assert.deepEqual(doorplate('dawn', { plan: PLANS.first }), { layer: '', on: 3, line: '' });
-  // 머무는 시간은 글 길이에 맞춘다: 바탕 1.7초 + 한 줄만큼(고장마다 0.5~0.9초), 많아야 3.2초
-  assert.equal(plateHold(''), 1700); for (const id of IDS) { const ms = plateHold(doorplate(id).line); assert.ok(ms >= 2200 && ms <= 2600, `${id}: ${ms}`); } assert.equal(plateHold('가'.repeat(200)), 3200);
-  // 곰의 사촌: 장터에서 상인을 만났고 주막의 첫 장면이 셈을 치르는 자리일 때만
+  // 머무는 시간은 글 길이에 맞춘다: 바탕 1.7초 + 한 줄만큼(고장마다 0.5~1.1초), 많아야 3.2초
+  assert.equal(plateHold(''), 1700); for (const id of IDS) { const ms = plateHold(doorplate(id).line); assert.ok(ms >= 2200 && ms <= 2800, `${id}: ${ms}`); } assert.equal(plateHold('가'.repeat(200)), 3200);
+  // 곰의 사촌: 숲에서 열매지기 곰을 만났고 달의 첫 장면이 셈을 치르는 자리일 때만
   const bill = SCENE_BY_ID.inn_bill, met = [{ sceneId: 'market_errands', choiceId: 'order' }], alone = [{ sceneId: 'market_coin', choiceId: 'moon' }];
   assert.equal(doorplate('inn', { scene: bill, history: met }).line, `${NEXT.enter.inn} ${NEXT.innCousin}`);
-  assert.equal(doorplate('inn', { scene: bill, history: alone }).line, NEXT.enter.inn, '장터에서 상인을 못 만났다');
+  assert.equal(doorplate('inn', { scene: bill, history: alone }).line, NEXT.enter.inn, '숲에서 열매지기 곰을 못 만났다');
   assert.equal(doorplate('inn', { scene: SCENE_BY_ID.inn_book, history: met }).line, NEXT.enter.inn, '셈을 치르는 자리가 아니다');
-  assert.equal(doorplate('inn', { scene: bill, history: [...met, { sceneId: 'inn_silent', choiceId: 'talk' }] }).line, NEXT.enter.inn, '주막의 첫 장면이 아니다');
+  assert.equal(doorplate('inn', { scene: bill, history: [...met, { sceneId: 'inn_silent', choiceId: 'talk' }] }).line, NEXT.enter.inn, '달의 첫 장면이 아니다');
   assert.equal(doorplate('inn', { scene: { ...bill, cast: bill.cast.map((c) => (c.id === 'host' ? { ...c, role: 'traveler' } : c)) }, history: met }).line, NEXT.enter.inn, '주인이 상인 차림이 아니다');
   assert.equal(doorplate('inn', { history: met }).line, NEXT.enter.inn); assert.ok(plateHold(doorplate('inn', { scene: bill, history: met }).line) <= 3200);
 });

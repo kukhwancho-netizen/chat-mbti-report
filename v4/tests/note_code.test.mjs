@@ -293,9 +293,10 @@ test('주소 지우기: # 뒤를 떼고, 엽서를 연 창에서는 물음표 �
 test('받는 화면과 보내는 종이는 기기에 쓰지 않고, 주소에서 온 글자를 그대로 찍지 않는다', () => {
   const strip = (s) => s.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '');
   const note = strip(read('../game/note.js')), share = strip(read('../game/share.js')), boot = strip(read('../game/boot.js'));
-  for (const [f, src] of [['note.js', note], ['share.js', share], ['boot.js', boot]]) assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|caches\.|\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket|BroadcastChannel|window\.name|postMessage/.test(src), `${f}: 기기나 밖으로 쓰는 길이 있다`);
+  const owner = strip(read('../game/owner.js')); assert.ok(!/\bimport\b|\brequire\(|document\.|window\.|location|navigator/.test(owner), 'owner.js는 이름과 해, 그것을 글과 그림에 적는 함수만 든다(다른 파일을 부르지 않고 창과 문서를 건드리지 않는다)');
+  for (const [f, src] of [['note.js', note], ['share.js', share], ['boot.js', boot], ['owner.js', owner]]) assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|caches\.|\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket|BroadcastChannel|window\.name|postMessage/.test(src), `${f}: 기기나 밖으로 쓰는 길이 있다`);
   // 받는 화면은 3D 묶음과 카드 화면을 부르지 않는다(게임이 다 열리기 전에 뜬다)
-  assert.deepEqual([...note.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort(), ['../engine/persona-cards-note.js', '../engine/scenes.js', './card-front.js', './labels.js', './story.js', './ui.js']);
+  assert.deepEqual([...note.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort(), ['../engine/persona-cards-note.js', '../engine/scenes.js', './card-front.js', './labels.js', './owner.js', './story.js', './ui.js']); // owner.js: 권리 줄에 찍을 이름과 해만 든 작은 자료 파일(3D도 엔진도 부르지 않는다)
   // 보낸 이름은 한 곳에서만 읽고(sender), 글자로만 넣는다: 글 틀(`${…}`)과 innerHTML에는 끼어들지 않는다. 받은 글자열(text)도 readNote로만 간다
   assert.equal(note.match(/\bv\.name\b/g).length, 1); assert.match(note, /const sender = v \? v\.name : '';/);
   assert.match(note, /from\.textContent = sender \? N\.from\(sender\) : N\.friend;/); assert.equal(note.match(/\bsender\b/g).length, 4);
@@ -318,5 +319,5 @@ test('받는 화면과 보내는 종이는 기기에 쓰지 않고, 주소에서
   assert.match(boot, /Promise\.race\(\[job\.done, new Promise\(\(r\) => setTimeout\(r, 3000\)\)\]\)/);
   const sw = read('../sw.js'); assert.ok(!/\.put\(|cache\.add\(/.test(sw), 'sw.js가 요청을 보관함에 넣는다');
   // 첫 인사는 엽서를 덮을 때까지 기다린다(3D 화면과 글자 화면 모두)
-  assert.match(read('../game/main.js'), /await app\.noteGate\(\);[^\n]*\n\s*try \{ await it\.run\(\); \}/); assert.match(read('../game/flat.js'), /await app\.noteGate\(\);[^\n]*\n\s*if \(!resumed\) await ui\.say\(STORY\.intro\);/);
+  assert.match(read('../game/main.js'), /await app\.noteGate\(\);[^\n]*\n\s*try \{ await it\.run\(\); \}/); assert.match(read('../game/flat.js'), /await app\.noteGate\(\);[^\n]*\n\s*if \(!resumed\) \{ await ui\.say\(STORY\.dream\[0\], \{ who: '꿈' \}\); ui\.hush\(\); await askDraw\(app\); await ui\.say\(STORY\.dream\[1\], \{ who: '꿈' \}\); await ui\.say\(STORY\.introFor\(\(app\.plan \|\| \[\]\)\.length\)\); \}/);
 });

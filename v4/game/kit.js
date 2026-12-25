@@ -1,6 +1,7 @@
 // 낮은 다각형 그리기 도구: 재질, 기본 도형, 합치기, 하늘, 날씨, 빛무리.
 import * as THREE from '../vendor/three-0.170.0.module.min.js';
-import { WASH, washTex, washMat, SKY_WASH, dabify, glowBlend } from './wash.js';
+import { WASH, washTex, washMat, skyShader, dabify, glowBlend } from './wash.js';
+import { penGlow, INKU } from './pen.js';
 export { THREE };
 
 export function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -90,10 +91,10 @@ export function glowTex() {
   return canvasTex('glow', 64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 }
 export function glow(color = 0xffc98a, size = 1, opacity = .8) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: glowBlend(), depthWrite: false, fog: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: penGlow(color), transparent: true, opacity, blending: glowBlend(), depthWrite: false, fog: false }));
   s.scale.setScalar(size); s.userData.live = true; s.userData.lit = true; return s;
 }
-export const FONT_SERIF = '"Hanja Serif","Nanum Myeongjo Sub","Nanum Myeongjo","AppleMyungjo",serif';
+export const FONT_SERIF = '"Hanja Serif","Bottari Serif","Nanum Myeongjo","AppleMyungjo",serif';
 // 글자가 적힌 종이(한자·한글). 등불과 꼬리표에 쓴다.
 export function textTex(text, { size = 128, color = '#2a221a', bg = null, font = FONT_SERIF, weight = 700, pad = .18, w = 0, h = 0 } = {}) {
   return canvasTex(`t|${text}|${size}|${color}|${bg}|${w}|${h}`, w || size, h || size, (g, W, H) => {
@@ -115,7 +116,7 @@ export const ELEMENT_TINT = { wood: 0x6fae7a, fire: 0xe8704a, earth: 0xd8a850, m
 
 export function makeSky() {
   const u = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, disc: { value: new THREE.Color() }, discDir: { value: new THREE.Vector3(0, .2, -1) }, discSize: { value: .08 }, tint: { value: new THREE.Color(0, 0, 0) }, tintAmt: { value: 0 },
-    uPaper: WASH.u.uPaper, uWashTex: WASH.u.uWashTex, uPenTex: WASH.u.uPenTex, uLayers: { value: 3 }, uSeed: { value: 0 } };
+    uPaper: WASH.u.uPaper, uWashTex: WASH.u.uWashTex, uPenTex: WASH.u.uPenTex, uLayers: { value: 3 }, uSeed: { value: 0 }, ...INKU };
   const plain = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; }',
     fragmentShader: `varying vec3 d; uniform vec3 top, mid, hor, disc, discDir, tint; uniform float discSize, tintAmt;
@@ -128,7 +129,7 @@ export function makeSky() {
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }` });
-  let sm = plain; if (WASH.on) { washTex(); sm = plain.clone(); sm.uniforms = u; sm.fragmentShader = SKY_WASH; } // 새 하늘이 안 되면 plain으로 돌아간다
+  let sm = plain; if (WASH.on) { washTex(); sm = plain.clone(); sm.uniforms = u; sm.fragmentShader = skyShader(); } // 새 하늘이 안 되면 plain으로 돌아간다
   const m = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), sm); m.userData.plain = plain;
   m.renderOrder = -10; m.frustumCulled = false; m.userData.u = u; return m;
 }

@@ -1,6 +1,6 @@
 // 주인공과 만나는 이들을 짓는 곳은 여기 하나다. 무대·여정·들머리는 hero()와 npc()만 부른다.
 // 고른 동물과 색(LOOK)은 얼려 둔 답(app.answers)과 따로 담는다. 사주 풀이나 성향 점수에는 쓰지 않고 겉모습에만 쓴다.
-import { makeHero, makeNpc, heroName, NPC, ZODIAC, SPECIES } from './animals.js';
+import { makeHero, makeNpc, heroName, kindName, NPC, ZODIAC, SPECIES } from './animals.js';
 import { STEM_COLORS } from './look.js';
 import { makeCharacter } from './people.js';
 import { THREE } from './kit.js';
@@ -16,7 +16,7 @@ export function bodyBox(root) {
 export const LOOK = { animal: null, color: null };
 const DEFAULT = { animal: 'rabbit', color: 'white' }; // 고르기 전에도 막히지 않게 쓰는 모습
 export const COLORS = Object.keys(STEM_COLORS);
-export { ZODIAC, SPECIES, STEM_COLORS, heroName };
+export { ZODIAC, SPECIES, STEM_COLORS, heroName, kindName };
 
 /** 고른 모습을 담는다. 모르는 이름은 받지 않는다. null이면 비운다. */
 export function setLook(l) {
@@ -50,7 +50,7 @@ function rushable(P) {
 /** 동행이 설 옆자리: 주인공이 화면 한쪽에 있으면 가운데 쪽 옆에, 둘째는 그 바깥에 선다. 주인공 앞을 막지 않는다. */
 export const sideOf = (x, i = 0) => (x > -.2 ? -1 : 1) * (.9 + i * .7);
 // 앞에서 만난 이가 백발이 되어 다시 나오는 장면. 장면 자료의 역할은 그냥 「노인」이라, 여기서 처음 만났을 때의 동물로 바꾸고 old를 켠다.
-// 별 고개의 「백발 손님」은 비 오는 처마 밑에서 우산을 받아 간 이(수달), 「묻는 이」와 물 든 마을의 「지붕 이웃」은 스무 살 무렵의 그 사람(수달)이다.
+// 별이 돋는 들판의 「백발 손님」은 달의 지붕 밑에서 우산을 받아 간 이(수달), 「묻는 이」와 서로 붙든 마을의 「지붕 이웃」은 스무 살 무렵의 그 사람(수달)이다.
 const AGAIN = { 'star_umbrella:stranger': 'friend', 'star_question:mate': 'friend' };
 /** 장면의 한 사람을 짓는다. 다시 나오는 이는 같은 동물의 백발로. */
 export function castOf(sceneId, c) { const r = AGAIN[`${sceneId}:${c.id}`] || (c.role === 'elder' ? 'friend' : null); /* 길에서 사람 모습은 쓰지 않는다. 할아버지는 들머리와 고개에만 있다 */ const a = r ? npc(r, { pose: c.pose, old: true }) : npc(c.role, { pose: c.pose }); a.tag = r ? `${r}:old` : c.role; return a; }

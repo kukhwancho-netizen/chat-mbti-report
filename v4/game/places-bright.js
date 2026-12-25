@@ -1,10 +1,14 @@
 // 밝은 동화 마을 모습으로 다시 지은 고장들. 자리(슬롯)와 뜻은 그대로 두고 모양·색·빛만 바꾼다.
 // 고장마다 빛깔이 다르다: 안개 다리는 민트와 연보라, 나루는 밝은 푸른 저녁.
 // 조각은 Part로 한 덩이에 묶어 그리는 횟수를 줄인다(한 고장의 풍경이 스무 번 안쪽).
+import { nameDoor, myRoom } from './places-room.js';
 import { THREE, rng, canvasTex, glowTex } from './kit.js';
 import { WASH, dabify, washFlat } from './wash.js';
 import { tintOf } from './tints.js';
-import * as M2 from './places-market2.js';
+import { doorNight } from './places-forest.js';
+import { doorPen, campPen } from './places-pen.js';
+import { worldStages, ownStage } from './worlds.js';
+import { PEN } from './pen.js';
 import { Part, G, toonMat } from './look.js';
 import { setPropAccent, hangingLamp } from './props-bright.js';
 import { makeProp } from './props.js';
@@ -271,39 +275,7 @@ function land(c, [base, dark, light], { z = 0, n = 40, area = 30, seed = 3, extr
   if (extra) extra(gp); return live(c, gp.mesh({ shadow: false, lift: .16 }));
 }
 const farHills = (c, cols, z, y = -.4, seed = 2) => { const far = new Part(), r = rng(seed); for (let i = 0; i < 7; i++) { const x = -48 + i * 16 + r() * 5, sc = 8 + r() * 6; far.add(G.half(10), cols[i % 3], x, y, z - r() * 8, sc * 1.6, sc * .5, sc); } return live(c, far.mesh({ shadow: false, lift: .3 }), true); };
-const DAY = tintOf('market'); // 색은 tints.js의 표
-
-// ---------- 할아버지 마당: 햇살 든 초가 마당 ----------
-function yard(c) {
-  c.hooks.mood = tintOf('yard'); setPropAccent();
-  M2.ground(c, { yard: [0, -.6, 5.2, 5.4], seed: 8 }); M2.skyline(c);
-  const bg = new Part();
-  M2.cottage(bg, 2.9, -5.4, -.34); M2.stoneWall(bg, -9.6, -8.8, -.8, -7.7, 2); M2.stoneWall(bg, 4.2, -8.0, 11, -9.3, 5); M2.stoneWall(bg, -8.4, -6.3, -6.9, -.8, 8);
-  M2.tree(bg, -2.9, -3.3, 1.3, 0xf7a04a, 4); for (const [x, z, sc] of [[3.7, -1.9, 1], [4.4, -1.5, .75], [4.5, -2.3, .85], [3.9, -1.1, .6]]) M2.jar(bg, x, z, sc);
-  for (const [x, z, sc, sd] of [[-6.5, -11, 1.9, 2], [-3.4, -12.5, 1.6, 5], [8.5, -12, 2, 7], [1, -13.5, 1.5, 9], [11, -9, 1.8, 11]]) M2.tree(bg, x, z, sc, null, sd);
-  M2.bush(bg, -4.2, .6, 1, 0xf79a8a); M2.bush(bg, 4.2, 1.2, .9, 0xfbd978); flowers(bg, -3.5, -.5, 10, 4, [0xffffff, 0xfbd978, 0xf9b8c8], 2); flowers(bg, 4, 1, 8, 3, [0xffffff, 0xf9b8c8], 6);
-  // 평상: 둥근 모서리의 넓은 마루
-  bg.add(G.rbox(2.5, 1.7, .09, .16), 0xf6d9b0, 0, .38 - .045, 0, 1, 1, 1, Math.PI / 2).add(G.rbox(2.4, 1.6, .05, .14), 0xd49e6e, 0, .28, 0, 1, 1, 1, Math.PI / 2); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bg.add(G.cyl(1, .8, 8), 0xd49e6e, sx * 1.05, .14, sz * .65, .07, .28, .07);
-  live(c, bg.mesh({ lift: .2 }));
-  const lp = makeProp('lantern'); lp.position.set(-1.75, 0, -.5); lp.rotation.y = .5; c.live(lp); c.light(-1.5, 1.1, -.2, 0xffe0a0, 3, 8);
-  for (let i = 0; i < 3; i++) puff(c, 4.9 + i * .5, 4.2 + i * .9, -6.2, .28 + i * .1, i * 2, [0xffffff, 0xf6f0ea], 60 + i, .25); // 굴뚝 연기
-}
-
-// ---------- 장터: 본보기와 같은 밝은 좌판 거리(자리는 본편 그대로) ----------
-function market(c) {
-  const { S, big: b } = c; c.hooks.mood = DAY; setPropAccent(0xf79a8a, 0x8fc4ee);
-  M2.ground(c, { yard: [0, -2.5, 7 * b, 9 * b], seed: 5 }); M2.skyline(c);
-  const SP = [[S.left_far.x - .5 * b, S.left_far.z - 2.1 * b, .25, 0x9adcc0], [S.right_near.x + 1.5 * b, S.right_near.z - .9 * b, -.75, 0xf79a8a], [S.right_far.x + 1.6 * b, S.right_far.z - 1.8 * b, -.4, 0x8fc4ee], [S.left_near.x - 1.9 * b, S.left_near.z - .6 * b, .8, 0xfbd978], [0, S.center_far.z - 5.5 * b, 0, 0xc9b3ea]];
-  SP.forEach(([x, z, ry, col], i) => { const q = new Part(); M2.stall(q, 0, 0, 0, col, i); const m = q.mesh({ lift: .2 }); m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(b * (i === 4 ? .9 : 1)); c.live(m); });
-  const bg = new Part();
-  M2.bunting(bg, S.left_far.x - 2.5 * b, S.left_far.z - 1, S.right_far.x + 2.5 * b, S.right_far.z - 1.5, 3.6 * b, 11); M2.bunting(bg, S.left_near.x - 2.2 * b, S.left_near.z + .4, S.right_near.x + 2.6 * b, S.right_near.z, 3.3 * b, 9);
-  M2.cottage(bg, -9, S.center_far.z - 9, .3); M2.cottage(bg, 9.5, S.center_far.z - 8, -.4, 0xfde6d0); M2.tree(bg, -6.5, S.center_far.z - 5, 1.5, null, 3); M2.tree(bg, 7, S.center_far.z - 6, 1.6, 0xf7a04a, 6);
-  M2.bush(bg, S.left_near.x - 3.6, S.left_near.z + 1.8, 1, 0xf9b8c8); M2.bush(bg, S.right_near.x + 3.6, S.right_near.z + 1.6, 1, 0xfbd978);
-  live(c, bg.mesh({ lift: .2 }));
-  for (const [k, x, y, z, ry, sc] of [['cart', S.left_near.x - .6, 0, S.left_near.z + 2.6, .6, 1], ['basket', S.right_near.x + .2 * b, 0, S.right_near.z + 1.6, 0, 1], ['box', S.left_far.x + 1.6 * b, 0, S.left_far.z - .6, 0, b]]) { const o = makeProp(k); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); c.live(o); }
-  // 하늘에 뜬 연 다섯(옛 물고기 등 자리)
-  for (let i = 0; i < 5; i++) { const f = M2.kite([0xf79a8a, 0xfbd978, 0x9adcc0, 0x8fc4ee, 0xc9b3ea][i]); f.scale.setScalar(b * .8); f.userData.tick = (t) => { const a = t * (.12 + i * .017) + i * 1.3, rad = .7 + i * .22; f.position.set(1.6 + i * .75 + Math.cos(a) * rad, (3.5 + Math.sin(t * .5 + i) * .3 + i * .3) * b, -10 - i * 1.3 + Math.sin(a) * rad * .6); /* 가까이서 크게 돌면 위쪽 단추를 덮는다. 멀리 오른쪽 하늘에서 작게 돈다 */ f.rotation.y = -a - Math.PI / 2; f.rotation.z = Math.sin(t * 2 + i) * .1; }; c.live(f); }
-}
+// 할아버지의 문 앞(yard)과 첫째 세계의 숲(market)은 places-forest.js에 있다.
 
 // ---------- 깊은 우물: 푸르스름한 풀밭 한가운데 ----------
 const WL = { grass: [0x8fd8c8, 0x78c8ba, 0xa8e6d8], stone: [0xd9dcec, 0xc4c8e0, 0xe8eaf4, 0xf3dcd6], leaf: [0x7fcfc0, 0x66bfb2, 0xa0e0d2] };
@@ -453,6 +425,6 @@ function starPass(c) {
   c.light(0, 2.2, N.z - 1, 0xfff0e0, 3, 10);
 }
 
-export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard, market, well, dawn_pass: dawnPass, campfire, flood_village: floodVillage, star_pass: starPass };
+export const BRIGHT = { bridge, ferry, inn, stone_stairs: stoneStairs, yard: PEN.on ? doorPen : doorNight, well: (c) => (ownStage(c, 'well') || well)(c), dawn_pass: PEN.on ? nameDoor : dawnPass, my_room: myRoom, campfire: PEN.on ? (c) => campPen(c, ownStage(c, 'rest')) : campfire, flood_village: floodVillage, star_pass: starPass, ...worldStages() /* 새로 지은 세계가 제자리를 덮는다. 아직 안 지은 세계는 앞의 모습 그대로다 */ };
 
 

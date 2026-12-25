@@ -43,7 +43,7 @@ export const saltedResult = (persona, cardSalt) => (cardSalt == null || !persona
 /** 어디서나 읽는 값: 3D 끄기, 움직임 줄이기, 파일 보관함 끄기. 태어난 때나 길과 얽히지 않는다. */
 export const OPEN_KEYS = Object.freeze(['nogl', 'rm', 'nosw']);
 /** 로컬 주소에서만 읽는 시험용 값. 목록에 없는 값도 공개 주소에서는 읽히지 않는다(여기에는 지금 쓰는 것을 적어 둔다). */
-export const TEST_KEYS = Object.freeze(['round', 'at', 'plan', 'pick', 'n', 'name', 'animal', 'color', 'q']);
+export const TEST_KEYS = Object.freeze(['look', 'round', 'at', 'plan', 'pick', 'n', 'name', 'animal', 'color', 'q']);
 /** 이 기기에서 띄운 주소인가: 127.0.0.1, localhost, [::1] 셋뿐이다. */
 export const isLocalHost = (hostname) => ['127.0.0.1', 'localhost', '[::1]'].includes(String(hostname == null ? '' : hostname).toLowerCase());
 /** 주소의 물음표 뒤 값을 걸러 돌려준다. 로컬 주소면 그대로, 아니면 OPEN_KEYS만 남긴 새 묶음. */

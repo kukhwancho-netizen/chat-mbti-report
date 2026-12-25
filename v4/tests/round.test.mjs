@@ -89,10 +89,11 @@ test('시험용 주소 값은 이 기기에서 띄운 주소(127.0.0.1, localhos
 test('화면 코드가 읽는 주소 값은 적어 둔 목록이 전부이고, 문을 지난 뒤에만 읽는다', () => {
   const keysIn = (src) => [...src.matchAll(/\b(?:q|query)\.get\('([^']+)'\)/g)].map((m) => m[1]);
   // boot.js는 문을 지나기 전의 주소를 읽으므로 어디서나 읽는 값만 읽어야 한다
-  assert.deepEqual([...new Set(keysIn(read('../game/boot.js')))], ['nogl']);
+  assert.deepEqual([...new Set(keysIn(read('../game/boot.js')))].sort(), ['nogl', 'nosw']); // nosw: 서비스 워커를 끈 창에서는 섞인 파일을 풀 때도 서비스 워커를 깔지 않는다(renew.js)
+  for (const k of keysIn(read('../game/boot.js'))) assert.ok(OPEN_KEYS.includes(k), `boot.js가 어디서나 읽는 값이 아닌 것을 읽는다: ${k}`);
   const main = read('../game/main.js'), gate = main.indexOf('query = gateQuery(query, location.hostname)');
   assert.ok(gate > 0 && gate < main.indexOf("query.get('"), 'main.js가 문을 지나기 전에 주소 값을 읽는다');
-  const used = new Set(['main.js', 'intake.js', 'flat.js', 'journey.js', 'cards.js', 'result.js', 'trail.js', 'round.js', 'stage.js', 'ui.js', 'share.js', 'phone.js', 'cast.js'].flatMap((f) => keysIn(read(`../game/${f}`))));
+  const used = new Set(readdirSync(new URL('../game/', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'boot.js' && f !== 'look-demo.js').flatMap((f) => keysIn(read(`../game/${f}`)))); // game의 모든 파일(새로 생긴 파일도). look-demo.js는 본보기 화면(look.html)의 것이라 게임이 부르지 않고, 공개 묶음에도 들지 않는다
   for (const k of used) assert.ok(OPEN_KEYS.includes(k) || TEST_KEYS.includes(k), `목록에 없는 주소 값: ${k}`);
   for (const k of TEST_KEYS) assert.ok(used.has(k) || k === 'round', `이제 읽지 않는 값이 목록에 남았다: ${k}`); // round는 round.js가 query.get('round')로 읽는다
   assert.match(read('../game/round.js'), /query\.get\('round'\)/);
@@ -110,8 +111,15 @@ test('회차·길 씨앗·소금을 기기나 주소에 쓰는 길이 없다', (
   // 주소를 고쳐 쓰는 곳은 boot.js의 한 줄뿐이다: 받은 엽서의 # 뒤를 읽기 전에 주소창에서 뗀다(값을 쓰는 것이 아니라 떼는 것이고, hash.js의 cleanHref가 돌려준 주소만 넣는다)
   const ERASE = "history.replaceState(history.state, '', cleanHref(location.href, { strip: noteLike(tail) }))";
   assert.equal(read('../game/boot.js').split(ERASE).length - 1, 1, 'boot.js의 주소 지우기 한 줄이 달라졌다');
+  const RENEW_GETS = ["const res = await fetch('sw.js', { cache: 'no-cache' }); if (!res.ok) return false;", "list.map((f) => fetch(f, { cache: 'no-cache' }).then((r) => r.arrayBuffer()).catch(() => null))"]; // 받는 이름 f는 바로 앞에서 거른 목록(list)의 것뿐이다
   for (const f of readdirSync(new URL('../game/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
-    const src = f === 'boot.js' ? read(`../game/${f}`).replace(ERASE, '') : read(`../game/${f}`);
+    let src = f === 'boot.js' ? read(`../game/${f}`).replace(ERASE, '') : read(`../game/${f}`);
+    if (f === 'renew.js') { // 옛 파일과 새 파일이 섞였을 때 게임 파일을 서버에 다시 묻는 두 줄만 둔다: 정해진 파일을 받아 오기만 하고, 보내는 것(꼬리표·몸통·머리말)이 없다
+      src = src.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''); // 풀이 글을 뺀 코드에서 본다
+      for (const line of RENEW_GETS) { assert.equal(src.split(line).length - 1, 1, `renew.js: 파일을 다시 묻는 줄이 달라졌다: ${line}`); src = src.replace(line, ''); }
+      assert.ok(src.includes("const list = [...m[1].matchAll(/'([^'?#:]+)'/g)].map((x) => x[1]).filter((f) => !f.startsWith('/') && !f.includes('..'));"), 'renew.js: 다시 묻는 파일 이름에 꼬리표(?·#)나 다른 곳의 주소가 들어갈 수 있게 됐다');
+      assert.ok(!/method|body|headers|credentials|location\.(search|hash|href|pathname)|__app|answers|encodeURI|URLSearchParams|new URL|new Request|query|\bsrc\b|href/.test(src), 'renew.js: 받아 오는 것 말고 다른 것을 한다');
+    }
     assert.ok(!/\.setItem\(|document\.cookie\s*=|indexedDB\.|pushState|replaceState|sendBeacon|XMLHttpRequest|WebSocket|\bfetch\(|BroadcastChannel|window\.name\s*=/.test(src), `${f}: 기기나 밖으로 쓰는 길이 생겼다`);
     for (const m of src.matchAll(/location\.(replace|assign)\(([^;]*);/g)) assert.match(m[2], /^location\.pathname \+ \(app\.query\.get\('nosw'\) \? '\?nosw=1' : ''\)\)$/, `${f}: 주소를 바꾸는 곳은 「처음으로」 하나뿐이고 nosw만 남긴다`);
     assert.ok(!/location\.(href|hash|search)\s*=[^=]/.test(src), `${f}: 주소에 쓴다`);

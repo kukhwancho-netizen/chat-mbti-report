@@ -14,7 +14,11 @@
   note_edge  받은 엽서의 가장자리: 내 카드 위에 덮였을 때, 구겨진·바랜·새 우표 엽서, 걷는 중, 주소를 못 지웠을 때, 엽서 화면 파일이 끊기거나 대답이 없을 때, 끼워진 창
   (이름을 쉼표로 이으면 한 번에 차례로 돈다: --only note_send,link)
   subpath  /a/b/v4/ 처럼 겹친 경로에서 모든 요청이 그 아래에서 200, 바깥 요청 0, 서비스 워커 범위, 미리보기 그림·아이콘·매니페스트
+  fontlook 이름을 바꾼 글꼴 파일: 바꾸기 전 파일과 같은 글을 그려 낱점까지 같은지, 화면이 새 파일을 쓰는지
+  own      권리 표시: 이름이 비어 있으면 어디에도 없고, 적으면 첫 화면 아래·결과 아래·카드·저장 그림 구석·「만든 것들」에 찍힌다(이름은 시험용 자리 채움)
+  bundle   공개 묶음(make_release.mjs)만 깊은 하위 경로에 띄워 처음부터 결과까지: 첫 화면 아래의 작은 글과 「만든 것들」, 바깥 요청 0, 경로 밖 요청 0, 기기에 갖춘 파일
   update   한 번 다녀간 사람이 새 판이 올라간 뒤 다시 열면 새로 고침 없이 새 판을 본다
+  oldsw    옛 판(4398327)의 서비스 워커가 깔린 브라우저에서 새 판을 처음 연다: 브라우저에 남은 옛 파일과 새 파일이 섞여도 손대지 않고 한 번 새로 불러와 열리고, 되풀이하지 않는다(--case 로 하나만)
   slow     느린 4G에서 처음 열기: 첫 화면까지, 눌러서 시작할 수 있기까지(Chromium만)
 - 무거운 실행이다. 한 번에 하나만: lockf -k ~/.kingdom/mbti.lock lockf -k ~/.kingdom/heavy.lock python3 v4/tests/share_e2e.py --only <이름>
 - 실제 휴대폰을 대신하지 못한다. 공유 창과 길게 눌러 저장은 흉내 낸 손잡이로만 본다.
@@ -506,8 +510,12 @@ def t_note_get(br, base, shots, out):
     st = rep['stores'] = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st.values()), f'기기나 주소에 남은 것이 있다 {st}'); rep['history_len'] = pg.evaluate("history.length")
     # 「나도 해 보기」: 덮개를 떼고 첫 인사가 시작한다. 친구 엽서의 흔적은 메모리에도 화면에도 주소에도 없다
     pg.locator('.postcard .cd-top [data-a=start]').click(); time.sleep(.3); bad.need(pg.locator('.postcard').count() == 0 and pg.evaluate("document.getElementById('ui').inert") is False, '덮개가 남았거나 뒤쪽 화면이 막혀 있다')
-    try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['greeting_after_close'] = True
-    except AssertionError: bad.need(False, '「나도 해 보기」 뒤 첫 인사가 시작하지 않았다')
+    try:
+        # 첫 인사는 「어떤 그림으로 볼까」를 먼저 묻는다(그 대목이 생긴 뒤로 말풍선은 그림을 고른 다음에 뜬다). 고르고 나서 할아버지의 말이 이어지는지까지 본다
+        G.wait_js(pg, "!!document.querySelector('.bubble.on, .draw-ask.on [data-a=draw-go]')", 25); rep['greeting_first'] = 'draw' if pg.locator('.draw-ask.on [data-a=draw-go]').count() else 'bubble'
+        if rep['greeting_first'] == 'draw': time.sleep(.5); pg.locator('.draw-ask.on [data-a=draw-go]').click(timeout=8000); G.wait_js(pg, "!document.querySelector('.draw-ask')", 10)
+        G.wait_js(pg, "!!document.querySelector('.bubble.on') && !document.querySelector('.draw-ask')", 25); rep['greeting_after_close'] = True
+    except Exception as e: bad.need(False, f'「나도 해 보기」 뒤 첫 인사가 시작하지 않았다 ({type(e).__name__})')
     time.sleep(.5); r.shot('after_start'); tr = rep['trace_after'] = pg.evaluate(NOTE_TRACE, [NOTE_FULL, '쉬는 시간부터', '얼큰 왁자', 'postcard']); bad.need(not tr, f'친구 엽서의 흔적이 남았다 {tr}')
     bad.need(pg.url == base + 'index.html?rm=1&nosw=1' and pg.evaluate("__app.look") is None and not pg.evaluate("Object.keys(__app.cardFaces || {}).length"), f'주소나 내 모습이 달라졌다 {pg.url}')
     st2 = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st2.values()), f'닫은 뒤 기기에 남은 것이 있다 {st2}')
@@ -746,7 +754,7 @@ def t_update(br, tmp, shots, out, root=None):
         # 새 판을 올린다: 화면 파일 두 개와 서비스 워커의 판 이름이 바뀐다
         d = site / 'v4'; boot = (d / 'game/boot.js').read_text(); (d / 'game/boot.js').write_text("document.documentElement.dataset.build = 'v2';\n" + boot)
         idx = (d / 'index.html').read_text(); (d / 'index.html').write_text(idx.replace('<title>', '<meta name="build" content="v2">\n<title>'))
-        sw = (d / 'sw.js').read_text(); import re; (d / 'sw.js').write_text(re.sub(r"const VERSION = '[^']+'", "const VERSION = 'bottari-v4-newbuild0002'", sw))
+        sw = (d / 'sw.js').read_text(); import re; (d / 'sw.js').write_text(re.sub(r"const VERSION = '[^']+'", "const VERSION = 'bottari-v4b-newbuild0002'", sw))
         server_log(base, reset=True)
         # 같은 사람이 다시 연다(새로 고침이 아니라 주소로 들어온다)
         pg = ctx.new_page(); pg.on('console', lambda m: errors.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -756,14 +764,273 @@ def t_update(br, tmp, shots, out, root=None):
         t0 = time.time()
         while True:
             v = pg.evaluate(ver); ks = pg.evaluate("caches.keys()")
-            if v == 'bottari-v4-newbuild0002' and ks == ['bottari-v4-newbuild0002']: break
+            if v == 'bottari-v4b-newbuild0002' and ks == ['bottari-v4b-newbuild0002']: break
             assert time.time() - t0 < 60, f'새 서비스 워커가 자리를 잡지 못했다: {v} {ks}'; time.sleep(.5)
         rep['v2'] = v; rep['takeover_sec'] = round(time.time() - t0, 1); rep['requests_on_return'] = len(server_log(base))
         # 새 판이 자리 잡은 뒤에는 인터넷이 끊겨도 새 판이 열린다
         t0 = time.time()
-        while not pg.evaluate("caches.open('bottari-v4-newbuild0002').then((c) => c.keys()).then((k) => k.length)") >= 60: assert time.time() - t0 < 30; time.sleep(.3)
+        while not pg.evaluate("caches.open('bottari-v4b-newbuild0002').then((c) => c.keys()).then((k) => k.length)") >= 60: assert time.time() - t0 < 30; time.sleep(.3)
         ctx.set_offline(True); pg.goto(home); wait_ready(pg); rep['offline_build'] = pg.evaluate("document.documentElement.dataset.build || 'v1'"); assert rep['offline_build'] == 'v2'; ctx.set_offline(False)
         assert not errors, errors[:5]; pg.close(); ctx.close()
+    finally:
+        stop(proc)
+
+
+# ---------- oldsw ----------
+OLD_REV = '4398327'  # 옛 판: 서비스 워커가 서버에 다시 묻지 않고, 브라우저에 남아 있던 파일을 그대로 주던 때
+BOOT_STATE = """({ gone: !document.getElementById('loading'), step: (document.getElementById('ld-step') || {}).textContent || '', err: !!window.__bootError, fresh: !!document.querySelector('meta[name=preload-main]'), app: !!window.__app, nav: (performance.getEntriesByType('navigation')[0] || {}).type || '', ctl: !!(navigator.serviceWorker && navigator.serviceWorker.controller) })"""
+FAIL_TEXT = '문제가 생겨 열지 못했습니다'
+
+
+def old_site(dst):
+    """옛 판의 v4 폴더를 git에서 꺼낸다."""
+    import io, tarfile
+    got = subprocess.run(['git', '-C', os.environ.get('V4_REPO') or str(V4.parent), 'archive', OLD_REV, 'v4'], capture_output=True)  # V4_REPO: 저장소 밖에 떠 둔 사본에서 돌릴 때 저장소 자리
+    assert got.returncode == 0, f'옛 판({OLD_REV})을 꺼내지 못했다: {got.stderr.decode()[:200]}'
+    tarfile.open(fileobj=io.BytesIO(got.stdout)).extractall(dst); return dst / 'v4'
+
+
+def t_oldsw(br, tmp, shots, out, only=None, root=None, old_at=None):
+    """옛 판을 열어 두었던 브라우저에서 새 판을 처음 연다.
+    서버는 nginx·python http.server처럼 cache-control 없이 last-modified만 보낸다. 그러면 브라우저는 「고친 지 오래된 파일일수록 오래」 서버에 다시 묻지 않는다.
+    옛 판의 서비스 워커는 그 파일을 그대로 건넸으므로, 새 판을 올려도 어떤 파일은 옛것, 어떤 파일은 새것이 섞여 온다(고치기 전에는 여기서 「문제가 생겨 열지 못했습니다」가 떴다).
+    fresh에 적은 파일은 「방금 고친」 것으로 올려 다시 열 때 새것이 오고, 나머지는 300일 전에 고친 것으로 올려 옛것이 남는다."""
+    rep = out['oldsw'] = {'site': str(root or V4)}; old = Path(old_at) if old_at else old_site(tmp / 'oldsrc'); aged = 300 * 86400; bad = []
+    ENTRY = {'index.html', 'game/boot.js', 'game/main.js'}
+
+    def case(name, fresh, query='', broken=False, navs_max=2, must=True):
+        if only and name not in only.split(','): return
+        site = tmp / ('o_' + name); copy_site(site / 'v4', old); now = time.time()
+        for f in (site / 'v4').rglob('*'):
+            if f.is_file(): t = now if (fresh == 'all' or f.relative_to(site / 'v4').as_posix() in fresh) else now - aged; os.utime(f, (t, t))
+        proc, base = node_server(site, maxage=-1); home = base + 'v4/' + (('?' + query) if query else ''); one = rep[name] = {}
+        try:
+            ctx = touch_ctx(br, (390, 844)); pg = ctx.new_page(); pg.goto(home); wait_ready(pg); t0 = time.time()
+            while 'nosw' not in query and pg.evaluate("document.documentElement.dataset.offline") != 'ready': assert time.time() - t0 < 60, '옛 판의 파일 모으기가 끝나지 않았다'; time.sleep(.3)
+            if 'nosw' in query: time.sleep(1.5)
+            one['old_title'] = pg.title(); one['old_sw'] = pg.evaluate("caches.keys()"); pg.close()
+            # 새 판을 올린다
+            shutil.rmtree(site / 'v4'); copy_site(site / 'v4', root)
+            if broken: m = site / 'v4/game/main.js'; m.write_text("import { nothing_here } from './ui.js';\n" + m.read_text())  # 정말로 깨진 판: 새로 불러와도 안 열린다
+            server_log(base, reset=True)
+            pg = ctx.new_page(); errors = []; navs = []; steps = []
+            pg.on('console', lambda m: errors.append(m.text[:200]) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: errors.append(str(e)[:200]))
+            pg.on('framenavigated', lambda f: navs.append(round(time.time() - t0, 1)) if f == pg.main_frame else None)
+            t0 = time.time(); pg.goto(home, wait_until='commit'); st = None; ok_at = None; last_nav = 0
+            while time.time() - t0 < 50:
+                try: st = pg.evaluate(BOOT_STATE)
+                except Exception: time.sleep(.2); continue  # 새로 불러오는 사이
+                if st['step'] and (not steps or steps[-1] != st['step']): steps.append(st['step'])
+                done = (st['err'] and FAIL_TEXT in st['step']) if broken else (st['gone'] and st['fresh'] and st['app']) or (not must and st['err'] and FAIL_TEXT in st['step'])
+                if len(navs) != last_nav: last_nav = len(navs); ok_at = None
+                if done and ok_at is None: ok_at = time.time()
+                if ok_at and time.time() - ok_at > (9 if broken else 5): break  # 그 뒤로도 다시 불러오지 않는지 지켜본다
+                if not done: ok_at = None
+                time.sleep(.2)
+            one.update(state=st, navigations=navs, steps=steps[-6:], saw_fail_text=any(FAIL_TEXT in s for s in steps), sec=round((ok_at or time.time()) - t0, 1), errors=errors[:4])
+            if shots: pg.screenshot(path=str(Path(shots) / f'oldsw_{name}.png'))
+            fonts = [e for e in errors if 'font' in e.lower() or 'OTS' in e]
+            if fonts: bad.append(f'{name}: 글꼴을 풀지 못했다 {fonts[:2]}')
+            if broken:
+                if not (st and st['err'] and FAIL_TEXT in st['step']): bad.append(f'{name}: 깨진 판인데 알림이 남지 않았다 {st}')
+                if len(navs) > navs_max: bad.append(f'{name}: 되풀이해 새로 불러왔다 {navs}')
+            else:
+                one['recovered'] = bool(ok_at)
+                if must and not ok_at: bad.append(f'{name}: 손대지 않고는 새 판이 열리지 않았다 {st} steps={steps[-4:]}')
+                if len(navs) > navs_max: bad.append(f'{name}: 새로 불러오기가 한 번을 넘었다 {navs}')
+                if st and st['fresh'] and st['gone']:
+                    one['caches_after'] = pg.evaluate("caches.keys()")
+                    mixed = [x['path'] for x in server_log(base) if x['status'] == 404]; one['missing'] = mixed[:5]
+            pg.close(); ctx.close(); print(f'-- {name}', json.dumps(one, ensure_ascii=False), flush=True)
+        finally:
+            stop(proc)
+
+    case('mixed', ENTRY)                       # 들머리 파일은 새것, 속 파일은 옛것: 새 판의 첫 파일이 알아채고 한 번 새로 불러온다
+    case('entry_old', {'game/main.js'})        # 들머리(index.html·boot.js)까지 옛것이고 본체만 새것: 옛 화면은 스스로 못 고친다. 새 서비스 워커가 자리 잡으며 한 번 새로 불러온다
+    case('all_old', set())                     # 모두 옛것: 옛 판이 그대로 뜬다. 새 서비스 워커가 자리 잡으며 새 판으로 바꾼다
+    case('nosw_mixed', ENTRY, query='nosw=1')  # 서비스 워커를 못 쓰는 창(앱 안 브라우저 등)에서 섞였을 때: 파일을 서버에 다시 물어 맞추고 한 번 새로 불러온다
+    case('nosw_broken', 'all', query='nosw=1', broken=True)  # 그런 창에서 새 판이 정말 깨졌을 때: 한 번만 새로 불러오고 알림을 남긴다
+    case('broken', 'all', broken=True)         # 새 판이 정말 깨졌을 때: 한 번만 다시 불러오고 알림을 남긴다(끝없이 되풀이하지 않는다)
+    print(json.dumps(rep, ensure_ascii=False, indent=1), flush=True)
+    assert not bad, bad
+
+
+
+# ---------- fontlook ----------
+FONT_REV = '8e075ce'  # 글꼴 이름을 바꾸기 전의 판
+FONT_CMP = """async () => {
+  const S = (await import('./game/story.js')).STORY, E = await import('./engine/scenes.js'); const chars = [...new Set(JSON.stringify(S) + JSON.stringify(E.SCENES).slice(0, 60000) + ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.,!?…—·「」“”‘’()%:;')].filter((c) => c > ' ').join('');
+  const out = { chars: chars.length, cases: [] };
+  for (const [w, file, now] of [[400, 'Regular', 'BottariSerif-Regular.woff2'], [700, 'Bold', 'BottariSerif-Bold.woff2']]) {
+    const a = new FontFace('Was Serif', `url(__was/${file}.woff2)`, { weight: String(w) }), b = new FontFace('Now Serif', `url(assets/fonts/${now})`, { weight: String(w) }); await a.load(); await b.load(); document.fonts.add(a); document.fonts.add(b);
+    const draw = (fam) => { const c = document.createElement('canvas'); c.width = 1400; c.height = 40 * Math.ceil(chars.length / 40) + 60; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = `${w} 30px ${fam}`; g.textBaseline = 'top'; for (let i = 0; i < chars.length; i += 40) g.fillText(chars.slice(i, i + 40), 10, 10 + 40 * (i / 40)); g.font = `${w} 17px ${fam}`; g.fillText(chars.slice(0, 90), 10, c.height - 30); return g.getImageData(0, 0, c.width, c.height).data; };
+    try { await document.fonts.load(`${w} 30px "Bottari Serif"`); } catch (_) {}
+    const A = draw('"Was Serif",monospace'), B = draw('"Now Serif",monospace'), F = draw('monospace'), G2 = draw('"Bottari Serif",monospace'); let diff = 0, ink = 0, fb = 0, live = 0; for (let i = 0; i < A.length; i += 4) { if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) diff++; if (A[i] < 128) ink++; if (A[i] !== F[i]) fb++; if (B[i] !== G2[i]) live++; }
+    const width = (fam) => { const g = document.createElement('canvas').getContext('2d'); g.font = `${w} 30px ${fam}`; return g.measureText(chars).width; };
+    out.cases.push({ weight: w, diff, ink, differsFromFallback: fb, pageFaceDiff: live, wWas: width('"Was Serif"'), wNow: width('"Now Serif"'), page: document.fonts.check(`${w} 30px "Bottari Serif"`) });
+  }
+  out.used = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '') + ' ' + f.weight).sort();
+  out.body = getComputedStyle(document.body).fontFamily; return out; }"""
+
+
+def t_fontlook(br, base, shots, out):
+    """이름을 바꾼 글꼴 파일로 글자가 그대로 나오는지: 바꾸기 전 파일(git의 옛 판)과 지금 파일로 같은 글을 그려 낱점까지 같은지 견준다."""
+    rep = out['fontlook'] = {}; was = {}
+    for k, f in (('Regular', 'NanumMyeongjo-Regular.sub.woff2'), ('Bold', 'NanumMyeongjo-Bold.sub.woff2')):
+        got = subprocess.run(['git', '-C', os.environ.get('V4_REPO') or str(V4.parent), 'show', f'{FONT_REV}:v4/assets/fonts/{f}'], capture_output=True); assert got.returncode == 0, got.stderr.decode()[:200]; was[k] = got.stdout
+    ctx = touch_ctx(br, (390, 844)); ctx.route('**/__was/*.woff2', lambda route: route.fulfill(status=200, content_type='font/woff2', body=was[route.request.url.rsplit('/', 1)[1].split('.')[0]]))
+    r = G.Run(br, base, 'fontlook', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
+    got = pg.evaluate(FONT_CMP); rep.update(got); r.shot('cards')
+    assert got['chars'] > 600, got['chars']
+    for c in got['cases']:
+        assert c['ink'] > 20000 and c['differsFromFallback'] > 5000, f'글꼴로 그려지지 않았다: {c}'
+        assert c['diff'] == 0 and c['wWas'] == c['wNow'], f"이름을 바꾼 뒤 글자가 달라졌다: {c}"
+        assert c['page'] and c['pageFaceDiff'] == 0, f'화면이 쓰는 글꼴이 새 파일이 아니다: {c}'
+    assert any(u.startswith('Bottari Serif') for u in got['used']) and not any('Nanum' in u for u in got['used']), got['used']
+    bad = [u for u in r.requests if 'NanumMyeongjo' in u]; assert not bad, f'옛 글꼴 파일을 부른다: {bad[:3]}'
+    r.errors = [e for e in r.errors if '__was' not in e]; quiet_errors(r); r.close(); ctx.close()
+
+
+# ---------- own ----------
+OWN_NAME = '시험용 이름'  # 시험에서만 쓰는 자리 채움. 실제 이름은 소유자가 game/owner.js에 적는다
+OWN_AT = """(() => { const t = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()); return { load: (document.getElementById('ld-own') || {}).textContent || '', foot: t('.own.foot .own-c'), footBtn: t('.own.foot .own-b'), res: t('.res .own .own-c'), resBtn: t('.res .own .own-b'), card: t('.cards .own .own-c'), cardBtn: t('.cards .own .own-b') }; })()"""
+CORNER = """async (kind) => { const cv = kind === 'share' ? (await import('./game/result.js')).drawShare(__app, '', false) : await (await import('./game/cards.js')).drawCard(__app, 'nickname');
+  const W = cv.width, H = cv.height, g = cv.getContext('2d'), d = g.getImageData(W - 520, H - 60, 500, 50).data; let s = 0; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] * 7 + d[i + 1] * 3 + d[i + 2]) >>> 0;
+  return { w: W, h: H, corner: s, url: cv.toDataURL('image/png') }; }"""
+
+
+# 첫 화면 아래의 작은 글이 보이는가, 화면 안에 있는가, 누를 수 있는가(그 자리를 다른 것이 덮지 않았는가), 주어진 것들과 겹치지 않는가
+FOOT = """(sels) => { const e = document.querySelector('.own.foot'); if (!e) return null; const r = e.getBoundingClientRect(), b = e.querySelector('.own-b'), q = b.getBoundingClientRect(), c = e.querySelector('.own-c'), cs = getComputedStyle(e);
+  const line = (c || b).getBoundingClientRect(), box = { left: Math.min(line.left, q.left), right: Math.max(line.right, q.right), top: r.top, bottom: r.bottom }, top = document.elementFromPoint(q.left + q.width / 2, r.top + r.height / 2), over = [];
+  for (const sel of sels) for (const x of document.querySelectorAll(sel)) { const k = x.getBoundingClientRect(); if (k.width && k.height && !(box.right <= k.left || box.left >= k.right || box.bottom <= k.top || box.top >= k.bottom)) over.push(sel); }
+  return { shown: cs.visibility === 'visible' && +cs.opacity > .95 && r.height > 0, bottom: Math.round(innerHeight - r.bottom), font: parseFloat(cs.fontSize), tapH: Math.round(q.height), inside: box.left >= 0 && box.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, hit: top === b || (!!top && b.contains(top)), over, button: b.textContent.trim(), owner: c ? c.textContent.trim() : '' }; }"""
+
+
+def first_foot(pg, shot=None):
+    """첫 화면(문과 자막) → 「어떤 그림으로 볼까」에서 아래의 작은 글을 재고, 거기서 「만든 것들」을 열었다 닫는다 → { cap, draw, text(종이의 글), back(닫은 뒤 제자리인가) }"""
+    G.wait_js(pg, "!!document.querySelector('.own.foot') && !!document.querySelector('.cap.on .more')", 25); time.sleep(.5)
+    cap = pg.evaluate(FOOT, ['.cap.on p', '.cap.on .more', '.hud button'])
+    if shot: shot('first_caption')
+    G.wait_js(pg, "!!document.querySelector('.draw-ask.on [data-a=draw-go]')", 25); time.sleep(.7)
+    draw = pg.evaluate(FOOT, ['.draw-ask .go', '.draw-ask .draw-b', '.draw-ask h2', '.hud button'])
+    if shot: shot('first_draw')
+    for name, f in (('자막', cap), ('그림 고르기', draw)): assert f and f['shown'] and f['inside'] and f['hit'] and not f['over'] and f['button'] == '만든 것들' and f['tapH'] >= 44 and f['font'] <= 13 and 0 <= f['bottom'] <= 24, f'첫 화면({name}) 아래의 작은 글: {f}'
+    before = pg.evaluate("({ draw: !!document.querySelector('.draw-ask.on'), picked: (document.querySelector('.draw-ask [aria-checked=true]') || {}).dataset && document.querySelector('.draw-ask [aria-checked=true]').dataset.draw })")
+    pg.locator('.own.foot .own-b').click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); time.sleep(.5); text = pg.inner_text('.sheet.credits')
+    if shot: shot('credits')
+    return {'cap': cap, 'draw': draw, 'text': text, 'before': before}
+
+
+def close_credits(pg, before=None):
+    pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); time.sleep(.4)
+    if before is not None:
+        after = pg.evaluate("({ draw: !!document.querySelector('.draw-ask.on'), picked: (document.querySelector('.draw-ask [aria-checked=true]') || {}).dataset && document.querySelector('.draw-ask [aria-checked=true]').dataset.draw })"); assert after == before and after['draw'], f'「만든 것들」을 닫았는데 보던 자리가 아니다: {before} → {after}'
+
+
+def t_own(br, base, shots, out):
+    """권리 표시: 이름이 비어 있으면 어디에도 찍히지 않고, 이름을 적으면 첫 화면 아래·결과 화면 아래·저장 그림의 구석·「만든 것들」에 찍힌다.
+    이름은 game/owner.js 한 곳에서 읽으므로, 그 파일만 시험용으로 바꿔 건넨다."""
+    import base64
+    import re
+    rep = out['own'] = {}; src = (V4 / 'game/owner.js').read_text(encoding='utf-8'); line = f'© 2026 {OWN_NAME}'
+    put = lambda name: re.subn(r"name:\s*(?:'[^']*'|\"[^\"]*\")", lambda m: 'name: ' + json.dumps(name, ensure_ascii=False), re.sub(r"year:\s*[^,}]+", 'year: 2026', src, 1), 1)
+    assert put('')[1] == 1, 'owner.js의 이름 자리를 찾지 못했다'
+    def run(tag, with_name):
+        one = rep[tag] = {}; ctx = touch_ctx(br, (390, 844))
+        body = put(OWN_NAME if with_name else '')[0]; ctx.route('**/game/owner.js', lambda route: route.fulfill(status=200, content_type='text/javascript; charset=utf-8', body=body))  # 저장소에 이름이 적힌 뒤에도 두 쪽을 모두 본다
+        r = G.Run(br, base, 'own_' + tag, (390, 844), 'q=high&nosw=1&rm=1', shots, offline_ctx=ctx); pg = r.pg
+        pg.add_init_script("window.__ldOwn = ''; new MutationObserver(() => { const e = document.getElementById('ld-own'); if (e && e.textContent) window.__ldOwn = e.textContent; }).observe(document, { childList: true, subtree: true, characterData: true });")
+        pg.goto(r.url); wait_ready(pg); f = first_foot(pg, r.shot); one['loading'] = pg.evaluate('window.__ldOwn'); one['foot_caption'] = f['cap']; one['foot_draw'] = f['draw']; text = f['text']; a = {'foot': [x['owner'] for x in (f['cap'], f['draw'])]}
+        for must in ['three.js', 'MIT 라이선스', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
+        if shots: pg.evaluate("document.querySelector('.sheet.credits').scrollTop = 99999"); time.sleep(.3); r.shot('credits_end')
+        close_credits(pg, f['before'])
+        r.close()
+        r = G.Run(br, base, 'own_' + tag, (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.n = 10; r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); to_share_card(pg); time.sleep(.5)
+        b = one['card'] = pg.evaluate(OWN_AT); r.shot('share_card')
+        for kind in ('share', 'card'):
+            got = pg.evaluate(CORNER, kind); one['pic_' + kind] = {'w': got['w'], 'h': got['h'], 'corner': got['corner']}
+            if shots: Path(shots, f'own_{tag}_pic_{kind}.png').write_bytes(base64.b64decode(got['url'].split(',', 1)[1]))
+        pg.evaluate("(() => { const b = document.querySelector('.cards [data-a=detail]'); if (b) b.click(); })()"); G.wait_js(pg, "!!document.querySelector('.res.on')", 20); time.sleep(.8)
+        pg.evaluate("(() => { const e = document.querySelector('.res.on'); const sc = [...e.querySelectorAll('*')].find((x) => x.scrollHeight > x.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(x).overflowY)) || e; sc.scrollTop = sc.scrollHeight; })()"); time.sleep(.5)
+        c = one['result'] = pg.evaluate(OWN_AT); r.shot('result_end')
+        if with_name:
+            assert one['loading'] == line and a['foot'] == [line, line] and b['card'] == [line] and c['res'] == [line], (one['loading'], a, b, c)
+            assert '모든 권리 보유' in text and '허락 없이 옮기거나 고쳐 쓸 수 없습니다' in text and line in text, text[:200]
+        else:
+            assert one['loading'] == '' and a['foot'] == ['', ''] and not b['card'] and not c['res'], (one['loading'], a, b, c)
+            assert '모든 권리 보유' not in text and OWN_NAME not in text
+        assert b['cardBtn'] == ['만든 것들'] and c['resBtn'] == ['만든 것들'], (b, c)
+        pg.locator('.res.on .panel:not([hidden]) .own-b').first.click(); pg.wait_for_selector('.sheet.credits.on', timeout=8000); pg.locator('.sheet.credits [data-x=c]').click(); pg.wait_for_selector('.sheet.credits', state='detached', timeout=8000); assert pg.evaluate("!!document.querySelector('.res.on')"), '「만든 것들」을 닫았는데 결과 화면이 아니다'
+        quiet_errors(r); r.checks(); r.close(); ctx.close()
+    run('empty', False); run('named', True)
+    # 저장 그림: 이름이 있을 때만 구석에 글이 생긴다(나머지 그림은 같다)
+    for kind in ('share', 'card'): assert rep['empty']['pic_' + kind]['corner'] != rep['named']['pic_' + kind]['corner'], f'{kind}: 이름을 적어도 저장 그림의 구석이 그대로다'
+
+
+# ---------- bundle ----------
+def plain_intake(r):
+    """첫 물음들을 단추와 숫자판으로만 답한다. 손으로 밀고 돌리는 것(두루마리·해시계·지도)은 game_e2e.py의 intake()가 따로 본다.
+    묶음 시험이 보려는 것은 「묶음만으로 처음부터 결과까지 가는가」이므로, 3D 물건이 놓인 자리에 기대지 않는 길로 걷는다."""
+    pg = r.pg; B = G.BIRTH; time.sleep(2.2); r.shot('first5s')
+    r.until(lambda p: '이날이에요' in p['go']); time.sleep(.8)
+    r.keypad({'#kp-y': B['year'], '#kp-m': B['month'], '#kp-d': B['day']}); time.sleep(.5); r.shot('date'); r.click_text('이날이에요')
+    r.until(lambda p: '이때요' in p['go'], advance=False); time.sleep(.9)
+    r.keypad({'#kp-h': B['hour'], '#kp-mi': B['minute']}); time.sleep(.3); r.shot('time'); r.click_text('이때요')
+    r.until(lambda p: '여자' in p['chips'], advance=False); time.sleep(.6); r.click_text('여자', '.bar .chip')
+    r.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
+    r.keypad(select=('#kp-p', B['city'])); r.until(lambda p: '여기요' in p['go'], advance=False); r.click_text('여기요')
+    r.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5); r.shot('confirm'); r.click_text('보따리를 싸 주세요')
+    r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); time.sleep(.6)
+    a = pg.evaluate('__app.answers'); assert [str(a[k]) for k in ('year', 'month', 'day', 'hour', 'minute')] == [str(int(B[k])) for k in ('year', 'month', 'day', 'hour', 'minute')] and a['gender'] == 'F' and not a.get('timeUnknown') and a['place']['name'] == B['city'], a
+    r.click_text('길을 떠난다')
+
+
+def t_bundle(br, tmp, shots, out):
+    """공개 묶음만 띄워 처음부터 결과까지. make_release.mjs로 뽑은 폴더를 깊은 하위 경로에 두고, 저장소의 다른 파일 없이 돈다.
+    서버는 cache-control 없이 last-modified만 보낸다(흔한 정적 서버). 서비스 워커를 켠 채로 걷는다."""
+    rep = out['bundle'] = {}; pre = 'x/y/journey/'; site = tmp / 'rel'; dst = site / pre; meta = 'https://example.com/' + pre
+    made = subprocess.run(['node', str(HERE / 'make_release.mjs'), '--out', str(dst), '--base', meta, '--search', 'deny', '--no-owner'], capture_output=True, text=True)
+    rep['made'] = made.stdout.strip().splitlines(); assert made.returncode == 0, made.stdout + made.stderr
+    names = sorted(x.name for x in dst.iterdir()); rep['top'] = names; assert names == ['assets', 'engine', 'game', 'index.html', 'manifest.webmanifest', 'sw.js', 'vendor'], names
+    listed = subprocess.run(['node', '-e', "const s=require('fs').readFileSync(process.argv[1],'utf8');console.log(JSON.stringify([...s.match(/const FILES = \\[([\\s\\S]*?)\\];/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1])))", str(dst / 'sw.js')], capture_output=True, text=True)
+    files = json.loads(listed.stdout); proc, base = node_server(site, maxage=-1)
+    try:
+        home = base + pre; r = G.Run(br, home, 'bundle', (390, 844), 'q=high&rm=1&plan=first', shots); pg = r.pg
+        bad_status = []; pg.on('response', lambda rs: bad_status.append((rs.status, rs.url)) if rs.status >= 400 else None)
+        pg.goto(r.url); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        # 첫 화면: 주소와 검색 표시는 묶음을 뽑을 때 찍은 그대로이고, 아래의 작은 글에서 「만든 것들」로 한 번에 간다
+        head = rep['head'] = pg.evaluate("({ canonical: document.querySelector('link[rel=canonical]').href, og: document.querySelector('meta[property=\"og:image\"]').content, robots: (document.querySelector('meta[name=robots]') || {}).content || '', title: document.title })")
+        assert head['canonical'] == meta and head['og'].startswith(meta) and 'noindex' in head['robots'], head
+        f = first_foot(pg, r.shot); rep['foot'] = f['draw']; text = f['text']; assert f['cap']['owner'] == '' and f['draw']['owner'] == '', f'이름이 비어 있는데 권리 줄이 찍혔다: {f}'
+        for must in ['만든 것들', 'three.js', 'MIT', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
+        assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2010 NHN Corporation', '').replace('© 2014-2021 Adobe', '').replace('© 2018 The Jua Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
+        pg.locator('.sheet.credits details summary').first.click(); G.wait_js(pg, "(() => { const f = document.querySelector('.sheet.credits details[open] iframe'); try { return !!f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.includes('Permission is hereby granted'); } catch (_) { return false; } })()", 15)
+        rep['license_frame'] = pg.evaluate("document.querySelector('.sheet.credits details[open] iframe').contentWindow.location.href"); assert rep['license_frame'] == home + 'vendor/three-LICENSE.txt', rep['license_frame']
+        r.shot('bundle_license'); close_credits(pg, f['before']); rep['back_in_place'] = True
+        # 파일을 기기에 다 갖춘 뒤에 걷는다(갖추는 동안에는 화면이 버벅여 손으로 미는 시험이 흔들린다)
+        t0 = time.time()
+        while pg.evaluate("document.documentElement.dataset.offline") != 'ready': assert time.time() - t0 < 60, f"서비스 워커가 파일을 다 모으지 못했다: {pg.evaluate('__app.offline')}"; time.sleep(.3)
+        # 처음부터 결과까지
+        plain_intake(r); rep['foot_gone'] = pg.evaluate("!document.querySelector('.own.foot')"); assert rep['foot_gone'], '첫 물음이 시작됐는데 아래의 작은 글이 남아 있다'
+        r.journey(limit=300, quick=True); r.mute = False; assert r.probe()['res'], '결과까지 가지 못했다'; r.result_seen(); time.sleep(.6)
+        res = rep['result'] = pg.evaluate("({ title: __app.fusion.title, own: [...document.querySelectorAll('.res .own')].length, ownText: [...document.querySelectorAll('.res .own .own-c')].map(e => e.textContent).join(''), foot: !!document.querySelector('.own.foot') })")
+        assert res['title'] and res['own'] >= 1 and res['ownText'] == '' and not res['foot'], res
+        r.shot('bundle_result')
+        sw = rep['sw'] = pg.evaluate("navigator.serviceWorker.getRegistration().then((r) => ({ scope: r.scope, script: r.active && r.active.scriptURL, controlled: !!navigator.serviceWorker.controller }))"); assert sw['scope'] == home and sw['script'] == home + 'sw.js', sw
+        cached = pg.evaluate("caches.keys().then(async (ks) => { const urls = []; for (const k of ks) for (const q of await (await caches.open(k)).keys()) urls.push(q.url); return { keys: ks, urls }; })")
+        rep['cache'] = {'keys': cached['keys'], 'n': len(cached['urls'])}; assert len(cached['keys']) == 1 and cached['keys'][0].startswith('bottari-v4b-'), cached['keys']
+        lost = [f for f in files if (home if f == './' else home + f) not in cached['urls']]; assert not lost, f'기기에 갖춰 두지 못한 파일: {lost[:5]}'
+        assert all(u.startswith(home) for u in cached['urls']), '경로 밖의 파일이 갖춰졌다'
+        log = server_log(base); rep['requests'] = len(log); rep['statuses'] = sorted(set(x['status'] for x in log))
+        stray = [x for x in log if not x['path'].startswith('/' + pre)]; assert not stray, f'경로 밖으로 나간 요청: {stray[:5]}'
+        notok = [x for x in log if x['status'] not in (200, 304)]; assert not notok, f'200이 아닌 응답: {notok[:5]}'
+        assert not bad_status, bad_status[:5]
+        r.checks(privacy=True); rep['scenes'] = len(r.scenes)
+        # 서버를 끄고 다시 열어도 첫 화면이 뜬다(기기에 갖춘 파일만으로). 창의 인터넷만 끊으면 서비스 워커의 요청은 그대로 나가므로, 서버를 아예 끈다
+        stop(proc); r.ctx.set_offline(True); r.errors.clear(); pg.reload(); pg.wait_for_selector('#loading', state='detached', timeout=30000)
+        G.wait_js(pg, "!!window.__app && !!document.querySelector('.cap.on, .draw-ask.on')", 25); time.sleep(.8); rep['offline_reopen'] = {'first': True, 'errors': r.errors[:3]}
+        assert not r.errors and not bad_status, (rep['offline_reopen'], bad_status[:5]); r.shot('bundle_offline'); r.ctx.set_offline(False)
+        r.close(); r.ctx.close()
     finally:
         stop(proc)
 
@@ -771,6 +1038,7 @@ def t_update(br, tmp, shots, out, root=None):
 # ---------- slow ----------
 WATCH = """(() => { const T = window.__t = { samples: [] }; const tick = () => { const l = document.getElementById('loading'), f = document.getElementById('ld-fill'), s = document.getElementById('ld-step'), now = Math.round(performance.now());
   if (l && !T.title && document.querySelector('.ld-title')) T.title = now; if (!T.out && (!l || l.classList.contains('out'))) T.out = now;
+  const g = document.querySelector('.draw-ask.on [data-a=draw-go]'); if (g && !T.ask) { T.ask = now; setTimeout(() => g.click(), 400); } /* 첫 인사 앞의 「어떤 그림으로 볼까」: 처음 누를 수 있는 때로 적고 기본 그림으로 넘어간다 */
   const b = document.querySelector('.bubble.on'); if (b && !T.bubble) T.bubble = now; if (!T.wait && document.querySelector('.bubble.wait')) T.wait = now;
   if (l && !T.out) { const key = (f ? f.style.width : '') + '|' + (s ? s.textContent : ''); const last = T.samples[T.samples.length - 1]; if (!last || last[1] !== key) T.samples.push([now, key]); }
   if (!T.wait || now < (T.wait + 200)) requestAnimationFrame(tick); }; requestAnimationFrame(tick); })();"""
@@ -796,7 +1064,7 @@ def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False, nosw=False):
             T = pg.evaluate("window.__t"); paint = pg.evaluate("(performance.getEntriesByType('paint').find((e) => e.name === 'first-contentful-paint') || {}).startTime || null")
             gaps = [b[0] - a[0] for a, b in zip(T['samples'], T['samples'][1:])] + ([T['out'] - T['samples'][-1][0]] if T['samples'] else [])
             log = [x for x in server_log(base) if x['status'] == 200]
-            run = {'first_paint_ms': paint and round(paint), 'loading_gone_ms': T['out'], 'can_tap_ms': T['bubble'], 'first_line_done_ms': T['wait'], 'progress_steps': len(T['samples']), 'longest_still_ms': max(gaps) if gaps else None, 'files': len(log), 'kb': round(sum(x['bytes'] for x in log) / 1024)}
+            run = {'first_paint_ms': paint and round(paint), 'loading_gone_ms': T['out'], 'can_tap_ms': T.get('ask') or T['bubble'], 'first_bubble_ms': T['bubble'], 'first_line_done_ms': T['wait'], 'progress_steps': len(T['samples']), 'longest_still_ms': max(gaps) if gaps else None, 'files': len(log), 'kb': round(sum(x['bytes'] for x in log) / 1024)}
             rep['runs'].append(run); print(json.dumps(run, ensure_ascii=False), flush=True); pg.close(); ctx.close()
         mid = lambda k: sorted(r[k] for r in rep['runs'])[len(rep['runs']) // 2]
         rep['median'] = {k: mid(k) for k in ('first_paint_ms', 'loading_gone_ms', 'can_tap_ms', 'longest_still_ms', 'kb')}
@@ -805,7 +1073,7 @@ def t_slow(p, tmp, shots, out, rounds=3, root=None, link=False, nosw=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', required=True); ap.add_argument('--shots'); ap.add_argument('--engine', default='chromium', choices=['chromium', 'webkit']); ap.add_argument('--size'); ap.add_argument('--rounds', type=int, default=3); ap.add_argument('--site', help='slow·update: 이 폴더(v4)를 올린 것으로 보고 잰다. 고치기 전 판과 견줄 때 쓴다'); ap.add_argument('--link', action='store_true', help='slow: 서버 쪽에서 막는다'); ap.add_argument('--nosw', action='store_true', help='slow: 서비스 워커 없이 잰다'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', required=True); ap.add_argument('--shots'); ap.add_argument('--engine', default='chromium', choices=['chromium', 'webkit']); ap.add_argument('--size'); ap.add_argument('--rounds', type=int, default=3); ap.add_argument('--site', help='slow·update·oldsw: 이 폴더(v4)를 올린 것으로 보고 잰다. 고치기 전 판과 견줄 때 쓴다'); ap.add_argument('--link', action='store_true', help='slow: 서버 쪽에서 막는다'); ap.add_argument('--nosw', action='store_true', help='slow: 서비스 워커 없이 잰다'); ap.add_argument('--case', help='oldsw: 이 경우 하나만'); ap.add_argument('--old', help='oldsw: 이미 꺼내 둔 옛 판의 v4 폴더(없으면 git에서 꺼낸다)'); a = ap.parse_args()
     if a.shots: os.makedirs(a.shots, exist_ok=True)
     if a.engine == 'webkit': G.PHONE.update(engine='webkit', dpr=3, ua=G.IPHONE_UA)
     out = {}; tmp = Path(tempfile.mkdtemp(prefix='v4share_')); srv = None
@@ -817,13 +1085,15 @@ def main():
                 try:
                     if a.only == 'subpath': t_subpath(br, tmp, a.shots, out)
                     elif a.only == 'update': t_update(br, tmp, a.shots, out, a.site)
+                    elif a.only == 'oldsw': t_oldsw(br, tmp, a.shots, out, a.case, a.site, a.old)
+                    elif a.only == 'bundle': t_bundle(br, tmp, a.shots, out)
                     else:
                         srv, base = G.serve()
                         if a.only == 'sizes': t_sizes(br, base, a.shots, out, a.size)
                         else:
                             failed = []  # 여러 조각을 이어 돌릴 때는 하나가 어긋나도 나머지를 마저 돌리고 끝에 알린다
                             for one in a.only.split(','):
-                                try: {'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link, 'note_send': t_note_send, 'note_get': t_note_get, 'note_edge': t_note_edge}[one](br, base, a.shots, out); print(f'-- {one} 통과', flush=True)
+                                try: {'own': t_own, 'fontlook': t_fontlook, 'touch': t_touch, 'turn': t_turn, 'lost': t_lost, 'back': t_back, 'savepic': t_savepic, 'link': t_link, 'note_send': t_note_send, 'note_get': t_note_get, 'note_edge': t_note_edge}[one](br, base, a.shots, out); print(f'-- {one} 통과', flush=True)
                                 except Exception as e:
                                     if ',' not in a.only: raise
                                     failed.append(one); print(f'-- {one} 어긋남: {type(e).__name__}: {e}', flush=True)

@@ -161,7 +161,7 @@ export function moreStars(idx) {
   const dayText = `일주 ${gzName(idx.day)}`;
   if (isDay(idx, '乙巳 丁巳 辛亥 戊申 甲寅 丙午 戊午 壬子')) add('고란', 'day', dayText);
   if (isDay(idx, '丙子 丁丑 戊寅 辛卯 壬辰 癸巳 丙午 丁未 戊申 辛酉 壬戌 癸亥')) add('음양차착', 'day', dayText);
-  if (ch.voidBranches(idx.day).includes(LU[day])) add('십악대패', 'day', `${dayText}, 건록 자리 ${branchName(LU[day])}가 공망`);
+  if (ch.voidBranches(idx.day).includes(LU[day])) add('십악대패', 'day', `${dayText}, 건록 자리 ${branchName(LU[day])}${final(BRANCHES_KO[LU[day]]) ? '이' : '가'} 공망`);
   if (tenGod(day, mainStem(idx.day % 12)) === '편인') add('효신', 'day', dayText);
   return out;
 }
@@ -261,7 +261,7 @@ export function details(result, options) {
   }
   for (const x of reliefs) if (x.by) add('합과 충의 차례', { free: '합이 충을 풂', soft: '합이 충을 누그러뜨림', stay: '충이 먼저' }[x.effect], T.RELIEF_NOTE, `육충 ${x.clash.charsKo} (${x.clash.adjacent ? '붙음' : '떨어짐'})`, `${x.by.type} ${x.by.charsKo}${x.by.members.length === 2 ? ` (${x.by.adjacent ? '붙음' : '떨어짐'})` : ''}`);
   for (const [name, set] of [['인사신 삼형', [2, 5, 8]], ['축술미 삼형', [1, 10, 7]]]) if (set.every(b => ps.some(p => idx[p] % 12 === b))) add('삼형', name, '서로 다듬으려는 세 글자가 모두 모였습니다. 일을 고치고 바로잡는 데 힘을 쓰게 된다고 봅니다.', set.map(branchName));
-  for (const f of fusionsOf(idx)) { const why = [!f.near && '떨어져 있고', !f.month && '태어난 달이 돕지 않고', f.rival && '짝을 두고 겨루는 글자가 있고', f.blocked && '끼어드는 글자가 있고'].filter(Boolean); add('합화', f.ok ? `${elName(f.element)}로 바뀜` : '묶이기만 함', f.ok ? '두 하늘 글자가 묶여 새 기운으로 바뀌는 조건을 갖추었다고 봅니다.' : `두 하늘 글자가 묶이지만 새 기운으로 바뀌지는 않는다고 봅니다. ${why.join(', ').replace(/고$/, '기')} 때문입니다.`, `${f.stems.map(stemName).join('·')}`, f.pillars.map(p => place(p, 'stem')).join('·'), monthBasis); }
+  for (const f of fusionsOf(idx)) { const why = [!f.near && '떨어져 있고', !f.month && '태어난 달이 돕지 않고', f.rival && '짝을 두고 겨루는 글자가 있고', f.blocked && '끼어드는 글자가 있고'].filter(Boolean); add('합화', f.ok ? `${elName(f.element)}${final(ELEMENT_KO[f.element]) ? '으로' : '로'} 바뀜` : '묶이기만 함', f.ok ? '두 하늘 글자가 묶여 새 기운으로 바뀌는 조건을 갖추었다고 봅니다.' : `두 하늘 글자가 묶이지만 새 기운으로 바뀌지는 않는다고 봅니다. ${why.join(', ').replace(/고$/, '기')} 때문입니다.`, `${f.stems.map(stemName).join('·')}`, f.pillars.map(p => place(p, 'stem')).join('·'), monthBasis); }
   if (seatPact(idx.day)) add('자좌합', gzName(idx.day), '나와 내가 앉은 자리의 속 글자가 합을 이룹니다. 가까운 사람에게 마음이 자연스레 기운다고 봅니다.', `일지 속 ${stemName(mainStem(idx.day % 12))}`);
   for (const h of hiddenPacts(idx)) add('암합', h.branches.map(b => BRANCHES_KO[b]).join(''), '땅의 글자 속에서 조용히 맺은 합입니다. 겉으로 드러내지 않는 친밀함으로 봅니다.', h.pillars.map(p => place(p, 'branch')).join('·'));
   for (const s of W.storesOf(idx)) add('창고 글자(묘고)', `${branchName(s.branch)}, ${ELEMENT_KO[s.element]}의 창고`, `${M.STORE[s.group]}${s.open ? ' ' + M.STORE_OPEN : ''}`, s.pillars.map(p => place(p, 'branch')).join('·'), `넣어 둔 기운 ${s.group}`);

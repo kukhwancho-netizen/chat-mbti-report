@@ -65,7 +65,7 @@ export const THEMES = Object.freeze([
   },
 ]);
 
-// 고개에서 부르는 이름 = 보따리에서 꺼낸 물건을 지닌 모습(앞쪽) + 걸어온 모습(뒤쪽). 사람을 부르는 말이다.
+// 마지막 문 앞에서 부르는 이름 = 보따리에서 꺼낸 물건을 지닌 모습(앞쪽) + 걸어온 모습(뒤쪽). 사람을 부르는 말이다.
 // 뒤쪽의 꼬리는 「여행자」(scenes.js의 TRAVELER)와 「길동무」 둘이다.
 // 태어난 날의 천간마다 하나. 물건은 packBundle이 싸 준 것과 같다.
 export const CARRY = Object.freeze({
@@ -85,9 +85,9 @@ export const GAIT = Object.freeze({
   together: ['남의 짐에 손 보태는 길동무', '사람과 사람을 잇는 길동무'],
   beyond: [`뒤에 올 이를 챙기는 ${TRAVELER}`, `지나온 길을 간직한 ${TRAVELER}`],
 });
-// 고개에서 할아버지가 본 대로 말해 주는 걸음 한마디(「~더구나」). 할아버지 말끝의 기준이 되는 줄이라 거의 그대로 둔다.
+// 마지막 문 앞에서 할아버지가 본 대로 말해 주는 걸음 한마디(「~더구나」). 할아버지 말끝의 기준이 되는 줄이라 거의 그대로 둔다.
 const ELDER = {
-  EI: ['밤새 네 목소리가 고개까지 들리더구나.', '말은 적어도 걸음은 다 보이더구나.'],
+  EI: ['밤새 네 목소리가 문 앞까지 들리더구나.', '말은 적어도 걸음은 다 보이더구나.'],
   SN: ['남들이 밟고 지나간 것을 너는 집어 보더구나.', '안 보이는 데를 자꾸 쳐다보더구나.'],
   TF: ['엉킨 데를 만나면 까닭부터 묻더구나.', '엉킨 데를 만나면 얼굴부터 보더구나.'],
   JP: ['다음 디딜 데를 미리 봐 두더구나.', '길이 바뀌면 바뀐 대로 걷더구나.'],
@@ -204,7 +204,7 @@ export function fuse(saju, persona, { stopped = false } = {}) {
   for (const g of persona?.gaps?.slice(0, 1) ?? []) cards.push({ id: 'gap', title: '떠올린 나와 길 위의 나', text: g.text, saju: [], choices: [g.recall.text, g.action.text].filter(Boolean) });
   for (const c of persona?.changes?.slice(0, 1) ?? []) cards.push({ id: 'change', title: '그때와 지금', text: c.text, saju: [], choices: [c.from.basis.moment, c.to.basis.moment] });
 
-  // 고개에서 하는 말 다섯 줄. 앞쪽과 뒤쪽을 한 번씩 말하고 이어 읽는다. 말풍선 수는 늘리지 않고 있던 줄에 합친다.
+  // 마지막 문 앞에서 하는 말 다섯 줄. 앞쪽과 뒤쪽을 한 번씩 말하고 이어 읽는다. 말풍선 수는 늘리지 않고 있던 줄에 합친다.
   const elderLines = [
     `왔구나. 해가 막 올라오려던 참이야.${stopped ? ' 여기까지 걸은 만큼만 읽을게.' : ''}`,
     thing ? `보따리에 ${josa(thing, '을', '를')} 넣어 둔 것, 알아봤니? 그래서 앞쪽은 처음부터 「${front}」였어.` : null,

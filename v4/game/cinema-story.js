@@ -100,7 +100,7 @@ export const CAST = {
   "endure_hold_1": ["child","box","peek","sad"], // 인형 뽑기를 세 번 놓쳤다. 인형이 아직 나를 본다.
   "newness_quick_1": ["merchant","board",null,"calm"], // 분식집 차림표 앞이다. 뒤에 줄이 있다.
   "risk_unsure_1": [null,"signpost",null,"calm"], // 지름길이라는 골목이다. 알려 준 사람도 안 가 봤단다.
-  "warmth_near_1": ["friend",null,null,"calm"], // 장터에서 오랜 친구를 만났다. 헤어질 때 내 모습은?
+  "warmth_near_1": ["friend",null,null,"calm"], // 시장에서 오랜 친구를 만났다. 헤어질 때 내 모습은?
   "endure_climb_1": [null,"food","make","surprise"], // 처음으로 떡을 예쁘게 빚었다. 사진까지 찍었다.
   "steer_own_1": [null,"bag",null,"calm"], // 옷을 하나 산다. 마지막에 따르는 쪽은?
   "together_help_1": ["friend","bag","listen","calm"], // 친구가 양손 가득 짐을 들었다. 괜찮다고는 한다.
@@ -152,7 +152,7 @@ export const CAST = {
   "steer_solve_4": ["traveler","kite",null,"sad"], // 잔치 천막이 한쪽으로 기운다. 세워 본 적은 없다.
   "together_forgive_2": [null,null,null,"sad"], // 작년에 서운했던 일이 문득 떠올랐다. 지금 그 일은?
   "together_fair_4": ["monk","bench",null,"calm"], // 쉼터 의자는 한 사람에 하나로 정했다. 마침 빈자리가 많다.
-  "newness_thrill_4": [null,"signpost",null,"calm"], // 고개 너머로 길이 셋 있다. 걸어 보고 싶은 길은?
+  "newness_thrill_4": [null,"signpost",null,"calm"], // 언덕 너머로 길이 셋 있다. 걸어 보고 싶은 길은?
   "warmth_move_4": ["traveler","food","listen","calm"], // 길에서 주운 쪽지에 “다녀올게, 밥 먹어”라고 적혀 있다.
   "endure_hold_4": [null,null,"wait","calm"], // 해 뜨는 것을 보러 왔다. 춥고, 해는 아직 소식이 없다.
   "steer_share_2": ["far:friend",null,"wait","sad"], // 함께 온 길이 생각보다 늦었다. 해가 먼저 도착했다.

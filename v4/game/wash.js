@@ -2,6 +2,7 @@
 // 결은 모두 물체의 제자리에 붙는다: 걸어도 화면 위를 미끄러지지 않는다. 무늬 두 장은 기기에서 바로 만든다(내려받는 것 없음).
 // WASH.on이 false면 모든 재질이 예전 셰이더 그대로다. 새 셰이더가 기기에서 안 되면 무대(stage.js)가 끈다.
 import * as THREE from '../vendor/three-0.170.0.module.min.js';
+import { PEN, PEN_PARS, penBody, PEN_SKY, INKU, Pen } from './pen.js';
 
 const rnd = (seed) => { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 export const SHADE0 = 0xe4b9c0, LAMP0 = .3;
@@ -115,19 +116,19 @@ ${kind === 'env' ? `
 		outgoingLight = wOut + totalEmissiveRadiance;
 	}
 `; };
-const LINK = (sh, ks) => { washTex(); for (const k of ks) sh.uniforms[k] = WASH.u[k]; };
+const LINK = (sh, ks) => { washTex(); for (const k of ks) sh.uniforms[k] = WASH.u[k]; if (PEN.on) for (const k of ['uWet', 'uDark', 'uTele', 'uPage']) sh.uniforms[k] = INKU[k]; };
 export function washPatch(sh, { lift = .22, kind = 'env' } = {}) {
   LINK(sh, ['uWashTex', 'uPenTex', 'uPaper', 'uShade', 'uLight', 'uInk', 'uGlow', 'uKey', 'uPx', 'uLamp']);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEdge; varying vec3 vWashP; varying vec3 vWashN; varying vec4 vWashE;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWashP = position; vWashN = normal; vWashE = aEdge;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <gradientmap_pars_fragment>', GRAD)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + (PEN.on ? PEN_PARS : '')).replace('#include <gradientmap_pars_fragment>', GRAD)
     .replace('#include <lights_toon_fragment>', '#include <lights_toon_fragment>\n\tmaterial.diffuseColor = vec3( 1.0 );').replace('#include <lights_lambert_fragment>', '#include <lights_lambert_fragment>\n\tmaterial.diffuseColor = vec3( 1.0 );')
     .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(DIRS, 'wLampD = reflectedLight.directDiffuse;\n' + DIRS)) // 등불(점 빛)만의 몫을 해보다 먼저 덜어 둔다
-    .replace('#include <opaque_fragment>', body(lift, kind) + '\t#include <opaque_fragment>');
+    .replace('#include <opaque_fragment>', (PEN.on ? penBody : body)(lift, kind) + '\t#include <opaque_fragment>');
 }
 // 재질 하나에 거는 손질. 끄면 plain(예전 손질)만 남는다. 가장자리가 부드럽게 헤지도록 여러 점 뽑기의 덮는 몫을 쓴다.
 export function washMat(m, key, o = {}, plain = null) {
   m.onBeforeCompile = (sh) => { if (WASH.on) washPatch(sh, o); else if (plain) plain(sh); };
-  m.customProgramCacheKey = () => key + (WASH.on ? '|w' + (o.kind || 'env') + (o.lift ?? '') : '');
+  m.customProgramCacheKey = () => key + (WASH.on ? (PEN.on ? '|p' : '|w') + (o.kind || 'env') + (o.lift ?? '') : '');
   if (WASH.on && !m.transparent) { m.alphaToCoverage = true; m.userData.a2c = true;
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; // 덮는 몫만 쓰고, 그림판의 투명도는 건드리지 않는다(헤진 자리로 뒤 종이가 비치지 않게)
     } return m;
@@ -153,6 +154,7 @@ export function washFlat(m, key) {
 
 // ---------- 하늘 ----------
 // 땅끝에는 따뜻한 종이빛을 남기고, 위로 갈수록 맑은 물감을 한 겹씩 올린다(uLayers 겹: 안쪽 고장일수록 하나씩 는다). 그 위에 색연필이 여러 방향으로 짧게 스친다.
+export const skyShader = () => (PEN.on ? PEN_SKY : SKY_WASH);
 export const SKY_WASH = `varying vec3 d; uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 disc; uniform vec3 discDir; uniform vec3 tint; uniform vec3 uPaper;
       uniform float discSize; uniform float tintAmt; uniform float uLayers; uniform float uSeed; uniform sampler2D uWashTex; uniform sampler2D uPenTex;
       void main(){ vec3 n = normalize( d ); float h = clamp( n.y, -0.2, 1.0 );
@@ -217,10 +219,14 @@ export function washOff(roots = []) {
   WASH.on = false;
   for (const root of roots) root.traverse((o) => { const m = o.material; if (!m) return; if (o.userData.plain) { o.material = o.userData.plain; return; } if (m.userData && m.userData.a2c) { m.alphaToCoverage = false; m.blending = THREE.NormalBlending; } if (o.isSprite && m.blending === THREE.NormalBlending && o.userData.lit) m.blending = THREE.AdditiveBlending; m.needsUpdate = true; });
 }
+const CALM = new WeakMap(); let calmBad = false;
+// 얼굴도 길에서와 같은 펜으로 그린다. 바탕은 비워 둔다
+function penCalm(r, sc, cam) { let p = CALM.get(r); if (!p) CALM.set(r, p = new Pen(r, WASH.u.uWashTex, { cut: true })); const d = INKU.uDark.value, t = INKU.uTele.value, g = INKU.uPage.value.clone(), W = r.getDrawingBufferSize(new THREE.Vector2()); INKU.uDark.value = 0; const ok = p.render(sc, cam, 0, Math.max(1, W.y / 260)); INKU.uDark.value = d; INKU.uTele.value = t; INKU.uPage.value.copy(g); return ok; }
 /** 얼굴 그림처럼 고장 밖에서 한 번 그릴 때: 고장의 빛이 묻지 않게 고른 값으로 잠깐 돌려놓고 그린다. 새 셰이더가 안 되면 예전 모습으로 다시 그린다. */
 export function washCalm(r, sc, cam, { key = 1.35, px = 1 } = {}) {
   const u = WASH.u, keep = [u.uShade.value.clone(), u.uLight.value.clone(), u.uKey.value, u.uPx.value, u.uLamp.value]; let bad = false;
   if (WASH.on) r.debug.onShaderError = () => { bad = true; };
   u.uShade.value.set(0xecc6c4); u.uLight.value.set(0xffffff); u.uKey.value = key; u.uPx.value = px; u.uLamp.value = 0;
-  try { r.render(sc, cam); if (bad) { washOff([sc]); r.render(sc, cam); } } finally { u.uShade.value.copy(keep[0]); u.uLight.value.copy(keep[1]); u.uKey.value = keep[2]; u.uPx.value = keep[3]; u.uLamp.value = keep[4]; }
+  const pen = PEN.on, remake = () => sc.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 펜 셰이더가 안 되면 예전 물감으로 다시 엮어 그린다(한 번 안 된 것은 다시 해 보지 않는다)
+  try { if (pen && !calmBad && penCalm(r, sc, cam) && !bad) return; if (pen && (bad || calmBad)) { calmBad = true; bad = false; PEN.on = false; remake(); } r.render(sc, cam); if (bad) { washOff([sc]); r.render(sc, cam); } } finally { if (pen && !PEN.on) { PEN.on = true; remake(); } u.uShade.value.copy(keep[0]); u.uLight.value.copy(keep[1]); u.uKey.value = keep[2]; u.uPx.value = keep[3]; u.uLamp.value = keep[4]; }
 }

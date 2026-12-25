@@ -5,6 +5,7 @@ import { WELLS } from './persona.js';
 import { FACETS, facetOf } from './persona-facets.js';
 import { LETTERS, POWERS, POWER_NOTE, LAST_POWER, MEETS, AREAS, SIDES, WIDE, WIDE_NOTE, ASKS } from './persona-detail-text.js';
 
+const eun = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'; }; // 받침에 맞는 토씨
 const AXIS_KEYS = Object.keys(AXES);
 const TRAIT_KEYS = Object.keys(TRAITS);
 const PARTS = { bond: ['EI', 'TF', 'warmth', 'together'], rift: ['EI', 'TF', 'JP', 'steer'], work: ['JP', 'endure', 'steer', 'together', 'SN', 'EI', 'newness', 'risk'], speak: ['EI', 'SN', 'TF', 'JP'], rest: ['EI', 'JP', 'endure', 'together'] };
@@ -46,7 +47,7 @@ export function personaDetails(result) {
   const wellItems = (id) => {
     const { title, about, count } = WELLS.find((w) => w.id === id);
     const card = (result.wells ?? []).find((w) => w.id === id);
-    if (!card) return [{ name: `깊은 우물 「${title}」`, value: '', tier: 'open', basis: [], ask: { well: id }, meaning: `${about}는 우물에서 ${count}가지를 더 떠올리면 볼 수 있습니다.` }];
+    if (!card) return [{ name: `깊은 우물 「${title}」`, value: '', tier: 'open', basis: [], ask: { well: id }, meaning: `${about}${eun(about)} 우물에서 ${count}가지를 더 떠올리면 볼 수 있습니다.` }];
     const sides = card.sides.map((s) => ({ name: s.name, value: s.value && soft(s.value, s.tier), tier: s.tier, meaning: [s.text, s.tip].filter(Boolean).join(' '), basis: s.basis, well: id }));
     if (!card.pair) return sides;
     const two = card.sides.slice(0, 2);

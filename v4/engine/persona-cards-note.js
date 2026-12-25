@@ -15,7 +15,7 @@ export const NOTE_SCENES = Object.freeze(['trip', 'chat', 'food', 'late']);
 export const NOTE_TEMPERS = Object.freeze(['newness', 'risk', 'warmth', 'endure']);
 export const NOTE_ANIMALS = Object.freeze(['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep', 'monkey', 'rooster', 'dog', 'pig']);
 /** 동물 이름. persona-cards.js의 ANIMALS와 같은 표다(그쪽은 내보내지 않아 한 번 더 적는다. 어긋나면 왕복 시험이 잡는다). */
-export const NOTE_ANIMAL_KO = Object.freeze({ rat: '쥐', ox: '소', tiger: '호랑이', rabbit: '토끼', dragon: '용', snake: '뱀', horse: '말', sheep: '양', monkey: '원숭이', rooster: '닭', dog: '개', pig: '돼지' });
+export const NOTE_ANIMAL_KO = Object.freeze({ rat: '쥐', ox: '소', tiger: '호랑이', rabbit: '토끼', dragon: '용', snake: '뱀', horse: '말', sheep: '양', monkey: '원숭이', rooster: '닭', dog: '강아지', pig: '돼지' });
 export const NOTE_NAME_MAX = 8;
 /** 주소에 쓰는 글자 64개(값은 자리 번호). JSON, 퍼센트 부호, 한글 날것, atob를 쓰지 않는다. */
 export const A64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';

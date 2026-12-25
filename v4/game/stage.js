@@ -1,6 +1,7 @@
 // 무대: 그리기, 빛과 하늘, 카메라, 화질 조절, 그리고 장면 조립기(buildScene).
 import { THREE, SKIES, ELEMENT_TINT, makeSky, makeStars, makeRidges, makeMotes, makeFall, makeMist, Tweens, bake, dispose, glow, mat, cyl, at, sc, lerp, clamp, ease, rng, grp } from './kit.js';
-import { WASH, SHADE0, LAMP0, washOff } from './wash.js';
+import { SKY_WASH, WASH, SHADE0, LAMP0, washOff } from './wash.js';
+import { PEN, Pen, PAPER, bendY, INKU, penOff, onDraw, nightOf, drawValues, skyPigments, tele } from './pen.js';
 import { ground, recipeFor, pathStrip } from './places.js';
 import { makeProp } from './props.js';
 import { hero, npc, castOf, sideOf } from './cast.js';
@@ -26,6 +27,7 @@ export function mixMood(a, b, t) {
   for (const k of ['fogNear', 'fogFar', 'sunI', 'hemiI', 'discSize', 'stars']) m[k] = lerp(a[k], b[k], t);
   m.sunDir = a.sunDir.map((v, i) => lerp(v, b.sunDir[i], t)); m.discPos = a.discPos.map((v, i) => lerp(v, b.discPos[i], t)); m.ridge = a.ridge.map((c, i) => C(c).lerp(C(b.ridge[i]), t).getHex());
   m.shade = C(a.shade ?? SHADE0).lerp(C(b.shade ?? SHADE0), t).getHex(); m.light = C(a.light ?? 0xffffff).lerp(C(b.light ?? 0xffffff), t).getHex(); for (const [k, d] of [['layers', 3], ['ridgeH', 1], ['lamp', LAMP0]]) m[k] = lerp(a[k] ?? d, b[k] ?? d, t);
+  m.paint = t < 1 ? a.paint ?? b.paint : b.paint; // 세계가 스스로 고른 하늘 물감은 빛이 바뀌는 동안에도 지킨다
   return m;
 }
 // 해시계를 돌릴 때 하늘이 따라 바뀌도록, 시각에서 하늘을 얻는다.
@@ -64,14 +66,22 @@ export class Stage {
     this.mood = moodFor('dusk'); this.tint = { color: C(0), amt: 0 };
     this.t = 0; this.frames = []; this.fps = 0; this.onFrame = null; this.running = false; this.paused = false; this.pointer = { x: 0, y: 0 };
     this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3();
-    this.applyTier(); this.resize(); this.applyMood(this.mood);
+    this.applyTier(); this.resize(); this.applyMood(this.mood); onDraw(() => { if (PEN.on) { this.inkMood(); if (this.reduced) this.inkStep(0, true); } });
     addEventListener('resize', () => this.resize());
     addEventListener('pointermove', (e) => { this.pointer.x = (e.clientX / innerWidth) * 2 - 1; this.pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
   }
   // 새 셰이더가 실패했을 때 한 번: 재질·하늘·별을 예전 것으로 바꾼다
-  washFail() { this.washBad = false; if (!WASH.on) return; washOff([this.scene]); this.fill.intensity = .6; this.applyMood(this.mood); }
+  penFail() { penOff(); if (this.pen) { this.pen.dispose(); this.pen = null; } this.renderer.info.autoReset = true; this.scene.traverse((o) => { const m = o.material; if (m) for (const x of [].concat(m)) x.needsUpdate = true; }); this.sky.material.fragmentShader = SKY_WASH; this.sky.material.needsUpdate = true; this.applyMood(this.mood); } // 잉크 선이 안 되는 기기: 예전 그림으로 조용히 돌아간다
+  // 고른 그림과 하늘 때를 셈의 값으로. 하늘은 뚝 바뀌지 않고 1초 남짓 번져 온다
+  inkStep(dt, snap = false) { const w = this.inkWant; if (!w) return; const go = (u, v, s) => { const d = v - u.value; u.value = snap || Math.abs(d) < dt * s ? v : u.value + Math.sign(d) * dt * s; }; go(INKU.uWet, w.wet, 2.4); go(INKU.uDark, w.dark, .85); go(INKU.uStar, w.star, 1); }
+  inkMood() { const n = nightOf(this.mood), v = drawValues(PEN.draw, n); this.inkWant = { ...v, star: Math.max(n, v.dark * .6) }; INKU.uMoon.value = n > .5 ? 1 : 0; skyPigments(this.mood); }
+  /** 멈춰 있을 때 한 장만 다시 그린다(그림을 바꿨을 때) */
+  /** 기기가 그림판을 거두어 가 새로 깔면(phone.js) 펜도 새 그림판에 다시 쥔다 */
+  penReady() { if (this.pen && this.pen.r !== this.renderer) { try { this.pen.dispose(); } catch (_) { /* 사라진 그림판의 것 */ } this.pen = null; } if (!this.pen) this.pen = new Pen(this.renderer, WASH.u.uWashTex); }
+  redraw() { this.inkStep(0, true); this.penReady(); this.pen.render(this.scene, this.camera, 0); }
+  washFail() { this.washBad = false; if (PEN.on) return this.penFail(); if (!WASH.on) return; washOff([this.scene]); this.fill.intensity = .6; this.applyMood(this.mood); }
   washSize() { WASH.u.uPx.value = this.renderer.getPixelRatio(); WASH.u.uVH.value = this.renderer.getDrawingBufferSize(V2).y; }
   get portrait() { return this.w / this.h < .9; }
   applyTier() {
@@ -88,14 +98,15 @@ export class Stage {
     u.top.value.set(m.top); u.mid.value.set(m.mid); u.hor.value.set(m.hor); u.disc.value.set(m.disc); u.discDir.value.set(...m.discPos).normalize(); u.discSize.value = m.discSize;
     u.tint.value.copy(this.tint.color); u.tintAmt.value = this.tint.amt;
     const fog = C(m.fog).lerp(this.tint.color, this.tint.amt * .22); this.scene.fog.color.copy(fog); this.scene.fog.near = m.fogNear; this.scene.fog.far = m.fogFar; this.renderer.setClearColor(fog);
+    if (PEN.on) { this.scene.fog.color.set(PAPER); this.scene.fog.near = 150; this.scene.fog.far = 400; this.renderer.setClearColor(PAPER); this.inkMood(); } // 먼 데는 재질이 종이로 옅어진다
     this.sun.color.set(m.sun).lerp(this.tint.color, this.tint.amt * .3); this.sun.intensity = m.sunI; this.sunDir = m.sunDir;
     this.hemi.color.set(m.hemiSky).lerp(this.tint.color, this.tint.amt * .35); this.hemi.groundColor.set(m.hemiGround); this.hemi.intensity = m.hemiI;
-    const su = this.stars.material.uniforms; if (su && su.uOp) su.uOp.value = m.stars; else this.stars.material.opacity = m.stars; this.stars.visible = m.stars > .01;
-    this.ridges.children.forEach((r, i) => r.material.color.set(m.ridge[i]).lerp(this.tint.color, this.tint.amt * .2)); this.ridges.scale.y = WASH.on ? (m.ridgeH ?? 1) : 1;
+    const su = this.stars.material.uniforms; if (su && su.uOp) su.uOp.value = m.stars; else this.stars.material.opacity = m.stars; this.stars.visible = m.stars > .01 && !PEN.on; // 펜 그림의 별은 하늘이 그린다
+    this.ridges.children.forEach((r, i) => r.material.color.set(m.ridge[i]).lerp(this.tint.color, this.tint.amt * .2)); this.ridges.visible = !PEN.on; this.ridges.scale.y = WASH.on ? (m.ridgeH ?? 1) : 1;
     u.uLayers.value = m.layers ?? 3; u.uSeed.value = m.seed ?? 0; // 하늘에 올린 물감의 겹
     const W = WASH.u; W.uShade.value.set(m.shade ?? SHADE0); W.uLight.value.set(m.light ?? 0xffffff).lerp(this.tint.color, this.tint.amt * .12); W.uLamp.value = m.lamp ?? LAMP0; W.uKey.value = Math.max(.2, m.sunI * LUM(this.sun.color)); // 그늘 물감, 고장의 빛, 등불의 힘, 해 밝기(그늘을 가르는 기준)
   }
-  moodTo(m, dur = 1.6) { const a = this.mood; return this.tweens.run(dur, k => this.applyMood(mixMood(a, m, k))); }
+  moodTo(m, dur = 1.6) { const a = this.mood; let bad = false; return this.tweens.run(dur, k => { if (bad) return; try { this.applyMood(mixMood(a, m, k)); } catch (e) { bad = true; console.warn('하늘 빛을 바꾸지 못함', e); } }); } // 하늘을 못 바꿔도 때는 끝까지 흐른다
   // 오행에 따라 장면의 빛과 색을 물들인다
   tintTo(element, amt = .5, dur = 1.4) { const c0 = this.tint.color.clone(), a0 = this.tint.amt, c1 = element ? C(ELEMENT_TINT[element] || 0xffffff) : c0; return this.tweens.run(dur, k => { this.tint.color.copy(c0).lerp(c1, k); this.tint.amt = lerp(a0, element ? amt : 0, k); this.applyMood(this.mood); }); }
 
@@ -112,10 +123,12 @@ export class Stage {
     else if (kind === 'inn') r = p ? { pos: [0, 2.25, 6.5], look: [0, 1.2, -2.5], fov: 58 } : { pos: [0, 2.1, 8.4], look: [0, 1.25, -2], fov: 38 }; // 처마 밑에서 본다
     else if (kind === 'well') r = p ? { pos: [0, 4.3, 5.4], look: [0, .2, -.9], fov: 58 } : { pos: [0, 3.6, 6.2], look: [0, .3, -.6], fov: 38 };
     else { const k = 1 - (big - 1) * .6, zk = 1 - (big - 1) * .34; r = p ? { pos: [0, 3.5 * k, 6.9 * zk], look: [0, .95 + (big - 1) * 1.2, -2.5], fov: 58 } : { pos: [0, 3.6 * k, 9.5 * zk], look: [0, .7 + (big - 1) * 1.3, -2], fov: 38 }; }
+    // 펜 그림: 사람은 작게, 하늘은 크게. 언덕 위의 문과 할아버지가 나란히 든다
+    const Y = PEN.on && ({ yard: { pos: [.1, 2.5, 5.9], look: [0, 1.75, -1] }, yardAsk: { pos: [.1, 2.4, 5.9], look: [p ? 0 : .6, .95, -1] }, yardWide: { pos: [.4, 2.5, 7.0], look: [0, 2.3, -1.2] }, pack: { pos: [0, 1.95, 3.6], look: [0, 1.05, .1] } })[kind]; if (Y) r = { ...Y, fov: p ? 50 : 40 };
     return { pos: new THREE.Vector3(...r.pos), look: new THREE.Vector3(...r.look), fov: r.fov };
   }
-  setCam(r) { this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
-  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov; return this.tweens.run(dur, k => { this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
+  setCam(r) { this.camRun = null; /* 앞 장면에서 덜 끝난 눈의 움직임이 새로 잡은 눈을 끌고 가지 않게 */ this.cam.pos.copy(r.pos); this.cam.look.copy(r.look); this.cam.fov = r.fov; this.syncCam(0); }
+  camTo(r, dur = 1.4, e = ease.io) { const p0 = this.cam.pos.clone(), l0 = this.cam.look.clone(), f0 = this.cam.fov, id = this.camRun = {}; return this.tweens.run(dur, k => { if (this.camRun !== id) return; /* 뒤에 온 움직임이 이긴다 */ this.cam.pos.lerpVectors(p0, r.pos, k); this.cam.look.lerpVectors(l0, r.look, k); this.cam.fov = lerp(f0, r.fov ?? f0, k); }, e); }
   syncCam(t) {
     const c = this.camera, s = this.reduced ? 0 : this.cam.sway;
     c.position.copy(this.cam.pos); c.position.x += Math.sin(t * .31) * .035 * s + this.pointer.x * .1 * s; c.position.y += Math.sin(t * .43) * .025 * s - this.pointer.y * .05 * s;
@@ -175,7 +188,7 @@ export class Stage {
       a.face(0, S.home.z); this.addActor(a); a.spec = c; objs['cast:' + c.id] = a; this.applyLook(a.root, c.look, a);
     }
     for (const p of spec.props || []) {
-      const o = makeProp(p.kind), pos = this.slotPos(p.slot).clone(), n = used[p.slot] || 0; used[p.slot] = n + 1;
+      const o = (hooks.prop && hooks.prop(p)) || makeProp(p.kind), pos = this.slotPos(p.slot).clone(), n = used[p.slot] || 0; used[p.slot] = n + 1;
       if (n > 0) { const out = Math.sign(pos.x) || 1; pos.x += out * .85 * Math.ceil(n / 2) * (n % 2 ? 1 : -1) * (p.kind === 'table' ? .0 : 1); pos.z += p.kind === 'table' ? .62 : -.25; }
       o.position.set(pos.x, p.kind === 'table' ? (hooks.seatY[p.slot] || 0) : 0, pos.z); if (big > 1 && /pot|lantern|box|basket|cart/.test(p.kind)) o.scale.setScalar(big * .9);
       o.rotation.y = Math.atan2(-pos.x, S.home.z - pos.z) * .6; this.world.add(o); this.registerTicks(o); objs['prop:' + p.id] = o; o.userData.spec = p;
@@ -184,7 +197,7 @@ export class Stage {
     }
     this.objs = objs;
     // 나그네(등에 보따리), 가진 물건, 함께 온 이
-    const pl = hero({ age }); /* 주인공은 cast.js의 hero() 하나로 짓는다 */ const home = playerAt || S.home; pl.root.position.set(home.x, 0, home.z); pl.root.rotation.y = Math.PI; this.addActor(pl); this.player = pl; pl.items = [];
+    const pl = hero({ age }); /* 주인공은 cast.js의 hero() 하나로 짓는다 */ const home = playerAt || S.home; pl.root.position.set(home.x, 0, home.z); pl.root.rotation.y = PEN.on ? (home.x > .2 ? -.5 : .5) : Math.PI; /* 펜 선 그림에서는 이쪽으로 비스듬히 앉아 기다린다 */ if (hooks.heroK) pl.root.scale.setScalar(hooks.heroK); this.addActor(pl); this.player = pl; pl.items = [];
     this.dressPlayer(st.items);
     this.companions = [];
     (st.companions || []).forEach((cmp, i) => { const role = typeof cmp === 'string' ? cmp : (cmp.role || 'friend'); const a = npc(role, {}); a.root.position.set(home.x + sideOf(home.x, i), 0, home.z + .5 + i * .3); a.root.rotation.y = Math.PI; this.addActor(a); this.companions.push(a); });
@@ -195,8 +208,8 @@ export class Stage {
       if (tg.type === 'cast' && objs['cast:' + tg.id]) { actor = objs['cast:' + tg.id]; pos = actor.root.position.clone(); }
       else if (tg.type === 'prop' && objs['prop:' + tg.id]) { obj = objs['prop:' + tg.id]; pos = obj.position.clone(); }
       else if (tg.type === 'self') pos = new THREE.Vector3(home.x + (this.portrait ? 1.05 : 1.5), 0, home.z - .35); // 나그네에게 가려지지 않게 곁에 둔다
-      else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
-      pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
+      else { pos = this.slotPos(tg.slot).clone(); if (tg.type === 'path' && !hooks.noPath && !/bridge/.test(spec.place)) { const ps = pathStrip({ x: home.x, z: home.z - 1.6 }, { x: pos.x * 1.9, z: pos.z - 3 }, 1.1, 0xb8a888, pos.x * 10 + 3); this.world.add(ps); } }
+      pos.y = 0; const mk = this.addMarker(pos, tg.type === 'self'); targets.set(ch.id, { pos, actor, obj, type: tg.type, marker: mk, choice: ch, h: actor && hooks.prop ? new THREE.Box3().setFromObject(actor.root).max.y + .12 : actor ? 1.75 * (actor.body ? actor.body.scale.y : 1) + (actor.root.position.y || 0) : obj ? Math.min(2.2, new THREE.Box3().setFromObject(obj).max.y + .25) : 1.2 });
     }
     this.targets = targets;
     this.sun.target.position.set(0, 0, -2); this.shadowDirty();
@@ -225,7 +238,7 @@ export class Stage {
   // 선택할 수 있는 곳을 알리는 신호: 모든 대상이 같은 빛, 같은 크기다.
   addMarker(pos, self = false) {
     const g = new THREE.Group(); g.position.copy(pos); g.position.y = .03;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.52, .6, 40), new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, opacity: .5, depthWrite: false, fog: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(PEN.on ? .57 : .52, .6, 40), new THREE.MeshBasicMaterial({ color: PEN.on ? 0x4a4548 : 0xfff3d6, transparent: true, opacity: .5, depthWrite: false, fog: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2;
     const fill = new THREE.Mesh(new THREE.CircleGeometry(.52, 40), new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, opacity: 0, depthWrite: false, fog: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = -.005;
     const beam = glow(0xfff0cc, 1.1, .35); beam.position.y = .5;
     g.add(ring, fill, beam); g.renderOrder = 5; this.world.add(g);
@@ -233,7 +246,7 @@ export class Stage {
     this.markers.push(mk); return mk;
   }
   shadowDirty() { const d = this.sunDir || [3, 6, 2]; this.sun.position.set(d[0], d[1], d[2]).normalize().multiplyScalar(26).add(this.sun.target.position); }
-  project(v, out = {}) { this.tmp.copy(v).project(this.camera); out.x = (this.tmp.x * .5 + .5) * this.w; out.y = (-this.tmp.y * .5 + .5) * this.h; out.visible = this.tmp.z < 1 && this.tmp.z > -1; return out; }
+  project(v, out = {}) { this.tmp.copy(v); this.tmp.y += bendY(v.x, v.z); this.tmp.project(this.camera); out.x = (this.tmp.x * .5 + .5) * this.w; out.y = (-this.tmp.y * .5 + .5) * this.h; out.visible = this.tmp.z < 1 && this.tmp.z > -1; return out; }
   pick(clientX, clientY, objects) { const r = this.canvas.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera); return objects ? this.ray.intersectObjects(objects, true) : this.ray; }
 
   start() { if (this.running) return; this.running = true; let last = performance.now(); const loop = (now) => { if (!this.running) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; if (this.paused || this.lost || document.hidden) return; this.frame(dt, raw); }; requestAnimationFrame(loop); }
@@ -251,7 +264,7 @@ export class Stage {
       m.beam.material.opacity = clamp(.22 + pulse * .12 + m.k * .3); m.beam.position.y = .5 + (still ? 0 : Math.sin(t * 1.4 + m.ph) * .08); m.g.visible = m.k > -.95;
     }
     this.syncCam(t); if (this.onFrame) this.onFrame(dt, t);
-    this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
+    if (PEN.on) { this.inkStep(dt, still); this.penReady(); this.pen.samples = this.tier > 2 ? 0 : 4; if (!this.pen.render(this.scene, this.camera, still ? 0 : Math.floor(t * 1.6) % 3)) { this.penFail(); this.renderer.render(this.scene, this.camera); } } else this.renderer.render(this.scene, this.camera); if (this.washBad) this.washFail();
     // 화질 자동 조절: 느리면 한 단계씩 낮춘다
     if (raw > 0 && raw < 500) { this.frames.push(raw); if (this.frames.length >= 60) { const avg = this.frames.reduce((a, b) => a + b, 0) / this.frames.length; this.fps = 1000 / avg; this.frames = []; this.fpsLog = (this.fpsLog || []).concat([Math.round(this.fps * 10) / 10]).slice(-40); if (!this.locked && avg > 34 && this.tier < TIERS.length - 1) { this.tier++; this.applyTier(); this.resize(); } } }
   }
