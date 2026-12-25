@@ -621,3 +621,5 @@ body.rm .draw-ask{transition:none}
 .bubble .val small:first-child{margin-left:0}
 /* 키가 작은 화면: 말풍선을 조금 낮춰 손에 든 두루마리·해시계·지도의 자리를 남긴다 */
 @media (max-height:660px) and (max-width:899px){.bubble{padding:14px 16px 11px}.bubble .tx{font-size:16.5px;line-height:1.5}.bubble .val{margin-top:7px;padding-top:6px;font-size:17px}.bubble .val small{font-size:13px}.bubble .ft{margin-top:5px}.bubble.tip{padding-bottom:32px}.bar{padding-bottom:calc(var(--sb) + 10px)}.bar .go{min-height:48px}}
+.res .deep{margin-top:16px;border-top:1px solid var(--line)}.res .deep summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;font-size:16px}.res .deep summary::-webkit-details-marker{display:none}.res .deep summary::after{content:"+";content:"+" / "";font-size:20px;line-height:1}.res .deep[open] summary::after{content:"-";content:"-" / ""}
+.res .deep h3,.res .deep h4{font-size:18px;margin:22px 0 4px}.res .deep .s{font-size:14.5px;margin:16px 0 4px;color:var(--ink2)}.res .deep p{font-size:16.5px;line-height:1.8;margin:0 0 6px;word-break:keep-all}
