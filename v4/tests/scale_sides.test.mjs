@@ -13,7 +13,7 @@ const num = (h, re) => +h.match(re)[1], label = (h) => h.match(/aria-label="([^"
 test('열여섯 유형: 점은 그 글자의 이름표 쪽에 있고, 낭독 글도 그 글자를 말한다', () => {
   const all = sixteen(), seen = new Set(); let rows = 0;
   for (const t of Object.values(all)) {
-    const r = t.persona || t.result || P.result(P.restoreSession ? t.session : t.session); seen.add(r.type);
+    const r = t.persona || t.result || P.result(t.session); seen.add(r.type);
     for (const l of r.letters) {
       if (!l.letter || l.letter === '?' || l.tier === 'open') continue;
       const v = r.axes[l.dim], [lo, hi] = AX[l.dim], plus = l.letter === hi, h = range(v, lo, hi), g = scaleRow({ ...v, name: 'x', minus: lo, plus: hi, tier: l.tier }), c = cardRow({ name: 'x', minus: lo, plus: hi, state: plus ? (l.tier === 'clear' ? 4 : 2) : (l.tier === 'clear' ? 3 : 1) });
@@ -21,7 +21,7 @@ test('열여섯 유형: 점은 그 글자의 이름표 쪽에 있고, 낭독 글
       assert.equal(at, dot); assert.ok(plus ? at > 50 : at < 50, `${r.type} ${l.dim} ${at}`);
       assert.match(h, new RegExp(`<div class="ends"><span>${lo}</span>.*<span>${hi}</span></div>`)); assert.ok(label(h).startsWith(`${l.letter},`), label(h));
       assert.ok(label(g).startsWith(`x: ${l.letter},`), label(g)); assert.ok(label(c).startsWith(`x: ${l.letter},`), label(c));
-      const cells = [...c.matchAll(/<i( class="on")?><\/i>/g)].map((m) => !!m[1]); assert.ok(plus ? cells.indexOf(true) > 2 : cells.indexOf(true) < 2);
+      const cells = [...c.matchAll(/<i( class="on")?><\/i>/g)].map((m) => !!m[1]); const on = cells.indexOf(true); assert.equal(cells.length, 5); assert.equal(cells.filter(Boolean).length, 1); assert.ok(plus ? on > 2 : on < 2);
       assert.ok(num(h, /class="band" style="left:([\d.]+)%/) <= at); rows++;
     }
   }
