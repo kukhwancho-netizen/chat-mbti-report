@@ -169,7 +169,7 @@ test('첫 장면: 속말 둘, 할아버지 말풍선 셋. 문이 일곱이라는
 });
 
 test('사실 안내의 뜻은 그대로다: 셈에 쓰는 것, 모를 때 하는 일, 해의 범위', () => {
-  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 셈할 때만 쓰고, 다른 데는 쓰지 않/);
+  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 셈하고, 식구 이야기를 풀 때 쓴/); // 육친 풀이도 성별에 따라 달라진다
   assert.match(STORY.ask.place, /해 뜨는 때가 고장마다 달라서/);
   assert.match(STORY.timeUnknown, /시각에서 나오는 두 글자는 비워/);
   assert.match(STORY.placeUnknown, /서울 자리에 맞춰 셈하고, 곳에 따라 갈리는 데가 있으면 끝에 적어/);
