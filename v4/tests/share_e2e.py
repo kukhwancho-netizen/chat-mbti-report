@@ -506,6 +506,9 @@ def t_note_get(br, base, shots, out):
     st = rep['stores'] = pg.evaluate(G.STORES); bad.need(all(v == 0 for v in st.values()), f'기기나 주소에 남은 것이 있다 {st}'); rep['history_len'] = pg.evaluate("history.length")
     # 「나도 해 보기」: 덮개를 떼고 첫 인사가 시작한다. 친구 엽서의 흔적은 메모리에도 화면에도 주소에도 없다
     pg.locator('.postcard .cd-top [data-a=start]').click(); time.sleep(.3); bad.need(pg.locator('.postcard').count() == 0 and pg.evaluate("document.getElementById('ui').inert") is False, '덮개가 남았거나 뒤쪽 화면이 막혀 있다')
+    # 새로 여는 판은 첫 인사 앞에서 「어떤 그림으로 볼까」를 한 번 묻는다: 묻는 창이 뜨는지 보고 그대로 이어 간다
+    try: G.wait_js(pg, "!!document.querySelector('.draw-ask [data-a=draw-go]')", 25); pg.evaluate("document.querySelector('.draw-ask [data-a=draw-go]').click()")
+    except AssertionError: bad.need(False, '「나도 해 보기」 뒤 그림을 고르는 창이 뜨지 않았다')
     try: G.wait_js(pg, "!!document.querySelector('.bubble.on')", 25); rep['greeting_after_close'] = True
     except AssertionError: bad.need(False, '「나도 해 보기」 뒤 첫 인사가 시작하지 않았다')
     time.sleep(.5); r.shot('after_start'); tr = rep['trace_after'] = pg.evaluate(NOTE_TRACE, [NOTE_FULL, '쉬는 시간부터', '얼큰 왁자', 'postcard']); bad.need(not tr, f'친구 엽서의 흔적이 남았다 {tr}')
