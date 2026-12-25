@@ -11,7 +11,7 @@ import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
 import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
 import { makeProp } from './props.js';
-import { PEN } from './pen.js';
+import { PEN, unbent } from './pen.js';
 import { askDraw } from './draw.js';
 
 // 보자기: 살굿빛 천에 버터빛 테와 도톰한 가장자리. 둘레의 나무·풀과 같은 물감과 색연필로 칠한다
@@ -49,6 +49,7 @@ export class Intake {
     this.hand = new THREE.Group(); st.camera.add(this.hand); this.layoutHand();
     st.onResize = () => this.layoutHand();
     this.makeScroll(); this.makeDial(); this.makeMap();
+    const flat = new Map(), one = (m) => { if (!flat.has(m)) flat.set(m, unbent(m)); return flat.get(m); }; this.hand.traverse((o) => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); /* 손에 든 물건은 땅을 따라 휘지 않는다: 그려진 자리와 누르는 자리가 같아야 하고, 아래 단추 밑으로 가라앉으면 안 된다 */
     this.bindPointer();
   }
   layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
