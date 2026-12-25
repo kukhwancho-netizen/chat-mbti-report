@@ -39,7 +39,7 @@ export class UI {
     const my = this._sayId = (this._sayId || 0) + 1, stale = () => this._sayId !== my; // 새 말이 시작되면 앞의 말은 바로 그친다
     for (const line of [].concat(lines)) {
       if (!line) continue; if (stale()) return;
-      b.classList.remove('wait'); requestAnimationFrame(() => b.classList.add('on')); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
+      b.classList.remove('wait'); requestAnimationFrame(() => { if (!stale()) b.classList.add('on'); }); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
       const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
       if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
