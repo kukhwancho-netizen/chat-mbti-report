@@ -475,7 +475,7 @@ export class Journey {
     calm(); const ask = (text) => new Promise(res => { onSkip = () => res(); ui.setBar([[{ kind: 'go', text, on: res }]], {}); }), end = () => new Promise(res => ui.setBar([[{ kind: 'go', text: D.toResult, on: res }]], {}));
     if (!stopped && !skipped) { await ask(ROOM.go); onSkip = null; if (!skipped) { card.remove(); await enterRoom(this, selvesOf(app.session.history, app.round, app.met), { elder, gone: () => skipped, rushAll: (on) => { st.player.rush = on; } }); st.player.rush = false; } calm(); }
     await end(); card.remove(); ui.clear();
-    } finally { rushAll(false); ui.fast = false; T.speed = app.reduced ? 100 : 1; }
+    } finally { rushAll(false); if (st.player) st.player.rush = false; ui.fast = false; T.speed = app.reduced ? 100 : 1; }
   }
   letter(cmp, forecast) {
     const { ui } = this, KM = STORY.memory.kinds;
