@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v4 게임 완주 자동 시험.
 
-쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|resting|deep|keeps|sweep|leap|unknown|dawn|room|well|idle|dbl|fast|offline|fps]
+쓰는 법:  python3 v4/tests/game_e2e.py [--shots v4/docs/shots] [--engine chromium|webkit] [--only phone|desktop|flat|long|short|part1|part2|part3|part4|memory|again|round|animal|name|cards|resting|types|deep|keeps|sweep|leap|unknown|dawn|room|well|idle|dbl|fast|offline|fps]
 - 127.0.0.1에 임시 서버를 띄워 v4/를 열고, 처음부터 결과까지 진행한다(휴대폰 390x844, 데스크톱 1440x900).
 - 콘솔 오류 0, 외부 요청 0, 저장 흔적 0(저장 안 함 기본값), 인터넷을 끊고 다시 열어 완주, WebGL 없는 화면 완주를 확인한다.
 - 설치된 Playwright(파이썬)와 chromium이 필요하다. 한 번에 하나만 돌린다.
@@ -1126,6 +1126,39 @@ def main():
                 r.more_walk(); rep['back'] = pg.evaluate(DRAWN); assert rep['back'] == {'paused': True, 'n': 0}, rep['back']  # 우물에서 눌러 답하고 결과로 돌아오면 다시 쉰다
                 pg.locator('.res [data-a=again]').click(); r.until(lambda p: p['bubble'] and not p['res'], timeout=40, advance=False); time.sleep(2)
                 rep['again'] = pg.evaluate(DRAWN); rep['again_picture'] = full(pg); r.shot('again'); assert not rep['again']['paused'] and rep['again']['n'] > 10 and rep['again_picture'] > 8, rep; r.close(); out['resting'] = rep
+            if want('types'):  # 열여섯 유형 모두: 화면의 네 글자, 두 그림의 눈금, 견주기, 공유 그림, 엽서의 눈금이 엔진이 센 쪽과 같다
+                import subprocess
+                WORD = {'I': '안으로', 'E': '밖으로', 'N': '떠오르는 것', 'S': '보이는 것', 'F': '마음 쓰기', 'T': '따져 보기', 'P': '열어 두기', 'J': '정해 두기'}
+                pool = json.loads(subprocess.run(['node', str(Path(__file__).parent / 'types16.mjs')], capture_output=True, text=True, check=True, timeout=60).stdout); assert len({x['type'] for x in pool}) == 16, sorted(x['type'] for x in pool)
+                ctx = phone_ctx(br, (390, 844)); ctx.add_init_script("window.__drawn = []; for (const C of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) if (C) { const f = C.prototype.fillText; C.prototype.fillText = function (t, ...a) { window.__drawn.push(String(t)); return f.call(this, t, ...a); }; }")
+                r = Run(br, base, 'types', (390, 844), 'q=high&nosw=1&rm=1&plan=full&at=result', a.shots, offline_ctx=ctx); r.keep_cards = True; pg = r.pg; pg.goto(r.url); pg.wait_for_selector('.cards .pcard', state='attached', timeout=60000); time.sleep(1); pg.locator('.cards [data-a=detail]').click(); wait_js(pg, "!!document.querySelector('.res.on')", 20)
+                shown = checks = 0; words = set()
+                for x in pool:
+                    # 그 판의 답을 넣어 엔진이 다시 세게 하고, 카드를 거쳐 풀이를 새로 짓게 한다
+                    pg.evaluate("(s) => { const E = __app.engines; __app.session = E.persona.restoreSession(s); __app.persona = E.persona.result(__app.session); __app.fusion = E.fusion.fuse(__app.saju, __app.persona, {}); document.querySelector('.res [data-a=cards]').click(); }", x['session'])
+                    wait_js(pg, "!!document.querySelector('.cards.on')", 20); time.sleep(.2); pg.evaluate("document.querySelector('.cards [data-a=detail]').click()"); wait_js(pg, "!!document.querySelector('.res.on')", 20); time.sleep(.2)
+                    got = pg.evaluate("""async (rows) => { const sec = (t) => [...document.querySelectorAll('.res section.pg')].find((s) => s.querySelector('h2') && s.querySelector('h2').textContent.trim() === t), X = __app.persona.axes, S = __app.persona.sources;
+                      const scale = [...sec('네 갈래의 눈금').querySelectorAll('.sc')].map((e) => ({ on: (e.querySelector('.sc-ends .on') || {}).textContent, right: !!e.querySelector('.sc-ends em:last-child.on'), dot: parseFloat(e.querySelector('.sc-dot').style.left) }));
+                      const four = sec('길에서 드러난 네 글자'), range = [...four.querySelectorAll('.rng')].map((e) => { const d = e.querySelector('.dot'), s = e.querySelectorAll('.ends span'); return d && { dot: parseFloat(d.style.left), left: s[0].textContent, right: s[1].textContent }; });
+                      const cmp = [...sec('말로 떠올린 나, 길에서 고른 나').querySelectorAll('.cmp li span')].map((e) => [e.querySelector('strong').textContent, e.textContent]);
+                      const want = ['EI', 'SN', 'TF', 'JP'].map((k) => { const say = (v) => (v.lean > 0 ? X[k].plus : v.lean < 0 ? X[k].minus : '가운데'), a = S.recall && S.recall.axes && S.recall.axes[k], b = S.action && S.action.axes && S.action.axes[k]; return [X[k].name, a && say(a), b && say(b)]; });
+                      const { scaleRow } = await import('./game/card-front.js'), post = rows.map((o) => { const d = document.createElement('div'); d.innerHTML = scaleRow(o); return (d.querySelector('.pc-sides .on') || {}).textContent; });
+                      return { ltrs: four.querySelector('.ltrs').getAttribute('aria-label'), scale, range, cmp, want, post, persona: ['EI', 'SN', 'TF', 'JP'].map((k) => (X[k].lean > 0 ? X[k].plus : X[k].minus)).join('') }; }""", x['note']['rows'])
+                    assert got['persona'] == x['type'], (x['type'], got['persona']); assert x['note']['letters'] == x['type'], ('엽서의 네 글자', x['type'], x['note']['letters']); left = re.sub(r'^네 글자:', '', got['ltrs'])
+                    assert ''.join(re.findall(r'[A-Z]', left)) == x['type'], (x['type'], got['ltrs'])
+                    for i, L in enumerate(x['type']):
+                        sc, rg, k = got['scale'][i], got['range'][i], ('EI', 'SN', 'TF', 'JP')[i]
+                        assert sc['on'] == WORD[L] and sc['right'] == (sc['dot'] > 50), (x['type'], k, sc); words.add(sc['on'])
+                        assert (rg['left'] if rg['dot'] < 50 else rg['right']) == L, (x['type'], k, rg)
+                        row = x['note']['rows'][i]; up = x['axes'][k]['lean'] > 0; assert got['post'][i] == row['plus' if up else 'minus'], (x['type'], k, got['post'][i])
+                        checks += 3
+                    for name, said, chose in got['want']:
+                        line = [t for n, t in got['cmp'] if n == name]
+                        if line: assert f'떠올린 말은 {said}, 고른 길은 {chose}' in line[0], (x['type'], line, said, chose); checks += 1
+                    pg.evaluate("(window.__drawn = [], document.querySelector('.res [data-a=share]').click())"); wait_js(pg, "window.__drawn.some((t) => t.includes('길에서 드러난 글자'))", 20)
+                    pic = pg.evaluate("window.__drawn.find((t) => t.includes('길에서 드러난 글자'))"); assert ''.join(re.findall(r'[A-Z]', pic)) == x['type'], (x['type'], pic); checks += 1
+                    pg.evaluate("document.querySelector('.sheet [data-x=c]').click()"); time.sleep(.45); shown += 1
+                assert words == set(WORD.values()), sorted(words); r.close(); out['types'] = {'types': shown, 'checks': checks, 'words': len(words)}
             if want('draws'):  # 그림 고르기: 첫 장면의 카드 셋, 멈춤 창에서 바꾸기, 키보드, 건너뛰기, 결과까지 이어지기, 남는 것 없음, 답·씨앗·글은 그림과 상관없음
                 rep = out['draws'] = {}
                 r = Run(br, base, 'draws', (390, 844), 'q=high&nosw=1&round=7&plan=first', a.shots); r.keep_draw = True; pg = r.pg; pg.goto(r.url); r.until(lambda p: p['draw'], timeout=60); time.sleep(.8); r.shot('draw_ask')

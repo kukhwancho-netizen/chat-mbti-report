@@ -145,3 +145,10 @@ test('떠올린 말과 고른 길 가운데 하나가 꼭 가운데면 한쪽으
   assert.deepEqual(at(.4, .2), { badge: '닮음', cls: 'hit', said: '바깥', chose: '바깥' }); assert.deepEqual(at(-.4, .2), { badge: '어긋남', cls: 'miss', said: '안', chose: '바깥' }); assert.equal(at(-.1, -.2).badge, '닮음');
   assert.deepEqual(at(0, .2), { badge: '반반', cls: '', said: '가운데', chose: '바깥' }); assert.deepEqual(at(-.3, 0), { badge: '반반', cls: '', said: '안', chose: '가운데' }); assert.equal(at(0, -0).badge, '반반');
 });
+
+test('자세한 풀이의 네 갈래 눈금은 엔진이 정한 네 글자와 같은 쪽을 가리킨다', () => {
+  const src = readFileSync(new URL('../game/result.js', import.meta.url), 'utf8').match(/const AXIS = \{(.+?)\};/)[1], WORD = { I: '안으로', E: '밖으로', N: '떠오르는 것', S: '보이는 것', F: '마음 쓰기', T: '따져 보기', P: '열어 두기', J: '정해 두기' };
+  const rows = [...src.matchAll(/(\w\w): \['(\w)', '(\w)', '([^']+)', '([^']+)'\]/g)], engine = P.createEngine(), axes = engine.result(play(engine, { plan: PLANS.short, who: 'clear', how: 'near', i: 1, salt: 2 }).s).axes;
+  assert.deepEqual(rows.map((m) => m[1]).sort(), Object.keys(axes).sort());
+  for (const [, k, minus, plus, minusWord, plusWord] of rows) assert.deepEqual([minus, plus, minusWord, plusWord], [axes[k].minus, axes[k].plus, WORD[axes[k].minus], WORD[axes[k].plus]], k);
+});
