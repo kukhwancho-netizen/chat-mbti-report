@@ -56,6 +56,8 @@ export function personaDetails(result) {
   };
 
   const groups = [];
+  // 값이 같은 갈래끼리는 목록의 한 줄이 똑같아진다. 그런 칸은 제 풀이의 첫 문장을 한 줄로 쓴다
+  const told = (id, group, items) => add(id, group, items, items.find((x) => x.value)?.meaning.split(/(?<=[.?!]) /)[0]);
   const add = (id, group, items, summary) => groups.push({ id, group, summary: summary ?? summaryOf(items), items });
 
   // ── 네 글자
@@ -135,7 +137,7 @@ export function personaDetails(result) {
     });
     const dark = PARTS[id].filter((d) => !known(d));
     if (dark.length) items.push(blank('아직 모르는 것', dark));
-    add(id, title, [...items, ...(DEEPER[id] ? wellItems(DEEPER[id]) : [])]);
+    told(id, title, [...items, ...(DEEPER[id] ? wellItems(DEEPER[id]) : [])]);
   }
   for (const id of ['wish', 'wave']) add(id, WELLS.find((w) => w.id === id).title, wellItems(id));
 
@@ -145,9 +147,9 @@ export function personaDetails(result) {
   const row = (d, i, name) => ({ name: `${nameOf(d)}${name}`, value: soft(sideOf(d, plus(d)), read[d].tier), tier: read[d].tier, meaning: sidesOf(d, plus(d))[i], basis: moments(along(d), 1) });
   const whole = (key, name) => (four ? [{ name, value: four, tier: weakest, meaning: MEETS[four][key], basis: [] }] : []);
   const orBlank = (items) => (items.length ? items : [blank('아직 모르는 것', missing)]);
-  add('gift', '강점', orBlank([...whole('gift', '네 글자로 본 강점'), ...singles.map((d) => row(d, 0, ''))]));
-  add('trip', '자주 걸려 넘어지는 곳', orBlank([...whole('trip', '네 글자로 본 걸림돌'), ...singles.map((d) => row(d, 1, ''))]));
-  add('grow', '자라는 방향', orBlank([...whole('grow', '네 글자로 본 다음 걸음'), ...singles.map((d) => row(d, 2, ''))]));
+  told('gift', '강점', orBlank([...whole('gift', '네 글자로 본 강점'), ...singles.map((d) => row(d, 0, ''))]));
+  told('trip', '자주 걸려 넘어지는 곳', orBlank([...whole('trip', '네 글자로 본 걸림돌'), ...singles.map((d) => row(d, 1, ''))]));
+  told('grow', '자라는 방향', orBlank([...whole('grow', '네 글자로 본 다음 걸음'), ...singles.map((d) => row(d, 2, ''))]));
 
   // ── 넓게 본 다섯 가지. 넷은 길에서 보고, 다섯째 「마음의 출렁임」은 우물을 연 사람만 안다
   const wave = wellItems('wave').find((x) => x.ask || x.name === '움직이는 크기');

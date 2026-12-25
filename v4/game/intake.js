@@ -9,7 +9,7 @@ import { facePics } from './animals.js';
 import { makeItem, makeEnvelope } from './props.js';
 import { STORY, CITIES, COAST, EL_KO, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa } from './labels.js';
+import { timeText, summarize, sajuInput, altKind, roadNote, cleanName, josa, whole, dateFault, daysIn, YEAR_MAX } from './labels.js';
 import { makeProp } from './props.js';
 import { PEN, unbent } from './pen.js';
 import { askDraw } from './draw.js';
@@ -26,11 +26,10 @@ const NIGHT = () => ({ ...moodFor('day'), ...tintOf('yard') });
 
 const LABEL_PX = 31; // 지도 이름: 휴대폰에서 11px 넘게 보이는 크기
 const BRANCH = '子丑寅卯辰巳午未申酉戌亥', BRANCH_KO = '자축인묘진사오미신유술해';
-const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 const pad = n => String(n).padStart(2, '0');
 export { timeText, summarize };
 export function branchOf(h) { const i = Math.floor((h + 1) / 2) % 12; return `${BRANCH_KO[i]}시(${BRANCH[i]}時)`; }
-export const YEAR_MAX = 2020, yearMin = (a) => a.calendar === 'lunar' ? 1949 : 1950; // 음력 1949년 11·12월은 양력 1950년 초다
+export { YEAR_MAX }; export const yearMin = (a) => a.calendar === 'lunar' ? 1949 : 1950; // 음력 1949년 11·12월은 양력 1950년 초다
 const LON0 = 123.6, LON1 = 131.6, LAT0 = 32.7, LAT1 = 43.3;
 
 export class Intake {
@@ -52,7 +51,7 @@ export class Intake {
     const flat = new Map(), one = (m) => { if (!flat.has(m)) flat.set(m, unbent(m)); return flat.get(m); }; this.hand.traverse((o) => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); /* 손에 든 물건은 땅을 따라 휘지 않는다: 그려진 자리와 누르는 자리가 같아야 하고, 아래 단추 밑으로 가라앉으면 안 된다 */
     this.bindPointer();
   }
-  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.05, 1.12]; this.handBase = L; this.handK = 1; this.handDy = 0; this.fitN = 0; this.hand.position.set(p ? 0 : .34, L[0], -1.2); this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
+  layoutHand(name = this.active) { const p = this.stage.portrait, L = p ? ({ scroll: [-.075, .9], dial: [-.075, .7], map: [-.06, .68] }[name] || [-.075, .9]) : [-.02, .93]; this.handBase = L; this.handK = 1; this.handDy = 0; this.fitN = 0; this.hand.position.set(p ? 0 : Math.min(.37, this.stage.w / this.stage.h * .42 - .29), L[0], -1.2); /* 가로 화면: 두루마리 축이 화면 끝에 잘리거나 아래 단추와 겹치지 않는 자리 */ this.handScale = L[1]; this.hand.scale.setScalar(this.handScale); }
   // 손에 든 물건을 말풍선과 아래 단추 사이의 빈자리에 맞춘다(작은 화면에서 지도·해시계·두루마리가 단추에 깔리던 것). 넉넉하면 본디 자리와 크기 그대로 둔다. 세로 화면에서만
   fitHand() {
     const st = this.stage, o = this.objs[this.active], ui = this.ui; if (!o || !st.portrait || this.drag || (this.fitN = (this.fitN || 0) + 1) % 6) return;
@@ -288,7 +287,7 @@ export class Intake {
       q('[data-x=cancel]').onclick = () => close(null);
       if (q('[data-x=unknown]')) q('[data-x=unknown]').onclick = () => { a.timeUnknown = true; this.setDial(); close(true); };
       const ok = () => {
-        if (name === 'date') { const y = +q('#kp-y').value, m = +q('#kp-m').value, d = +q('#kp-d').value; const lo = cal === 'solar' ? 1950 : 1949; if (!(y >= lo && y <= YEAR_MAX)) { err.textContent = `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요.`; return; } if (!(m >= 1 && m <= 12)) { err.textContent = '달은 1부터 12 사이로 적어 주세요.'; return; } if (!(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '그 달에 없는 날입니다.'; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
+        if (name === 'date') { const [y, m, d] = ['#kp-y', '#kp-m', '#kp-d'].map(k => whole(q(k).value)), bad = dateFault(this.app.engines.saju, y, m, d, cal); if (bad) { err.textContent = bad; return; } Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap' }); this.drawScroll(); }
         if (name === 'time') { const hv = q('#kp-h').value.trim(), h2 = +hv, mi = +(q('#kp-mi').value || 0); if (hv === '' || !(h2 >= 0 && h2 <= 23) || !Number.isInteger(h2)) { err.textContent = '시는 0부터 23 사이로 적어 주세요.'; return; } if (!(mi >= 0 && mi <= 59) || !Number.isInteger(mi)) { err.textContent = '분은 0부터 59 사이로 적어 주세요.'; return; } Object.assign(a, { hour: h2, minute: mi, timeUnknown: false }); this.setDial(); calmly(() => this.stage.applyMood(moodAtHour(h2 + mi / 60))); }
         if (name === 'abroad') { const c = ABROAD.find(x => x[0] === q('#kp-a').value); a.place = c ? { name: c[0], lon: c[1], lat: null, tz: c[2], abroad: true } : { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true }; this.placeTouched = true; this.drawMap(); }
         if (name === 'place') { const c = CITIES.find(x => x[0] === q('#kp-p').value); a.place = c ? { name: c[0], lon: c[1], lat: c[2] } : null; this.placeTouched = true; this.drawMap(); }

@@ -16,7 +16,7 @@ test('태어난 때를 묻는 동안 「재미로 보는 것 · 어디에도 안
 
 test('받는 해의 범위를 묻는 말과 숫자로 적는 창에서 미리 알린다. 셈이 받는 범위와 같다', () => {
   for (const t of [STORY.ask.date, STORY.yearRange, STORY.errors.out_of_range]) assert.match(t, /1950년부터 2020년까지/);
-  assert.match(read('../game/intake.js'), /YEAR_MAX = 2020/); for (const f of ['intake', 'flat']) assert.match(read(`../game/${f}.js`), /STORY\.yearRange/);
+  assert.match(read('../game/labels.js'), /YEAR_MAX = 2020/); for (const f of ['intake', 'flat']) assert.match(read(`../game/${f}.js`), /STORY\.yearRange/);
 });
 
 test('첫 고르는 장면의 조작 안내는 한 문장이다', () => assert.equal(STORY.coach.split(/[.!?]/).filter((s) => s.trim()).length, 1));

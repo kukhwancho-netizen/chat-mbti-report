@@ -1,7 +1,7 @@
 // WebGL이 없을 때: 같은 이야기를 그림(색 띠)과 단추로 진행한다.
 import { STORY, ROOM, CITIES, ABROAD } from './story.js';
 import { $, esc } from './ui.js';
-import { summarize, changedSlots, sajuInput, altKind, roadNote } from './labels.js';
+import { summarize, changedSlots, sajuInput, altKind, roadNote, whole, dateFault } from './labels.js';
 import { showResult } from './result.js';
 import { openTrail } from './trail.js';
 import { drawRound, roadSeed, side } from './round.js';
@@ -15,7 +15,6 @@ import { noteHtml, rowsHtml, rowsSay } from './keeps-art.js';
 
 const wash = (a, b, c) => `radial-gradient(90% 50% at 16% 4%,${a},transparent 74%),radial-gradient(80% 46% at 96% 34%,${b},transparent 74%),radial-gradient(110% 44% at 50% 104%,${c},transparent 76%),#fff5e2`; // 종이에 번진 물감 세 방울
 const SKY = { yard: wash('#a9a2d4', '#ffcf96', '#b4c8b0'), market: wash('#bcd69a', '#ffdc94', '#e8b892'), bridge: wash('#f8b0b4', '#ffd8a8', '#b4dcb8'), inn: wash('#b49cd0', '#f8b888', '#f2b080'), well: wash('#a4d4e0', '#ffe0a8', '#b4dcc0'), dawn: wash('#b8cdf0', '#ffc0a8', '#ffe2a0') };
-const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
 
 export async function runFlat(app) {
   const ui = app.ui, still = document.getElementById('still'), E = app.engines, a = app.answers;
@@ -38,8 +37,8 @@ export async function runFlat(app) {
         <p class="err" role="alert">${esc(app.flatError || '')}</p><div class="acts"><button type="button" class="btn" data-x="ok">${esc(STORY.answer.pack)}</button></div>`;
       let cal = a.calendar === 'lunar' ? (a.leap ? 'leap' : 'lunar') : 'solar'; const segs = sh.querySelectorAll('[data-cal]'), paint = () => segs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cal === cal))); segs.forEach(b => b.onclick = () => { cal = b.dataset.cal; paint(); }); paint();
       const q = (s) => sh.querySelector(s), err = q('.err'); if (a.gender) q('#fg').value = a.gender; if (a.place) q('#fp').value = a.place.name;
-      q('[data-x=ok]').onclick = () => { const y = +q('#fy').value, m = +q('#fm').value, d = +q('#fd').value, hv = q('#fh').value.trim(), h = +hv, mi = +(q('#fmi').value || 0);
-        if (!(y >= (cal === 'solar' ? 1950 : 1949) && y <= 2020)) { err.textContent = '해는 1950부터 2020 사이로 적어 주세요.'; return; } if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= daysIn(y, m, cal !== 'solar'))) { err.textContent = '달력에 없는 날입니다.'; return; }
+      q('[data-x=ok]').onclick = () => { const [y, m, d] = ['#fy', '#fm', '#fd'].map(k => whole(q(k).value)), hv = q('#fh').value.trim(), h = +hv, mi = +(q('#fmi').value || 0);
+        const bad = dateFault(E.saju, y, m, d, cal); if (bad) { err.textContent = bad; return; }
         if (hv !== '' && (!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59))) { err.textContent = '시각은 0시 0분부터 23시 59분 사이로 적어 주세요.'; return; }
         const pv = q('#fp').value, c = CITIES.find(x => x[0] === pv), ab = ABROAD.find(x => x[0] === pv), place = c ? { name: c[0], lon: c[1], lat: c[2] } : ab ? { name: ab[0], lon: ab[1], lat: null, tz: ab[2], abroad: true } : pv === '나라 밖' ? { name: '나라 밖', lon: null, lat: null, tz: null, abroad: true } : null; Object.assign(a, { year: y, month: m, day: d, calendar: cal === 'solar' ? 'solar' : 'lunar', leap: cal === 'leap', timeUnknown: hv === '', hour: hv === '' ? 12 : h, minute: hv === '' ? 0 : mi, gender: q('#fg').value, place }); close(true); };
     });

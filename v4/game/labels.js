@@ -63,3 +63,20 @@ export function cleanName(s) {
 }
 import { hasBatchim, josa, withJosa } from '../engine/josa.js'; // 받침에 맞는 토씨. 규칙은 그 파일 한 곳에만 둔다
 export { hasBatchim, josa, withJosa };
+
+// ---------- 태어난 날을 숫자로 적는 칸(그림 화면과 글자 화면이 함께 쓴다) ----------
+export const YEAR_MAX = 2020;
+export const daysIn = (y, m, lunar) => lunar ? 30 : new Date(Date.UTC(2000 + (y % 400), m, 0)).getUTCDate();
+// 적은 숫자를 읽는다. 앞뒤 빈칸은 잘라 주고, 소수점이나 글자가 섞이면 받지 않는다
+export const whole = (v) => { const t = String(v ?? '').trim(); return /^\d+$/.test(t) ? +t : NaN; };
+// 적은 날이 왜 안 되는지. 되는 날이면 빈 글. 없는 윤달도 다음 물음으로 넘어가기 전에 여기서 알린다
+export function dateFault(saju, y, m, d, cal, now = new Date()) {
+  const lunar = cal !== 'solar', lo = lunar ? 1949 : 1950;
+  if (![y, m, d].every(Number.isInteger)) return '년, 월, 일을 숫자로만 적어 주세요.';
+  if (new Date(y, m - 1, d) > now) return '아직 오지 않은 날이에요. 다시 적어 주세요.';
+  if (y < lo || y > YEAR_MAX) return `해는 ${lo}부터 ${YEAR_MAX} 사이로 적어 주세요. 그 밖의 해는 아직 풀이하지 못해요.`;
+  if (m < 1 || m > 12) return '달은 1부터 12 사이로 적어 주세요.';
+  if (d < 1 || d > daysIn(y, m, lunar)) return '그 달에 없는 날이에요.';
+  const r = saju.computeSaju({ calendar: lunar ? 'lunar' : 'solar', leapMonth: cal === 'leap', year: y, month: m, day: d });
+  return r.ok ? '' : r.message || '달력에 없는 날이에요.';
+}
