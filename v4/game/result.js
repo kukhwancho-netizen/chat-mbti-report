@@ -15,7 +15,7 @@ import { ownHtml, wireOwn } from './credits.js';
 import { keptLine } from './keeps.js';
 
 const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
-const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['S', 'N', '보이는 것', '떠오르는 것'], TF: ['T', 'F', '따져 보기', '마음 쓰기'], JP: ['J', 'P', '정해 두기', '열어 두기'] };
+const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['N', 'S', '떠오르는 것', '보이는 것'], TF: ['F', 'T', '마음 쓰기', '따져 보기'], JP: ['P', 'J', '열어 두기', '정해 두기'] };
 const EL_COLOR = { wood: '#5f8f66', fire: '#c9573f', earth: '#b88f4a', metal: '#8f979f', water: '#3f6a94' };
 const SRC = { saju: ['보따리(사주)', 's'], choice: ['고른 길', 'c'], both: ['겹쳐 본 것', 'b'], recall: ['떠올린 말', 'r'] };
 const chip = (k, t) => `<span class="src ${SRC[k][1]}">${esc(t || SRC[k][0])}</span>`;
