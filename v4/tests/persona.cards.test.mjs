@@ -146,7 +146,8 @@ test('사주는 사주 카드에만 쓴다', () => {
     const mine = cards.find((c) => c.id === 'saju');
     assert.equal(mine.items.length, 3);
     // 거꾸로 성향이 사주 글을 바꾸지도 않는다
-    assert.deepEqual(mine.items.map((x) => x.text), people[0].cards.find((c) => c.id === 'saju').items.map((x) => (x.text)).map((t, i) => (i === 1 && age !== null && age < 19 ? mine.items[1].text : t)));
+    const sameAge = resultCards(people[0].r, { saju, age }).find((c) => c.id === 'saju');
+    assert.deepEqual(mine.items.map((x) => x.text), sameAge.items.map((x) => x.text));
   }
 });
 
@@ -164,8 +165,15 @@ test('사주 글은 어느 날에 태어나도 나온다', () => {
 test('어린 사람에게는 어른의 일을 말하지 않는다', () => {
   const adult = [T.NICKNAMES, ...Object.values(T.DAILY).map((d) => d.lines)].flat().filter((x) => x.adult);
   assert.ok(adult.length);
-  for (const t of [T.NICKNAMES, ...Object.values(T.DAILY).map((d) => d.lines)].flat()) if (/회사|회식|퇴근|출근한|월급/.test(t.text.join())) assert.ok(t.adult, t.text[0]);
-  for (const p of people.filter((x) => x.age !== null && x.age < 19)) assert.ok(!adult.some((x) => JSON.stringify(p.cards).includes(x.text[0])));
+  for (const t of [T.NICKNAMES, ...Object.values(T.DAILY).map((d) => d.lines)].flat()) if (/회사|회식|퇴근|출근|월급|폐업/.test(t.text.join())) assert.ok(t.adult, t.text[0]);
+  for (const t of T.BLANKS.daily) assert.doesNotMatch(t, /퇴근|출근|회사|회식|회의|동료/);
+  for (const p of people.filter((x) => x.age !== null && x.age < 19)) {
+    const dump = JSON.stringify(p.cards);
+    assert.ok(!adult.some((x) => dump.includes(x.text[0])));
+    assert.doesNotMatch(dump, /자네|일세|구먼|출근|퇴근|회사|회식|회의|동료|책력|병법|밑천|폐업/);
+  }
+  const youngDump = JSON.stringify(T.SAJU_LINES_YOUNG);
+  assert.doesNotMatch(youngDump, /자네|일세|구먼|걸세|겠네|겠나|책력|병법|밑천|영수증/);
 });
 
 test('띠 동물과 색, 모를 때', () => {

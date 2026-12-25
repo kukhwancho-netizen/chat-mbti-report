@@ -374,8 +374,8 @@ const sixText = six.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes 
 const sixLabels = six.flatMap((s) => s.choices.map((c) => [`${s.id}/${c.id} 답`, c.label]));
 const room = flat(ROOM, 'ROOM');
 // 재는 글의 지문: 답 글과, 자리 이름표·때 말·결과 한 줄. 2026-12-25에 장소·물건·배역 이름만 새 세계의 것으로 바꾸고 새로 떴다(점수·깃발의 지문 ALL_POINTS는 옛 값 그대로다)
-const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '3a78938f4f409cb9', stairs: '72fc8c82733a0ffe', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
-const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'e5376825f9af07d7', stairs: 'e8c2d2798f0e7708', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
+const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '3a78938f4f409cb9', stairs: '4b3e1b5f9e8fa422', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
+const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'e5376825f9af07d7', stairs: 'fe40c911df1f24d0', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
 
 test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔 글 그대로이고, 새 세계의 이름으로 부른다', () => {
   for (const id of WORLDS) { const list = six.filter((s) => s.region === id);
