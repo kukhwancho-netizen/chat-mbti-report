@@ -9,6 +9,7 @@ import { personaDetails } from '../engine/persona-details.js';
 import { computeSaju, comparePeriods, details } from '../engine/saju.js';
 import { play, playWell } from './persona.sim.mjs';
 import { josa, withJosa } from '../engine/josa.js';
+import { chanceLine } from '../game/labels.js';
 import { TERM_NAMES } from '../engine/saju-calendar.js';
 import { ELEMENT_KO, STEMS, BRANCHES, gzKo } from '../engine/saju-chart.js';
 import { utcText } from '../engine/saju-details.js';
@@ -131,6 +132,8 @@ test('어울린 기억이 하나도 없으면 우연 이야기를 하지 않고,
   const fc = [{ id: 'a', ageFrom: 20, ageTo: 22, theme: 'x' }], mem = (...ages) => ages.map((a) => ({ kind: 'move', ageFrom: a, ageTo: a }));
   const none = comparePeriods(fc, mem(5, 10, 15), { untilAge: 40 }); assert.equal(none.agree, 0); assert.ok(none.enough); assert.match(none.text, /어울린 것은 없었습니다/); assert.ok(!/0가지|우연|아무 데나/.test(none.text), none.text);
   const one = comparePeriods(fc, mem(21, 10, 15), { untilAge: 40 }); assert.equal(one.agree, 1); assert.match(one.text, /가운데 1가지가 짚은 시기와 어울렸습니다\. 같은 길이의 시기를 아무 데나/);
+  // 화면이 견준 글 아래에 우연 이야기를 되살리지 않는다. 셈하지 못했을 때만 까닭을 적는다
+  for (const c of [none, one]) assert.equal(chanceLine(c), ''); assert.match(chanceLine(comparePeriods(fc, mem(5), { untilAge: 40 })), /기억이 적어/); assert.match(chanceLine(null), /기억이 적어/);
   for (const o of [{ year: 1992, month: 9, day: 4, timeZone: 'Europe/London', longitude: -0.13 }, { year: 1988, month: 7, day: 1 }]) for (const hour of [null, 10]) {
     const r = computeSaju({ minute: 0, gender: 'F', hour, ...o }); assert.equal(r.method.dst, true); const t = strings(details(r)).join('\n');
     assert.equal(/한 시간을 빼고 시주를 정했습니다/.test(t), hour !== null); assert.equal(/시주는 정하지 않았고/.test(t), hour === null);

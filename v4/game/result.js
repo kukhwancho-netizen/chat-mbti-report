@@ -8,7 +8,7 @@ import { PEN } from './pen.js';
 import { paintPage } from './draw.js';
 import { makeItem } from './props.js';
 import { STORY, EL_KO } from './story.js';
-import { summarize, twoLines, TIER_KO, altKind, dstLine } from './labels.js';
+import { summarize, twoLines, TIER_KO, altKind, dstLine, chanceLine } from './labels.js';
 import { imageSaver, linkText } from './share.js';
 import { stampOwner } from './owner.js';
 import { ownHtml, wireOwn } from './credits.js';
@@ -97,7 +97,7 @@ function showDetail(app) {
     const KM = STORY.memory.kinds, badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
     const fcById = Object.fromEntries((app.forecast || []).map(f => [f.id, f]));
     const cmpItems = list(C && C.items).map(it => { const bd = badge[it.type] || ['', '']; const f = fcById[it.forecastId], mm = list(it.memories).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`; return `<li><b class="${bd[1]}">${bd[0]}</b><span><i class="ag">${ages}</i> ${f ? esc(f.line) : ''}${mm ? ` <br><em>들려준 기억: ${esc(mm)}</em>` : ''}</span></li>`; }).join('') + (list(C && C.later).length ? `<li><b>아직</b><span>뒤의 ${C.later.length}곳은 아직 묻지 않은 나이라 견주지 않았습니다.</span></li>` : '');
-    const chanceTxt = C && /아무 데나/.test(C.text || '') ? '' : C && C.chance != null ? `같은 길이의 시기를 아무 데나 짚어도 열 번에 ${Math.max(1, Math.round(C.chance * 10))}번쯤은 이만큼 겹칩니다.` : '기억이 적어 우연히 겹칠 가능성은 셈하지 않았습니다.';
+    const chanceTxt = chanceLine(C);
     // 달리 읽힐 수 있는 곳: 여덟 글자 바로 아래에 둔다. 시각을 모르면 확정처럼 보이지 않게 먼저 말한다.
     const unk = !S.pillars.hour, alts = list(S.alternatives), unc = list(S.uncertainty), uncText = (c) => { const u = unc.find(x => x && x.code === c); return u ? txt(u) : ''; };
     const gz = (x) => ['year', 'month', 'day', 'hour'].filter(k => x.pillars && x.pillars[k]).map(k => `${x.pillars[k].stemKo || ''}${x.pillars[k].branchKo || ''}`).join(' ');
@@ -125,7 +125,7 @@ function showDetail(app) {
     // ── 사주가 나와 맞았나: ① 미리 짚은 시기와 내 기억 ② 사주가 말한 성향과 내가 고른 성향 ③ 우연으로도 이만큼 겹칠 확률. 빗나간 것도 같은 크기로 보인다.
     const sameN = list(F.sameness).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, diffN = list(F.difference).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, openN = LT.filter(l => l.tier === 'open').length;
     const match = `<section class="pg"><p class="kick">${chip('both')}</p><h2>사주가 나와 맞았나</h2><p class="lead">맞은 것과 빗나간 것을 같은 크기로 적습니다. 억지로 맞추지 않았습니다.</p></section>
-      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p><p class="chance">${chanceTxt}</p><p class="fine">기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p>${chanceTxt ? `<p class="chance">${chanceTxt}</p>` : ''}<p class="fine">기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
       <section class="pg"><p class="kick">${chip('saju')} ${chip('choice')}</p><h2>사주가 말한 성향과 내가 고른 성향</h2><div class="tri"><div><b>${sameN}</b><span>닮은 것</span></div><div><b>${diffN}</b><span>다른 것</span></div><div><b>${openN}</b><span>아직 모름</span></div></div><p class="fine">「아직 모름」은 네 글자 가운데 어느 쪽인지 정하지 못한 자리의 수입니다.</p></section>
       ${fuseBlock('닮은 대목', F.sameness, dayNote)}${fuseBlock('다른 대목', F.difference, list(F.sameness).length ? '' : dayNote)}`;
     const TMP = P && P.temperament, CHR = P && P.character, rowsOf = (g) => list(g && g.items).map(it => ({ ...it, minus: (TR(it.dim) || {}).minus, plus: (TR(it.dim) || {}).plus }));
