@@ -25,7 +25,7 @@ const basis = (x, key, kind) => list(x && x[key]).map(b => chip(kind, txt(b))).j
 
 function range(v, left, right) {
   if (!v) return '';
-  const lo = 100 - (Math.min(1, v.high ?? v.lean ?? 0) + 1) * 50, hi = 100 - (Math.max(-1, v.low ?? v.lean ?? 0) + 1) * 50, at = 100 - ((v.lean ?? 0) + 1) * 50, none = (v.seen ?? v.n) === 0 || (v.low <= -1 && v.high >= 1);
+  const lo = pct(v.low ?? v.lean ?? 0), hi = pct(v.high ?? v.lean ?? 0), at = pct(v.lean ?? 0), none = (v.seen ?? v.n) === 0 || (v.low <= -1 && v.high >= 1);
   return `<div class="rng${v.decided ? ' dec' : ''}${none ? ' none' : ''}"><div class="trk"><i class="band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></i>${none ? '' : `<i class="dot" style="left:${at}%"></i>`}<i class="mid"></i></div><div class="ends"><span>${esc(left)}</span><em>${none ? '아직 모름' : (v.tier ? v.tier === 'clear' : v.decided) ? '' : v.tier === 'leaning' ? '조금 기움' : '아직 정하지 않음'}</em><span>${esc(right)}</span></div></div>`;
 }
 
@@ -62,8 +62,8 @@ function showDetail(app) {
     const LT = ['EI', 'SN', 'TF', 'JP'].map((k, i) => { const l = list(P && P.letters).find(x => x.dim === k), v = (P && P.axes && P.axes[k]) || {}, tier = (l && l.tier) || v.tier || (type[i] && type[i] !== '?' ? 'clear' : 'open'), lt = l ? l.letter : (type[i] || '?'), ch = tier === 'open' || !lt || lt === '?' ? '' : lt; return { k, tier: ch ? tier : 'open', ch }; });
     const canAsk = !app.viewPast && !!(P && P.more && P.more.left > 0); // 모르는 칸은 누르면 그쪽을 더 묻는다
     const letters = LT.map(l => l.ch || !canAsk ? `<div class="ltr${l.ch ? (l.tier === 'leaning' ? ' lean' : '') : ' blank'}"><b>${esc(l.ch)}</b><span>${l.ch ? (l.tier === 'leaning' ? '조금 기움' : '뚜렷함') : '아직 모름'}</span>${chg(l.k)}</div>` : `<button type="button" class="ltr blank ask" data-focus="${l.k}" aria-label="아직 모르는 자리. 눌러서 이쪽을 더 묻기"><b></b><span>아직 모름</span><em>눌러서 더 묻기</em></button>`).join(''), lettersSay = LT.map(l => l.ch ? `${l.ch} ${TIER_KO[l.tier]}` : '모름').join(', ');
-    const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}${chg(k)}</h4>${range(v, (v && v.plus) || AXIS[k][1], (v && v.minus) || AXIS[k][0])}</div>`; }).join('');
-    const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.plus) || TRAIT[k][2], (v && v.minus) || TRAIT[k][1])}</div>`; }).join('');
+    const AX = (k) => (P && P.axes && P.axes[k]) || null, axisRows = ['EI', 'SN', 'TF', 'JP'].map(k => { const v = AX(k); return `<div class="row"><h4>${esc((v && v.name) || '')}${chg(k)}</h4>${range(v, (v && v.minus) || AXIS[k][0], (v && v.plus) || AXIS[k][1])}</div>`; }).join('');
+    const TR = (k) => (P && P.traits && P.traits[k]) || null, traitRows = Object.keys(TRAIT).map(k => { const v = TR(k); return `<div class="row"><h4>${esc((v && v.name) || TRAIT[k][0])}${chg(k)}</h4>${range(v, (v && v.minus) || TRAIT[k][1], (v && v.plus) || TRAIT[k][2])}</div>`; }).join('');
     // 말로 떠올린 나 × 길에서 고른 나
     let cmpRows = ''; const src = P && P.sources;
     if (src && src.recall && src.action) for (const [grp, names] of [['axes', AXIS], ['traits', TRAIT]]) for (const k of Object.keys(names)) { const r = src.recall[grp] && src.recall[grp][k], c = src.action[grp] && src.action[grp][k]; if (!r || !c || !((r.seen ?? r.n) > 0) || !((c.seen ?? c.n) > 0)) continue; const nm = c.name || (grp === 'axes' ? k : names[k][0]), w = leanPair(r, c); cmpRows += `<li><b class="${w.cls}">${w.badge}</b><span><strong>${esc(nm)}</strong> <br>떠올린 말은 ${esc(w.said)}, 고른 길은 ${esc(w.chose)}</span></li>`; }
