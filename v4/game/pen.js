@@ -1,5 +1,5 @@
 // 가는 펜 선과 종이. 그림은 셋(펜 선·묽은 수채·깊은 밤)이고, 셋은 셈에 넣는 값만 다르다. 무대·동물·연출은 한 벌이라 바꿀 때 아무것도 새로 쌓지 않는다.
-// 하는 일은 셋이다. 재질은 물감 한 겹만 남기고(penBody), 하늘은 종이에 물감을 한두 겹 올리고(PEN_SKY), 마지막 한 장에서 깊이가 꺾이는 자리에 떨리는 펜 선을 긋는다(Pen).
+// 하는 일은 셋이다. 재질은 물감 한 겹만 남기고(penBody), 하늘은 종이에 물감을 한두 겹 올리고(PEN_SKY), 마지막 한 장에서 깊이가 꺾이는 자리에 연한 밤색 선을 긋는다(Pen). 선은 조금만 떨리고, 물감은 선 안에 거의 맞게 찬다.
 // 기기에서 안 되면 PEN.on을 끄고 예전 그림으로 그린다(stage.js의 penFail). 고른 그림은 이 모듈의 변수에만 있다: 기기에도 주소에도 남기지 않고, 점수·씨앗·길에는 쓰지 않는다.
 import * as THREE from '../vendor/three-0.170.0.module.min.js';
 
@@ -8,7 +8,7 @@ export const DRAWS = [{ id: 'line', name: '펜 선' }, { id: 'wash', name: '묽�
 export const BOLD = { line: [.0021, .7], wash: [.0011, .15], night: [.0011, .15] };
 export const DRAW_BASE = DRAWS.find((d) => d.base).id;
 export const PEN = { on: true, draw: DRAW_BASE };
-export const PAPER = 0xfdf9ee, LAMP = 0xf3c455;
+export const PAPER = 0xfff6e3, LAMP = 0xf3c455;
 const BEND = PEN.on ? .0125 : 0; // 땅이 둥글게 휜 정도
 export const bendY = (x, z) => { if (z > 28) z -= 46; return -BEND * (x * x + z * z); }; // 회상 무대는 멀리(z 46) 따로 서 있으므로 거기서는 그 자리가 가운데다
 const FLAT_VERTEX = THREE.ShaderChunk.project_vertex; // 휘기 전의 셈(눈에 붙어 다니는 물건에 쓴다: unbent)
@@ -47,7 +47,7 @@ export const INKU = { uBold: { value: new THREE.Vector2() }, // 주인공과 말
   uWet: { value: PEN.draw === 'line' ? 0 : 1 }, uDark: { value: 0 }, uPage: { value: new THREE.Vector2(1, 1) }, uTele: { value: 1 },
   uSkyD: { value: new THREE.Color(0xc4d3d3) }, uSkyN: { value: new THREE.Color(0x67809f) }, uSkyM: { value: new THREE.Color(0x2c3a58) }, uStar: { value: 0 }, uMoon: { value: 0 } };
 INKU.uBold.value.set(...BOLD[PEN.draw]);
-const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xc6d0b8], [.47, 0xc3d3cc], [.58, 0xc2d2d4], [.7, 0xc6d0d6], [.75, 0xc4bbd2], [.8, 0xd2cccc], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
+const HUES = [[.02, 0xdccfa6], [.2, 0xcfd2ae], [.3, 0xdcd9ae], [.47, 0xdfdcbe], [.58, 0xe2dcc2], [.7, 0xe2dcc6], [.71, 0xc8c6d8], [.75, 0xc4bbd2], [.8, 0xd2cccc], [.86, 0xddd2b0], [1.02, 0xdccfa6]]; // 고장의 하늘빛 → 빛바랜 물감(분홍은 모래빛으로)
 /** 하늘빛 표(mood)를 물감 셋으로: 낮의 한 겹, 밤의 옅은 겹, 밤의 짙은 겹 */
 export function skyPigments(m, u = INKU) {
   const h = {}, T = m.paint ? [[0, m.paint], [1, m.paint]] : HUES /* paint: 표에 없는 하늘 물감을 세계가 스스로 고를 때 */; new THREE.Color(m.top).getHSL(h, THREE.SRGBColorSpace); let i = 0; while (i < T.length - 2 && T[i + 1][0] < h.h) i++; const [a, ca] = T[i], [b, cb] = T[i + 1];
@@ -63,10 +63,10 @@ uniform float uWet; uniform float uDark; uniform float uTele; uniform vec2 uPage
 vec3 penDry( vec3 c, out float amt, out float warm, out float ink ) {
 	vec3 s = sqrt( max( c, 0.0 ) ); float mx = max( s.r, max( s.g, s.b ) ), mn = min( s.r, min( s.g, s.b ) ), d = max( mx - mn, 0.0001 ), sat = d / max( mx, 0.001 ), h;
 	if ( mx == s.r ) h = mod( ( s.g - s.b ) / d, 6.0 ); else if ( mx == s.g ) h = ( s.b - s.r ) / d + 2.0; else h = ( s.r - s.g ) / d + 4.0;
-	h /= 6.0; vec3 p = mix( ${lin(0xeadcb6)}, ${lin(0xd6b27c)}, smoothstep( 0.30, 0.62, sat ) );
-	p = mix( p, ${lin(0xc58a78)}, clamp( 1.0 - smoothstep( 0.035, 0.075, h ) + smoothstep( 0.93, 0.97, h ), 0.0, 1.0 ) * smoothstep( 0.30, 0.50, sat ) );
-	p = mix( p, ${lin(0xa9b795)}, smoothstep( 0.165, 0.215, h ) * ( 1.0 - smoothstep( 0.42, 0.50, h ) ) );
-	p = mix( p, ${lin(0x9fb8c2)}, smoothstep( 0.44, 0.52, h ) * ( 1.0 - smoothstep( 0.88, 0.95, h ) ) );
+	h /= 6.0; vec3 p = mix( ${lin(0xf3dcae)}, ${lin(0xe2b377)}, smoothstep( 0.30, 0.62, sat ) );
+	p = mix( p, ${lin(0xdb8d72)}, clamp( 1.0 - smoothstep( 0.035, 0.075, h ) + smoothstep( 0.93, 0.97, h ), 0.0, 1.0 ) * smoothstep( 0.30, 0.50, sat ) );
+	p = mix( p, ${lin(0xb4bd86)}, smoothstep( 0.165, 0.215, h ) * ( 1.0 - smoothstep( 0.42, 0.50, h ) ) );
+	p = mix( p, ${lin(0xa9c0bd)}, smoothstep( 0.44, 0.52, h ) * ( 1.0 - smoothstep( 0.88, 0.95, h ) ) );
 	p = mix( p, ${lin(0xa396ba)}, smoothstep( 0.695, 0.710, h ) * ( 1.0 - smoothstep( 0.745, 0.760, h ) ) * smoothstep( 0.17, 0.21, sat ) ); // 보랏빛 안개(검은 털은 이 자리 밖이다)
 	p = mix( p, ${lin(0xf6d496)}, smoothstep( 0.095, 0.106, h ) * ( 1.0 - smoothstep( 0.14, 0.16, h ) ) * smoothstep( 0.60, 0.67, sat ) * smoothstep( 0.86, 0.96, mx ) ); // 밝은 황금빛 털
 	p = mix( p, ${lin(0xe09a58)}, smoothstep( 0.055, 0.066, h ) * ( 1.0 - smoothstep( 0.082, 0.092, h ) ) * smoothstep( 0.64, 0.70, sat ) * smoothstep( 0.76, 0.84, mx ) ); // 당근빛
@@ -87,8 +87,8 @@ export const penBody = (lift, kind) => { const cloud = kind === 'cloud'; return 
 		float wLit = smoothstep( 0.20, 0.34, wKey + ( wBlot - 0.5 ) * 0.22 );
 		float pFlat = ${kind === 'env' ? 'smoothstep( 0.86, 0.96, abs( vWashN.y ) ) * ( 1.0 - smoothstep( 0.10, 0.45, vWashP.y ) )' : '0.0'};
 		// 물감은 고르지 않게 한 번. 한쪽 가장자리는 덜 차서 종이가 남고, 땅은 화면 끝까지 칠하지 않는다
-		float a = pAmt * ( 0.66 + 0.42 * wBlot ) * ( 1.0 + 0.16 * uDark ) * mix( 1.0, smoothstep( 0.05, 0.12, wNdv + ( wA.b - 0.42 ) * 0.30 ), 0.75 * ( 1.0 - pFlat ) );
-		vec2 pG = gl_FragCoord.xy / uPage.y; float pE = min( min( pG.x, uPage.x / uPage.y - pG.x ), pG.y - 0.030 ) - 0.018 + ( texture2D( uWashTex, pG * 1.3 ).r - 0.5 ) * 0.075 + ( texture2D( uWashTex, pG * 4.7 ).b - 0.5 ) * 0.026;
+		float a = pAmt * ( 0.94 + 0.10 * wBlot ) * ( 1.0 + 0.16 * uDark ) * mix( 1.0, smoothstep( 0.05, 0.12, wNdv + ( wA.b - 0.42 ) * 0.30 ), 0.75 * ( 1.0 - pFlat ) );
+		vec2 pG = gl_FragCoord.xy / uPage.y; float pE = min( min( pG.x, uPage.x / uPage.y - pG.x ), pG.y - 0.030 ) - 0.018 + ( texture2D( uWashTex, pG * 1.3 ).r - 0.5 ) * 0.030 + ( texture2D( uWashTex, pG * 4.7 ).b - 0.5 ) * 0.006;
 		a *= mix( 1.0, smoothstep( 0.0, 0.004, pE ) * ( 1.0 + 0.22 * ( 1.0 - smoothstep( 0.004, 0.016, pE ) ) ), pFlat );
 		a *= 1.0 - 0.72 * smoothstep( 20.0, 44.0, pFar );
 		a *= uWet;
@@ -96,12 +96,12 @@ export const penBody = (lift, kind) => { const cloud = kind === 'cloud'; return 
 		wOut = mix( wOut, ${lin(0x34333a)}, pInk * ( 1.0 - smoothstep( 20.0, 34.0, pFar ) ) );
 		// 그늘은 물기 많은 잿빛 한 번. 펜 선 그림에는 없다
 		float pSh = ( 1.0 - wLit ) * ( 1.0 - wKeep ) * ( 1.0 - pFlat * 0.4 ) * ( 1.0 - smoothstep( 16.0, 34.0, pFar ) )${cloud ? ' * 0.0' : ''};
-		wOut *= mix( vec3( 1.0 ), vec3( 0.80, 0.82, 0.81 ), pSh * ${kind === 'soft' ? '( 1.0 - 0.55 * pCream ) * ' : ''} uWet * ( 0.35 + 0.5 * wBlot ) );
+		wOut *= mix( vec3( 1.0 ), vec3( 0.88, 0.77, 0.70 ), pSh * ${kind === 'soft' ? '( 1.0 - 0.55 * pCream ) * ' : ''} uWet * ( 0.35 + 0.5 * wBlot ) );
 ${kind === 'soft' ? `		// 흰 털은 흰 종이에 묻히지 않게 가장자리와 아래쪽에 옅은 회갈색을 한 번 더
 		float pPale = mix( 1.0 - smoothstep( 0.28, 0.46, pAmt ), 0.46 * pLight * ( 1.0 - pCream ), pOwn ) * ( 1.0 - pInk ) * uWet; wOut = mix( wOut, ${lin(0xae9e87)}, pPale * clamp( 0.05 + 0.66 * ( 1.0 - smoothstep( 0.30, 0.86, wNdv + ( wBlot - 0.5 ) * 0.25 ) ) + 0.22 * ( 1.0 - wLit ), 0.0, 0.8 ) );
 ` : ''}		// 하나뿐인 따뜻한 빛: 등불과 그 언저리의 노란 물감
-		float pLamp = smoothstep( 1.1, 6.0, dot( wLampD * PI, vec3( 0.2126, 0.7152, 0.0722 ) ) + ( wBlot - 0.5 ) * 1.2 );
-		wOut = mix( wOut, wOut * ${lin(0xffdc8c)}, pLamp * 0.62 * ( 1.0 - wKeep ) );
+		float pLamp = smoothstep( 0.6, 4.2, dot( wLampD * PI, vec3( 0.2126, 0.7152, 0.0722 ) ) + ( wBlot - 0.5 ) * 1.2 );
+		wOut = mix( wOut, wOut * ${lin(0xffdc8c)}, pLamp * 0.85 * ( 1.0 - wKeep ) );
 		wOut = mix( wOut, mix( ${lin(LAMP)}, ${lin(0xf7d98a)}, wBlot ), smoothstep( 0.85, 1.0, wKeep ) * pWarm );
 ${cloud ? '		diffuseColor.a *= smoothstep( 0.02, 0.62, wNdv ) * 0.6;' : ''}
 ${kind === 'env' ? '		if ( vWashE.w > 50.0 ) diffuseColor.a *= smoothstep( -0.04, 0.05, vWashE.w - 100.0 - 0.12 - 0.70 * wB.b );' : ''}
@@ -116,7 +116,7 @@ export const PEN_SKY = `varying vec3 d; uniform vec3 discDir; uniform float disc
 	float arm( vec2 q, float a, float L, float w ) { vec2 t = vec2( cos( a ), sin( a ) ); float al = abs( dot( q, t ) ), ac = abs( q.x * t.y - q.y * t.x ); return ( 1.0 - smoothstep( w * 0.5, w * 1.2, ac ) ) * ( 1.0 - smoothstep( L * 0.85, L, al ) ); }
 	void main(){ vec3 n = normalize( d ); vec2 suv = vec2( atan( n.x, - n.z ), n.y ) / ( 0.933 * uTele ), g = gl_FragCoord.xy / uPage.y; float wide = uPage.x / uPage.y, px = max( 1.0 / uPage.y, 0.0009 ); // 1은 화면 높이
 		vec4 nA = texture2D( uWashTex, g * 0.42 + vec2( uSeed * 0.37, uSeed * 0.11 ) ), nB = texture2D( uWashTex, g * 1.35 + vec2( uSeed * 0.13, uSeed * 0.71 ) ), nC = texture2D( uWashTex, g * 4.7 );
-		vec3 pap = ${lin(PAPER)}, c = pap; float rag = ( nB.r - 0.5 ) * 0.075 + ( nC.b - 0.5 ) * 0.026;
+		vec3 pap = ${lin(PAPER)}, c = pap; float rag = ( nB.r - 0.5 ) * 0.032 + ( nC.b - 0.5 ) * 0.006;
 		float side = min( min( g.x, wide - g.x ), 1.0 - g.y );                                  // 화면 끝까지의 거리
 		float dk = smoothstep( 0.0, 0.16, uDark * 1.16 - nB.b );                                  // 짙은 물감이 번져 온 자리
 		float low = suv.y - mix( 0.03, -0.24, dk ) + ( nA.r - 0.5 ) * mix( 0.42, 0.16, dk );       // 땅 위로 남긴 종이
@@ -146,23 +146,23 @@ const FRAG = `uniform sampler2D tC; uniform sampler2D tD; uniform sampler2D tN; 
 	void main() {
 		vec2 q = gl_FragCoord.xy / uPr; // 화면의 px
 		vec4 n1 = texture2D( tN, q * 0.0021 + uBeat * vec2( 0.37, 0.19 ) ), n2 = texture2D( tN, q * 0.0083 + 0.31 + uBeat * 0.23 ), n3 = texture2D( tN, q * 0.0047 + 0.77 );
-		vec2 w = ( ( n1.rb - 0.5 ) * 3.2 + ( n2.br - 0.5 ) * 1.5 ) * uPr / uRes;
+		vec2 w = ( ( n1.rb - 0.5 ) * 1.5 + ( n2.br - 0.5 ) * 0.4 ) * uPr / uRes;
 		// 물감은 선과 조금 어긋난다: 밖으로 번지고, 덜 찬 데가 남는다
-		vec2 m = ( ( n3.rb - 0.5 ) * 5.0 + ( n2.rb - 0.5 ) * 2.4 + vec2( 0.8, -0.6 ) ) * uPr / uRes * ( 1.0 - 0.55 * uCut );
+		vec2 m = ( ( n3.rb - 0.5 ) * 1.4 + ( n2.rb - 0.5 ) * 0.5 ) * uPr / uRes * ( 1.0 - 0.55 * uCut );
 		vec4 c0 = texture2D( tC, vUv + m ), cc = texture2D( tC, vUv ); float skyHere = 1.0 - step( 0.008, iz( vUv + m ) ) * step( 0.008, iz( vUv ) );
 		vec4 c4 = mix( c0, cc, mix( 0.10, uCut > 0.5 ? 0.10 : 1.0, skyHere * step( iz( vUv + m ), 0.008 ) * step( iz( vUv ), 0.008 ) ) ); c4 = mix( c4, cc, 1.0 - smoothstep( 0.045, 0.12, dot( c0.rgb / max( c0.a, 0.02 ), vec3( 0.2126, 0.7152, 0.0722 ) ) ) ) ; vec3 c = c4.rgb;  // 짙은 점은 두 번 찍히지 않게, 하늘(별·달)은 어긋나지 않게 그대로
 		float press = n2.a * 0.7 + n3.a * 0.5;                        // 눌린 힘
 		float near = iz( vUv + w ), nk = near / uTf, far = 1.0 - smoothstep( 0.022, 0.060, nk );
-		float r = uPr * mix( 0.62, 1.20, smoothstep( 0.30, 0.85, press ) ) * mix( 1.0, 0.70, far );
+		float r = uPr * mix( 0.62, 0.92, smoothstep( 0.30, 0.85, press ) ) * mix( 1.0, 0.70, far );
 		float l = smoothstep( 0.012, 0.030, edge( vUv + w, r ) );
 		float l2 = smoothstep( 0.05, 0.12, edge( vUv + w * 1.9 + vec2( 1.7, 1.1 ) * uPr / uRes * ( n1.a - 0.3 ), uPr * 0.40 ) ) * smoothstep( 0.58, 0.70, n3.b );  // 한 번 더 그은 자리
 		float gap = smoothstep( 0.20, 0.30, n2.r * 0.6 + n1.a * 0.45 );   // 끊긴 자리
-		float ink = max( l * mix( 0.86, 1.0, press ) * mix( 0.10, 1.0, gap ), l2 * 0.45 * gap ) * mix( 1.0, 0.66, far );
-		vec4 raw = texture2D( tC, vUv + w * 0.6 ); ink = max( ink, ( 1.0 - smoothstep( 0.045, 0.10, dot( raw.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ) * step( 0.016, near ) * step( 0.5, raw.a ) ); // 눈처럼 작고 짙은 것은 펜으로 찍는다
+		float ink = max( l * mix( 0.86, 1.0, press ) * mix( 0.62, 1.0, gap ), l2 * 0.0 ) * mix( 1.0, 0.66, far );
+		vec4 raw = texture2D( tC, vUv + w * 0.6 ); float dot0 = clamp( ( 1.0 - smoothstep( 0.045, 0.10, dot( raw.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ) * step( 0.016, near ) * step( 0.5, raw.a ), 0.0, 1.0 ); vec3 tip = mix( ${lin(0x7a5844)}, ${lin(0x33261f)}, dot0 ); ink = max( ink, dot0 ); // 눈동자는 선보다 짙게: 눈처럼 작고 짙은 것은 펜으로 찍는다
 		c *= 0.978 + 0.044 * texture2D( tN, q * 0.0125 ).g;      // 종이의 고운 결
-		c = mix( c, ${lin(0x2b282a)}, clamp( ink, 0.0, 1.0 ) );
+		c = mix( c, tip, clamp( ink, 0.0, 1.0 ) );
 		float al = mix( 1.0, max( c4.a, ink ), uCut );
-		gl_FragColor = vec4( uCut > 0.5 ? mix( c4.rgb / max( c4.a, 0.02 ), ${lin(0x2b282a)}, clamp( ink, 0.0, 1.0 ) ) : c, 1.0 );
+		gl_FragColor = vec4( uCut > 0.5 ? mix( c4.rgb / max( c4.a, 0.02 ), tip, clamp( ink, 0.0, 1.0 ) ) : c, 1.0 );
 		#include <colorspace_fragment>
 		gl_FragColor.rgb *= al; gl_FragColor.a = al;
 	}`;

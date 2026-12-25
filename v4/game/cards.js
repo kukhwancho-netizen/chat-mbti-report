@@ -160,7 +160,7 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 export async function drawCard(app, kind, look) {
   const c = cardById(buildCards(app, look), kind) || cardById(buildCards(app, look), 'nickname') || { title: STORY.title, front: [{ big: (app.fusion && app.fusion.title) || '', small: '' }] };
   try { await document.fonts.load('60px "Gowun Dodum"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo",sans-serif' : ROUND, B = PEN.on ? '700 ' : '';
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#3a2c25', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo",sans-serif' : ROUND, B = PEN.on ? '700 ' : '';
   paintPage(g, W, H, undefined, { sky: .3, land: .16, seed: 5 }); const X = 92, Y = 130, CW = W - 184, CH = H - 280; g.fillStyle = PAPER; g.fillRect(X, Y, CW, CH); penBox(g, X, Y, CW, CH, 4); // 고른 그림 그대로의 종이 위에 흰 카드 한 장
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // 머리띠
@@ -171,7 +171,7 @@ export async function drawCard(app, kind, look) {
   // 한마디
   g.font = `50px ${FACE}`; g.fillStyle = INK; y += 24; for (const l of wrap(g, f0.small, CW - 170)) { g.fillText(l, W / 2, y); y += 68; }
   // 국밥에 들어간 것
-  if (c.kind === 'gukbap') { const dots = ['#c58a78', '#f3c455', '#a9b795', '#9fb8c2']; y += 30; g.textAlign = 'left'; list(c.items).slice(0, 4).forEach((it, i) => { g.fillStyle = dots[i % 4]; g.beginPath(); g.arc(X + 130, y, 22, 0, 7); g.fill(); g.lineWidth = 3; g.stroke(); g.fillStyle = INK; g.font = `${B}44px ${FACE}`; g.fillText(itemHead(it, 'gukbap'), X + 176, y, CW - 260); y += 78; }); g.textAlign = 'center'; }
+  if (c.kind === 'gukbap') { const dots = ['#db8d72', '#f3c455', '#b4bd86', '#a9c0bd']; y += 30; g.textAlign = 'left'; list(c.items).slice(0, 4).forEach((it, i) => { g.fillStyle = dots[i % 4]; g.beginPath(); g.arc(X + 130, y, 22, 0, 7); g.fill(); g.lineWidth = 3; g.stroke(); g.fillStyle = INK; g.font = `${B}44px ${FACE}`; g.fillText(itemHead(it, 'gukbap'), X + 176, y, CW - 260); y += 78; }); g.textAlign = 'center'; }
   // 비유라는 안내(별호)와 꼬리말은 읽기 쉬운 고딕으로
   g.fillStyle = '#6b574c'; g.font = `400 28px ${GOTHIC}`; if (c.note) { let ny = Y + CH - 60 - (wrap(g, c.note, CW - 170).length - 1) * 40; for (const l of wrap(g, c.note, CW - 170)) { g.fillText(l, W / 2, ny); ny += 40; } }
   g.fillStyle = INK; g.font = `34px ${FACE}`; g.fillText(`${STORY.title} · 재미로 보는 이야기입니다`, W / 2, H - 62);

@@ -10,7 +10,7 @@ export function ownerLine(o = OWNER) { const name = tidy(o && o.name), year = ti
  * 저장되는 그림(캔버스)의 오른쪽 아래 구석에 권리 줄을 작게 적는다. 이름이 비어 있으면 아무것도 그리지 않는다 → 그렸는가.
  * 그림의 다른 글보다 작고 옅게 둔다. 글이 길면 폭에 맞춰 줄인다.
  */
-export function stampOwner(g, W, H, { size = 22, pad = 36, color = '#2b282a', alpha = .6, font = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', line = ownerLine() } = {}) {
+export function stampOwner(g, W, H, { size = 22, pad = 36, color = '#3a2c25', alpha = .6, font = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', line = ownerLine() } = {}) {
   if (!line) return false;
   g.save(); g.font = `500 ${size}px ${font}`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.globalAlpha = alpha; g.fillStyle = color;
   g.fillText(line, W - pad, H - pad + Math.round(size * .36), W - pad * 2); g.restore(); return true;

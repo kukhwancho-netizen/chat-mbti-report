@@ -10,8 +10,8 @@ export const TIER = { clear: '뚜렷', leaning: '조금', open: '모름' };
 /** 카드 앞면: 큰 글과 작은 글. 카드 종류에 따라 놓는 차례와 글씨가 다르다. */
 export function frontHtml(c) {
   return list(c.front).map((f) => {
-    const big = esc(f.big || ''), small = esc(f.small || '');
-    if (c.kind === 'nickname' || c.kind === 'gukbap') return `<div class="fr"><p class="nm">${esc(glue(f.big || ''))}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
+    const big = esc(glue(f.big || '')), small = esc(f.small || '');
+    if (c.kind === 'nickname' || c.kind === 'gukbap') return `<div class="fr"><p class="nm">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
     if (c.kind === 'witness') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="by">${small}의 말</p>` : ''}</div>`;
     if (c.kind === 'saju') return `<div class="fr"><p class="big">${big}</p>${small ? `<p class="say">${small}</p>` : ''}</div>`;
     return `<div class="fr">${small ? `<p class="lab">${small}</p>` : ''}<p class="big">${big}</p></div>`;

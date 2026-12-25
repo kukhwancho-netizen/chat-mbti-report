@@ -189,7 +189,7 @@ function shareSheet(app, type) {
 }
 export function drawShare(app, nick, with8) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = '"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo",sans-serif';
-  paintPage(g, W, H, undefined, { sky: .56, land: .38, sun: true, quiet: [110, 130, W - 110, 520] }); const top = PEN.on && PEN.draw === 'night' ? '#fff8e6' : '#2b282a'; // 고른 그림 그대로
+  paintPage(g, W, H, undefined, { sky: .56, land: .38, sun: true, quiet: [110, 130, W - 110, 520] }); const top = PEN.on && PEN.draw === 'night' ? '#fff8e6' : '#3a2c25'; // 고른 그림 그대로
   g.textAlign = 'center'; g.fillStyle = top; g.font = `700 34px ${F}`; g.fillText(nick ? `${nick}, ${STORY.dawn.name}` : STORY.dawn.name, W / 2, 190);
   g.font = `700 76px ${F}`; const lines = twoLines(app.fusion.title); let fs = 76; while (fs > 44 && Math.max(...lines.map(l => g.measureText(l).width)) > W - 160) { fs -= 4; g.font = `700 ${fs}px ${F}`; } lines.forEach((l, i) => g.fillText(l, W / 2, (lines.length > 1 ? 330 : 380) + i * (fs * 1.42)));
   let y = H * .62 + 150; g.fillStyle = '#221d18';

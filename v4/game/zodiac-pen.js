@@ -5,7 +5,7 @@ import { Part, G, INK } from './look.js';
 import { QUOK, U, BODY, FACE, surface, ball, dome, decal, oval, stroke, limb, fine, tuft, both, muzzle } from './animals-pen.js';
 
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
-const CREAM = 0xfaf4e4, HOOF = 0x85705f, BROWN = 0x8d684f, PAPER = 0xfdf9ee;
+const CREAM = 0xfaf4e4, HOOF = 0x85705f, BROWN = 0x8d684f, PAPER = 0xfff6e3;
 // 태어난 해의 빛깔: 물들일 물감과 그 세기. home에 적힌 빛깔은 본보기 그대로다. natural은 빛깔을 묻지 않는 자리(고르는 단추, 엽서 표지)
 const DYE = { blue: [0xa3bccb, .72], red: [0xe39a82, .62], yellow: [0xefc77c, .66], white: [0xf1e8d6, .74], black: [0x98908c, .74] };
 const dye = (home, fur, dark, k = 1) => (C, name) => { const d = name === home || name === 'natural' ? null : DYE[name]; return d ? { fur: mix(fur, d[0], d[1] * k), dark: mix(dark, d[0], d[1] * .35), light: CREAM, name } : { fur, dark, light: CREAM, name }; };

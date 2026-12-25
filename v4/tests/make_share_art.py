@@ -41,7 +41,7 @@ COMPOSE = """async ({ W, H, bg, title, tag }) => {
 ICON = """async ({ px, kind }) => {
   const { facePics } = await import('./game/animals.js'), face = facePics([kind], 'natural', 768)[kind];
   const i = await new Promise((res, rej) => { const m = new Image(); m.onload = () => res(m); m.onerror = rej; m.src = face; });
-  const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'); g.fillStyle = '#fdf9ee'; g.fillRect(0, 0, px, px);
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'); g.fillStyle = '#fff6e3'; g.fillRect(0, 0, px, px);
   const R = (a) => px * .43 * (1 + .025 * Math.sin(a * 5 + 1) + .018 * Math.sin(a * 9)); g.beginPath(); for (let k = 0; k <= 90; k++) { const a = k / 90 * Math.PI * 2; g.lineTo(px / 2 + Math.cos(a) * R(a), px / 2 + Math.sin(a) * R(a)); } g.closePath(); g.fillStyle = '#7f98bd'; g.fill();
   g.save(); g.clip(); const s = px * .92; g.drawImage(i, (px - s) / 2, (px - s) / 2 + px * .02, s, s); g.restore(); return cv.toDataURL('image/png');
 }"""
