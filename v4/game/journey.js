@@ -18,7 +18,7 @@ import { meetNow, playMeet, selvesOf } from './meet.js';
 import { makeDoor } from './door.js';
 import { PEN, tele, bendY } from './pen.js';
 import { thingOf, doorLook } from './worlds.js';
-import { $, esc } from './ui.js';
+import { $, esc, tie } from './ui.js';
 import { soon } from './pulse.js';
 import { QuickCine, MemoryCine, REGION_PLACE, tintMood } from './cinema.js';
 
@@ -381,7 +381,7 @@ export class Journey {
         box.innerHTML = `<div class="rq${item.quick ? ' fit' : ''}">${(item.stageTitle || item.imagined) ? `<p class="rk">${esc([item.stageTitle, item.imagined ? '그때의 나라면' : ''].filter(Boolean).join(' · '))}</p>` : ''}<p class="rt" tabindex="-1"></p></div><div class="slips" role="group" aria-label="떠오르는 답"></div><div class="rsmall"><button type="button" data-a="unknown">${esc(M.unknown)}</button><button type="button" data-a="skip">넘어가기</button></div>`;
         const rt = box.querySelector('.rt'), sl = box.querySelector('.slips');
         box.querySelectorAll('.rsmall button').forEach(bn => bn.onclick = () => res({ answer: bn.dataset.a }));
-        rt.textContent = item.text;
+        rt.textContent = tie(item.text);
         item.answers.forEach((a, i) => { const ai = i; if (item.quick) i = 0; const bn = $('button', 'slip', esc(a.text)); bn.type = 'button'; bn.style.setProperty('--r', ((i % 2 ? 1 : -1) * (.5 + i * .25)) + 'deg'); bn.style.transitionDelay = (i * 90) + 'ms'; bn.onclick = () => { bn.classList.add('sent'); res({ answer: a.id, i: ai, n: item.answers.length }); }; sl.append(bn); });
         try { cine.show(item, box, wkey); } catch (e) { app.cineErr = String(e && e.stack || e); try { cine.leave(); } catch (_) {} cine.uncover(); } /* 컷이 어긋나면 보던 눈과 자리로 되돌린다 */ /* 글과 답이 다 놓인 크기로 빈 자리를 재고 컷을 놓는다. 컷이 어긋나도 물음은 그대로 묻는다 */
         if (item.quick) ui.announce(item.text); else { sl.inert = true; rt.textContent = ''; await this.type(rt, item.text, box); sl.inert = false; } /* 짧은 물음은 글자 움직임 없이 바로 보인다 */
@@ -397,7 +397,7 @@ export class Journey {
     done(); return result;
   }
   async type(el, text, tapArea) {
-    const ui = this.ui; ui.announce(text); el.textContent = '';
+    const ui = this.ui; ui.announce(text); text = tie(text); el.textContent = '';
     if (ui.reduced) { el.textContent = text; return; }
     let skip = false; const hurry = () => { skip = true; }; tapArea.addEventListener('pointerdown', hurry, { once: true });
     for (const c of [...text]) { if (skip) break; el.textContent += c; await new Promise(r => setTimeout(r, 30)); }

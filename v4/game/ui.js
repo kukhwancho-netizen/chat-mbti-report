@@ -3,7 +3,9 @@ import { soon } from './pulse.js';
 import { STORY } from './story.js';
 // 화면 위 글과 단추. 장면을 가리지 않게 적게 쓰고, 화면낭독기에는 같은 내용을 글로 전한다.
 const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** 닫는 묶음표와 그 뒤의 토씨(「왜?」에)가 두 줄로 갈라지지 않게, 보이지 않는 이음 글자를 사이에 둔다 */
+export const tie = (s) => String(s ?? '').replace(/([」』”’)])(?=[가-힣])/g, '$1\u2060');
+export const esc = (s) => tie(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ICON = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
   undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a5 5 0 0 1 0 10h-2"/></svg>',
@@ -44,10 +46,10 @@ export class UI {
       if (!line) continue; if (stale()) return;
       b.classList.remove('wait'); soon(() => { if (!stale()) b.classList.add('on'); }); this.announce(`${who}: ${line}`); if (actor) actor.say(true);
       const tip = !hold && !this.tipped && !this.fast; this.tip(tip); /* 앞의 말이 도중에 그쳤어도(건너뛰기) 여기서 걷힌다 */
-      const chars = [...line]; let done = false, skip = false; const hurry = () => { skip = true; };
+      const chars = [...tie(line)]; let done = false, skip = false; const hurry = () => { skip = true; };
       b.onclick = hurry; tx.textContent = '';
-      if (this.reduced || this.fast) tx.textContent = line; else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
-      tx.textContent = line; if (actor) actor.say(false);
+      if (this.reduced || this.fast) tx.textContent = tie(line); else for (let i = 0; i < chars.length && !skip; i++) { tx.textContent += chars[i]; await new Promise(r => setTimeout(r, 34)); if (stale()) { if (actor) actor.say(false); return; } }
+      tx.textContent = tie(line); if (actor) actor.say(false);
       const isLast = line === [].concat(lines).filter(Boolean).slice(-1)[0];
       if (hold && isLast) { b.onclick = null; return; }
       if (this.fast) { await this.sleep(20); continue; }

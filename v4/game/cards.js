@@ -51,7 +51,7 @@ function paint(store, need) {
   return store;
 }
 const list = (v) => (Array.isArray(v) ? v : []);
-const ROUND = '"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+const ROUND = '"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', GOTHIC = '"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 
 // 고른 동물과 색(app.look)은 얼려 둔 답(app.answers)과 따로 담는다. 고르기 전이면 둘 다 비어 「여행자」(scenes.js의 TRAVELER)로 나온다.
 // 카드의 글 고르기에 쓰는 씨앗 자리에는 판마다 따로 뽑은 소금(app.cardSalt)을 넣는다(round.js의 saltedResult). 소금은 글을 고르는 데만 쓰이고, 잰 값(눈금, 네 글자, 결)은 app.persona 그대로다.
@@ -159,8 +159,8 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 /** 카드 한 장을 그림으로 그린다. look에서 뺀 동물과 색은 그림에도 들어가지 않는다. */
 export async function drawCard(app, kind, look) {
   const c = cardById(buildCards(app, look), kind) || cardById(buildCards(app, look), 'nickname') || { title: STORY.title, front: [{ big: (app.fusion && app.fusion.title) || '', small: '' }] };
-  try { await document.fonts.load('60px "Look Round"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Bottari Serif","Apple SD Gothic Neo",serif' : ROUND, B = PEN.on ? '700 ' : '';
+  try { await document.fonts.load('60px "Gowun Dodum"'); } catch (_) { /* 글꼴을 못 불러도 기기 글꼴로 그린다 */ }
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2b282a', PAPER = '#fffdf6', FACE = PEN.on ? '"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo",sans-serif' : ROUND, B = PEN.on ? '700 ' : '';
   paintPage(g, W, H, undefined, { sky: .3, land: .16, seed: 5 }); const X = 92, Y = 130, CW = W - 184, CH = H - 280; g.fillStyle = PAPER; g.fillRect(X, Y, CW, CH); penBox(g, X, Y, CW, CH, 4); // 고른 그림 그대로의 종이 위에 흰 카드 한 장
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // 머리띠

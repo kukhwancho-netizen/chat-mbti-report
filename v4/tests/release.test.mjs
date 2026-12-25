@@ -21,7 +21,7 @@ const check = (dir, o = {}) => checkRelease(dir, { base: OUT_BASE, search: 'deny
 test('묶음에는 게임이 도는 데 필요한 파일만 들어 있다', () => {
   assert.deepEqual(readdirSync(made.out).sort(), ['assets', 'engine', 'game', 'index.html', 'manifest.webmanifest', 'sw.js', 'vendor']);
   for (const f of made.files) assert.ok(!/\.(md|map|py|mjs)$/.test(f) && !/(^|\/)(docs|tests)\//.test(f) && !/(^|\/)(look\.html|look\.css|look-demo\.js|dev\.html)$/.test(f), `들어가면 안 되는 파일: ${f}`);
-  for (const f of ['vendor/three-LICENSE.txt', 'assets/fonts/OFL-NanumMyeongjo.txt', 'assets/fonts/OFL-NotoSerifKR.txt', 'assets/fonts/OFL-Jua.txt']) assert.equal(read(f), readFileSync(join(V4, f), 'utf8'), `라이선스 글이 그대로 들어 있어야 한다: ${f}`);
+  for (const f of ['vendor/three-LICENSE.txt', 'assets/fonts/OFL-GowunDodum.txt', 'assets/fonts/OFL-NotoSerifKR.txt']) assert.equal(read(f), readFileSync(join(V4, f), 'utf8'), `라이선스 글이 그대로 들어 있어야 한다: ${f}`);
   for (const f of ['game/owner.js', 'game/credits.js', 'game/renew.js', 'game/boot.js', 'game/main.js', 'engine/saju.js', 'vendor/three-0.170.0.module.min.js', OG_IMAGE]) assert.ok(made.files.includes(f), `빠진 파일: ${f}`);
   assert.ok(made.files.length > 60 && made.files.length < 200, `파일 수가 이상하다: ${made.files.length}`);
 });
@@ -125,14 +125,14 @@ test('검사는 빈 통과가 아니다: 넣으면 안 되는 것을 넣으면 �
 test('권리 줄의 이름은 owner.js 한 곳에서만 읽는다', () => {
   const uses = readdirSync(join(V4, 'game')).filter((f) => f.endsWith('.js') && /from '\.\/owner\.js'|import\('\.\/owner\.js'\)/.test(readFileSync(join(V4, 'game', f), 'utf8'))).sort();
   assert.deepEqual(uses, ['boot.js', 'cards.js', 'credits.js', 'note.js', 'result.js']);
-  for (const f of readdirSync(join(V4, 'game')).filter((x) => /\.(js|css|html)$/.test(x) && x !== 'owner.js')) assert.ok(!/©|Copyright\s+(?:\(c\)\s*)?20\d\d/i.test(readFileSync(join(V4, 'game', f), 'utf8').replace(/© 20\d\d(?:-20\d\d)? (?:NHN Corporation|Adobe|The Jua Project Authors|three\.js authors)/g, '')), `${f}: 권리 줄을 따로 적어 두었다`);
+  for (const f of readdirSync(join(V4, 'game')).filter((x) => /\.(js|css|html)$/.test(x) && x !== 'owner.js')) assert.ok(!/©|Copyright\s+(?:\(c\)\s*)?20\d\d/i.test(readFileSync(join(V4, 'game', f), 'utf8').replace(/© 20\d\d(?:-20\d\d)? (?:Adobe|The Gowun Dodum Project Authors|three\.js authors)/g, '')), `${f}: 권리 줄을 따로 적어 두었다`);
   assert.ok(!/©/.test(readFileSync(join(V4, 'index.html'), 'utf8')), 'index.html에 권리 줄을 박아 두지 않는다(owner.js에서 읽어 찍는다)');
 });
 
 test('「만든 것들」이 펼쳐 보이는 글은 게임과 함께 실은 라이선스 글 파일뿐이다', () => {
   const src = readFileSync(join(V4, 'game/credits.js'), 'utf8'), sw = readFileSync(join(V4, 'sw.js'), 'utf8');
   const files = [...src.matchAll(/'((?:vendor|assets)\/[^']+)'\],?$/gm)].map((m) => m[1]);
-  assert.deepEqual(files, ['vendor/three-LICENSE.txt', 'assets/fonts/OFL-NanumMyeongjo.txt', 'assets/fonts/OFL-NotoSerifKR.txt', 'assets/fonts/OFL-Jua.txt']);
+  assert.deepEqual(files, ['vendor/three-LICENSE.txt', 'assets/fonts/OFL-GowunDodum.txt', 'assets/fonts/OFL-NotoSerifKR.txt']);
   for (const f of files) { assert.match(f, /^(vendor|assets\/fonts)\/[A-Za-z0-9.-]+\.txt$/); assert.ok(existsSync(join(V4, f)) && sw.includes(`'${f}'`), `${f}: 파일이 없거나 서비스 워커 목록에 없다`); }
   // 끼워 넣는 창의 주소를 정하는 곳은 한 줄이고, 그 값은 위 목록에서 온 data-file뿐이다. 바깥 주소나 주소에서 온 글자가 들어갈 길이 없다
   assert.equal(src.match(/setAttribute\('src'/g).length, 1); assert.ok(src.includes("f.setAttribute('src', d.dataset.file)") && src.includes('data-file="${esc(file)}"'));

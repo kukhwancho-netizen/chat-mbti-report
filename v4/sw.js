@@ -1,11 +1,11 @@
 // 필요한 파일을 모두 기기에 갖춰 두어 인터넷이 끊겨도 열리게 한다. 사용자가 넣은 값은 여기 저장하지 않는다.
 // 받을 때는 늘 서버에 바뀌었는지 묻는다(no-cache). 바뀌지 않았으면 방금 받은 것을 그대로 쓰고, 새 판이 올라왔으면 다시 온 사람이 새로 고치지 않아도 새 판을 본다.
-const VERSION = 'bottari-v4b-c4a523b9b1c5';
+const VERSION = 'bottari-v4b-4a2d8407a8ff';
 const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js', 'game/kit.js', 'game/wash.js', 'game/tints.js', 'game/paper.js', 'game/pen.js', 'game/draw.js', 'game/places-pen.js', 'game/people.js', 'game/props.js', 'game/places.js', 'game/places-late.js', 'game/save.js', 'game/stage.js', 'game/intake.js', 'game/journey.js', 'game/result.js', 'game/ui.js', 'game/story.js', 'game/audio.js', 'game/engines.js', 'game/flat.js', 'game/pulse.js',
   'game/labels.js', 'game/cast.js', 'game/trail.js', 'game/cards.js', 'game/round.js', 'engine/josa.js', 'engine/persona-grains.js', 'engine/persona-grains-text.js', 'engine/scenes-quick.js', 'engine/quick-text.js', 'engine/saju.js', 'engine/saju-calendar.js', 'engine/saju-chart.js', 'engine/saju-reading.js', 'engine/saju-bundle.js', 'engine/saju-life.js', 'engine/persona-details.js', 'engine/persona-cards.js', 'engine/persona-cards-text.js', 'engine/persona-cards-witness.js', 'engine/persona-facets.js', 'engine/persona-detail-text.js', 'engine/saju-details.js', 'engine/saju-weave.js', 'engine/data/saju-weave-text.js', 'engine/data/saju-detail-text.js', 'engine/data/saju-days.js', 'engine/data/lunar-years.js', 'engine/data/solar-terms.js', 'engine/data/saju-text.js', 'engine/persona.js', 'engine/fusion.js', 'engine/scenes-recall.js', 'engine/scenes.js',
-  'vendor/three-0.170.0.module.min.js', 'assets/fonts/BottariSerif-Regular.woff2', 'assets/fonts/BottariSerif-Bold.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
+  'vendor/three-0.170.0.module.min.js', 'assets/fonts/GowunDodum-Regular.sub.woff2', 'assets/fonts/NotoSerifKR-Bold.hanja.woff2',
   // 새 겉모습 본보기(look.html)
-  'look.html', 'game/look.css', 'game/look.js', 'game/cinema.js', 'game/cinema-story.js', 'game/look-demo.js', 'game/animals.js', 'game/animals-pen.js', 'game/zodiac-pen.js', 'game/folk-pen.js', 'game/places-market2.js', 'game/places-bright.js', 'game/props-bright.js', 'assets/fonts/Jua-Regular.sub.woff2',
+  'look.html', 'game/look.css', 'game/look.js', 'game/cinema.js', 'game/cinema-story.js', 'game/look-demo.js', 'game/animals.js', 'game/animals-pen.js', 'game/zodiac-pen.js', 'game/folk-pen.js', 'game/places-market2.js', 'game/places-bright.js', 'game/props-bright.js',
   // 휴대폰 탈 막기, 그림 저장·링크 보내기, 링크 미리보기 그림과 아이콘
   'game/phone.css', 'game/phone.js', 'game/share.js', 'manifest.webmanifest', 'assets/share/og.jpg', 'assets/share/icon-48.png', 'assets/share/icon-192.png', 'assets/share/icon-512.png', 'assets/share/apple-touch-icon.png',
   // 결과 엽서(링크): 주소의 # 뒤 다루기, 받은 엽서 화면, 카드 앞면 꼴, 엽서 싸기와 풀기
@@ -23,7 +23,7 @@ const FILES = ['./', 'index.html', 'game/app.css', 'game/boot.js', 'game/main.js
   'game/places-flood.js', 'game/props-flood.js', 'game/meet-flood.js',
   'game/places-starpass.js', 'game/props-starpass.js', 'game/meet-starpass.js',
   // 권리 표시와 「만든 것들」, 거기서 펼쳐 보는 라이선스 글
-  'game/owner.js', 'game/credits.js', 'game/renew.js', 'vendor/three-LICENSE.txt', 'assets/fonts/OFL-NanumMyeongjo.txt', 'assets/fonts/OFL-NotoSerifKR.txt', 'assets/fonts/OFL-Jua.txt'];
+  'game/owner.js', 'game/credits.js', 'game/renew.js', 'vendor/three-LICENSE.txt', 'assets/fonts/OFL-GowunDodum.txt', 'assets/fonts/OFL-NotoSerifKR.txt'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())); });
 // 자리를 잡을 때: 이 게임이 남긴 옛 저장분만 지운다(같은 주소를 쓰는 다른 것의 저장분은 건드리지 않는다).
 // 옛 세대(OLD_GEN으로 시작하는 이름: 서버에 다시 묻지 않고 브라우저에 남은 파일을 그대로 주던 판)에서 갈아타는 때에는, 옛 화면이 옛 파일과 새 파일을 섞어 쓰다 멈춰 있을 수 있다.

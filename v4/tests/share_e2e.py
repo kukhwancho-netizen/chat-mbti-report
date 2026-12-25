@@ -14,7 +14,7 @@
   note_edge  받은 엽서의 가장자리: 내 카드 위에 덮였을 때, 구겨진·바랜·새 우표 엽서, 걷는 중, 주소를 못 지웠을 때, 엽서 화면 파일이 끊기거나 대답이 없을 때, 끼워진 창
   (이름을 쉼표로 이으면 한 번에 차례로 돈다: --only note_send,link)
   subpath  /a/b/v4/ 처럼 겹친 경로에서 모든 요청이 그 아래에서 200, 바깥 요청 0, 서비스 워커 범위, 미리보기 그림·아이콘·매니페스트
-  fontlook 이름을 바꾼 글꼴 파일: 바꾸기 전 파일과 같은 글을 그려 낱점까지 같은지, 화면이 새 파일을 쓰는지
+  fontlook 글꼴과 줄바꿈: 화면의 글이 모두 고운돋움인지, 낱말 가운데서 줄이 바뀌거나 제목 끝줄에 한 글자만 남는 곳이 없는지(폭 320·390)
   own      권리 표시: 이름이 비어 있으면 어디에도 없고, 적으면 첫 화면 아래·결과 아래·카드·저장 그림 구석·「만든 것들」에 찍힌다(이름은 시험용 자리 채움)
   bundle   공개 묶음(make_release.mjs)만 깊은 하위 경로에 띄워 처음부터 결과까지: 첫 화면 아래의 작은 글과 「만든 것들」, 바깥 요청 0, 경로 밖 요청 0, 기기에 갖춘 파일
   update   한 번 다녀간 사람이 새 판이 올라간 뒤 다시 열면 새로 고침 없이 새 판을 본다
@@ -857,38 +857,39 @@ def t_oldsw(br, tmp, shots, out, only=None, root=None, old_at=None):
 
 
 # ---------- fontlook ----------
-FONT_REV = '8e075ce'  # 글꼴 이름을 바꾸기 전의 판
-FONT_CMP = """async () => {
-  const S = (await import('./game/story.js')).STORY, E = await import('./engine/scenes.js'); const chars = [...new Set(JSON.stringify(S) + JSON.stringify(E.SCENES).slice(0, 60000) + ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.,!?…—·「」“”‘’()%:;')].filter((c) => c > ' ').join('');
-  const out = { chars: chars.length, cases: [] };
-  for (const [w, file, now] of [[400, 'Regular', 'BottariSerif-Regular.woff2'], [700, 'Bold', 'BottariSerif-Bold.woff2']]) {
-    const a = new FontFace('Was Serif', `url(__was/${file}.woff2)`, { weight: String(w) }), b = new FontFace('Now Serif', `url(assets/fonts/${now})`, { weight: String(w) }); await a.load(); await b.load(); document.fonts.add(a); document.fonts.add(b);
-    const draw = (fam) => { const c = document.createElement('canvas'); c.width = 1400; c.height = 40 * Math.ceil(chars.length / 40) + 60; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = `${w} 30px ${fam}`; g.textBaseline = 'top'; for (let i = 0; i < chars.length; i += 40) g.fillText(chars.slice(i, i + 40), 10, 10 + 40 * (i / 40)); g.font = `${w} 17px ${fam}`; g.fillText(chars.slice(0, 90), 10, c.height - 30); return g.getImageData(0, 0, c.width, c.height).data; };
-    try { await document.fonts.load(`${w} 30px "Bottari Serif"`); } catch (_) {}
-    const A = draw('"Was Serif",monospace'), B = draw('"Now Serif",monospace'), F = draw('monospace'), G2 = draw('"Bottari Serif",monospace'); let diff = 0, ink = 0, fb = 0, live = 0; for (let i = 0; i < A.length; i += 4) { if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) diff++; if (A[i] < 128) ink++; if (A[i] !== F[i]) fb++; if (B[i] !== G2[i]) live++; }
-    const width = (fam) => { const g = document.createElement('canvas').getContext('2d'); g.font = `${w} 30px ${fam}`; return g.measureText(chars).width; };
-    out.cases.push({ weight: w, diff, ink, differsFromFallback: fb, pageFaceDiff: live, wWas: width('"Was Serif"'), wNow: width('"Now Serif"'), page: document.fonts.check(`${w} 30px "Bottari Serif"`) });
-  }
-  out.used = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '') + ' ' + f.weight).sort();
-  out.body = getComputedStyle(document.body).fontFamily; return out; }"""
+# 보이는 글마다: 첫 글꼴이 무엇인지, 한 낱말이 두 줄로 갈라졌는지, 제목의 마지막 줄이 한 글자인지
+WRAP = """() => {
+  const out = { words: 0, split: [], lone: [], off: [], mark: [], face: {} }, R = document.createRange(), vis = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.visibility !== 'hidden' && +c.opacity > .01 && r.width > 1 && r.height > 1; };
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const e = n.parentElement; if (!e || e.closest('script,style,noscript,.sr,svg,select,[hidden]') || !n.data.trim() || !vis(e)) continue;
+    const fam = getComputedStyle(e).fontFamily.split(',').map((x) => x.replace(/"/g, '').trim()).filter((x) => x !== 'Hanja Serif')[0]; out.face[fam] = (out.face[fam] || 0) + 1;
+    R.selectNodeContents(n); if (!e.closest('.pcard:not(.on),.wells,.draws')) for (const r of R.getClientRects()) if (r.width && (r.right > innerWidth + 1 || r.left < -1) && r.top < innerHeight && r.bottom > 0) { out.off.push(n.data.trim().slice(0, 20) + ' @' + (e.className || e.tagName)); break; }
+    for (const m of n.data.matchAll(/[」』”’)]\u2060?[가-힣]/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + 1); const a = R.getClientRects()[0], z = m.index + m[0].length; R.setStart(n, z - 1); R.setEnd(n, z); const b = R.getClientRects()[0]; if (a && b && b.top - a.top > a.height * .6) out.mark.push(n.data.slice(Math.max(0, m.index - 6), z + 2)); }
+    for (const m of n.data.matchAll(/[가-힣]{2,}/g)) { out.words++; let y0 = null; for (let i = 0; i < m[0].length; i++) { R.setStart(n, m.index + i); R.setEnd(n, m.index + i + 1); const r = R.getClientRects()[0]; if (!r || !r.height) continue; const y = r.top + r.height / 2; if (y0 !== null && Math.abs(y - y0) > r.height * .6) { out.split.push(m[0] + ' @' + (e.className || e.tagName)); break; } y0 = y; } } }
+  for (const h of document.querySelectorAll('.pg h1,.name-card h2,.pcard .nm')) { if (!vis(h)) continue; const rows = {}; const t = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while ((n = t.nextNode())) for (let i = 0; i < n.data.length; i++) { if (!n.data[i].trim()) continue; R.setStart(n, i); R.setEnd(n, i + 1); const r = R.getClientRects()[0]; if (r) { const k = Math.round(r.top / 8); rows[k] = (rows[k] || '') + n.data[i]; } } const v = Object.values(rows); if (v.length > 1 && v[v.length - 1].length < 2) out.lone.push(v.join(' / ')); }
+  out.loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort(); return out; }"""
 
 
 def t_fontlook(br, base, shots, out):
-    """이름을 바꾼 글꼴 파일로 글자가 그대로 나오는지: 바꾸기 전 파일(git의 옛 판)과 지금 파일로 같은 글을 그려 낱점까지 같은지 견준다."""
-    rep = out['fontlook'] = {}; was = {}
-    for k, f in (('Regular', 'NanumMyeongjo-Regular.sub.woff2'), ('Bold', 'NanumMyeongjo-Bold.sub.woff2')):
-        got = subprocess.run(['git', '-C', os.environ.get('V4_REPO') or str(V4.parent), 'show', f'{FONT_REV}:v4/assets/fonts/{f}'], capture_output=True); assert got.returncode == 0, got.stderr.decode()[:200]; was[k] = got.stdout
-    ctx = touch_ctx(br, (390, 844)); ctx.route('**/__was/*.woff2', lambda route: route.fulfill(status=200, content_type='font/woff2', body=was[route.request.url.rsplit('/', 1)[1].split('.')[0]]))
-    r = G.Run(br, base, 'fontlook', (390, 844), 'q=high&nosw=1&rm=1&plan=short&at=result', shots, offline_ctx=ctx); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg); G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60); time.sleep(1.0)
-    got = pg.evaluate(FONT_CMP); rep.update(got); r.shot('cards')
-    assert got['chars'] > 600, got['chars']
-    for c in got['cases']:
-        assert c['ink'] > 20000 and c['differsFromFallback'] > 5000, f'글꼴로 그려지지 않았다: {c}'
-        assert c['diff'] == 0 and c['wWas'] == c['wNow'], f"이름을 바꾼 뒤 글자가 달라졌다: {c}"
-        assert c['page'] and c['pageFaceDiff'] == 0, f'화면이 쓰는 글꼴이 새 파일이 아니다: {c}'
-    assert any(u.startswith('Bottari Serif') for u in got['used']) and not any('Nanum' in u for u in got['used']), got['used']
-    bad = [u for u in r.requests if 'NanumMyeongjo' in u]; assert not bad, f'옛 글꼴 파일을 부른다: {bad[:3]}'
-    r.errors = [e for e in r.errors if '__was' not in e]; quiet_errors(r); r.close(); ctx.close()
+    """글꼴과 줄바꿈: 카드, 세 풀이, 길 장면을 폭 320과 390에서 열어 본다."""
+    rep = out['fontlook'] = {}
+    for vw, vh in ((390, 844), (320, 568)):
+        for at in ('result', 'journey'):
+            r = G.Run(br, base, f'fontlook_{vw}_{at}', (vw, vh), f'q=high&nosw=1&rm=1&plan=short&at={at}', shots); r.keep_cards = True; pg = r.pg; pg.goto(r.url); wait_ready(pg)
+            steps = [('scene', None)] if at == 'journey' else [('cards', None)] + [(f'tab{i}', i) for i in range(3)]
+            if at == 'journey': r.until(lambda q: q['tgt'] > 1 and not q['title'], timeout=60)
+            else: G.wait_js(pg, "!!document.querySelector('.cards .pcard')", 60)
+            for name, tab in steps:
+                if tab == 0: pg.evaluate("[...document.querySelectorAll('.cards button')].find((b) => b.textContent.includes('자세한 풀이')).click()"); G.wait_js(pg, "!!document.querySelector('.res.on .tabs')", 20)
+                if tab is not None: pg.evaluate("(i) => document.querySelectorAll('.tabs [role=tab]')[i].click()", tab)
+                time.sleep(1.0); got = pg.evaluate(WRAP); key = f'{vw}_{name}'; rep[key] = {k: (v if k != 'split' else v[:12]) for k, v in got.items()}; r.shot(name)
+                assert got['words'] > 4, f'[{key}] 읽은 글이 없다: {got}'
+                assert set(got['face']) == {'Gowun Dodum'} and 'Gowun Dodum' in got['loaded'], f"[{key}] 다른 글꼴이 섞였다: {got['face']} {got['loaded']}"
+                assert not got['split'], f"[{key}] 낱말 가운데서 줄이 바뀐다: {got['split'][:8]}"
+                assert not got['mark'], f"[{key}] 닫는 묶음표와 토씨가 갈라진다: {got['mark'][:6]}"
+                assert not got['off'], f"[{key}] 글이 화면 옆으로 넘친다: {got['off'][:6]}"
+                assert not got['lone'], f"[{key}] 제목 끝줄에 한 글자만 남는다: {got['lone']}"
+            quiet_errors(r); r.close()
 
 
 # ---------- own ----------
@@ -1006,7 +1007,7 @@ def t_bundle(br, tmp, shots, out):
         f = first_foot(pg, r.shot); rep['foot'] = f['draw']; text = f['text']; assert f['cap']['owner'] == line and f['draw']['owner'] == line, f'첫 화면의 권리 줄이 owner.js와 다르다({line!r}): {f}'
         for must in ['만든 것들', 'three.js', 'MIT', 'SIL Open Font License 1.1', '재미로 보는 이야기입니다. 진단이나 예언이 아닙니다.', '입력한 것은 기기 밖으로 나가지 않습니다']: assert must in text, f'「만든 것들」에 「{must}」가 없다'
         if line: assert '모든 권리 보유' in text and line in text, '「만든 것들」에 권리 대목이 없다'
-        else: assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2010 NHN Corporation', '').replace('© 2014-2021 Adobe', '').replace('© 2018 The Jua Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
+        else: assert '모든 권리 보유' not in text and '©' not in text.replace('© 2010-2024 three.js authors', '').replace('© 2014-2021 Adobe', '').replace('© 2021 The Gowun Dodum Project Authors', ''), '이름이 비어 있는데 권리 대목이 찍혔다'
         pg.locator('.sheet.credits details summary').first.click(); G.wait_js(pg, "(() => { const f = document.querySelector('.sheet.credits details[open] iframe'); try { return !!f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.includes('Permission is hereby granted'); } catch (_) { return false; } })()", 15)
         rep['license_frame'] = pg.evaluate("document.querySelector('.sheet.credits details[open] iframe').contentWindow.location.href"); assert rep['license_frame'] == home + 'vendor/three-LICENSE.txt', rep['license_frame']
         r.shot('bundle_license'); close_credits(pg, f['before']); rep['back_in_place'] = True

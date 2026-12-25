@@ -8,7 +8,7 @@ import { market2, yard, well, ground, skyline, drumSet, stumpSeat, coinBasket, b
 
 const q = new URLSearchParams(location.search), $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const ui = document.getElementById('ui'), V = (x, y, z) => new THREE.Vector3(x, y, z);
-await document.fonts.load('20px "Look Round"', '가');
+await document.fonts.load('20px "Gowun Dodum"', '가');
 const st = new Stage(document.getElementById('c'), { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, lockQuality: q.get('q') });
 const sleep = (ms) => new Promise(r => setTimeout(r, st.reduced ? Math.min(ms, 60) : ms));
 const ctx = { live: (o) => { st.world.add(o); st.registerTicks(o); return o; }, light: (...a) => st.addLight(...a) };

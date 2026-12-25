@@ -94,7 +94,7 @@ export function glow(color = 0xffc98a, size = 1, opacity = .8) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: penGlow(color), transparent: true, opacity, blending: glowBlend(), depthWrite: false, fog: false }));
   s.scale.setScalar(size); s.userData.live = true; s.userData.lit = true; return s;
 }
-export const FONT_SERIF = '"Hanja Serif","Bottari Serif","Nanum Myeongjo","AppleMyungjo",serif';
+export const FONT_SERIF = '"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 // 글자가 적힌 종이(한자·한글). 등불과 꼬리표에 쓴다.
 export function textTex(text, { size = 128, color = '#2a221a', bg = null, font = FONT_SERIF, weight = 700, pad = .18, w = 0, h = 0 } = {}) {
   return canvasTex(`t|${text}|${size}|${color}|${bg}|${w}|${h}`, w || size, h || size, (g, W, H) => {

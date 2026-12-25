@@ -1,6 +1,6 @@
 /* 새 겉모습 본보기: 굵고 둥근 글꼴, 두껍고 둥근 말풍선·이름표·단추(아래쪽 두께가 보이고 누르면 들어간다) */
-@font-face { font-family: "Look Round"; src: url(../assets/fonts/Jua-Regular.sub.woff2) format("woff2"); font-display: block; }
-:root { --ink: #3a2a26; --paper: #fff6e2; --paper2: #ffe9bf; --red: #e0503c; --blue: #3d6fb4; --yellow: #f2c230; --green: #4f9d6b; --round: "Look Round", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; --body: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+@font-face { font-family: "Gowun Dodum"; src: url(../assets/fonts/GowunDodum-Regular.sub.woff2) format("woff2"); font-display: block; }
+:root { --ink: #3a2a26; --paper: #fff6e2; --paper2: #ffe9bf; --red: #e0503c; --blue: #3d6fb4; --yellow: #f2c230; --green: #4f9d6b; --round: "Gowun Dodum", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; --body: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
 html, body { margin: 0; height: 100%; background: #2a211d; overflow: hidden; font-family: var(--round); color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; }

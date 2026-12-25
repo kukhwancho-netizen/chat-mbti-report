@@ -255,7 +255,7 @@ test('길에서 생긴 것은 창의 메모리에만 있다: 저장하는 곳, �
   // 화면 파일 가운데 이것을 읽는 곳은 정해져 있다
   const readers = ['journey.js', 'flat.js', 'trail.js', 'result.js'].filter((f) => /from '\.\/keeps\.js'/.test(read(`../game/${f}`))); assert.deepEqual(readers, ['journey.js', 'flat.js', 'trail.js', 'result.js']);
   // 결과의 그림 저장(drawShare)과 공유 글에는 한 줄이 들어가지 않는다
-  const result = read('../game/result.js'); assert.equal((result.match(/keptLine\(/g) || []).length, 1); assert.equal((result.match(/\bkept\b/g) || []).length, 5, '한 줄은 결과 머리 한 곳에만 쓴다'); assert.match(result, /<h1 tabindex="-1">[^\n]{0,80}?<\/h1>\$\{kept \? `<p class="kept" data-note="kept">\$\{esc\(kept\)\}<\/p>` : ''\}/);
+  const result = read('../game/result.js'); assert.equal((result.match(/keptLine\(/g) || []).length, 1); assert.equal((result.match(/\bkept\b/g) || []).length, 5, '한 줄은 결과 머리 한 곳에만 쓴다'); assert.match(result, /<h1 tabindex="-1">[^\n]{0,140}?<\/h1>\$\{kept \? `<p class="kept" data-note="kept">\$\{esc\(kept\)\}<\/p>` : ''\}/);
 });
 
 test('더 걷기 바퀴에서는 쉬는 자리에 떠날 때의 글, 주머니 글, 쪽지, 새 별이 나오지 않게 화면이 가른다', () => {

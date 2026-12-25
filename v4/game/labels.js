@@ -24,8 +24,13 @@ export function dstLine(a, saju) {
   const t1 = timeText(a.hour, a.minute), t2 = timeText(Math.floor(m / 60), m % 60);
   return `서머타임이 있던 때라 ${withJosa(t1, '을/를')} ${raw < 0 ? '전날 ' : ''}${withJosa(t2, '으로/로')} 읽었습니다.`;
 }
+// 떨어지면 읽기 어려운 두 낱말: 「한 시간」처럼 앞말이 뒷말을 꾸미는 한 글자이거나, 「시간 만에」처럼 뒷말이 혼자 서지 못하는 것
+const FORE = new Set('한 두 세 네 첫 그 이 저 제 내 네 새 옛 온 몇 안 못 더 덜 꼭 다 또 늘 잘 막 좀 큰 긴 빈 갈 할 볼 쓸 올'.split(' ')), HIND = /^(만에|만의|때|때면|때는|줄|줄은|수|수가|수는|것|것을|것은|채|채로|뒤|뒤에|뒤에야|뒤에도|전에|전부터|적|데|뿐|만큼|번|번째|개|살|쪽|쪽으로|중|사이|동안|밖에)$/;
+const sticks = (a, b) => FORE.has(a) || HIND.test(b);
+/** 큰 제목에서 그런 두 낱말과, 짧은 마지막 낱말을 앞말에 붙여 둔다(줄 끝에 「말」 한 글자만 남지 않게) */
+export function glue(t) { const ws = String(t || '').trim().split(/\s+/); return ws.map((w, i) => i === ws.length - 1 ? w : w + (sticks(w, ws[i + 1]) || (i === ws.length - 2 && ws[i + 1].length <= 2) ? '\u00a0' : ' ')).join(''); }
 // 긴 이름을 낱말 사이에서 두 줄로 끊는다(낱말 가운데서는 끊지 않는다). 짧으면 한 줄 그대로.
-export function twoLines(title, min = 9) { const t = String(title || '').trim(), ws = t.split(/\s+/); if (t.length <= min || ws.length < 2) return [t]; let best = 1, gap = Infinity; for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' ').length, b = ws.slice(i).join(' ').length, g = Math.abs(a - b) + (a > b ? .5 : 0); if (g < gap) { gap = g; best = i; } } return [ws.slice(0, best).join(' '), ws.slice(best).join(' ')]; }
+export function twoLines(title, min = 9) { const t = String(title || '').trim(), ws = t.split(/\s+/); if (t.length <= min || ws.length < 2) return [t]; let best = 1, gap = Infinity; for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' ').length, b = ws.slice(i).join(' ').length, g = Math.abs(a - b) + (a > b ? .5 : 0) + (sticks(ws[i - 1], ws[i]) ? 9 : 0); if (g < gap) { gap = g; best = i; } } return [ws.slice(0, best).join(' '), ws.slice(best).join(' ')]; }
 // 더 걷기 전과 뒤에 달라진 자리(네 글자와 갈래)
 const RANK = { open: 0, leaning: 1, clear: 2 };
 export function changedSlots(before, after) { const out = []; if (!before || !after) return out; for (const grp of ['axes', 'traits']) for (const k of Object.keys(after[grp] || {})) { const a = (before[grp] || {})[k] || {}, b = after[grp][k] || {}, sa = Math.sign(a.lean || 0), sb = Math.sign(b.lean || 0); if ((a.tier || 'open') !== (b.tier || 'open') || ((b.tier || 'open') !== 'open' && sa !== sb)) out.push({ key: k, grp, name: b.name || k, from: a.tier || 'open', to: b.tier || 'open', up: (RANK[b.tier] || 0) > (RANK[a.tier] || 0) }); } return out; }

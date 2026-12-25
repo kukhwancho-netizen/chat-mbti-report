@@ -72,18 +72,16 @@ const mend = import('./renew.js').then((m) => m.guard({ framed, nosw: q.get('nos
     // 3D 장면에만 쓰는 모듈은 3D가 되는 기기에서만 미리 받는다(목록은 index.html의 meta preload-3d)
     else pre('preload-3d');
     need = document.querySelectorAll('link[rel=modulepreload]').length + 4;
-    // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 굵은 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
-    const fonts = Promise.race([Promise.all([face('700 20px "Bottari Serif"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
+    // 첫 화면의 그림 속 글씨(달력·해시계)에 쓰는 글꼴과 한자만 기다린다. 4초가 지나면 기기 글꼴로 간다
+    const fonts = Promise.race([Promise.all([face('400 20px "Gowun Dodum"'), face('700 20px "Hanja Serif"', '甲')]), new Promise(r => setTimeout(r, 4000))]);
     const [m] = await Promise.all([import('./main.js'), gl ? import('../vendor/three-0.170.0.module.min.js') : null, fonts]);
     if (await (await mend).hold()) return; /* 새 판으로 바꾸고 새로 불러오는 중이다: 옛 파일과 섞인 채로 시작하지 않는다 */
     counting = false; set(86, '등불을 켜는 중');
-    face('400 18px "Look Round"'); // 말풍선과 단추의 둥근 글꼴: 기다리지 않고 받기만 시작한다(오기 전에는 기기 글꼴로 보인다)
     await m.start({ gl, query: q, progress: set, notes });
     set(100, ''); clearTimeout(slow);
     if (window.__app && window.__app.mark) window.__app.mark('loaded');
     document.getElementById('loading').classList.add('out');
     setTimeout(() => document.getElementById('loading').remove(), 900);
-    setTimeout(() => face('400 20px "Bottari Serif"'), 1500); // 우물과 풀이에서 쓰는 가는 글꼴은 첫 화면이 뜬 뒤에 받는다
   } catch (e) {
     clearTimeout(slow); counting = false;
     if (await (await mend).fail()) return; /* 옛 파일과 새 파일이 섞였을 수 있다: 사람이 손대지 않아도 한 번만 새로 불러온다(renew.js) */

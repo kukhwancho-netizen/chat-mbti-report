@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """링크 미리보기 그림과 아이콘을 게임의 그림 그대로 그려 v4/assets/share/ 에 넣는다.
 
-- 바깥 그림·글꼴·캐릭터를 쓰지 않는다. 게임을 열어 별이 돋는 들판의 문 앞에 동물 넷을 앉히고, 글씨는 게임에 든 명조로 쓴다.
+- 바깥 그림·글꼴·캐릭터를 쓰지 않는다. 게임을 열어 별이 돋는 들판의 문 앞에 동물 넷을 앉히고, 글씨는 게임에 든 고운돋움으로 쓴다.
 - 만드는 것: og.jpg(1200x630), icon-512.png, icon-192.png, apple-touch-icon.png(180), icon-48.png
 쓰는 법:  lockf -k ~/.kingdom/mbti.lock lockf -k ~/.kingdom/heavy2.lock python3 v4/tests/make_share_art.py [--out 폴더] [--face dog]
 그린 뒤:  node v4/tests/sw_stamp.mjs --write
@@ -29,7 +29,7 @@ STAGE = """async () => {
 
 # 게임 이름: 화면의 이름표와 같은 종이 한 장에 펜으로 두른 테두리
 COMPOSE = """async ({ W, H, bg, title, tag }) => {
-  const b = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = bg; }), F = '"Nanum Myeongjo Sub","Nanum Myeongjo","AppleMyungjo",serif'; await document.fonts.load(`700 80px ${F}`, title);
+  const b = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = bg; }), F = '"Gowun Dodum","Apple SD Gothic Neo",sans-serif'; await document.fonts.load(`700 80px ${F}`, title);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), INK = '#2f2622'; g.drawImage(b, 0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `700 68px ${F}`; const w = g.measureText(title).width + 84, x = (W - w) / 2, y = 26, h = 154, j = (n) => Math.sin(n * 7.3) * 2.4;
   g.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60 * 4, s = Math.floor(t) % 4, k = t % 1, p = [[x + w * k, y], [x + w, y + h * k], [x + w - w * k, y + h], [x, y + h - h * k]][s]; g[i ? 'lineTo' : 'moveTo'](p[0] + j(i), p[1] + j(i + 9)); } g.closePath(); g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke();

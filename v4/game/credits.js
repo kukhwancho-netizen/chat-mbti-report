@@ -11,9 +11,8 @@ export const CREDITS = Object.freeze({
   // [이름, 무엇에 썼나, 라이선스와 저작권 줄, 라이선스 글 파일]
   items: Object.freeze([
     ['three.js 0.170.0', '화면의 3D 그림을 그리는 데 썼습니다.', 'MIT 라이선스 · © 2010-2024 three.js authors', 'vendor/three-LICENSE.txt'],
-    ['명조 글꼴', '나눔명조에서 화면에 쓰는 글자만 남기고, 이름을 바꿔 실었습니다.', 'SIL Open Font License 1.1 · © 2010 NHN Corporation', 'assets/fonts/OFL-NanumMyeongjo.txt'],
+    ['한글 글꼴', '고운돋움에서 화면에 쓰는 글자만 남겨 실었습니다.', 'SIL Open Font License 1.1 · © 2021 The Gowun Dodum Project Authors', 'assets/fonts/OFL-GowunDodum.txt'],
     ['한자 글꼴', 'Noto Serif KR에서 여덟 글자에 쓰는 한자 쉰 자만 남겨 실었습니다.', 'SIL Open Font License 1.1 · © 2014-2021 Adobe', 'assets/fonts/OFL-NotoSerifKR.txt'],
-    ['둥근 글꼴', '주아(Jua)에서 화면에 쓰는 글자만 남겨 실었습니다.', 'SIL Open Font License 1.1 · © 2018 The Jua Project Authors', 'assets/fonts/OFL-Jua.txt'],
   ]),
   made: '그 밖의 그림과 인물, 물건, 소리는 모두 이 게임에서 직접 그리고 만든 것입니다.',
   know: '알아 두기',

@@ -1,8 +1,7 @@
-@font-face{font-family:"Bottari Serif";src:url(../assets/fonts/BottariSerif-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Bottari Serif";src:url(../assets/fonts/BottariSerif-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Gowun Dodum";src:url(../assets/fonts/GowunDodum-Regular.sub.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Hanja Serif";src:url(../assets/fonts/NotoSerifKR-Bold.hanja.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+4E00-9FFF}
 :root{--paper:#f5efe3;--paper2:#ece4d4;--paper3:#e2d8c4;--ink:#221d18;--ink2:#5e564c;--ink3:#8c8376;--line:#d8cdb9;--seal:#b5493a;--indigo:#27364f;--night:#141b30;
-  --serif:"Hanja Serif","Bottari Serif","Nanum Myeongjo","AppleMyungjo",serif;--sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  --serif:"Hanja Serif","Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--sans:"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font-family:var(--sans);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -265,7 +264,11 @@ i.new{font:700 11px/1 var(--sans);font-style:normal;color:#fff8ec;background:var
 .card.hl h3{font:700 19px/1.45 var(--serif);margin:0 0 8px}.card.hl .hk{font:600 13px/1.4 var(--sans);color:var(--seal);margin:0 0 8px}.card.hl.lean{background:transparent}.card.hl.lean .hk{color:var(--ink2)}
 .fold{margin-top:16px;border-top:1px solid var(--line)}.fold summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font:600 15px/1 var(--sans);color:var(--ink2)}.fold[open] summary{margin-bottom:8px}
 .btn.wide{width:100%;min-height:54px}.rk{font:600 13px/1 var(--sans);letter-spacing:.08em;color:#cfe0f2;opacity:.85;margin:0 0 10px;text-align:center}
-.pg h1,.name-card h2,.cap p,.title-card p,.pcard .big{text-wrap:balance}
+/* 줄바꿈(줄을 바꾸지 않기로 한 이름표까지 풀리지 않게 text-wrap이 아니라 text-wrap-style로 쓴다): 어디서든 낱말 가운데서 끊지 않는다(칸보다 긴 낱말만 끊는다). 짧은 글은 줄 길이를 고르게, 긴 글은 마지막 줄에 한 낱말만 남지 않게 */
+body{word-break:keep-all;overflow-wrap:break-word}
+.pg h1,.pg h2,.name-card h2,.cap p,.title-card p,.pcard .big,.pcard .nm,.pcard .say,.slip,.chip,.go,.btn,.cbtn,.jar b,.jar span,.recall .rq,.rt,.kind,.pk-b,.one,.ld-about,.toast,.draw-b small,.sheet h3{text-wrap-style:balance}
+:where(p,li,summary,small){text-wrap-style:pretty}
+.pg h1 .ln,.pcard .nm .ln{display:block;text-wrap-style:balance}
 .btn.wide{flex:0 0 auto}
 .dtl-body h2:focus,.dtl-body h2:focus-visible{outline:none;box-shadow:none}
 
@@ -302,8 +305,7 @@ body.rm #fade.on::after{animation-name:wait-blink}@keyframes wait-blink{0%,100%{
 button.ltr{font:inherit;color:inherit;cursor:pointer}.ltr.ask em{display:block;font:500 11px/1.2 var(--sans);color:var(--seal);font-style:normal;margin-top:4px}
 
 /* 결과 카드(새 겉모습): 굵고 둥근 글꼴과 두꺼운 테두리. 접어 둔 긴 글은 읽기 쉬운 고딕. 모양은 look.css의 별호·국밥 카드에서 가져왔다 */
-@font-face{font-family:"Look Round";src:url(../assets/fonts/Jua-Regular.sub.woff2) format("woff2");font-display:swap}
-:root{--ck:#3a2a26;--cp:#fff6e2;--cr:#e0503c;--cb:#3d6fb4;--cy:#f2c230;--cg:#4f9d6b;--round:"Look Round","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--gothic:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+:root{--ck:#3a2a26;--cp:#fff6e2;--cr:#e0503c;--cb:#3d6fb4;--cy:#f2c230;--cg:#4f9d6b;--round:"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--gothic:"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 .cards{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:linear-gradient(#ffdfa8,#f7b98a);color:var(--ck);font-family:var(--round);opacity:0;transition:opacity .4s ease;-webkit-user-select:none;user-select:none}
 .cards.on{opacity:1}
 .cd-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 10px) 14px 4px 18px;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}
