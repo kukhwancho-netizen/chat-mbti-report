@@ -46,7 +46,7 @@ export function leanPair(r, c) {
   return r.lean > 0 === c.lean > 0 ? { badge: '닮음', cls: 'hit', said, chose } : { badge: '어긋남', cls: 'miss', said, chose };
 }
 // 견준 글 아래에 덧붙이는 한 줄. 우연을 셈했으면(chance) 그 이야기는 견준 글(text)이 이미 하므로 비우고, 셈하지 못했을 때만 까닭을 적는다.
-export const chanceLine = (c) => (c && c.chance != null ? '' : '기억이 적어 우연히 겹칠 가능성은 셈하지 않았습니다.');
+export const chanceLine = (c) => (c && c.chance != null ? '' : '기억이 적어 우연히 겹칠 가능성은 계산하지 않았습니다.');
 // 길 고르기에 적는 걸음 수와 걸리는 때. 걸음은 진행 표시와 같은 기준(고르는 장면 + 고장마다 우물 하나)으로 plan에서 센다. 분은 어림이다(고르는 장면 40초, 우물 물음 15초, 고장 넘어가기 25초).
 export function roadSteps(plan) { let n = 0; for (const p of (plan || [])) n += (p.count || 0) + (p.recall ? 1 : 0); return n; }
 export function roadNote(plan) { let sec = 0; for (const p of (plan || [])) sec += (p.count || 0) * 40 + (p.recall || 0) * 15 + 25 + Object.values(p.quick || {}).reduce((a, b) => a + (+b || 0), 0) * 8; /* 짧은 물음은 하나에 8초쯤 */ return `${roadSteps(plan)}걸음 · ${Math.max(5, Math.round(sec / 300) * 5)}분쯤`; }

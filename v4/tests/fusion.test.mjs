@@ -72,7 +72,7 @@ test('한쪽이 비어도 멈추지 않는다', () => {
   const persona = walk(8);
   for (const s of [null, undefined, { ok: false, code: 'invalid_date' }]) {
     const f = fuse(s, persona);
-    assert.match(f.title, /^보따리 메고 .*(여행자|길동무)$/); assert.match(f.sameness[0].text, /견주지 못했습니다/); assert.ok(f.elderLines.length >= 3);
+    assert.match(f.title, /^보따리 메고 .*(여행자|길동무)$/); assert.match(f.sameness[0].text, /비교하지 못했습니다/); assert.ok(f.elderLines.length >= 3);
     assert.ok(![...f.sameness, ...f.difference, ...f.advice, ...f.cards].some((x) => x.saju.length));
   }
   for (const p of [null, P.result(P.createSession())]) assert.ok(fuse(born(1), p).elderLines.length >= 3);

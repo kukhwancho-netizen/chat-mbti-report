@@ -945,7 +945,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
       .map(({ d, own, most }) => {
         const side = sideName(d, most[0].pull > 0);
         const best = strongest(most);
-        return { dim: d, name: TRAITS[d].name, tier: 'open', label: side, title: '자주 보인 모습', basis: [ref(best)], text: `이 갈래를 볼 수 있던 ${own}번 가운데 ${most.length}번은 ${side.replace(/ 편$/, "")} 쪽이었습니다. ${best.text} 한쪽으로 정하기에는 아직 이릅니다.` };
+        return { dim: d, name: TRAITS[d].name, tier: 'open', label: side, title: '자주 보인 모습', basis: [ref(best)], text: `이 갈래가 드러날 만한 ${own}번 가운데 ${most.length}번은 ${side.replace(/ 편$/, "")} 쪽이었습니다. ${best.text} 한쪽으로 정하기에는 아직 이릅니다.` };
       });
     return [...told, ...often];
   }
@@ -959,7 +959,7 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const key = mixDims.map((d) => (traits[d].lean > 0 ? '+' : '-')).join('');
     const tier = mixDims.every((d) => traits[d].tier === 'clear') ? 'clear' : 'leaning';
     const [name, text] = mixes[key];
-    return { id, title, about, items, mix: { id: key, tier, name, text: tier === 'clear' ? text : `조금 기운 갈래가 섞여 있어 어림으로 읽습니다. ${text}`, basis: mixDims.flatMap((d) => traits[d].basis.slice(0, 1)), missing } };
+    return { id, title, about, items, mix: { id: key, tier, name, text: tier === 'clear' ? text : `조금만 기운 갈래가 섞여 있으니 대략으로 읽어 주세요. ${text}`, basis: mixDims.flatMap((d) => traits[d].basis.slice(0, 1)), missing } };
   }
 
   // 어린 시절·열몇 살 고장에서 답한 것과 그 뒤 고장에서 답한 것을 견준다. 떠올린 답만으로는 근거가 거의 모이지 않아
@@ -972,9 +972,9 @@ export function createEngine({ scenes = SCENES, weights = WEIGHTS, config = CONF
     const mean = (list) => (list.length ? list.reduce((sum, e) => sum + e.pull, 0) / list.length : 0);
     const [x, y] = [mean(before), mean(after)];
     const none = (kind, text) => ({ kind, tier: 'open', from: null, to: null, text });
-    if (session.untilAge === null) return none('unknown', '나이를 몰라 어린 때와 지금을 견주지 않았습니다.');
+    if (session.untilAge === null) return none('unknown', '나이를 몰라 어린 시절과 지금을 비교하지 않았습니다.');
     if (session.untilAge < REGIONS[2].ages[0]) return none('unknown', '아직 자라는 중이라 견줄 뒷이야기가 없습니다.');
-    if (!enough || Math.min(before.length, after.length) < config.then) return none('unknown', '어린 때나 그 뒤의 답이 모자라 견주지 않았습니다.');
+    if (!enough || Math.min(before.length, after.length) < config.then) return none('unknown', '어린 시절이나 그 뒤의 답이 모자라 비교하지 않았습니다.');
     const same = x * y > 0;
     // 답 하나하나의 퍼짐(config.spread)에 견주어, 두 시절의 차이가 우연히 벌어질 만한 폭을 넘는가
     const gap = Math.abs(y - x) / (config.spread * Math.sqrt(1 / before.length + 1 / after.length));
@@ -1214,7 +1214,7 @@ const WORDS = {
   },
   TF: {
     plus: { title: '까닭부터 짚는 마음', open: ['일이 꼬이면 어디가 막혔는지부터 짚었습니다.', '누구에게나 통할 기준을 먼저 찾았습니다.'], close: '차가워서가 아니라 그렇게 해야 도움이 된다고 본 셈입니다.' },
-    minus: { title: '사람부터 살피는 마음', open: ['일보다 그 일을 겪는 쪽을 먼저 보았습니다.', '옳고 그름을 가리기 전에 마음이 어떤지 살폈습니다.'], close: '셈이 흐려서가 아니라 사람을 먼저 놓은 셈입니다.' },
+    minus: { title: '사람부터 살피는 마음', open: ['일보다 그 일을 겪는 쪽을 먼저 보았습니다.', '옳고 그름을 가리기 전에 마음이 어떤지 살폈습니다.'], close: '계산이 부족해서가 아니라 사람을 먼저 생각한 것입니다.' },
   },
   JP: {
     plus: { title: '매듭을 지으며 가는 길', open: ['다음 일을 정해 두고 움직인 때가 많았습니다.', '열어 두기보다 하나씩 닫으며 걸었습니다.'], close: '정해 둔 덕분에 남은 길이 가벼웠습니다.' },

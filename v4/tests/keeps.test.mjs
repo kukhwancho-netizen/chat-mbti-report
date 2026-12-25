@@ -187,7 +187,7 @@ test('문: 세계 하나가 문 하나이고 이름이 적힌 문은 세지 않�
   for (const plan of Object.values(PLANS)) plan.forEach((p, i) => { assert.equal(layerOf(p.region, plan), i + 1); assert.equal(layerName(p.region, plan), Object.values(NEXT.layer)[i]); });
   assert.equal(layerOf('dawn'), 0); assert.equal(layerName('dawn'), ''); assert.equal(layerOf('stairs', PLANS.first), 0); assert.equal(layerOf(undefined), 0);
   assert.deepEqual(lamps(3), [true, true, true, false, false, false, false]); assert.deepEqual(lamps(0).filter(Boolean), []); assert.equal(lamps(99).filter(Boolean).length, 7); assert.equal(lamps(-2).length, 7);
-  assert.equal(lampsLabel(2), '일곱 문 가운데 둘째 문'); assert.equal(lampsLabel(1), '일곱 문 가운데 첫째 문'); assert.equal(lampsLabel(3, false), '등불 일곱 가운데 3개가 켜져 있다'); assert.equal(lampsLabel(0), '등불 일곱 가운데 0개가 켜져 있다');
+  assert.equal(lampsLabel(2), '일곱 문 가운데 둘째 문'); assert.equal(lampsLabel(1), '일곱 문 가운데 첫째 문'); assert.equal(lampsLabel(3, false), '등불 일곱 개 중 3개가 켜져 있어요'); assert.equal(lampsLabel(0), '등불 일곱 개 중 0개가 켜져 있어요');
   assert.equal(walkedCount([]), 0); assert.equal(walkedCount(walk(PLANS.first, 0, HABITS[0]).history), 3); assert.equal(walkedCount([{ sceneId: 'market_recall', itemId: 'q' }]), 0);
 });
 

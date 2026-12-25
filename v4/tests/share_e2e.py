@@ -980,9 +980,9 @@ def plain_intake(r):
     r.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False); time.sleep(.9)
     r.keypad(select=('#kp-p', B['city'])); r.until(lambda p: '여기요' in p['go'], advance=False); r.click_text('여기요')
     r.until(lambda p: '보따리를 싸 주세요' in p['go'], advance=False); time.sleep(.5); r.shot('confirm'); r.click_text('보따리를 싸 주세요')
-    r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); time.sleep(.6)
+    r.until(lambda p: any('메고 떠나기' in g for g in p['go']), timeout=120); time.sleep(.6)
     a = pg.evaluate('__app.answers'); assert [str(a[k]) for k in ('year', 'month', 'day', 'hour', 'minute')] == [str(int(B[k])) for k in ('year', 'month', 'day', 'hour', 'minute')] and a['gender'] == 'F' and not a.get('timeUnknown') and a['place']['name'] == B['city'], a
-    r.click_text('길을 떠난다')
+    r.click_text('메고 떠나기')
 
 
 def t_bundle(br, tmp, shots, out):

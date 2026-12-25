@@ -55,7 +55,7 @@ function showDetail(app) {
     const stub = app.engines.usingStub, picks = list(P && P.arc).length, recalls = list(P && P.recallArc).length;
     const type = [...String((P && P.type) || '????')].slice(0, 4);
     // ── 나 ──
-    const tUnk = !!(app.answers && app.answers.timeUnknown), dayNote = tUnk ? '닮은 대목과 다른 대목은 낮에 태어난 것으로 읽은 날의 글자에 견주었습니다. 한밤에 났다면 달라질 수 있습니다.' : ''; /* 시각을 모르면 날의 글자도 낮 기준이다 */
+    const tUnk = !!(app.answers && app.answers.timeUnknown), dayNote = tUnk ? '닮은 대목과 다른 대목은 낮에 태어난 것으로 읽은 날의 글자와 비교했습니다. 한밤에 났다면 달라질 수 있습니다.' : ''; /* 시각을 모르면 날의 글자도 낮 기준이다 */
     const wellMeta = app.wellDone ? list(app.engines.persona.WELLS).find(w => w.id === app.wellDone) : null, wellNote = app.wellDone ? `<p class="chg" role="status">깊은 우물${wellMeta ? ` 「${esc(wellMeta.title)}」` : ''}에서 떠올린 것을 아래 「깊은 우물」 자리에 더했습니다. 우물은 네 글자를 바꾸지 않습니다.</p>` : '';
     const failNote = app.moreFail ? '<p class="chg" role="status">우물을 열지 못했습니다. 지금까지 답한 것은 그대로입니다. 한 번 더 눌러 보세요.</p>' : ''; app.moreFail = false;
     const CH = list(app.changed), chg = (k) => CH.some(c => c.key === k) ? '<i class="new">달라짐</i>' : '';
@@ -89,7 +89,7 @@ function showDetail(app) {
       ${detailList(PD, 'choice', '갈래마다 어떤 걸음과 어떤 말에서 나온 것인지 적어 둔 자리입니다. 열어 보지 않아도 됩니다.')}
       ${MORE ? `<section class="pg"><p class="kick">${chip('recall')}</p><h2>조금 더 걷기</h2><p class="lead">아직 모르는 자리가 있습니다. 우물로 돌아가 ${MORE.count}가지를 더 떠올리면 그 자리가 조금 더 드러날 수 있습니다. 걷지 않아도 됩니다.</p><button type="button" class="btn wide" data-a="more">우물로 돌아가 더 떠올리기</button></section>` : ''}
       ${wellBlock}
-      <section class="pg"><p class="kick">${chip('recall')} ${chip('choice')}</p><h2>말로 떠올린 나, 길에서 고른 나</h2>${cmpRows ? `<ul class="cmp">${cmpRows}</ul>` : '<div class="card empty"><p>아직 둘을 견줄 만큼 쌓이지 않았습니다. 같은 갈래를 말로도 떠올리고 길에서도 골라야 견줄 수 있습니다.</p></div>'}<p class="fine">어린 날의 기억과 오늘 밤의 선택이 어긋나도 어느 쪽이 틀린 것은 아닙니다. 그 사이에 달라졌을 수 있습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('recall')} ${chip('choice')}</p><h2>말로 떠올린 나, 길에서 고른 나</h2>${cmpRows ? `<ul class="cmp">${cmpRows}</ul>` : '<div class="card empty"><p>아직 둘을 비교할 만큼 쌓이지 않았습니다. 같은 갈래를 말로도 떠올리고 길에서도 골라야 비교할 수 있습니다.</p></div>'}<p class="fine">어린 날의 기억과 오늘 밤의 선택이 어긋나도 어느 쪽이 틀린 것은 아닙니다. 그 사이에 달라졌을 수 있습니다.</p></section>
       ${fuseBlock('길 위에서 써 볼 것', F.advice)}
 `;
     // ── 사주 ──
@@ -101,7 +101,7 @@ function showDetail(app) {
     const secHtml = (s) => `<section class="pg"><p class="kick">${chip('saju')}</p><h2>${esc(s.title)}</h2>${moved.has(s.id) ? `<p class="fine maybe">${unk ? '낮에 태어난 것으로 읽은 글입니다. ' : ''}${esc(moved.get(s.id))} 이 글은 달라집니다.</p>` : ''}${paras(s.text)}<div class="bs">${list(s.basis).map(b => chip('saju', txt(b))).join('')}</div></section>`;
     const KM = STORY.memory.kinds, badge = { hit: ['겹침', 'hit'], miss: ['빗나감', 'miss'], unforeseen: ['못 짚음', 'unf'], unknown: ['못 들음', ''], quiet: ['고요', ''] };
     const fcById = Object.fromEntries((app.forecast || []).map(f => [f.id, f]));
-    const cmpItems = list(C && C.items).map(it => { const bd = badge[it.type] || ['', '']; const f = fcById[it.forecastId], mm = list(it.memories).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`; return `<li><b class="${bd[1]}">${bd[0]}</b><span><i class="ag">${ages}</i> ${f ? esc(f.line) : ''}${mm ? ` <br><em>들려준 기억: ${esc(mm)}</em>` : ''}</span></li>`; }).join('') + (list(C && C.later).length ? `<li><b>아직</b><span>뒤의 ${C.later.length}곳은 아직 묻지 않은 나이라 견주지 않았습니다.</span></li>` : '');
+    const cmpItems = list(C && C.items).map(it => { const bd = badge[it.type] || ['', '']; const f = fcById[it.forecastId], mm = list(it.memories).filter(m => m.kind !== 'none').map(m => KM[m.kind] || m.kind).join(', '); const a0 = it.ageFrom ?? (f && f.ageFrom), a1 = it.ageTo ?? (f && f.ageTo), ages = `${a1 == null || a0 === a1 ? a0 : `${a0}~${a1}`}살 무렵`; return `<li><b class="${bd[1]}">${bd[0]}</b><span><i class="ag">${ages}</i> ${f ? esc(f.line) : ''}${mm ? ` <br><em>들려준 기억: ${esc(mm)}</em>` : ''}</span></li>`; }).join('') + (list(C && C.later).length ? `<li><b>아직</b><span>뒤의 ${C.later.length}곳은 아직 묻지 않은 나이라 비교하지 않았습니다.</span></li>` : '');
     const chanceTxt = chanceLine(C);
     // 달리 읽힐 수 있는 곳: 여덟 글자 바로 아래에 둔다. 시각을 모르면 확정처럼 보이지 않게 먼저 말한다.
     const unk = !S.pillars.hour, alts = list(S.alternatives), unc = list(S.uncertainty), uncText = (c) => { const u = unc.find(x => x && x.code === c); return u ? txt(u) : ''; };
@@ -130,7 +130,7 @@ function showDetail(app) {
     // ── 사주가 나와 맞았나: ① 미리 짚은 시기와 내 기억 ② 사주가 말한 성향과 내가 고른 성향 ③ 우연으로도 이만큼 겹칠 확률. 빗나간 것도 같은 크기로 보인다.
     const sameN = list(F.sameness).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, diffN = list(F.difference).filter(x => basis(x, 'saju', 'saju') || basis(x, 'sajuBasis', 'saju')).length, openN = LT.filter(l => l.tier === 'open').length;
     const match = `<section class="pg"><p class="kick">${chip('both')}</p><h2>사주가 나와 맞았나</h2><p class="lead">맞은 것과 빗나간 것을 같은 크기로 적습니다. 억지로 맞추지 않았습니다.</p></section>
-      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>견줄 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p>${chanceTxt ? `<p class="chance">${chanceTxt}</p>` : ''}<p class="fine">기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 가릴 수는 없습니다.</p></section>
+      <section class="pg"><p class="kick">${chip('saju')} ${chip('recall', '내 기억')}</p><h2>미리 짚은 시기와 내 기억</h2><div class="tri"><div><b>${C ? C.hits : 0}</b><span>겹친 곳</span></div><div><b>${C ? C.misses : 0}</b><span>빗나간 곳</span></div><div><b>${C ? C.unforeseen : 0}</b><span>짚지 못한 일</span></div></div>${cmpItems ? `<ul class="cmp">${cmpItems}</ul>` : '<div class="card empty"><p>비교할 것이 없습니다. 짚어 둔 시기가 없었거나 기억을 놓지 않았습니다.</p></div>'}<p class="body sm">${esc((C && C.text) || '')}</p>${chanceTxt ? `<p class="chance">${chanceTxt}</p>` : ''}<p class="fine">기억을 듣기 전에 봉투에 적어 두고, 들은 뒤에는 고치지 않았습니다. 이것으로 사주가 맞다거나 틀리다고 판단할 수는 없습니다.</p></section>
       <section class="pg"><p class="kick">${chip('saju')} ${chip('choice')}</p><h2>사주가 말한 성향과 내가 고른 성향</h2><div class="tri"><div><b>${sameN}</b><span>닮은 것</span></div><div><b>${diffN}</b><span>다른 것</span></div><div><b>${openN}</b><span>아직 모름</span></div></div><p class="fine">「아직 모름」은 네 글자 가운데 어느 쪽인지 정하지 못한 자리의 수입니다.</p></section>
       ${fuseBlock('닮은 대목', F.sameness, dayNote)}${fuseBlock('다른 대목', F.difference, list(F.sameness).length ? '' : dayNote)}`;
     const TMP = P && P.temperament, CHR = P && P.character, rowsOf = (g) => list(g && g.items).map(it => ({ ...it, minus: (TR(it.dim) || {}).minus, plus: (TR(it.dim) || {}).plus }));

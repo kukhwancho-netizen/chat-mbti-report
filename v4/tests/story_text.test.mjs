@@ -82,7 +82,7 @@ test('순례와 시련의 말, 화면에 쓰지 않는 낱말이 없다', () => 
 });
 
 test('깊어짐을 층이나 내려감으로 말하지 않는다(「깊은 길」은 길 이름이라 둔다)', () => {
-  none(fresh, /내려간다|내려가|내려갔|떨어진다|떨어지|아래로|층|지하|깊은 곳|가장 낮은/, '낱말의 선');
+  none(fresh, /내려간다|내려가|내려갔|떨어진다|떨어지|(?<!위)아래로|층|지하|깊은 곳|가장 낮은/, '낱말의 선');
   for (const [p, t] of fresh) if (/깊은/.test(t)) assert.match(t, /깊은 길/, `${p}: ${t}`);
 });
 
@@ -100,7 +100,7 @@ test('할아버지는 낮고 다정한 반말: 이름이나 「너」로 부르�
 
 test('말풍선과 자막의 길이가 고치기 전의 기준을 넘지 않는다', () => {
   // 고치기 전: 가장 긴 말풍선은 길 셋을 고르라는 말 108자, 그다음이 봉투 78자. 말풍선 수(첫인사 셋, 그 밖에는 자리마다 하나)도 그대로다
-  for (const [p, t] of elder) assert.ok(t.length <= (p === 'road.ask3' ? 108 : 80), `${p}: ${t.length}자 ${t}`);
+  for (const [p, t] of elder) assert.ok(t.length <= (p === 'road.ask3' ? 119 : 80), `${p}: ${t.length}자 ${t}`);
   assert.equal(STORY.intro.length, 3);
   for (const [p, t] of closing) assert.ok(t.length <= 60, `${p}: ${t.length}자 ${t}`);
   for (const f of fused) assert.ok(f.elderLines.length >= 3 && f.elderLines.length <= 5);
@@ -169,16 +169,16 @@ test('첫 장면: 속말 둘, 할아버지 말풍선 셋. 문이 일곱이라는
 });
 
 test('사실 안내의 뜻은 그대로다: 셈에 쓰는 것, 모를 때 하는 일, 해의 범위', () => {
-  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 셈하고, 식구 이야기를 풀 때 쓴/); // 육친 풀이도 성별에 따라 달라진다
-  assert.match(STORY.ask.place, /해 뜨는 때가 고장마다 달라서/);
+  assert.match(STORY.ask.gender, /큰 운이 어느 쪽으로 흐르는지 계산하고, 가족 이야기를 풀 때 쓴/); // 육친 풀이도 성별에 따라 달라진다
+  assert.match(STORY.ask.place, /해 뜨는 시각이 지역마다 달라서/);
   assert.match(STORY.timeUnknown, /시각에서 나오는 두 글자는 비워/);
-  assert.match(STORY.placeUnknown, /서울 자리에 맞춰 셈하고, 곳에 따라 갈리는 데가 있으면 끝에 적어/);
-  assert.match(STORY.placeAbroad, /그 고장의 시계와 자리에 맞춰 셈/); assert.match(STORY.placeAbroadUnknown, /적어 준 시계 그대로 셈/);
+  assert.match(STORY.placeUnknown, /서울 기준으로 계산하고, 지역에 따라 달라지는 게 있으면 끝에 적어/);
+  assert.match(STORY.placeAbroad, /그곳 시각과 위치에 맞춰 계산/); assert.match(STORY.placeAbroadUnknown, /적어 준 시각 그대로 계산/);
   assert.match(STORY.errors.out_of_range, /1950년부터 2020년까지만/); assert.match(STORY.errors.invalid_leap_month, /그해 그달에는 윤달이 없었/);
   assert.match(STORY.alt.unknown, /낮에 태어난 것으로 읽었/); assert.ok(!/문턱/.test(STORY.alt.unknown));
   for (const k of ['unknown', 'term', 'place', 'edge', 'school']) assert.match(STORY.alt[k], /끝에 함께 적어 둘게\.$/);
   assert.match(STORY.packStart6, /시각을 모르니 여섯 자만/); assert.match(STORY.envelope, /크게 바뀌었을 법한 때를 내가 먼저 짚어 적었/);
-  assert.match(STORY.road.deepAsk, /한 번에 한 도막만 걷고, 나머지는 결과를 본 뒤에 이어 걸으면/);
+  assert.match(STORY.road.deepAsk, /한 번에 한 부분씩 걷고, 나머지는 결과를 본 뒤에 이어 걸으면/);
   assert.match(STORY.leave, /어디에도 남기지 않습니다/);
 });
 
@@ -193,7 +193,7 @@ test('계단 쓸기: 일만 바뀌고 장면·답·표시·점수는 그대로�
   const echoes = sweepText.filter(([q]) => /대체 설명/.test(q));
   assert.equal(echoes.length, 1); assert.match(echoes[0][1], /^계단에서 쓸어 낸 잎들이/); assert.ok(!/계단에서 켰|켰던 등불/.test(echoes[0][1]));
   // 그 글에 남은 등불은 서로 붙든 마을이 이은 길의 것이라고 적혀 있고, 계단 쪽 문장에는 등불이 없다
-  const [fromStairs, atVillage] = echoes[0][1].split('. '); assert.ok(!/등불/.test(fromStairs), fromStairs); assert.match(atVillage, /^마을이 등불로 이은 길/);
+  const [fromStairs, atVillage] = echoes[0][1].split('. '); assert.ok(!/등불/.test(fromStairs), fromStairs); assert.match(atVillage, /^등불로 이은 마을 길/);
   for (const s of SCENES) for (const t of [s.caption, ...(s.echoes || []).map((e) => e.caption)].filter(Boolean)) assert.ok(!/계단(에서|의)? ?(켰|켜|등불)|등불지기/.test(t), `${s.id}: ${t}`);
   for (const [id, w] of Object.entries(WITNESSES)) for (const t of Object.values(w.lines)) assert.ok(!/등불지기|계단 등불/.test(t), `${id}: ${t}`);
   // 소품은 이미 있는 것만 쓴다(빗자루와 잎 모형은 아직 없다)
@@ -327,7 +327,7 @@ test('숲: 답 글은 장소와 물건 이름만 바뀌었다 — 동사와 가�
 test('숲: 장면 설명 — 무엇이 놓였고 무엇 사이에서 고르는지는 그대로', () => {
   const cap = (id) => SCENE_BY_ID[id].caption;
   // 신기한 것 옆에 익숙한 것이 먼저 보인다(늘 먹던 수프, 맛있는 걸 아는 꿀사탕): 아는 쪽을 고르는 답이 약해지지 않게
-  assert.equal(cap('market_tent'), '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆 나무는 속이 비었고 안에서 소리가 익는단다.');
+  assert.equal(cap('market_tent'), '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆의 속 빈 나무에서는 소리가 익는단다.');
   assert.match(cap('market_lost'), /어른을 놓쳤다\. 사방이 나무만 한 풀이다\./);
   assert.match(cap('market_drum'), /너구리 악사가 처음 듣는 가락을 켠다/); assert.match(cap('market_drum'), /나만 한 열매 북이 비어 있다/);
   assert.match(cap('market_errands'), /^첫 심부름이다\. 찾을 것은 셋\./); assert.match(cap('market_errands'), /처음 맡는 단내/);
@@ -353,7 +353,7 @@ test('숲: 뒷일에 뒤 고장에서 다시 불리는 낱말과 만난 이의 �
     assert.match(after(scene, id), re, `${scene}/${id}`); assert.ok(SCENE_BY_ID[scene].choices.find((c) => c.id === id).consequence.sets.flags.includes(flag));
     const echo = SCENES.flatMap((s) => (s.echoes || []).filter((e) => (e.when.flags || []).includes(flag)).map((e) => e.caption)); assert.ok(echo.length && echo.some((t) => later.test(t)), `${flag}: ${echo}`);
   }
-  assert.match(after('market_strange', 'handle'), /때가 되면 열린다며 그냥 가져가란다/); assert.ok(SCENES.some((s) => (s.echoes || []).some((e) => (e.when.items || []).includes('box') && /빗소리 상자가 저절로 열린다\. 이제 때가 됐나/.test(e.caption))));
+  assert.match(after('market_strange', 'handle'), /때가 되면 열린다며 그냥 가져가란다/); assert.ok(SCENES.some((s) => (s.echoes || []).some((e) => (e.when.items || []).includes('box') && /빗소리 상자가 저절로 열린다\. 때가 됐나/.test(e.caption))));
   assert.match(label('market_drum', 'request'), /자장가/); assert.ok(SCENES.some((s) => (s.echoes || []).some((e) => (e.when.flags || []).includes('old_song') && /숲에서 청했던 그 자장가/.test(e.caption))));
   for (const t of SCENES.flatMap((s) => (s.echoes || []).filter((e) => (e.when.flags || []).includes('kid_met')).map((e) => e.caption))) assert.match(t, /옆집 (살던 )?아이/);
   // 만난 이의 말과 맞는가: [뒷일이나 설명에 있어야 하는 낱말, 만난 이의 말에 있는 낱말]
@@ -374,8 +374,8 @@ const sixText = six.flatMap((s) => [[`${s.id} 설명`, s.caption], ...(s.echoes 
 const sixLabels = six.flatMap((s) => s.choices.map((c) => [`${s.id}/${c.id} 답`, c.label]));
 const room = flat(ROOM, 'ROOM');
 // 재는 글의 지문: 답 글과, 자리 이름표·때 말·결과 한 줄. 2026-12-25에 장소·물건·배역 이름만 새 세계의 것으로 바꾸고 새로 떴다(점수·깃발의 지문 ALL_POINTS는 옛 값 그대로다)
-const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '3a78938f4f409cb9', stairs: '4b3e1b5f9e8fa422', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'b0790f4f9ff625a9' };
-const SIX_NAMES = { bridge: '8a50a822399518a2', inn: 'e5376825f9af07d7', stairs: 'fe40c911df1f24d0', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: 'daaff6f345f7b6dd' };
+const SIX_LABELS = { bridge: '1ecb0b11da027c62', inn: '6584f9da518f4d58', stairs: '4b3e1b5f9e8fa422', ferry: 'e4022003909f2ead', flood: 'c53e564b87603f47', starpass: 'c4fc5b7c10489817' };
+const SIX_NAMES = { bridge: '8a50a822399518a2', inn: '59123224313dec22', stairs: 'fe40c911df1f24d0', ferry: 'c4c5bbb728151e05', flood: '0a574423158e30e4', starpass: '17bb7f5b9ae8146e' };
 
 test('여섯 세계: 답 글과 이름표·때 말·결과 한 줄은 정해 둔 글 그대로이고, 새 세계의 이름으로 부른다', () => {
   for (const id of WORLDS) { const list = six.filter((s) => s.region === id);

@@ -282,7 +282,7 @@ export function details(result, options) {
   for (const s of W.storesOf(idx)) add('창고 글자(묘고)', `${branchName(s.branch)}, ${ELEMENT_KO[s.element]}의 창고`, `${M.STORE[s.group]}${s.open && !eased(s.branch) ? ' ' + M.STORE_OPEN : ''}`, s.pillars.map(p => place(p, 'branch')).join('·'), `넣어 둔 기운 ${s.group}`);
   const v = ch.voidBranches(idx.day), vy = ch.voidBranches(idx.year), hit = ps.filter(p => p !== 'day' && v.includes(idx[p] % 12));
   add('공망(일주 기준)', v.map(b => BRANCHES_KO[b]).join('·'), hit.length ? `${hit.map(p => place(p, 'branch')).join('·')}에 듭니다. 비어 있어 욕심을 덜고 여유 있게 대하는 자리로 봅니다.` : '열 천간과 열두 지지를 짝지을 때 남는 두 글자입니다. 이 명식에는 들어 있지 않습니다.', gzBasis('day'), blind);
-  const hitY = ps.filter(p => p !== 'year' && vy.includes(idx[p] % 12)); add('공망(년주 기준)', vy.map(b => BRANCHES_KO[b]).join('·'), `옛 책에서 쓰던 기준으로, 지금은 일주 기준을 먼저 봅니다. ${hitY.length ? hitY.map(p => place(p, 'branch')).join('·') + '에 듭니다.' : '이 명식에는 들어 있지 않습니다.'}`, gzBasis('year'), blind);
+  const hitY = ps.filter(p => p !== 'year' && vy.includes(idx[p] % 12)); add('공망(년주 기준)', vy.map(b => BRANCHES_KO[b]).join('·'), `예전에 쓰던 기준으로, 지금은 일주 기준을 먼저 봅니다. ${hitY.length ? hitY.map(p => place(p, 'branch')).join('·') + '에 듭니다.' : '이 명식에는 들어 있지 않습니다.'}`, gzBasis('year'), blind);
 
   // 7. 격국과 용신
   add = open('격국과 용신');
@@ -301,7 +301,7 @@ export function details(result, options) {
   const told = new Set([...fv.map(f => f.element), against]), helper = next(against, 4); for (const e of [helper, ...ELEMENTS.filter(x => x !== helper)]) if (!told.has(e)) add(e === helper ? '기신을 키우는 기운(구신)' : '덤덤한 기운(한신)', elName(e), e === helper ? `덜어 낼 기운인 ${withJosa(ELEMENT_KO[against], '을/를')} 낳는 기운입니다. 멀리하라는 뜻이 아니라 한꺼번에 몰리지 않게 살피라는 뜻으로 봅니다.` : '돕지도 막지도 않는 기운입니다. 있는 그대로 두어도 되는 쪽으로 봅니다.', `기신 ${elName(against)}`);
   const cl = climateOf(dayStem, mb), seen = cl.map(s => ps.some(p => p !== 'day' && idx[p] % 10 === s) ? '드러남' : ps.some(p => HIDDEN[idx[p] % 12].some(h => h[0] === s)) ? '속에 있음' : '없음');
   add('조후용신', cl.map(stemName).join(', '), `태어난 계절의 춥고 더움, 마르고 젖음을 고르게 해 주는 글자입니다. ${seen[0] === '없음' ? '이 명식에는 먼저 찾는 글자가 없어, 생활에서 채워 주면 좋다고 봅니다.' : '이 명식에 먼저 찾는 글자가 있어 계절의 치우침을 덜어 준다고 봅니다.'}`, meBasis, monthBasis, cl.map((s, i) => `${STEMS_KO[s]} ${seen[i]}`), blind);
-  add('조후의 까닭', `${stemName(dayStem)} 일간, ${branchName(mb)}월`, `${M.MONTH[mb]} ${cl.map(s => M.WHY[dayStem][STEMS_KO[s]]).join(' ')}`, '궁통보감이 꼽은 차례', cl.map(stemName));
+  add('조후의 까닭', `${stemName(dayStem)} 일간, ${branchName(mb)}월`, `${M.MONTH[mb]} ${cl.map(s => M.WHY[dayStem][STEMS_KO[s]]).join(' ')}`, '계절의 균형을 기준으로 삼은 전통 차례', cl.map(stemName));
   const br = bridgeOf(E), ex = excessOf(E);
   add('통관용신', br ? elName(br.mid) : '해당 없음', br ? `${withJosa(ELEMENT_KO[br.from], '과/와')} ${ELEMENT_KO[br.to]}의 두 기운이 맞서 있어, 사이를 이어 주는 기운을 봅니다.` : '두 기운이 팽팽히 맞설 때 사이를 이어 주는 기운을 찾는 방법입니다. 이 명식은 그런 모양이 아닙니다.', br ? [`${ELEMENT_KO[br.from]} ${E[br.from]}%`, `${ELEMENT_KO[br.to]} ${E[br.to]}%`] : '오행 비중', blind);
   add('병약용신', ex ? elName(ex.cure) : '해당 없음', ex ? `${ELEMENT_KO[ex.heavy]}의 기운이 유난히 짙어, 그것을 덜어 주는 기운을 봅니다. 몸의 병이 아니라 치우침을 이르는 옛말입니다.` : '한 기운이 지나치게 짙을 때 덜어 주는 기운을 찾는 방법입니다. 몸의 병과는 상관없는 말이며, 이 명식은 그만큼 치우치지 않았습니다.', ex ? `${ELEMENT_KO[ex.heavy]} ${E[ex.heavy]}%` : '오행 비중', blind);
@@ -318,7 +318,7 @@ export function details(result, options) {
 
   // 9. 태원·명궁·신궁
   add = open('태원·명궁·신궁');
-  add('태원', gzName(conceptionOf(idx.month)), '어머니 배 속에 든 달을 어림한 기둥입니다. 타고난 바탕을 살필 때 참고로 봅니다.', gzBasis('month'), '월간의 다음 글자, 월지에서 세 칸 뒤');
+  add('태원', gzName(conceptionOf(idx.month)), '어머니 배 속에 든 달을 짐작해 잡은 기둥입니다. 타고난 바탕을 살필 때 참고로 봅니다.', gzBasis('month'), '월간의 다음 글자, 월지에서 세 칸 뒤');
   if (!noHour) { const pl = palaceOf(idx.year % 10, mb, idx.hour % 12); add('명궁', gzName(pl.life), '태어난 달과 시로 찾는 마음의 자리입니다. 여덟 글자를 거들어 참고로 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); add('신궁', gzName(pl.body), '명궁의 맞은편으로, 몸을 움직여 일하는 자리로 봅니다. 찾는 방법이 책마다 달라 참고로만 봅니다.', monthBasis, `시지 ${branchName(idx.hour % 12)}`); }
 
   // 10. 운
@@ -349,7 +349,7 @@ export function details(result, options) {
   let yi = null;
   if (Number.isInteger(year)) {
     const now = cal.sajuTime(year, month, day), dated = now.month !== null; yi = ch.yearGz(now.year);
-    if (now.before) add('해가 바뀌는 때', `${now.spring} 입춘`, turnNotice({ year, month, day }, now), '사주의 한 해는 입춘부터 셈');
+    if (now.before) add('해가 바뀌는 때', `${now.spring} 입춘`, turnNotice({ year, month, day }, now), '사주의 한 해는 입춘부터 시작');
     flow('세운', yi, `${now.year}년 ${gzName(yi)}`, '입춘부터 다음 입춘까지');
     const turn = L.cycles.findLast(c => c.startYear <= year); // 지금 대운은 readSaju와 같이 넣어 준 연도로 고른다(입춘으로 앞당기지 않음)
     if (turn) { const ci = ch.gz(STEMS.indexOf(turn.stem), BRANCHES.indexOf(turn.branch)), m = W.meetOf(ci, yi); weave('지금 대운', ci); add('지금 대운과 세운', { 같음: '같은 글자', 충: '부딪침', 합: '손잡음', 겨룸: '겨룸', 어울림: '어울림', 덤덤: '얽힘 없음' }[m], M.LUCK_MEET[m], `대운 ${gzName(ci)}`, `세운 ${gzName(yi)}`); }
@@ -363,7 +363,7 @@ export function details(result, options) {
   add('삼재', sj.map(b => BRANCHES_KO[b]).join('·') + '년', `띠를 기준으로 열두 해마다 세 해를 조심하던 풍습입니다. ${now < 0 ? '사주 풀이의 근거로 삼지는 않습니다.' : `올해는 그 ${['첫', '둘째', '셋째'][now]} 해(${['들', '눌', '날'][now]}삼재)이지만 사주 풀이의 근거로 삼지는 않습니다.`}`, `년지 ${branchName(idx.year % 12)}`);
 
   // 11. 생활에 견주기
-  add = open('생활에 견주어 보기');
+  add = open('생활에 비추어 보기');
   const top = GROUPS.reduce((a, b) => G[b] > G[a] ? b : a), mg = TEN_GOD_GROUP[tenGod(dayStem, mainStem(mb))], fg = TEN_GOD_GROUP[fr.god], power = ['태약', '신약'].includes(st.label) ? 'weak' : ['신강', '태강'].includes(st.label) ? 'strong' : 'mid', learn = ['인성', '식상', '관성'].reduce((a, b) => G[b] > G[a] ? b : a);
   add('성격', `${stemName(dayStem)}, ${top} 중심`, `${T.STEM[dayStem].split('. ')[1]} 가장 짙은 것은 ${withJosa(top, '이라/라')} ${withJosa(T.TASK[top], '을/를')} 할 때 제 모습이 잘 드러난다고 읽습니다.`, meBasis, `${top} ${G[top]}%`, blind);
   add('공부', learn, T.STUDY[G[learn] > 5 ? learn : top], `${learn} ${G[learn]}%`, blind);
@@ -374,6 +374,6 @@ export function details(result, options) {
   add('가족', mg, `${T.HOME[mg]} 태어난 달의 글자가 보여 주는 모습일 뿐, 실제 집안 형편을 말하는 것은 아닙니다.`, monthBasis);
   const heavy = ELEMENTS.reduce((a, b) => E[b] > E[a] ? b : a), light = ELEMENTS.reduce((a, b) => E[b] < E[a] ? b : a);
   add('건강을 돌보는 습관', `${withJosa(ELEMENT_KO[light], '을/를')} 채우는 습관`, `가장 옅은 기운을 채운다는 뜻으로 고른 습관입니다. ${T.ELEMENT[light].habit} 몸의 이상을 알려 주는 말은 아닙니다.`, `${elName(light)} ${E[light]}%`, `${elName(heavy)} ${E[heavy]}%`, blind);
-  const me2 = T.ELEMENT[main.element]; add('가까이하면 좋은 것', `${me2.way}, ${me2.color}, 숫자 ${me2.number}`, `도움 되는 기운과 짝지어 온 방향·색·숫자입니다. 계절로는 ${me2.season}에 견주며, 기분 좋게 골라 쓰는 정도로 보면 됩니다.`, `도움 되는 기운 ${elName(main.element)}`);
+  const me2 = T.ELEMENT[main.element]; add('가까이하면 좋은 것', `${me2.way}, ${me2.color}, 숫자 ${me2.number}`, `도움 되는 기운과 짝지어 온 방향·색·숫자입니다. 계절로는 ${me2.season}에 해당하며, 기분 좋게 골라 쓰는 정도로 보면 됩니다.`, `도움 되는 기운 ${elName(main.element)}`);
   return groups;
 }

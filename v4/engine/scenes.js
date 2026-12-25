@@ -128,7 +128,7 @@ const RAW = [
     id: 'market_tent', region: 'market', part: 'a', story: 1, time: 'dusk', weather: 'clear',
     cast: [who('cook', 'merchant', 'right_far', 'wave', 'giant')],
     props: [thing('tent', 'gate', 'left_far', 'giant'), thing('soup', 'pot', 'right_near', 'giant'), thing('seat', 'bench', 'center_near')],
-    caption: '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆 나무는 속이 비었고 안에서 소리가 익는단다.',
+    caption: '익숙한 냄새다. 늘 먹던 버섯 수프가 나보다 큰 솥에서 끓는다. 옆의 속 빈 나무에서는 소리가 익는단다.',
     choices: [
       act('tent', 'walk', 'prop:tent', '소리 나무', '소리가 익는다는 나무 속에 들어가 본다', '어린 날 숲에서 소리가 익는 나무 속에 들어갔을', '가지마다 소리 열매가 달렸다. 덜 익은 것을 귀에 대 보니 아직 조용하다.', { flags: ['saw_tent'] }),
       act('soup', 'approach', 'prop:soup', '수프 솥', '늘 먹던 수프 솥 앞에 옆 손님과 나란히 앉는다', '어린 날 숲에서 수프 솥 앞에 끼어 앉았을', '아는 맛이다. 옆 손님이 디디면 생기는 다리 이야기를 해 준다. 수프는 식었다.', { flags: ['heard_bridge'] }),
@@ -217,7 +217,7 @@ const RAW = [
   {
     id: 'bridge_step', region: 'bridge', part: 'a', story: 1, time: 'night', weather: 'mist', fixedWeather: true,
     cast: [], props: [thing('sign', 'signpost', 'left_near'), thing('bell', 'bell', 'right_near')],
-    caption: '발밑은 보랏빛 안개고 그 밑은 안 보인다. 디뎌야 그때 빛나는 발판이 생긴다. 순서가 반대인 것 같다.',
+    caption: '발밑은 보랏빛 안개고 그 아래는 안 보인다. 발을 디뎌야 빛나는 발판이 생긴다. 순서가 반대인 것 같다.',
     echoes: [{ when: { flags: ['heard_bridge'] }, caption: '숲에서 들은 그 다리다. 디뎌야 그때 발판이 생긴다. 발밑은 안개라 아무것도 안 보인다.' }],
     choices: [
       act('cross', 'walk', 'path:center_far', '생기는 발판', '발판이 단단한지 발로 눌러 보며 건넌다', '아직 없는 다리에서 새로 생긴 발판을 눌러 보며 건넜을', '눌러 보고 딛고, 눌러 보고 딛고. 열두 번째가 삐걱했다. 나만 들었기를.', { flags: ['crossed_mist'] }),
@@ -362,7 +362,7 @@ const RAW = [
     echoes: [{ when: { flags: ['kid_met'] }, caption: '지붕 밑에서 옆집 살던 아이를 다시 만났다. 둘 다 어른이 됐는데 우산은 하나다.' }],
     choices: [
       act('give', 'give', 'prop:umbrella', '우산', '젖은 어깨를 보고 우산을 건넨다', '비 오는 지붕 밑에서 우산을 건넸을', '“저는 가까워요” 하고 건넸다. 하나도 안 가깝다.', { flags: ['gave_umbrella'] }),
-      act('compare', 'approach', 'cast:stranger', '옆 손님', '누가 더 멀리 가는지 견주어 쓸 쪽을 정한다', '비 오는 지붕 밑에서 갈 길을 견주어 보았을', '더 먼 쪽이 우산을 들었다. 공평해서 둘 다 할 말이 없다.', { flags: ['gave_umbrella'] }),
+      act('compare', 'approach', 'cast:stranger', '옆 손님', '누가 멀리 가는지 비교해 쓸 쪽을 정한다', '비 오는 지붕 밑에서 갈 길을 비교해 보았을', '더 먼 쪽이 우산을 들었다. 공평해서 둘 다 할 말이 없다.', { flags: ['gave_umbrella'] }),
       act('wait', 'wait', 'self:right_near', '지붕 밑', '지붕 밑에 서서 말없이 비가 가늘어지기를 기다린다', '비 오는 지붕 밑에서 말없이 비를 보고 있었을', '말없이 비만 봤다. 어색할 줄 알았는데 비가 가늘어지니 아쉽다.', { item: 'umbrella', weather: 'cloudy', flags: ['waited_rain'] }),
     ],
   },
@@ -563,7 +563,7 @@ const RAW = [
     caption: '구름에 잠겨 바닥이 안 보이는 길을 등불로 이었다. 한 자리가 비어 아이가 못 건넌다.',
     echoes: [
       { when: { flags: ['carved_mark'] }, caption: '등불로 이은 길에 한 자리가 비어 아이가 못 건넌다. 구름 밑에서 젊은 날 난간에 새긴 내 표시가 빛난다.' },
-      { when: { flags: ['lit_all'] }, caption: '계단에서 쓸어 낸 잎들이 구름에 실려 왔다. 마을이 등불로 이은 길에 한 자리가 비어 아이가 못 건넌다.' }, // lit_all은 자라는 산에서 잎을 다 쓸었다는 표시다(옛 이름 그대로). 등불은 이 마을의 것이다
+      { when: { flags: ['lit_all'] }, caption: '계단에서 쓸어 낸 잎들이 구름에 실려 왔다. 등불로 이은 마을 길에 한 자리가 비어 아이가 못 건넌다.' }, // lit_all은 자라는 산에서 잎을 다 쓸었다는 표시다(옛 이름 그대로). 등불은 이 마을의 것이다
     ],
     choices: [
       act('stand', 'pick', 'prop:lamp', '내 등불', '내 등불을 들고 빈 가운데에 직접 선다', '서로 붙든 마을에서 등불을 들고 빈자리에 섰을', '구름이 무릎까지 온다. “차가워!”는 아이가 다 건넌 다음에 했다.', { flags: ['stood_light'] }),
@@ -624,7 +624,7 @@ const RAW = [
     cast: [], props: [thing('bundle', 'bag', 'right_near', 'glowing'), thing('lamp', 'lantern', 'left_far'), thing('flower', 'flower', 'left_near')],
     caption: '보따리를 풀었다. 지나온 곳들이 발아래 별자리로 돋아 있다. 이 많은 걸 언제 다 넣었지.',
     echoes: [
-      { when: { items: ['box'] }, caption: '보따리를 풀자 빗소리 상자가 저절로 열린다. 이제 때가 됐나 보다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
+      { when: { items: ['box'] }, caption: '보따리를 풀자 빗소리 상자가 저절로 열린다. 때가 됐나 보다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
       { when: { items: ['letter'] }, caption: '보따리를 풀자 강에서 건진 편지가 나온다. 지나온 곳들이 발아래 별자리로 돋아 있다.' },
     ],
     choices: [
@@ -661,7 +661,7 @@ const RAW = [
     props: [thing('umbrella', 'umbrella', 'right_near', 'glowing'), thing('path', 'lantern', 'center_far')],
     caption: '스무 살 무렵 달에서 우산을 받아 간 이가 왔다. 백발이 되어, 그 우산을 들고.',
     choices: [
-      act('take', 'pick', 'prop:umbrella', '그 우산', '우산을 돌려받고 이걸로 셈이 맞았다고 한다', '별이 돋는 들판에서 돌아온 우산을 받고 셈이 맞았다고 했을', '손잡이에 내 손자국이 남아 있다. “이자는 없습니다.” 둘 다 웃었다.', { item: 'umbrella', flags: ['even'] }),
+      act('take', 'pick', 'prop:umbrella', '그 우산', '우산을 돌려받고 이제 서로 빚진 게 없다고 한다', '별이 돋는 들판에서 돌아온 우산을 받고 서로 빚진 게 없다고 했을', '손잡이에 내 손자국이 남아 있다. “이자는 없습니다.” 둘 다 웃었다.', { item: 'umbrella', flags: ['even'] }),
       act('sit', 'approach', 'cast:stranger', '백발 손님', '옆에 앉히고 그 뒤의 이야기를 청한다', '별이 돋는 들판에서 우산을 들고 온 이의 이야기를 청했을', '그 우산으로 만난 이가 열이 넘는단다. 나보다 우산이 더 바쁘게 살았다.', { flags: ['umbrella_story'] }),
       act('pass', 'give', 'prop:path', '언덕길', '다음에 비 맞는 이에게 건네 달라고 한다', '별이 돋는 들판에서 우산을 다음 이에게 건네 달라고 했을', '우산이 또 길을 떠난다. 이번에는 누구를 만날까.', { flags: ['passed_on'] }),
     ],
@@ -812,8 +812,8 @@ export const WEIGHTS = {
     room: w({}, { warmth: -0.9 }, '혼자 있을 자리를 지켜 주었습니다'),
   },
   inn_bill: {
-    terms: w({ TF: 0.9 }, { warmth: -0.3, steer: 0.4 }, '모두가 받아들일 셈법을 찾았습니다'),
-    sit: w({ TF: -0.7 }, { warmth: 0.7 }, '셈보다 굳은 얼굴이 먼저 보였습니다'),
+    terms: w({ TF: 0.9 }, { warmth: -0.3, steer: 0.4 }, '모두가 받아들일 계산법을 찾았습니다'),
+    sit: w({ TF: -0.7 }, { warmth: 0.7 }, '돈 계산보다 굳은 얼굴이 먼저 보였습니다'),
     pay: w({ EI: -0.6 }, { together: 0.6 }, '티 내지 않고 직접 메웠습니다'),
   },
   inn_book: {
@@ -964,8 +964,8 @@ export const WEIGHTS = {
     recall: w({ EI: -0.5 }, { beyond: -0.7 }, '지나온 날을 혼자 하나씩 꺼내 보았습니다'),
   },
   star_umbrella: {
-    take: w({ TF: 0.6 }, { beyond: -0.5, warmth: -0.4 }, '오래된 셈을 깔끔하게 맞췄습니다'),
-    sit: w({ EI: 0.5, TF: -0.4 }, { warmth: 0.5 }, '우산보다 그 뒤의 이야기를 반겼습니다', '사람을 옆자리로 부른 점은 E, 셈보다 사이를 앞에 둔 점은 F'),
+    take: w({ TF: 0.6 }, { beyond: -0.5, warmth: -0.4 }, '오래 남아 있던 빚을 깔끔하게 정리했습니다'),
+    sit: w({ EI: 0.5, TF: -0.4 }, { warmth: 0.5 }, '우산보다 그 뒤의 이야기를 반겼습니다', '사람을 옆자리로 부른 점은 E, 계산보다 사이를 앞에 둔 점은 F'),
     pass: w({}, { beyond: 0.8 }, '돌아온 것을 다시 길에 보냈습니다'),
   },
   star_leave: {

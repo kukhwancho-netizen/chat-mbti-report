@@ -140,7 +140,7 @@ const flat = v => typeof v === 'string' ? [v] : Object.values(v).flatMap(flat); 
 // 다른 일로 바쁜 컴퓨터에서는 기다린 시간까지 재어져 가끔 튄다. 한도를 넘긴 생일은 다섯 번 다시 재고, 그 가운데 값도 넘으면 느린 것으로 본다. 처음 잰 값은 그대로 적는다.
 let again = 0; const clock = f => { const t0 = performance.now(); f(); return performance.now() - t0; };
 const within = (f, first, what) => { if (first > 50) { again++; assert.ok([1, 2, 3, 4, 5].map(() => clock(f)).sort((a, b) => a - b)[2] <= 50, '느림 ' + JSON.stringify(what)); } return first; };
-const GROUPS = ['만세력', '여덟 글자', '음양과 오행', '십성', '힘의 세기', '글자 사이의 관계', '격국과 용신', '신살', '태원·명궁·신궁', '운의 흐름', '생활에 견주어 보기'], N = 4000, seen = {}, times = []; let items = 0, bytes = 0;
+const GROUPS = ['만세력', '여덟 글자', '음양과 오행', '십성', '힘의 세기', '글자 사이의 관계', '격국과 용신', '신살', '태원·명궁·신궁', '운의 흐름', '생활에 비추어 보기'], N = 4000, seen = {}, times = []; let items = 0, bytes = 0;
 for (let k = 0; k < N; k++) {
   const q = computeSaju({ year: 1950 + rnd(71), month: 1 + rnd(12), day: 1 + rnd(28), hour: rnd(6) ? rnd(24) : null, gender: ['M', 'F', null][rnd(3)], longitude: rnd(2) ? 126.98 : null }), now = rnd(3) ? { year: 1960 + rnd(100), month: 1 + rnd(12), day: rnd(2) ? 1 + rnd(28) : undefined } : {};
   const t0 = performance.now(), d = details(q, now); times.push(within(() => details(q, now), performance.now() - t0, q.input ?? k));

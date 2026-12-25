@@ -36,7 +36,7 @@ def _tap(pg, x, y):
     pg.mouse.click(x, y)
 
 
-def _toggles(pg, text='시각을 모른다'):
+def _toggles(pg, text='시각을 몰라요'):
     """아래 화면의 단추를 손가락으로 눌러 본다: 눌린 표시가 바뀌면 True. 본 뒤에는 처음 상태로 되돌린다."""
     c = pg.evaluate(CHIP, text); assert c, f'단추가 없다: {text}'
     _tap(pg, c['x'], c['y']); time.sleep(.3); d = pg.evaluate(CHIP, text); ok = bool(d) and d['pressed'] != c['pressed']
@@ -81,7 +81,7 @@ def sheets(G, br, base, a):
         g = _gone(pg); assert g is not None, f'시각 창을 {path}(으)로 닫았는데 가림막이 남았다: {pg.evaluate(SHEET)}'
         if path == '모름':
             assert pg.evaluate('__app.answers.timeUnknown') is True and '시각 모름' in pg.inner_text('.bubble'), '모름을 눌렀는데 시각 모름이 되지 않았다'
-            c = pg.evaluate(CHIP, '시각을 모른다'); assert c['pressed'] == 'true'; _tap(pg, c['x'], c['y']); time.sleep(.4); assert pg.evaluate('__app.answers.timeUnknown') is False, '모름으로 닫은 뒤 「시각을 모른다」가 눌리지 않는다'
+            c = pg.evaluate(CHIP, '시각을 몰라요'); assert c['pressed'] == 'true'; _tap(pg, c['x'], c['y']); time.sleep(.4); assert pg.evaluate('__app.answers.timeUnknown') is False, '모름으로 닫은 뒤 「시각을 모른다」가 눌리지 않는다'
         if path == '넣기': assert pg.evaluate('[__app.answers.hour, __app.answers.minute]') == [7, 40]
         assert _toggles(pg), f'시각 창을 {path}(으)로 닫은 뒤 아래 단추가 눌리지 않는다'
         hit = pg.evaluate("(() => { const b = document.querySelector('.bar .go'), r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t === b || b.contains(t); })()"); assert hit, f'{path}: 「이때요」 위에 무엇이 덮여 있다'
@@ -139,7 +139,7 @@ def pulse(G, br, base, a):
     rep['back_from_hidden'] = wait_for(lambda s: any('보따리를 싸' in g for g in s['go']), 10, '돌아온 뒤 단계가 이어지지 않는다')
     # ⑤ 돌아온 직후 그림 부름이 아직 안 오는 기기: 시계가 이어 준다(보따리 싸는 연출이 끝까지 간다)
     pg.evaluate(FREEZE); time.sleep(.2); r.click_text('보따리를 싸 주세요', '.bar .go')
-    t0 = time.time(); r.until(lambda p: any('길을 떠난다' in g for g in p['go']), timeout=120); rep['pack_frozen'] = round(time.time() - t0, 1)  # 말풍선은 눌러 넘긴다(사람이 하듯). 그림 부름은 끝까지 끊긴 채다
+    t0 = time.time(); r.until(lambda p: any('메고 떠나기' in g for g in p['go']), timeout=120); rep['pack_frozen'] = round(time.time() - t0, 1)  # 말풍선은 눌러 넘긴다(사람이 하듯). 그림 부름은 끝까지 끊긴 채다
     d5 = pg.evaluate(STATE); assert d5['drives'] > db['drives'] + 20, f'보따리 싸는 동안 시계가 무대를 돌리지 않았다 {d5}'; pg.evaluate(THAW); time.sleep(.5)
     r.shot('pulse_end'); r.checks(); r.close(); r.ctx.close(); print(json.dumps({'pulse': rep}, ensure_ascii=False)); return rep
 
@@ -247,7 +247,7 @@ def taps(G, br, base, a):
         pg.mouse.move(e[0], e[1]); pg.mouse.down()
         for i in range(1, 9): pg.mouse.move(e[0] + (s2[0] - e[0]) * i / 8, e[1] + (s2[1] - e[1]) * i / 8); time.sleep(.03)
         pg.mouse.up(); time.sleep(.5); h1 = pg.evaluate('__app.answers.hour * 60 + __app.answers.minute'); assert h1 != h0, f'[{nm}] 해시계의 그려진 자리를 끌어도 돌지 않는다'
-        r.click_text('시각을 모른다', '.bar .chip'); time.sleep(.5); see('time_unknown'); r.click_text('시각을 모른다', '.bar .chip'); time.sleep(.3)
+        r.click_text('시각을 몰라요', '.bar .chip'); time.sleep(.5); see('time_unknown'); r.click_text('시각을 몰라요', '.bar .chip'); time.sleep(.3)
         r.click_text('숫자로 넣기', '.bar .chip'); pg.wait_for_selector('.sheet.on'); time.sleep(.5); see('time_sheet'); pg.keyboard.press('Escape'); assert _gone(pg) is not None
         r.click_text('이때요'); r.until(lambda p: '여자' in p['chips'], advance=False, timeout=20); time.sleep(.6); see('gender'); r.click_text('여자', '.bar .chip')
         r.until(lambda p: any('모르는 대로' in g or '여기요' in g for g in p['go']), advance=False, timeout=20); time.sleep(.9)

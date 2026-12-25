@@ -258,7 +258,7 @@ export function computeSaju(raw) {
     }
     around('minute_edge', opt, INPUT_ERROR_SEC, '실제 시각이 1분쯤 달랐다면', '태어난 시각은 분까지만 적혀 있는데, 시의 경계가 앞뒤 1분 안에 있습니다.');
     if (longitude !== null && opt.placeTime) around('place_edge', opt, PLACE_ERROR_SEC, '태어난 자리가 대푯값과 조금 달랐다면', '태어난 곳은 그 지역을 대표하는 경도로 넣어 실제 자리와 1~2분 다를 수 있는데, 시의 경계가 그 안에 있습니다.');
-    if (assumed) for (const lon of KOREA_LONGITUDE) offer('place_unknown', cast(t, { ...opt, useLongitude: lon }, false), lon < SEOUL_LONGITUDE ? '서울보다 서쪽에서 태어났다면' : '서울보다 동쪽에서 태어났다면', '태어난 곳을 몰라 서울 경도로 셈했습니다. 우리나라 안에서도 어디인지에 따라 시의 경계가 달라집니다.');
+    if (assumed) for (const lon of KOREA_LONGITUDE) offer('place_unknown', cast(t, { ...opt, useLongitude: lon }, false), lon < SEOUL_LONGITUDE ? '서울보다 서쪽에서 태어났다면' : '서울보다 동쪽에서 태어났다면', '태어난 곳을 몰라 서울 경도로 계산했습니다. 우리나라 안에서도 어디인지에 따라 시의 경계가 달라집니다.');
     if (corrected) offer('no_correction', cast(t, { ...opt, useLongitude: null, trueSolarTime: false }, false), t.dst ? '서머타임만 빼고 보면' : '시계에 적힌 시각 그대로 보면', '태어난 곳에 맞춘 시각 보정을 하지 않으면 시의 경계가 달라집니다.');
     else if (!opt.placeTime && timeZone === 'Asia/Seoul') offer('correction', cast(t, { ...opt, useLongitude: longitude ?? SEOUL_LONGITUDE }, false), longitude === null ? '서울의 해 위치에 맞춰 보면' : '태어난 곳의 해 위치에 맞춰 보면', '태어난 곳에 맞춰 시각을 보정하면 시의 경계가 달라집니다.');
   }
@@ -279,7 +279,7 @@ export function computeSaju(raw) {
     const own = !split ? luckSpan(lo, hi, gender) : after ? luckSpan(split.utc, hi, gender) : luckSpan(lo, split.utc - 1, gender), jump = !split ? null : { term: split.name, side: after ? '전' : '뒤', ...(after ? luckSpan(lo, split.utc - 1, gender) : luckSpan(split.utc, hi, gender)) };
     const ym0 = iso => `${+iso.slice(0, 4)}년 ${+iso.slice(5, 7)}월`, about = r => ym0(r.from) === ym0(r.to) ? `${ym0(r.from)}` : `${ym0(r.from)}에서 ${ym0(r.to)} 사이`;
     const days = Math.max(...[own.from, own.to].map(x => Math.abs(cal.jdn(...x.split('-').map(Number)) - s0.jdn))), sure = own.yearFrom === own.yearTo && (!jump || jump.yearFrom === own.yearFrom && jump.yearTo === own.yearFrom);
-    const text = (noHour ? `대운이 시작되는 때는 정오에 태어난 것으로 셈했습니다. 시각에 따라 ${about(own)}입니다.` : days <= 1 ? '적은 시각이 1분쯤 달라도 대운이 시작되는 날은 하루 안팎만 움직입니다.' : `시계를 되돌리던 밤이라 대운이 시작되는 날이 ${days}일쯤 움직일 수 있습니다.`) + (jump ? ` 다만 ${withJosa(jump.term, '이/가')} 드는 때와 붙어 있어, 절입 ${jump.side}에 태어났다면 ${about(jump)}입니다.` : '');
+    const text = (noHour ? `대운이 시작되는 때는 정오에 태어난 것으로 계산했습니다. 시각에 따라 ${about(own)}입니다.` : days <= 1 ? '적은 시각이 1분쯤 달라도 대운이 시작되는 날은 하루 안팎만 움직입니다.' : `시계를 되돌리던 밤이라 대운이 시작되는 날이 ${days}일쯤 움직일 수 있습니다.`) + (jump ? ` 다만 ${withJosa(jump.term, '이/가')} 드는 때와 붙어 있어, 절입 ${jump.side}에 태어났다면 ${about(jump)}입니다.` : '');
     luck = {
       direction: fwd ? 'forward' : 'backward', directionKo: fwd ? '순행' : '역행', startAge, startAgeExact: Math.round(years * 100) / 100, startDate: cal.isoDate(s0), towardTerm: { name: term.name, kst: cal.isoMinute(term.utc + 32400) },
       approx: noHour || !!jump || days > 1, yearSure: sure, /* 1년을 360일로 세는 만세력과는 시작일이 나흘까지 다르다. 해가 바뀌는 언저리면 시작하는 해도 갈린다 */ yearEdge: Math.min(...[0, 1].map(k => Math.abs(cal.jdn(s0.year + k, 1, 1) - s0.jdn))) <= 4, range: { days, ...own, jump, text },
@@ -294,8 +294,8 @@ export function computeSaju(raw) {
   const zone = timeZone === 'Asia/Seoul' ? '한국' : timeZone;
   const lines = [
     solar.year >= 2004 && solar.year <= 2017
-      ? `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, 이해의 한국천문연구원 발표 시각과 견주어 ${termError}초 안쪽으로 맞습니다.`
-      : `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔습니다. 이해는 한국천문연구원 발표 시각과 직접 견주지 못했고, 견줄 수 있었던 해에는 ${termError}초 안쪽으로 맞았습니다.`,
+      ? `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔고, 그해의 한국천문연구원 발표 시각과 비교해 ${termError}초 안쪽으로 맞습니다.`
+      : `절기가 드는 시각은 태양의 위치를 미리 계산해 둔 표에서 가져왔습니다. 그해는 한국천문연구원 발표 시각과 직접 비교하지 못했고, 비교할 수 있었던 해에는 ${termError}초 안쪽으로 맞았습니다.`,
     '해는 1월 1일이 아니라 입춘이 드는 시각에, 달은 절기가 드는 시각에 바뀝니다.',
     (opt.dayBoundary === '23' ? '하루는 밤 11시(자시가 시작될 때)에 바뀐다고 보았습니다.' : '하루는 자정에 바뀐다고 보았습니다. 밤 11시대는 그날 일주에 다음 날 자시를 붙입니다.') + (moved ? ` 시각을 보정해서, ${turn.jdn > j ? '시계로는 다음 날 ' : '그날 시계로는 '}${clockKo(turn.hour, turn.minute)}에 바뀝니다.` : ''),
     `태어난 때의 ${zone} 표준시(${zoneText(t.std)})를 썼고, ${t.dst ? '서머타임 한 시간을 뺐습니다.' : '서머타임은 없던 때입니다.'}`,
