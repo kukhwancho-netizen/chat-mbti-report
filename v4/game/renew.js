@@ -14,6 +14,7 @@
 // 이 파일은 서버로 무엇도 보내지 않는다(아래 fresh()의 두 줄은 게임 파일을 받아 오기만 한다: 보내는 글·꼬리표·몸통이 없다). 화면의 값·주소·엽서를 읽지 않는다.
 const NAV = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (_) { return 'reload'; } })();
 const CAP = 30000;  // 파일을 다시 묻는 데 쓰는 시간의 한도
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]); // 답이 오지 않는 통신에서 끝없이 기다리지 않는다
 /** 게임 파일을 모두 서버에 다시 묻는다(바뀌지 않은 것은 서버가 「그대로」라고만 답한다). 목록은 sw.js에 적힌 것을 읽는다. → 다 물었는가 */
 async function fresh() {
   const res = await fetch('sw.js', { cache: 'no-cache' }); if (!res.ok) return false;
@@ -46,7 +47,7 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
   if (SW) {
     // 옛 세대에서 갈아타는 서비스 워커의 인사: 「이 화면은 스스로 맞춘다」고 답한다(답이 없는 옛 화면은 서비스 워커가 한 번 새로 불러온다: sw.js)
     SW.addEventListener('message', (e) => { if (e.data && e.data.hello && e.ports && e.ports[0]) { e.ports[0].postMessage({ here: 1 }); turn(true); } });
-    SW.addEventListener('controllerchange', () => turn(false));
+    SW.addEventListener('controllerchange', () => turn(!!was)); /* 처음 까는 창(was 없음)은 받은 파일이 모두 새것이라 그대로 간다. 맡은 것이 있던 창에서 바뀌었으면 옛 파일이 섞였을 수 있으니, 시작하기 전이면 새로 불러온다 */
     try { SW.startMessages(); } catch (_) { /* 옛 브라우저 */ }
     // 이 파일을 받는 사이에 맡은 서비스 워커가 이미 바뀌었다(그 알림과 인사는 놓쳤다): 그때까지 받은 파일에 옛것이 섞였을 수 있으니 갈아탄 것으로 본다
     try { if (was && SW.controller !== was) turn(true); } catch (_) { /* 알 수 없으면 그대로 간다 */ }
@@ -58,7 +59,7 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
     const got = await ask(ctl); if (changed) return go(); // 묻는 사이에 바뀌었다
     if (!got || got.fresh) return false;
     say('새 판으로 바꾸는 중');
-    const reg = await SW.register('sw.js'); await reg.update().catch(() => {}); if (changed) return go();
+    const reg = await within(SW.register('sw.js'), CAP / 3); await within(reg.update(), CAP / 3).catch(() => {}); if (changed) return go();
     if (!coming(reg)) return false; // 서버에 새 서비스 워커가 아직 없다: 그대로 가고, 열지 못하면 fail()이 파일을 다시 물어 맞춘다
     return (await taken(reg)) ? go() : false;
   })().catch(() => false);
@@ -68,12 +69,12 @@ export function guard({ framed = false, nosw = false, say = () => {}, gate = () 
     if (changed) return go(); // 여는 사이에 서비스 워커가 바뀌었다: 그 바람에 섞였을 수 있다
     if (SW) {
       try {
-        const reg = await SW.register('sw.js'); await reg.update().catch(() => {}); if (changed) return go();
+        const reg = await within(SW.register('sw.js'), CAP / 3); await within(reg.update(), CAP / 3).catch(() => {}); if (changed) return go();
         if (coming(reg)) { say('새 판을 다시 받는 중'); if (await taken(reg)) return go(); } // 새 서비스 워커가 오는 중이다: 자리를 잡으면 새로 불러온다
       } catch (_) { /* 인터넷이 끊겼거나 서비스 워커를 막아 둔 창 */ }
     }
     if (NAV !== 'reload' && navigator.onLine !== false) { // 바뀐 것이 없는데 열지 못했다: 한 번만 파일을 다시 물어 맞추고 새로 불러온다
-      say('새 판을 다시 받는 중'); try { await fresh(); } catch (_) { /* 못 물었어도 한 번은 새로 불러와 본다 */ }
+      say('새 판을 다시 받는 중'); try { await within(fresh(), CAP + CAP / 3); } catch (_) { /* 못 물었어도 한 번은 새로 불러와 본다 */ }
       return go();
     }
     failed = true; return false; // 더 할 수 있는 것이 없다: 알림을 남긴다. 나중에 서비스 워커가 바뀌면 그때 한 번 새로 불러온다

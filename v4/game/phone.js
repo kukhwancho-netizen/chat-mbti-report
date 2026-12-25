@@ -26,7 +26,8 @@ export function guardPhone(app) {
   };
   const revive = async () => {
     if (app.dead) return; if (!lostNow()) { repaint(); return; }
-    const { THREE } = await import('./kit.js'), prev = st.renderer, old = prev.domElement, cv = document.createElement('canvas'); cv.className = 'stage2'; cv.setAttribute('aria-hidden', 'true');
+    const { THREE } = await import('./kit.js'); if (app.dead) return; if (!lostNow()) { repaint(); return; } /* 불러오는 사이 저절로 돌아왔거나 처음으로 돌아갔다 */
+    const prev = st.renderer, old = prev.domElement, cv = document.createElement('canvas'); cv.className = 'stage2'; cv.setAttribute('aria-hidden', 'true');
     let r = null; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); if (r.getContext().isContextLost()) throw new Error('lost'); } catch (_) { r = null; }
     if (!r) { if (++tries < 3) timer = setTimeout(() => { if (!document.hidden) revive(); }, 2500); else giveUp(); return; }
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.debug.onShaderError = () => { st.washBad = true; };
