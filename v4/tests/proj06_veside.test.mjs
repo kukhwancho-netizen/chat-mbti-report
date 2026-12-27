@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildVesideUrl, makeVclid, trackEvent, createClickGuard } from '../game/analytics.js';
+import { OWNER } from '../game/owner.js';
 
 const id = '12345678-1234-4567-89ab-123456789abc';
+test('owner has the configured GA4 measurement ID', () => {
+  assert.equal(OWNER.ga4Id, 'G-C3FYVLWQK4');
+});
 test('referral URL has only the exact safe parameters', () => {
   for (const placement of ['inline_card', 'tab_mid']) {
     const url = new URL(buildVesideUrl(placement, 'habit_01', id));
