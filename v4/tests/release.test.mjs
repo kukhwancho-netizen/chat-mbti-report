@@ -99,6 +99,8 @@ test('검사는 빈 통과가 아니다: 넣으면 안 되는 것을 넣으면 �
     ['안쪽 문서', (d) => writeFileSync(join(d, 'SPEC.md'), '# x'), /들어가면 안 되는 자리|안쪽 문서/],
     ['시험 폴더', (d) => { mkdirSync(join(d, 'tests')); writeFileSync(join(d, 'tests/a.py'), ''); }, /들어가면 안 되는 자리/],
     ['바깥 주소', (d) => add(d, 'game/app.css', '\n@import url(https://fonts.example.net/a.css);\n'), /바깥 주소|절대 주소/],
+    ['닮은 외부 주소', (d) => add(d, 'game/main.js', '\n// https://veside.us.evil.test/\n'), /바깥 주소/],
+    ['암호화 없는 외부 주소', (d) => add(d, 'game/main.js', '\n// http://veside.us/\n'), /바깥 주소/],
     ['절대 경로', (d) => add(d, 'index.html', '\n<script src="/game/x.js"></script>\n'), /절대 주소로 부르는/],
     ['목록 밖 파일', (d) => writeFileSync(join(d, 'game/extra.js'), 'export {};\n'), /sw\.js 목록에 없다/],
     ['내용이 바뀐 파일', (d) => add(d, 'game/story.js', '\n// 고침\n'), /판 이름/],
@@ -124,7 +126,7 @@ test('검사는 빈 통과가 아니다: 넣으면 안 되는 것을 넣으면 �
 
 test('권리 줄의 이름은 owner.js 한 곳에서만 읽는다', () => {
   const uses = readdirSync(join(V4, 'game')).filter((f) => f.endsWith('.js') && /from '\.\/owner\.js'|import\('\.\/owner\.js'\)/.test(readFileSync(join(V4, 'game', f), 'utf8'))).sort();
-  assert.deepEqual(uses, ['boot.js', 'cards.js', 'credits.js', 'note.js', 'result.js']);
+  assert.deepEqual(uses, ['analytics.js', 'boot.js', 'cards.js', 'credits.js', 'note.js', 'result.js']);
   for (const f of readdirSync(join(V4, 'game')).filter((x) => /\.(js|css|html)$/.test(x) && x !== 'owner.js')) assert.ok(!/©|Copyright\s+(?:\(c\)\s*)?20\d\d/i.test(readFileSync(join(V4, 'game', f), 'utf8').replace(/© 20\d\d(?:-20\d\d)? (?:Adobe|The Gowun Dodum Project Authors|three\.js authors)/g, '')), `${f}: 권리 줄을 따로 적어 두었다`);
   assert.ok(!/©/.test(readFileSync(join(V4, 'index.html'), 'utf8')), 'index.html에 권리 줄을 박아 두지 않는다(owner.js에서 읽어 찍는다)');
 });

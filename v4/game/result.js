@@ -13,6 +13,7 @@ import { imageSaver, linkText } from './share.js';
 import { stampOwner } from './owner.js';
 import { ownHtml, wireOwn } from './credits.js';
 import { keptLine } from './keeps.js';
+import { trackEvent, makeVclid, buildVesideUrl, createClickGuard } from './analytics.js';
 
 const TRAIT = { newness: ['새로움', '익숙한 쪽', '낯선 쪽'], risk: ['위험 앞에서', '돌아보는 쪽', '내딛는 쪽'], warmth: ['사람의 마음', '거리를 두는 쪽', '다가가는 쪽'], endure: ['끝까지 가기', '쉬어 가는 쪽', '밀고 가는 쪽'], steer: ['스스로 정하기', '묻고 정하는 쪽', '혼자 정하는 쪽'], together: ['함께하기', '따로 하는 쪽', '같이 하는 쪽'], beyond: ['더 넓은 것', '눈앞의 것', '멀리 있는 것'] };
 const AXIS = { EI: ['I', 'E', '안으로', '밖으로'], SN: ['N', 'S', '떠오르는 것', '보이는 것'], TF: ['F', 'T', '마음 쓰기', '따져 보기'], JP: ['P', 'J', '열어 두기', '정해 두기'] }; /* [빼기 쪽 글자, 더하기 쪽 글자, 빼기 쪽 말, 더하기 쪽 말]. 엔진의 plus·minus와 같아야 한다 */
@@ -142,14 +143,38 @@ function showDetail(app) {
       ${scaleSec('choice', (TMP && TMP.title) || '타고난 기질', (TMP && TMP.about) || '', rowsOf(TMP), !rowsOf(CHR).some(r => r && r.name))}${TMP && TMP.mix && TMP.mix.text ? `<section class="pg"><div class="card"><h3>${esc(TMP.mix.name || '넷을 겹쳐 읽으면')}</h3><p>${esc(TMP.mix.text)}</p></div></section>` : ''}
       ${scaleSec('choice', (CHR && CHR.title) || '살며 기른 성품', (CHR && CHR.about) || '', rowsOf(CHR))}${CHR && CHR.mix && CHR.mix.text ? `<section class="pg"><div class="card"><h3>${esc(CHR.mix.name || '셋을 겹쳐 읽으면')}</h3><p>${esc(CHR.mix.text)}</p></div></section>` : ''}`;
     const sajuHead = `<section class="pg named">${heroPic ? `<div class="hero-pic"><img src="${heroPic}" alt="${esc(dayItem ? `태어난 날의 물건, ${dayItem.item.name}` : '')}"></div>` : (dayItem ? `<div class="hero-pic han" aria-hidden="true">${esc(dayItem.char)}</div>` : '')}<p class="kick">${esc(STORY.dawn.name)}</p><h2>${twoLines(F.title).map(esc).join(' <br>')}</h2>${(RD && RD.headline) ? `<p class="one">${esc(RD.headline)}</p>` : ''}${dayItem ? `<p class="itm">${chip('saju', `태어난 날의 물건 · ${dayItem.item.name}`)}</p>${tUnk ? '<p class="fine maybe">낮에 태어난 것으로 고른 물건입니다.</p>' : ''}` : ''}<p class="lead">보따리에 든 것과 오늘 밤 고른 길을 엮어 지은 이야기 속 이름입니다. 사람의 됨됨이나 앞날을 정하는 말이 아닙니다.</p></section>`;
-    const tabs = [['me', '성향 자세히', me + path], ['saju', '사주가 맞았나', sajuHead + match + sj + year], ['temper', '기질과 성품', temper + grainSec(['temperament', 'character'], '기질과 성품의 결', '일곱 갈래를 결마다 나누어 본 것입니다.', 'nature')]];
+    // Copy IDs identify generic text variants only; they never contain a type or personal data.
+    const copyId = (P && P.axes && P.axes.JP && P.axes.JP.lean > 0) ? 'habit_01' : (P && P.axes && P.axes.JP && P.axes.JP.lean < 0) ? 'habit_02' : 'habit_03';
+    const tips = {
+      habit_01: ['계획을 적을 때 날짜와 금액도 함께 확인해 보세요.', '서명하기 전에 바뀐 내용이 있는지 한 번 살펴보세요.', '합의한 내용은 서로 볼 수 있게 남겨 보세요.'],
+      habit_02: ['대화를 나눈 뒤 중요한 내용을 짧게 적어 보세요.', '선택할 시간을 두고 날짜와 금액을 살펴보세요.', '궁금한 문장은 편하게 물어보고 확인해 보세요.'],
+      habit_03: ['문서를 읽으며 궁금한 부분에 표시해 보세요.', '날짜와 금액을 천천히 확인해 보세요.', '서로 이야기한 내용은 간단히 남겨 보세요.']
+    };
+    const adLink = (placement, label) => `<a class="veside-link" data-veside="${placement}" href="${buildVesideUrl(placement, copyId, makeVclid())}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    const inlineCard = `<section class="pg veside" data-impression="inline_card"><div class="card"><p class="kick">[비사이드 안내]</p><h2>계약서·돈 문제에서 이 성향이 자주 놓치는 3가지</h2>${adLink('inline_card', '비사이드에서 체크하기')}<p class="fine">오락·참고용이며 법률 판단이 아닙니다.</p></div></section>`;
+    const contract = `<section class="pg veside"><div class="card"><p class="kick">[비사이드 안내]</p><h2>계약할 때 내 습관</h2><ul>${tips[copyId].map(t => `<li>${esc(t)}</li>`).join('')}</ul>${adLink('tab_mid', '비사이드에서 계약·분쟁 경위 정리해 보기')}<p class="fine">오락·참고용이며 법률 판단이 아닙니다. 비사이드는 사건 경위 정리 및 정보 탐색 보조 도구입니다.</p></div></section>`;
+    const tabs = [['me', '성향 자세히', me + path + inlineCard], ['saju', '사주가 맞았나', sajuHead + match + sj + year], ['contract', '계약할 때 내 습관', contract], ['temper', '기질과 성품', temper + grainSec(['temperament', 'character'], '기질과 성품의 결', '일곱 갈래를 결마다 나누어 본 것입니다.', 'nature')]];
     root.innerHTML = `<header class="res-top"><span class="brand">${esc(STORY.title)}</span><span class="sp"></span><button type="button" class="tb" data-a="cards">카드</button><button type="button" class="tb" data-a="trail">발자취</button><button type="button" class="tb" data-a="share">공유</button><button type="button" class="tb" data-a="again">${app.viewPast ? '닫기' : '처음부터'}</button></header>
       <div class="res-body">${tabs.map(([id, , html], i) => `<div class="panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''}>${html}<p class="keep">저장하지 않았습니다. 이 창을 닫으면 태어난 때와 고른 길은 남지 않습니다. 내가 보낸 그림과 엽서만 받은 사람에게 남습니다.</p>${ownHtml()}</div>`).join('')}</div>
       <nav class="tabs" role="tablist" aria-label="결과 갈래">${tabs.map(([id, name], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}"><i></i>${name}</button>`).join('')}</nav>`;
     document.getElementById('ui').append(root); setTimeout(() => document.getElementById('fade').classList.remove('on'), 450);
+    trackEvent('mbti_result_view');
+    const impressions = new Set();
+    const impression = (placement) => { if (!impressions.has(placement)) { impressions.add(placement); trackEvent('veside_ad_impression', { placement, copy_id: copyId }); } };
+    const inline = root.querySelector('[data-impression=inline_card]');
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver((entries) => { if (!root.isConnected) { observer.disconnect(); return; } if (entries.some(entry => entry.isIntersecting)) { impression('inline_card'); observer.disconnect(); } }, { root: root.querySelector('.res-body') });
+      observer.observe(inline);
+    }
+    root.querySelectorAll('[data-veside]').forEach(link => { const guard = createClickGuard(); link.addEventListener('click', event => {
+      if (!guard()) { event.preventDefault(); return; }
+      const placement = link.dataset.veside, vclid = makeVclid();
+      link.href = buildVesideUrl(placement, copyId, vclid);
+      trackEvent('veside_ad_click', { placement, copy_id: copyId, vclid });
+    }); });
     const h1 = root.querySelector('h1'); if (h1) h1.focus({ preventScroll: true }); wireOwn(root, app);
     root.querySelectorAll('[data-dt]').forEach(bn => bn.onclick = () => openDetail(root, DETAILS[bn.dataset.kind], +bn.dataset.dt, bn));
-    const tabEls = [...root.querySelectorAll('[role=tab]')], sel = (i, focus) => { tabEls.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; root.querySelector('#' + t.getAttribute('aria-controls')).hidden = i !== j; }); if (focus) tabEls[i].focus(); root.querySelector('.res-body').scrollTop = 0; const pn = root.querySelector('#' + tabEls[i].getAttribute('aria-controls')); pn.scrollTop = 0; };
+    const tabEls = [...root.querySelectorAll('[role=tab]')], sel = (i, focus) => { tabEls.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; root.querySelector('#' + t.getAttribute('aria-controls')).hidden = i !== j; }); if (focus) tabEls[i].focus(); root.querySelector('.res-body').scrollTop = 0; const pn = root.querySelector('#' + tabEls[i].getAttribute('aria-controls')); pn.scrollTop = 0; if (tabEls[i].id === 'tab-contract') impression('tab_mid'); };
     tabEls.forEach((t, i) => { t.onclick = () => sel(i); t.onkeydown = (e) => { if (e.key === 'ArrowRight') sel((i + 1) % tabEls.length, true); if (e.key === 'ArrowLeft') sel((i + tabEls.length - 1) % tabEls.length, true); }; });
     const mb = root.querySelector('[data-a=more]'); if (mb) mb.onclick = () => { root.remove(); resolve('more'); };
     root.querySelectorAll('[data-quick]').forEach(bn => bn.onclick = () => { app.moreOpt = bn.dataset.walk ? { walk: bn.dataset.quick } : { quick: true, of: bn.dataset.quick }; root.remove(); resolve('more'); });
@@ -158,7 +183,7 @@ function showDetail(app) {
     root.querySelector('[data-a=again]').onclick = () => { root.remove(); resolve('again'); };
     root.querySelector('[data-a=cards]').onclick = () => { root.remove(); resolve('cards'); };
     root.querySelector('[data-a=trail]').onclick = async () => { const { openTrail } = await import('./trail.js'); openTrail(app); };
-    root.querySelector('[data-a=share]').onclick = () => shareSheet(app, type);
+    root.querySelector('[data-a=share]').onclick = () => { trackEvent('mbti_share_click', { share_kind: 'menu' }); shareSheet(app, type); };
     soon(() => { root.classList.add('on'); app.mark && app.mark('result-shown'); });
   });
 }

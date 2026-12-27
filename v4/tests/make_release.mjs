@@ -109,7 +109,7 @@ const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/
 const SECRETS = [/-----BEGIN [A-Z ]*PRIVATE KEY/, /\b(?:sk|pk|rk)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, /\bAIza[0-9A-Za-z_-]{30,}/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
   /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/, /(?:api[_-]?key|secret|token|passwd|password|credential)[A-Za-z0-9_]*["'`]?\s*[:=]\s*["'`][A-Za-z0-9+\/_=.-]{16,}["'`]/i];
 // 소유자를 가리키는 글자열은 이 파일에 적어 두지 않는다. 이 기기와 저장소에서 알아낸 것(ownerMarks)에, 더 넣을 말은 환경값 RELEASE_FORBID="말1,말2" 로 준다
-const ALLOW_HOSTS = ['www.w3.org'];
+const ALLOW_HOSTS = ['www.w3.org', 'veside.us', 'www.googletagmanager.com', 'www.google-analytics.com', 'region1.google-analytics.com'];
 
 /**
  * 이 기기와 저장소에서 알아낼 수 있는 「소유자를 가리키는 글자열」(계정 이름, git에 적은 이름·메일, 저장소 주인 등). 묶음에 그대로 있으면 안 된다.
@@ -156,7 +156,7 @@ export function checkRelease(dir, { base = null, search = null, marks = ownerMar
     if (/sourceMappingURL|\/\/[#@]\s*sourceURL/.test(t)) bad.push(`지도 파일 표시(sourceMappingURL·sourceURL): ${f}`);
     if (!license) {
       const m = MAIL.exec(t); if (m) bad.push(`메일 주소 「${m[0]}」: ${at(m.index)}`);
-      for (const u of t.matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) if (!ALLOW_HOSTS.includes(u[1].toLowerCase())) bad.push(`바깥 주소 「${u[0]}」: ${at(u.index)}`); // 올릴 주소(base)는 위에서 지웠으므로 남은 것은 모두 다른 곳이다
+      for (const u of t.matchAll(/https?:\/\/(\*\.)?([A-Za-z0-9.-]+)/g)) if ((u[0].startsWith('http:') && u[2].toLowerCase() !== 'www.w3.org') || (u[1] ? u[2].toLowerCase() !== 'google-analytics.com' : !ALLOW_HOSTS.includes(u[2].toLowerCase()) && !/^[a-z0-9-]+\.google-analytics\.com$/i.test(u[2]))) bad.push(`바깥 주소 「${u[0]}」: ${at(u.index)}`); // 올릴 주소(base)는 위에서 지웠으므로 남은 것은 모두 다른 곳이다
     }
     // 파일 주소는 모두 상대 주소여야 어느 경로에서도 돈다
     if (/\.html$/i.test(f)) for (const m of t.matchAll(/(?:src|href)\s*=\s*["']([^"']*)["']/g)) if (/^(\/|[a-z][a-z0-9+.-]*:)/i.test(m[1])) bad.push(`절대 주소로 부르는 파일 「${m[1]}」: ${at(m.index)}`);
