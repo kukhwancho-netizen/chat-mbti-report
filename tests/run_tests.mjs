@@ -673,7 +673,7 @@ const reportMarkup = domElements.get('jegalReportBox').innerHTML;
 const detailsTags = [...reportMarkup.matchAll(/<details\b[^>]*>/g)].map(match => match[0]);
 assert.strictEqual(detailsTags.length, 7, '리포트는 7단계여야 합니다.');
 assert(detailsTags.every(tag => /\sopen(?:\s|>)/.test(tag)), '모든 단계가 처음부터 펼쳐져야 합니다.');
-assert(reportMarkup.includes('전체 7단계를 모두 펼쳐 두었습니다. 제목을 누르면 접을 수 있어요'));
+assert(reportMarkup.includes('각 제목을 눌러 풀이를 접거나 펼칠 수 있어요.'));
 const sections = buildJegalReport(summary, null, null);
 assert(sections.length >= 6, `제갈량 리포트는 6단계 이상이어야 합니다(현재 ${sections.length}).`);
 
@@ -695,6 +695,22 @@ const hasContrast = withMbti.some(x => x.title.includes("대조"));
 assert(hasContrast, "대화 분석이 있으면 대조 절이 추가되어야 합니다.");
 assert(withMbti.length === sections.length + 1, "대조 절 추가로 단계 수가 늘어나야 합니다.");
 
+// 근거 글자: 오행·십성·일간 해석이 명식의 어느 자리·글자에서 나왔는지 표시하고, 본문 말투는 합쇼체로 통일
+{
+  const p = pSaju;
+  const s1 = sections[0].html, s2 = sections[1].html, s3 = sections[2].html;
+  assert(s1.includes(`근거 글자: 일주 ${p.day.gan}${p.day.ji} 가운데 일간 ${p.day.gan}`), '1단계에 일간 근거 글자');
+  for (const [k, pos] of [['year','연'],['month','월'],['day','일']]) {
+    assert(s2.includes(`${pos}간 ${p[k].gan}`) && s2.includes(`${pos}지 ${p[k].ji}`), `2단계 오행 근거에 ${pos}주 글자`);
+  }
+  assert(s3.includes('근거 글자:') && /[연월시]간 .\((비견|겁재|식신|상관|편재|정재|편관|정관|편인|정인)\)/.test(s3), '3단계 십성 근거 글자');
+  const body = sections.map(x => x.html).join('').replace(/<[^>]+>/g, ' ');
+  assert(!/(란다|이다|않는다|아니다|하자|비교하라|적어 보자)[.。]/.test(body), '리포트 본문에 반말 종결이 없어야 함');
+  assert(!/(란다|이다)\.?$/.test(Object.values(JEGAL_GLOSSARY).join(' ')), '용어 해설도 합쇼체');
+  const noHour = sandbox.sajuSummary(sandbox.calcPillars(1990, 5, 15, 14, true));
+  const nh = buildJegalReport(noHour, null, null);
+  assert(!nh[1].html.includes('시간 ') && !nh[1].html.includes('시지 '), '시간 미상이면 시주 근거 글자를 만들지 않음');
+}
 console.log('PASS: 멘탈제갈량 리포트 (페르소나·용어 해설·단계 구성) 통과');
 
 console.log('\n모든 노드 내장 테스트 통과 완료 (ALL TESTS PASSED)');
@@ -916,3 +932,78 @@ const thoughtScore = scoreMBTI(thoughtMsgs, calculateMetrics(thoughtMsgs));
 assert.strictEqual(thoughtScore.scores.I, 1, "'생각'은 겹침이 없어 I 근거 1로 유지되어야 합니다.");
 
 console.log('PASS: 구절 내 겹침 낱말 집계 (같은 위치는 가장 긴 낱말 하나만) 통과');
+
+console.log('--- Test Suite 24: 유형 설명과 대화 근거 ---');
+const profiles = sandbox.TYPE_PROFILES;
+assert.deepStrictEqual(Object.keys(profiles).sort(), Object.keys(sandbox.PERSONA_MAP).sort());
+for (const [type, profile] of Object.entries(profiles)) {
+  assert(profile.overview.length >= 80 && profile.overview.length <= 220, `${type} 개요 길이`);
+  assert(profile.check.length >= 30 && profile.check.length <= 80 && profile.check.endsWith('?'), `${type} 확인 질문`);
+  assert.strictEqual(profile.strengths.length, 2);
+  assert.strictEqual(profile.blindspots.length, 2);
+  for (const item of [...profile.strengths, ...profile.blindspots, profile.relationships, profile.work, profile.growth]) {
+    assert(item.text.length >= 40 && item.text.length <= 200, `${type} 항목 길이`);
+    assert(item.axes.length >= 1 && item.axes.length <= 2 && [...item.axes].every(letter => type.includes(letter)), `${type} 근거 축`);
+  }
+  assert(!/반드시|타고난|무조건|공식|당신은 원래/.test(JSON.stringify(profile)), `${type} 금지 표현`);
+}
+{
+  const seen = new Map();
+  for (const [type, profile] of Object.entries(profiles)) {
+    const texts = [profile.overview, profile.check, ...[...profile.strengths, ...profile.blindspots, profile.relationships, profile.work, profile.growth].map(i => i.text)];
+    for (const s of texts.join(' ').split(/[.?]/).map(x => x.replace(/\s/g, '')).filter(x => x.length >= 10)) {
+      assert(!seen.has(s) || seen.get(s) === type, `유형 간 같은 문장 반복: ${type}/${seen.get(s)}`);
+      seen.set(s, type);
+    }
+  }
+}
+const profileAxis = (leftKey, rightKey, dominant, evidenceQuotes = []) => ({leftKey, rightKey, dominant, evidenceQuotes, isLack: false, leftRatio: 60, rightRatio: 40});
+const profileMbti = {isLack: false, rawType: 'INTJ', mbtiType: 'INTJ',
+  axisEI: profileAxis('E','I','I',[{pole:'right',text:'혼자 & 정리'}, {pole:'left',text:'반대 근거'}]),
+  axisSN: profileAxis('S','N','N',[{pole:'right',text:'가능성 확인'}]),
+  axisTF: profileAxis('T','F','T',[{pole:'left',text:'이유 확인'}]),
+  axisJP: profileAxis('J','P','J',[{pole:'left',text:'계획 확인'}])};
+const profileContainer = {innerHTML: ''};
+sandbox.renderDeepMbtiAnalysis(profileContainer, profileMbti);
+assert(profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
+assert(profileContainer.innerHTML.includes('혼자 &amp; 정리'));
+assert(!profileContainer.innerHTML.includes('반대 근거'));
+assert(profileContainer.innerHTML.includes('성향이 보인 문장:'));
+sandbox.renderDeepMbtiAnalysis(profileContainer, {...profileMbti, isLack: true});
+assert(!profileContainer.innerHTML.includes(sandbox.TYPE_PROFILE_LEAD));
+{
+  // 반대 극 매핑(E·S·F·P = left 쪽 글자 포함), 인용 누락, HTML 특수문자 이스케이프
+  const ax = (leftKey, rightKey, dominant, evidenceQuotes) => ({leftKey, rightKey, dominant, evidenceQuotes, isLack: false, leftRatio: 60, rightRatio: 40});
+  const m = {isLack: false, rawType: 'ESFP', mbtiType: 'ESFP',
+    axisEI: ax('E','I','E',[{pole:'left',text:'<script>alert(1)</script> 다같이'}, {pole:'right',text:'혼자 반대쪽'}]),
+    axisSN: ax('S','N','S',undefined),
+    axisTF: ax('T','F','F',[{pole:'right',text:'<img src=x onerror=1> 고마워'}]),
+    axisJP: ax('J','P','P',[])};
+  const box = {innerHTML: ''};
+  sandbox.renderDeepMbtiAnalysis(box, m);
+  assert(box.innerHTML.includes('&lt;script&gt;alert(1)&lt;/script&gt; 다같이'), 'E 쪽(left) 인용 표시·이스케이프');
+  assert(box.innerHTML.includes('&lt;img src=x onerror=1&gt; 고마워'), 'F 쪽(right) 인용 표시·이스케이프');
+  assert(!box.innerHTML.includes('<script>') && !box.innerHTML.includes('<img'), '원문 태그가 남지 않아야 함');
+  assert(!box.innerHTML.includes('혼자 반대쪽'), '반대 극 인용은 근거로 쓰지 않음');
+  assert(box.innerHTML.includes(sandbox.TYPE_PROFILE_NO_QUOTE), '인용 없는 항목은 일반 경향 안내');
+  assert(box.innerHTML.includes('근거 문장:'), '축 설명에도 근거 문장 표시');
+}
+{
+  // 같은 인용은 유형 설명 안에서 한 번만, 이후에는 '앞 항목과 같은 근거'로 줄이고, 성장 팁에는 근거 줄이 없다
+  const ax = (l, r, d, q) => ({leftKey: l, rightKey: r, dominant: d, evidenceQuotes: q, isLack: false, leftRatio: 60, rightRatio: 40});
+  const m = {isLack: false, rawType: 'ENTJ', mbtiType: 'ENTJ',
+    axisEI: ax('E','I','E',[{pole:'left',text:'유일한외향인용'}]), axisSN: ax('S','N','N',[{pole:'right',text:'유일한직관인용'}]),
+    axisTF: ax('T','F','T',[{pole:'left',text:'유일한사고인용'}]), axisJP: ax('J','P','J',[{pole:'left',text:'유일한판단인용'}])};
+  const box = {innerHTML: ''};
+  sandbox.renderDeepMbtiAnalysis(box, m);
+  const html = box.innerHTML;
+  const profilePart = html.slice(html.indexOf('유형 설명'), html.indexOf('스스로 확인해 보기'));
+  for (const q of ['유일한외향인용','유일한직관인용','유일한사고인용','유일한판단인용']) {
+    assert(profilePart.split(q).length - 1 <= 1, `유형 설명 안에서 같은 인용 반복 금지: ${q}`);
+  }
+  assert(profilePart.includes('앞 항목에 보인'), '반복 대신 앞 항목 참조 문구');
+  const growthPart = profilePart.slice(profilePart.indexOf('성장 팁'));
+  assert(!growthPart.includes('성향이 보인 문장') && !growthPart.includes('앞 항목에 보인'), '성장 팁에는 근거 줄 없음');
+  assert(!html.includes('<h4>유형 설명</h4>'), '유형 설명 제목은 본문 크기에 맞춘 스타일 사용');
+}
+console.log('PASS: 유형 설명과 대화 근거');
